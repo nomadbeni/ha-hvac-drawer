@@ -80,6 +80,15 @@ class HvacDrawerCardEditor extends HTMLElement {
     open.addEventListener("click", () => this.openStudio());
     row.appendChild(open);
     panel.appendChild(row);
+    const curStyle = isPlainObject(cfg.options) && cfg.options.symbol_style === "modern" ? "modern" : "flat";
+    panel.appendChild(edSelectField(t(L, "ed.opt.symbol_style"), curStyle, [["flat", t(L, "ed.style.flat")], ["modern", t(L, "ed.style.modern")]], (v) => {
+      const next = safeClone(cfg, 16) || {};
+      if (!isPlainObject(next.options)) next.options = {};
+      if (v === "flat") delete next.options.symbol_style;
+      else next.options.symbol_style = v;
+      if (!Object.keys(next.options).length) delete next.options;
+      this._changed(next);
+    }, "options.symbol_style", t(L, "ed.fhelp.symbol_style")));
     panel.appendChild(edNode("div", "ed-muted", t(L, "ed.yaml_hint")));
     panel.appendChild(edNode("div", "ed-ai", t(L, "ai_notice")));
     this._root.appendChild(panel);

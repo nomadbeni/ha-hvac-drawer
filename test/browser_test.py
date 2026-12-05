@@ -1274,6 +1274,124 @@ def test_accessibility(browser, base):
     check(not p.errors, name + ": editor console errors: %s" % p.errors)
     p.close()
 
+    # 3. Fallback modal dialog (no HTMLDialogElement.showModal): focus trap & focus restore
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", theme="light", lang="hu", editor="1")
+    p.js("""() => {
+      const orig = HTMLDialogElement.prototype.showModal;
+      window.__origShowModal = orig;
+      HTMLDialogElement.prototype.showModal = undefined;
+      const ext = document.createElement('button');
+      ext.id = 'ext-opener';
+      ext.textContent = 'External opener';
+      ext.addEventListener('click', () => window.harness.editor.openStudio());
+      document.body.appendChild(ext);
+    }""")
+    # Open via external button so we can test both focus trap and exact opener restoration
+    p.page.locator("#ext-opener").focus()
+    p.page.locator("#ext-opener").click()
+    fb = p.js("""() => {
+      const st = window.harness.editor._studio;
+      const sh = st && st.shell;
+      return {
+        isFallback: !!(sh && sh.tagName === 'DIV' && sh.classList.contains('studio-fallback')),
+        role: sh ? sh.getAttribute('role') : null,
+        modal: sh ? sh.getAttribute('aria-modal') : null,
+        focusInside: !!(sh && sh.contains(st._activeEl())),
+      };
+    }""")
+    check(fb["isFallback"] and fb["role"] == "dialog" and fb["modal"] == "true", name + ": fallback dialog rendered with role=dialog aria-modal=true")
+    check(fb["focusInside"], name + ": fallback dialog moves initial focus inside")
+    # Focus last focusable -> Tab must wrap to first focusable inside fallback dialog
+    p.js("""() => {
+      const st = window.harness.editor._studio;
+      const list = st._focusables();
+      list[list.length - 1].focus();
+    }""")
+    p.page.keyboard.press("Tab")
+    check(p.js("(() => { const st = window.harness.editor._studio; const list = st._focusables(); return st._activeEl() === list[0]; })()"),
+          name + ": fallback dialog Tab wraps from last to first focusable")
+    # Shift+Tab from first -> must wrap to last focusable inside fallback dialog
+    p.page.keyboard.press("Shift+Tab")
+    check(p.js("(() => { const st = window.harness.editor._studio; const list = st._focusables(); return st._activeEl() === list[list.length - 1]; })()"),
+          name + ": fallback dialog Shift+Tab wraps from first to last focusable")
+    # External focus attempt while open -> pulled back inside fallback dialog
+    p.js("document.getElementById('ext-opener').focus()")
+    check(p.js("(() => { const st = window.harness.editor._studio; return st.shell.contains(st._activeEl()); })()"),
+          name + ": fallback dialog guards against focus escaping outside")
+    # Close fallback dialog -> focus returns to external opener
+    p.js("window.harness.editor._studio.close()")
+    check(p.js("document.activeElement === document.getElementById('ext-opener')"),
+          name + ": fallback dialog restores focus to external opener on close")
+    # Open via editor's own button and close -> focus returns to .open-studio
+    p.page.locator("hvac-drawer-card-editor .open-studio").click()
+    check(p.js("!!(window.harness.editor._studio && !window.harness.editor._studio._native)"),
+          name + ": fallback dialog opens from editor button")
+    p.js("window.harness.editor._studio.close()")
+    check(p.js("window.harness.editor.shadowRoot.activeElement === window.harness.editor.shadowRoot.querySelector('.open-studio')"),
+          name + ": fallback dialog restores focus to editor button on close")
+    check(not p.errors, name + ": fallback dialog console errors: %s" % p.errors)
+    p.close()
+
+
+def test_symbol_style(browser, base):
+    # 1. Gallery in modern style: all 69 symbols render without errors and pump spins.
+    p = Page(browser, base, (1366, 900))
+    p.open("gallery.html", theme="dark", style="modern")
+    p.page.wait_for_function("window.galleryReady === true", timeout=15000)
+    info = p.page.evaluate(
+        """() => {
+        const cards = Array.from(document.querySelectorAll('hvac-drawer-card'));
+        const pumpCard = cards.find((c) => c.shadowRoot.querySelector('[data-type="pump"]'));
+        const pumpSpin = pumpCard ? !!pumpCard.shadowRoot.querySelector('[data-type="pump"] .hd-spin') : false;
+        return { count: cards.length, pumpSpin };
+    }"""
+    )
+    check(info["count"] == 69, "modern gallery renders all 69 symbols")
+    check(info["pumpSpin"], "modern pump includes spinning impeller (.hd-spin)")
+    check(not p.errors, "gallery-modern-dark: no console/page errors: %s" % (p.errors,))
+    ext = [u for u in p.requests if not u.startswith(base)]
+    check(not ext, "gallery-modern-dark: no external requests: %s" % (ext,))
+    p.close()
+
+    # 2. Editor quick panel + studio style switcher updates card and palette live.
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", theme="light", editor="1", lang="hu")
+    quick_sel = p.page.evaluate(
+        """() => {
+        const ed = document.querySelector('hvac-drawer-card-editor');
+        const s = ed.shadowRoot.querySelector('select[data-f="options.symbol_style"]');
+        if (!s) return null;
+        s.value = 'modern';
+        s.dispatchEvent(new Event('change', { bubbles: true }));
+        return { val: s.value };
+    }"""
+    )
+    check(quick_sel is not None and quick_sel["val"] == "modern", "editor panel has symbol_style select")
+    ed_open(p)
+    st_info = p.page.evaluate(
+        """() => {
+        const ed = document.querySelector('hvac-drawer-card-editor');
+        const sel = ed.shadowRoot.querySelector('.st-props select[data-f="options.symbol_style"]');
+        const palPumpModern = !!ed.shadowRoot.querySelector('.pal-item[data-type="pump"] .hd-spin');
+        const canvasPumpModern = !!ed.shadowRoot.querySelector('.ed-scene [data-type="pump"] .hd-spin');
+        if (sel) {
+          sel.value = 'flat';
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        const palPumpFlat = !ed.shadowRoot.querySelector('.pal-item[data-type="pump"] .hd-spin');
+        const canvasPumpFlat = !ed.shadowRoot.querySelector('.ed-scene [data-type="pump"] .hd-spin');
+        return { hasSel: !!sel, palPumpModern, canvasPumpModern, palPumpFlat, canvasPumpFlat };
+    }"""
+    )
+    check(st_info["hasSel"], "studio card props has options.symbol_style select")
+    check(st_info["palPumpModern"] and st_info["canvasPumpModern"], "studio palette and canvas render modern style")
+    check(st_info["palPumpFlat"] and st_info["canvasPumpFlat"], "switching back to flat updates palette and canvas")
+    check(not p.errors, "editor-symbol-style: no console/page errors: %s" % (p.errors,))
+    ext = [u for u in p.requests if not u.startswith(base)]
+    check(not ext, "editor-symbol-style: no external requests: %s" % (ext,))
+    p.close()
+
 
 def screenshots(browser, base):
     for theme in THEMES:
@@ -1320,6 +1438,7 @@ def main():
             test_editor_tessera_export(browser, base)
             test_performance_stress(browser, base)
             test_accessibility(browser, base)
+            test_symbol_style(browser, base)
             if UPDATE:
                 screenshots(browser, base)
         finally:

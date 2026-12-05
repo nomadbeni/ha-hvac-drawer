@@ -1,6 +1,6 @@
 # HVAC Drawer – Használati útmutató
 
-Üdvözlünk a **HVAC Drawer** (`custom:hvac-drawer-card`) felhasználói kézikönyvében! Ez az útmutató lépésről lépésre végigvezet a telepítéstől az első élő gépészeti séma elkészítésén át a grafikus szerkesztő, az entitáskötések, a kattintási műveletek, a riasztások és a hibaelhárítás minden fontos részletéig (a **v0.3.0** kiadás alapján).
+Üdvözlünk a **HVAC Drawer** (`custom:hvac-drawer-card`) felhasználói kézikönyvében! Ez az útmutató lépésről lépésre végigvezet a telepítéstől az első élő gépészeti séma elkészítésén át a grafikus szerkesztő, az entitáskötések, a kattintási műveletek, a riasztások és a hibaelhárítás minden fontos részletéig (**schema: 1**, 1.0).
 
 > **Megjegyzés:** A dokumentumban szereplő összes entitásnév és adat kitalált példa — használd helyettük a saját Home Assistant entitásaidat. A kártya megjelenítő és kezelő felület; nem helyettesíti a gépészeti rendszer saját védelmeit és szabályozását.
 

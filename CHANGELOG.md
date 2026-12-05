@@ -10,6 +10,7 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 - Akadálymentességi átnézés, javítások és automatikus böngészős teszt (`test_accessibility`): díszítő SVG rétegek (`g.pipes`, `.sym .art/.ovl`, `.bell .bell-art`) és összesítő számláló `aria-hidden="true"`, kártyacím `role="heading" aria-level="2"`, `aria-expanded`/`aria-controls` az összesítő harangon és a szerkesztő Import/Export gombján, tartalék dialógus `aria-modal="true"`, rajzlap `role="region"`, kontrasztosabb figyelmeztetés tartalékszín (`#c76b00`).
 - `schema: 1` rögzítése az 1.x verziókhoz: táblavezérelt, nem mutáló és prototípus-biztos `migrateConfig()` futtató (`CFG_MIGRATIONS`, `src/config.js`) és átfogó migrációs / visszafelé kompatibilitási egységtesztek (`test/unit/migration.test.mjs`, v0.1–v0.5 konfigurációk, jövőbeli/hibás sémaverzió).
 - Teljes HU/EN dokumentáció és GYIK frissítése (`docs/GUIDE.md`, `docs/CONFIG.md`, `docs/ARCHITECTURE.md`): saját SVG, Tessera export, teljesítmény, akadálymentesség, `schema: 1` stabilitás, HACS egyéni tároló döntés (nem kerül beküldésre a HACS alapértelmezett listájára).
+- Választható modern (2.5D HMI) szimbólumstílus (`options.symbol_style: "flat" | "modern"`, `src/symbols/modern.js`) mind a 69 beépített szimbólumra, élő stílusváltó mezővel a szerkesztő gyorspanelén és a rajzfelület kártyabeállításainál.
 
 ## [0.5.0] – 2026-12-05 (M5)
 

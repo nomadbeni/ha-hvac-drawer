@@ -20,6 +20,7 @@ test("schema v1 frozen contract: version and default structure", () => {
     action_handler: "auto",
     alarm_blink: true,
     alarm_summary: false,
+    symbol_style: "flat",
   });
 });
 

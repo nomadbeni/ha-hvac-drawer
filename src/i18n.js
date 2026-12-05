@@ -446,6 +446,9 @@ Object.assign(I18N.hu, {
   "ed.opt.show_unavailable": "Nem elérhető entitás jelölése",
   "ed.opt.alarm_blink": "Riasztás villogása",
   "ed.opt.alarm_summary": "Összesítő harang a fejlécben",
+  "ed.opt.symbol_style": "Szimbólumstílus",
+  "ed.style.flat": "Klasszikus (lapos)",
+  "ed.style.modern": "Modern (2.5D HMI)",
   "ed.elements": "Elemek ({n})",
   "ed.multi_selected": "{n} elem kijelölve",
   "ed.problems": "Konfigurációs hibák ({n})",
@@ -533,6 +536,7 @@ Object.assign(I18N.hu, {
   "ed.fhelp.alarm_unavailable": "Akkor is riaszt, ha egy figyelt entitás nem elérhető.",
   "ed.fhelp.grid": "Rácsosztás rajzegységben a könnyebb igazításhoz (alapérték: 10).",
   "ed.fhelp.animations": "Forgó szivattyúk és csőáramlás animálása (tiszteli a csökkentett mozgás beállítást).",
+  "ed.fhelp.symbol_style": "A beépített gépészeti szimbólumok megjelenése (a csatlakozási pontok változatlanok maradnak).",
   "ed.fhelp.alarm_summary": "Összesítő riasztásharang megjelenítése a kártya fejlécében."
 });
 
@@ -688,6 +692,9 @@ Object.assign(I18N.en, {
   "ed.opt.show_unavailable": "Mark unavailable entities",
   "ed.opt.alarm_blink": "Blinking alarms",
   "ed.opt.alarm_summary": "Summary bell in the header",
+  "ed.opt.symbol_style": "Symbol style",
+  "ed.style.flat": "Classic (flat)",
+  "ed.style.modern": "Modern (2.5D HMI)",
   "ed.elements": "Elements ({n})",
   "ed.multi_selected": "{n} elements selected",
   "ed.problems": "Configuration problems ({n})",
@@ -775,5 +782,6 @@ Object.assign(I18N.en, {
   "ed.fhelp.alarm_unavailable": "Also raise an alarm when a monitored entity becomes unavailable.",
   "ed.fhelp.grid": "Snap grid spacing in canvas units (default: 10).",
   "ed.fhelp.animations": "Animate spinning pumps/fans and pipe flow (respects reduced motion).",
+  "ed.fhelp.symbol_style": "Visual style of built-in HVAC symbols (sizes and connection ports stay unchanged).",
   "ed.fhelp.alarm_summary": "Show a summary alarm bell in the card header."
 });

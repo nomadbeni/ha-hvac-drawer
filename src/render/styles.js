@@ -43,6 +43,18 @@ const CARD_CSS = `
   --hd-k-solar: #2d4f86;
   --hd-k-water: #7fb6f0;
   --hd-k-lcd: #d4e7cf;
+  /* modern 2.5D HMI symbol palette (overridable by HA theme) */
+  --hd-m-hi: var(--hd-symbol-m-hi, #eef3f8);
+  --hd-m-mid: var(--hd-symbol-m-mid, #c7d0da);
+  --hd-m-lo: var(--hd-symbol-m-lo, #94a1b0);
+  --hd-m-rim: var(--hd-symbol-m-rim, #525f6d);
+  --hd-m-dark: var(--hd-symbol-m-dark, #252d38);
+  --hd-m-dark2: var(--hd-symbol-m-dark2, #161b22);
+  --hd-m-hot: #ef4444;
+  --hd-m-warm: #f97316;
+  --hd-m-amber: #fbbf24;
+  --hd-m-cool: #3b82f6;
+  --hd-m-cyan: #06b6d4;
 }
 * { box-sizing: border-box; }
 .card {

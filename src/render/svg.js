@@ -47,7 +47,7 @@ function svgBadge(cls, label) {
   return g;
 }
 
-function svgBuildSymbol(cfg, def) {
+function svgBuildSymbol(cfg, def, symbolStyle) {
   const { ex, ey } = svgExtents(def, cfg);
   const g = svgEl("g", "sym", {
     "data-id": cfg.id,
@@ -63,7 +63,7 @@ function svgBuildSymbol(cfg, def) {
     "aria-hidden": "true",
     transform: "rotate(" + svgNum(cfg.rotation) + ") scale(" + svgNum(cfg.mirror ? -cfg.scale : cfg.scale, 1) + " " + svgNum(cfg.scale, 1) + ")",
   });
-  art.innerHTML = def.draw(cfg.params || {}); // static-markup: built-in symbol drawing, no user text
+  art.innerHTML = symbolDraw(cfg.type, cfg.params || {}, symbolStyle); // static-markup: built-in symbol drawing, no user text
   g.appendChild(art);
   const ovl = svgEl("g", "ovl", { "aria-hidden": "true" });
   ovl.appendChild(svgEl("rect", "ov-outline", { x: -ex, y: -ey, width: ex * 2, height: ey * 2, rx: 4 }));
@@ -194,11 +194,12 @@ function svgBuildScene(config) {
     bells: svgEl("g", "bells"),
   };
   for (const p of config.pipes) items.push(svgBuildPipe(p));
+  const symbolStyle = (config.options && config.options.symbol_style) || "flat";
   const prevScope = useCustomSymbols(config.customDefs);
   try {
     for (const s of config.symbols) {
       const def = symbolDef(s.type);
-      if (def) items.push(svgBuildSymbol(s, def));
+      if (def) items.push(svgBuildSymbol(s, def, symbolStyle));
     }
   } finally {
     useCustomSymbols(prevScope);
@@ -337,7 +338,7 @@ function svgApplyRoles(item, lang) {
 }
 
 // Palette thumbnail of a built-in symbol (editor). Returns an <svg> or null.
-function svgSymbolPreview(type) {
+function svgSymbolPreview(type, symbolStyle) {
   const def = symbolDef(type);
   if (!def) return null;
   const w = def.size[0];
@@ -349,7 +350,7 @@ function svgSymbolPreview(type) {
     focusable: "false",
   });
   const g = svgEl("g");
-  g.innerHTML = def.draw({}); // static-markup: built-in symbol drawing, no user text
+  g.innerHTML = symbolDraw(type, {}, symbolStyle); // static-markup: built-in symbol drawing, no user text
   svg.appendChild(g);
   return svg;
 }

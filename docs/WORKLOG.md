@@ -450,3 +450,29 @@ Bejegyzés sablon:
 - A teljesítménymérés headless Chromiumban 4× CPU-lassítással futott (valós falitablet hardveren a tulajdonos próbája egészíti ki).
 
 **Döntésre vár (tulajdonos):** nincs (a HACS alapértelmezett lista elvetése rögzítve).
+
+## 2026-12-05 – Gemini (Google) – feat-modern-symbols – Modern (2.5D HMI) szimbólumstílus és szerkesztői stílusváltó
+**Állapot:** elkezdve
+
+**Terv:** a tulajdonos kérésére választható szimbólumstílus (`options.symbol_style: "flat" | "modern"`, alapértelmezett `"flat"` a visszafelé kompatibilitásért) bevezetése. Mind a 69 beépített szimbólum megkapja a modern 2.5D rétegzett HMI rajzot (`src/symbols/modern.js`, tiszta SVG, CSS-változókkal, külső kép és `url()` nélkül, a meglévő méretekkel és csatlakozási pontokkal), és a szerkesztő kártyabeállításaihoz (+ gyorspanelhez) bekerül a stílusváltó mező, amely élőben frissíti a rajzlapot és a szimbólumpalettát is.
+
+## 2026-12-05 – Gemini (Google) – feat-modern-symbols – Modern (2.5D HMI) szimbólumstílus és szerkesztői stílusváltó
+**Állapot:** befejezve (független ellenőrzésre vár)
+
+**Elkészült:**
+- **Konfiguráció és stílus-nyilvántartás (`src/config.js`, `src/symbols/index.js`, `src/render/svg.js`, `src/render/styles.js`, `tools/build.py`):**
+  - Új opcionális mező: `options.symbol_style: "flat" | "modern"` (alapértelmezett `"flat"`, visszafelé kompatibilis, érvénytelen értéknél `bad_value`).
+  - `registerSymbolStyle(style, type, drawFn)` és `symbolDraw(type, params, style)` az alapértelmezett `flat` rajzra való automatikus visszaeséssel (a saját `custom_symbols` ikonok érintetlenek maradnak).
+  - Modern 2.5D HMI CSS-változó paletta (`--hd-m-*`, HA témából `--hd-symbol-m-*` néven felülírható).
+- **Teljes modern ikonkészlet (`src/symbols/modern.js`, 69/69 szimbólum):**
+  - Mind a 3 készlet összes beépített szimbóluma (1. készlet: 21, 2. készlet: 37, 3. készlet: 11) megkapta a 2.5D rétegzett HMI rajzot a meglévő méretek és csatlakozási pontok megtartásával, kizárólag CSS-változókkal (`url()` és beégetett színek nélkül). A `pump` járókereke `hd-spin` osztállyal járáskor forog.
+- **Szerkesztői stílusváltó (`src/editor/props.js`, `src/editor/editor.js`, `src/editor/studio.js`, `src/i18n.js`):**
+  - „Szimbólumstílus” (`Klasszikus (lapos)` / `Modern (2.5D HMI)`) választómező a Lovelace kártyaszerkesztő gyorspanelén és a teljes képernyős rajzfelület Kártya beállításai panelén is; váltáskor a rajzlap és a teljes szimbólumpaletta (valamint a húzás előnézete) azonnal frissül. Teljes HU/EN fordítás.
+- **Tesztek és dokumentáció:**
+  - `test/unit/symbols.test.mjs` (mind a 69 modern szimbólum biztonsági, CSS-változó, `hd-spin` és `manifold` tesztje), `test/unit/config.test.mjs`, `test/unit/alarms.test.mjs`, `test/unit/migration.test.mjs`.
+  - `test/gallery.html` (`?style=modern` paraméter) és `test/browser_test.py` (`test_symbol_style`: 69 modern szimbólum galériateszt + gyorspanel és stúdió élő stílusváltás).
+  - Dokumentáció frissítve: `docs/SYMBOLS.md`, `docs/CONFIG.md`, `CHANGELOG.md`.
+  - Lefutott: `python3 tools/build.py`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (**123 egységteszt, 626 böngészős ellenőrzés, 0 hiba**).
+
+**Nyitva maradt:**
+- Független ellenőrzés és PR a `main`-be tulajdonosi jóváhagyással.

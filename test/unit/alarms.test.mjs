@@ -188,7 +188,7 @@ test("config: symbol alarm shorthand, object and errors", () => {
 
 test("config: alarm options", () => {
   assert.deepEqual(norm({ options: { alarm_blink: false, alarm_summary: true } }).config.options,
-    { animations: true, show_unavailable: true, action_handler: "auto", alarm_blink: false, alarm_summary: true });
+    { animations: true, show_unavailable: true, action_handler: "auto", alarm_blink: false, alarm_summary: true, symbol_style: "flat" });
   assert.deepEqual(codes(norm({ options: { alarm_blink: 1 } })), ["options.alarm_blink:bad_value"]);
   assert.equal(U.normalizeAction({ action: "alarm-list" }).action, "alarm-list");
 });

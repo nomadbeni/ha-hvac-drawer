@@ -41,7 +41,7 @@ type: custom:hvac-drawer-card
 schema: 1
 title: Hibrid fűtés
 canvas: { width: 1200, height: 700, background: card, grid: 10 }
-options: { animations: true, show_unavailable: true, action_handler: auto, alarm_blink: true, alarm_summary: false }
+options: { animations: true, show_unavailable: true, action_handler: auto, alarm_blink: true, alarm_summary: false, symbol_style: flat }
 pipes: []
 symbols: []
 labels: []
@@ -65,6 +65,7 @@ bells: []
 | `options.action_handler` | `auto` \| `hass` \| `internal` | `auto` | Ki hajtsa végre a kattintás műveletét, lásd a [10. pontot](#10-műveletek). |
 | `options.alarm_blink` | igaz/hamis | `true` | A nyugtázatlan riasztás villog (harang, szimbólum „!” jele, összesítő harang). A `prefers-reduced-motion` ettől függetlenül leállítja; az `animations` nem hat rá. Lásd a [15. pontot](#15-riasztások). |
 | `options.alarm_summary` | igaz/hamis | `false` | Összesítő harang a kártya fejlécében: a kártya összes riasztását számolja (harangok és szimbólumok `alarm` kulcsa), kattintásra a teljes lista. Cím nélkül is megjelenik egy fejlécsor. |
+| `options.symbol_style` | szöveg | `"flat"` | A beépített szimbólumok stílusa: `"flat"` (klasszikus, lapos műszaki jelképek) vagy `"modern"` (2.5D rétegzett HMI megjelenés, karimás csatlakozásokkal és forgó szivattyú-járókerékkel). A méretek és csatlakozási pontok mindkét stílusban azonosak. |
 | `custom_symbols` | lista | üres | Saját SVG szimbólumok, lásd a [12. pont](#saját-svg-szimbólumok-custom_symbols-v040) végét. |
 | `pipes`, `symbols`, `labels`, `texts`, `bells` | lista | üres | Lásd a következő pontokat. Nem lista: `bad_list`. Legfeljebb 500 elem listánként (`too_many`, a többi kimarad). |
 
@@ -647,7 +648,7 @@ A v0.3.0-tól a kártyának grafikus szerkesztője is van. A dashboard szerkeszt
 
 ## 17. English summary
 
-**Overview.** The card `custom:hvac-drawer-card` draws a schematic from five lists in its own YAML config: `pipes`, `symbols`, `labels`, `texts`, `bells` (`schema: 1`, frozen for 1.x with backwards-compatibility guarantee via `migrateConfig`). Coordinates are in canvas units (`canvas.width` x `canvas.height`, default 800 x 450, range 10..10000; `canvas.background`: `none` | `card`; `canvas.grid`: editor grid step 1..200, default 10). Options: `animations` (default true), `show_unavailable` (default true), `action_handler` (`auto` | `hass` | `internal`), `alarm_blink` (default true), `alarm_summary` (default false). Unknown keys are ignored. Invalid required fields drop the element, invalid optional fields fall back to defaults, and the card shows an error list (path + code, see section 14; up to 200 entries, the first 50 are listed followed by an "and N more" line; the index in a path is the position in your own config) while still rendering everything else. Limits: 500 elements per list, 500 points per pipe, 50 rules per `state_rules`.
+**Overview.** The card `custom:hvac-drawer-card` draws a schematic from five lists in its own YAML config: `pipes`, `symbols`, `labels`, `texts`, `bells` (`schema: 1`, frozen for 1.x with backwards-compatibility guarantee via `migrateConfig`). Coordinates are in canvas units (`canvas.width` x `canvas.height`, default 800 x 450, range 10..10000; `canvas.background`: `none` | `card`; `canvas.grid`: editor grid step 1..200, default 10). Options: `animations` (default true), `show_unavailable` (default true), `action_handler` (`auto` | `hass` | `internal`), `alarm_blink` (default true), `alarm_summary` (default false), `symbol_style` (`flat` | `modern`, default `flat`). Unknown keys are ignored. Invalid required fields drop the element, invalid optional fields fall back to defaults, and the card shows an error list (path + code, see section 14; up to 200 entries, the first 50 are listed followed by an "and N more" line; the index in a path is the position in your own config) while still rendering everything else. Limits: 500 elements per list, 500 points per pipe, 50 rules per `state_rules`.
 
 **Pipes.** `points` (>= 2 `[x, y]` pairs, required), `medium` (default `generic`; colours from `--hd-medium-<medium>` CSS variables, section 13), `width` 1..40 (6), `color` (safe CSS colour only), `flow` (entity; flowing when `on`, `open`, `opening` or numeric > 0), `dashed`.
 

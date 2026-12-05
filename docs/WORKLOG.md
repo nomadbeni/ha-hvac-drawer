@@ -361,3 +361,14 @@ Bejegyzés sablon:
 1. Tulajdonosi jóváhagyás és PR #12 beolvasztása a `main`-be (saját PR-t ügynök nem olvaszt be).
 2. Utána: GitHub Release `v0.4.0` a `main`-ről, `dist/ha-hvac-drawer.js` csatolva; ROADMAP „Kiadás v0.4.0” és az M4 fejléc `[x]`.
 3. M5 (Tessera kijelzők) csak a tulajdonos út-döntése után indul (`ROADMAP.md` M5).
+
+## 2026-12-05 – Gemini (Google) – m4-lezaras – M4 lezárása, v0.4.0 kiadva
+**Állapot:** befejezve
+
+**Elkészült:**
+- A tulajdonos beolvasztotta a PR #12-t a `main`-be (`13d9dc2`), jóváhagyásával elkészült a `v0.4.0` GitHub Release (`dist/ha-hvac-drawer.js` csatolva).
+- `ROADMAP.md` M4 fejléc és kiadás pont `[x]`.
+
+**Tudnivaló a következőnek:**
+- Következő mérföldkő: **M5 – Tessera kijelzők (v0.5.0)** — **indulás csak a tulajdonos út-döntése után** (`ROADMAP.md` M5, `docs/ARCHITECTURE.md` 7. pont: A kép-entitás / B Tessera oldal export / C mindkettő / D Tessera-fejlesztési javaslat), vagy ha a tulajdonos előrehozza, **M6 – 1.0 (stabil)**.
+- Valós Home Assistant próbák továbbra is nyitva (szerkesztő, saját SVG fájlimport, Companion app / tablet).

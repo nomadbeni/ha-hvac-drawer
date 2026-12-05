@@ -232,14 +232,15 @@ function svgUpdateSymbol(item, hass, lang, options) {
   svgSetText(item.title, label);
 }
 
-function svgUpdateLabel(item, hass, lang) {
+function svgUpdateLabel(item, hass, lang, options) {
   const cfg = item.cfg;
   const states = hass && hass.states ? hass.states : {};
   const view = computeLabelView(cfg, states);
+  const look = view.unavailable && options.show_unavailable === false ? null : view.look;
   let text;
   if (!cfg.entity) text = (cfg.prefix || "") + (cfg.suffix || "");
   else text = formatLabel(cfg, view.stateObj, hass, lang);
-  svgSetAttr(item.node, "data-look", view.look || "none");
+  svgSetAttr(item.node, "data-look", look || "none");
   svgSetText(item.span, text);
   const name = svgFriendlyName(view.stateObj);
   const label = name ? name + ": " + text : text;
@@ -247,16 +248,17 @@ function svgUpdateLabel(item, hass, lang) {
   svgSetText(item.title, label);
 }
 
-function svgUpdatePipe(item, hass) {
+function svgUpdatePipe(item, hass, options) {
   const view = computePipeView(item.cfg, hass && hass.states ? hass.states : {});
+  const unavail = view.unavailable && options.show_unavailable !== false;
   item.flow.setAttribute("class", "flow" + (view.flowing ? " on" : ""));
-  item.path.setAttribute("class", "pipe" + (item.cfg.dashed || item.path.getAttribute("data-medium") === "dhw_circ" ? " dashed" : "") + (view.unavailable ? " unavail" : ""));
+  item.path.setAttribute("class", "pipe" + (item.cfg.dashed || item.path.getAttribute("data-medium") === "dhw_circ" ? " dashed" : "") + (unavail ? " unavail" : ""));
 }
 
 function svgUpdateItem(item, hass, lang, options) {
   if (item.kind === "symbol") svgUpdateSymbol(item, hass, lang, options);
-  else if (item.kind === "label") svgUpdateLabel(item, hass, lang);
-  else if (item.kind === "pipe") svgUpdatePipe(item, hass);
+  else if (item.kind === "label") svgUpdateLabel(item, hass, lang, options);
+  else if (item.kind === "pipe") svgUpdatePipe(item, hass, options);
 }
 
 // Static a11y attributes (set once at build time).

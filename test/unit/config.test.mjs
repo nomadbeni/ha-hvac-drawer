@@ -372,3 +372,11 @@ test("normalizeAction: dangerous or invalid actions rejected", () => {
   assert.deepEqual(r.errors.map((e) => [e.path, e.code]), [["symbols[0].tap_action", "bad_action"], ["symbols[0].hold_action", "bad_action"]]);
   assert.ok(!JSON.stringify(r.config).includes("javascript"));
 });
+
+test("CFG_SOURCE_PATH keeps the raw index of kept elements", () => {
+  const r = U.normalizeConfig({ symbols: [{ type: "pump", x: 1, y: 1 }, { type: "pump" }, { type: "pump", x: 2, y: 2 }] });
+  assert.equal(r.config.symbols.length, 2);
+  assert.equal(U.CFG_SOURCE_PATH.get(r.config.symbols[0]), "symbols[0]");
+  assert.equal(U.CFG_SOURCE_PATH.get(r.config.symbols[1]), "symbols[2]");
+  assert.deepEqual(Object.keys(r.config.symbols[1]).includes("_src"), false);
+});

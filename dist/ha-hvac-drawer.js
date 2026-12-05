@@ -161,6 +161,7 @@ const I18N = {
     "err.dup_id": "Ismétlődő azonosító: {id}, az elem át lett nevezve.",
     "err.bad_type": "Hiányzó vagy érvénytelen típus, az elem kimaradt.",
     "err.unknown_type": "Ismeretlen szimbólumtípus: {type}.",
+    "err.more": "…és további {n} hiba (a lista nem teljes).",
     "err.bad_coord": "Hiányzó vagy érvénytelen koordináta (x, y), az elem kimaradt.",
     "err.bad_points": "A vezeték pontjai érvénytelenek (legalább két [x, y] pont kell), a vezeték kimaradt.",
     "err.bad_entity": "Érvénytelen entitásazonosító a(z) {field} mezőben.",
@@ -260,6 +261,7 @@ const I18N = {
     "err.dup_id": "Duplicate id: {id}, the element was renamed.",
     "err.bad_type": "Missing or invalid type, the element was skipped.",
     "err.unknown_type": "Unknown symbol type: {type}.",
+    "err.more": "…and {n} more error(s) (list truncated).",
     "err.bad_coord": "Missing or invalid coordinate (x, y), the element was skipped.",
     "err.bad_points": "The pipe points are invalid (at least two [x, y] points are required), the pipe was skipped.",
     "err.bad_entity": "Invalid entity id in field {field}.",
@@ -531,6 +533,10 @@ function cfgRules(errors, path, raw) {
 // ---- elements ----
 
 // Runs `build(item, path, id)` over a list, handling caps, ids and dropping.
+// Normalized element -> its path in the user's raw config ("symbols[3]").
+// Kept outside the element so the normalized shape stays unchanged.
+const CFG_SOURCE_PATH = new WeakMap();
+
 function cfgList(errors, raw, key, prefix, build) {
   if (raw === undefined || raw === null) return [];
   if (!Array.isArray(raw)) {
@@ -558,6 +564,7 @@ function cfgList(errors, raw, key, prefix, build) {
     const el = build(item, path, id);
     if (el) {
       used.add(id);
+      CFG_SOURCE_PATH.set(el, path);
       out.push(el);
     }
   });
@@ -919,13 +926,18 @@ function computeLabelView(label, states) {
   return { look, unavailable, missing, raw, stateObj: stateObj || null };
 }
 
+// States that mean "medium is flowing": switch/binary_sensor/fan "on", valve "open"/"opening".
+const PIPE_FLOW_STATES = ["on", "open", "opening"];
+
 function computePipeView(pipe, states) {
   const entity = pipe && pipe.flow ? pipe.flow : null;
   if (!entity) return { flowing: false, unavailable: false };
   const stateObj = ruleState(states, entity);
   if (isUnavailable(stateObj)) return { flowing: false, unavailable: true };
   const n = toNumber(stateObj.state);
-  return { flowing: stateObj.state === "on" || (n !== null && n > 0), unavailable: false };
+  const st = stateObj.state;
+  const flowing = PIPE_FLOW_STATES.indexOf(st) >= 0 || (n !== null && n > 0);
+  return { flowing, unavailable: false };
 }
 
 function trackedEntities(config) {
@@ -1126,8 +1138,8 @@ const SYMBOL_KIT = (function () {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const vtxt = (s, cx, cy, fs, bold, mono, col) =>
     `<text x="${fx(cx)}" y="${fx(cy + fs * 0.35)}" font-family="${mono ? "monospace" : "sans-serif"}" font-weight="${bold ? 700 : 400}" font-size="${fx(fs)}" text-anchor="middle" fill="${col || INK}">${esc(s)}</text>`;
-  // Pipe stub from a port to the body, in outline colour (drawn below the body).
-  const stub = (d, w) => `<path d="${d}" fill="none" stroke="${LN}" stroke-width="${fx(w || 2)}" stroke-linecap="butt"/>`;
+  // Pipe stub from a port to the body, in the stub colour (--hd-stub) (drawn below the body).
+  const stub = (d, w) => `<path d="${d}" fill="none" stroke="var(--hd-stub)" stroke-width="${fx(w || 2)}" stroke-linecap="butt"/>`;
   const flame = (cx, by, fw, fh) =>
     `M${fx(cx)} ${fx(by - fh)}C${fx(cx + fw * 0.6)} ${fx(by - fh * 0.5)} ${fx(cx + fw * 0.5)} ${fx(by)} ${fx(cx)} ${fx(by)}C${fx(cx - fw * 0.5)} ${fx(by)} ${fx(cx - fw * 0.6)} ${fx(by - fh * 0.5)} ${fx(cx)} ${fx(by - fh)}Z`;
 
@@ -1798,6 +1810,9 @@ const CARD_CSS = `
   /* symbol palette: light body and dark outline in every theme (SCADA look) */
   --hd-ink: var(--hd-symbol-ink, #3b4550);
   --hd-ink2: var(--hd-symbol-text, #1f2937);
+  /* port stubs sit on the card background, not on the light body: a mid tone
+     readable on light and dark themes (about 3.7:1 on white, 4.6:1 on #1c1c1c) */
+  --hd-stub: var(--hd-symbol-stub, #7a8794);
   --hd-body: var(--hd-symbol-body, #eef1f4);
   --hd-body2: var(--hd-symbol-body2, #d3d9e0);
   --hd-white: var(--hd-symbol-white, #ffffff);
@@ -2199,14 +2214,15 @@ function svgUpdateSymbol(item, hass, lang, options) {
   svgSetText(item.title, label);
 }
 
-function svgUpdateLabel(item, hass, lang) {
+function svgUpdateLabel(item, hass, lang, options) {
   const cfg = item.cfg;
   const states = hass && hass.states ? hass.states : {};
   const view = computeLabelView(cfg, states);
+  const look = view.unavailable && options.show_unavailable === false ? null : view.look;
   let text;
   if (!cfg.entity) text = (cfg.prefix || "") + (cfg.suffix || "");
   else text = formatLabel(cfg, view.stateObj, hass, lang);
-  svgSetAttr(item.node, "data-look", view.look || "none");
+  svgSetAttr(item.node, "data-look", look || "none");
   svgSetText(item.span, text);
   const name = svgFriendlyName(view.stateObj);
   const label = name ? name + ": " + text : text;
@@ -2214,16 +2230,17 @@ function svgUpdateLabel(item, hass, lang) {
   svgSetText(item.title, label);
 }
 
-function svgUpdatePipe(item, hass) {
+function svgUpdatePipe(item, hass, options) {
   const view = computePipeView(item.cfg, hass && hass.states ? hass.states : {});
+  const unavail = view.unavailable && options.show_unavailable !== false;
   item.flow.setAttribute("class", "flow" + (view.flowing ? " on" : ""));
-  item.path.setAttribute("class", "pipe" + (item.cfg.dashed || item.path.getAttribute("data-medium") === "dhw_circ" ? " dashed" : "") + (view.unavailable ? " unavail" : ""));
+  item.path.setAttribute("class", "pipe" + (item.cfg.dashed || item.path.getAttribute("data-medium") === "dhw_circ" ? " dashed" : "") + (unavail ? " unavail" : ""));
 }
 
 function svgUpdateItem(item, hass, lang, options) {
   if (item.kind === "symbol") svgUpdateSymbol(item, hass, lang, options);
-  else if (item.kind === "label") svgUpdateLabel(item, hass, lang);
-  else if (item.kind === "pipe") svgUpdatePipe(item, hass);
+  else if (item.kind === "label") svgUpdateLabel(item, hass, lang, options);
+  else if (item.kind === "pipe") svgUpdatePipe(item, hass, options);
 }
 
 // Static a11y attributes (set once at build time).
@@ -2429,6 +2446,9 @@ function actAttach(node, cfg, ctx) {
 // ---- src/card.js ----
 // The hvac-drawer-card custom element.
 
+// The error panel lists at most this many entries, then a "+N more" line.
+const CARD_MAX_SHOWN_ERRORS = 50;
+
 class HvacDrawerCard extends HTMLElement {
   constructor() {
     super();
@@ -2470,7 +2490,8 @@ class HvacDrawerCard extends HTMLElement {
     if (!res.fatal) {
       config.symbols = config.symbols.filter((s, i) => {
         if (symbolDef(s.type)) return true;
-        errors.push({ path: "symbols[" + i + "].type", code: "unknown_type", params: { type: s.type } });
+        const src = CFG_SOURCE_PATH.get(s) || "symbols[" + i + "]";
+        errors.push({ path: src + ".type", code: "unknown_type", params: { type: s.type } });
         return false;
       });
     }
@@ -2586,12 +2607,19 @@ class HvacDrawerCard extends HTMLElement {
     title.textContent = t(lang, "err.title") + (this._fatal ? ": " + t(lang, "err.invalid_config") : "");
     panel.appendChild(title);
     const ul = document.createElement("ul");
-    for (const e of this._errors.slice(0, 50)) {
+    for (const e of this._errors.slice(0, CARD_MAX_SHOWN_ERRORS)) {
       const li = document.createElement("li");
       const code = document.createElement("code");
       code.textContent = e.path || "(root)";
       li.appendChild(code);
       li.appendChild(document.createTextNode(": " + t(lang, "err." + e.code, e.params)));
+      ul.appendChild(li);
+    }
+    const hidden = this._errors.length - CARD_MAX_SHOWN_ERRORS;
+    if (hidden > 0) {
+      const li = document.createElement("li");
+      li.className = "err-more";
+      li.textContent = t(lang, "err.more", { n: hidden });
       ul.appendChild(li);
     }
     panel.appendChild(ul);

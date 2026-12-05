@@ -53,8 +53,8 @@ const SYMBOL_KIT = (function () {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const vtxt = (s, cx, cy, fs, bold, mono, col) =>
     `<text x="${fx(cx)}" y="${fx(cy + fs * 0.35)}" font-family="${mono ? "monospace" : "sans-serif"}" font-weight="${bold ? 700 : 400}" font-size="${fx(fs)}" text-anchor="middle" fill="${col || INK}">${esc(s)}</text>`;
-  // Pipe stub from a port to the body, in outline colour (drawn below the body).
-  const stub = (d, w) => `<path d="${d}" fill="none" stroke="${LN}" stroke-width="${fx(w || 2)}" stroke-linecap="butt"/>`;
+  // Pipe stub from a port to the body, in the stub colour (--hd-stub) (drawn below the body).
+  const stub = (d, w) => `<path d="${d}" fill="none" stroke="var(--hd-stub)" stroke-width="${fx(w || 2)}" stroke-linecap="butt"/>`;
   const flame = (cx, by, fw, fh) =>
     `M${fx(cx)} ${fx(by - fh)}C${fx(cx + fw * 0.6)} ${fx(by - fh * 0.5)} ${fx(cx + fw * 0.5)} ${fx(by)} ${fx(cx)} ${fx(by)}C${fx(cx - fw * 0.5)} ${fx(by)} ${fx(cx - fw * 0.6)} ${fx(by - fh * 0.5)} ${fx(cx)} ${fx(by - fh)}Z`;
 

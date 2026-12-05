@@ -23,6 +23,9 @@ const CARD_CSS = `
   /* symbol palette: light body and dark outline in every theme (SCADA look) */
   --hd-ink: var(--hd-symbol-ink, #3b4550);
   --hd-ink2: var(--hd-symbol-text, #1f2937);
+  /* port stubs sit on the card background, not on the light body: a mid tone
+     readable on light and dark themes (about 3.7:1 on white, 4.6:1 on #1c1c1c) */
+  --hd-stub: var(--hd-symbol-stub, #7a8794);
   --hd-body: var(--hd-symbol-body, #eef1f4);
   --hd-body2: var(--hd-symbol-body2, #d3d9e0);
   --hd-white: var(--hd-symbol-white, #ffffff);

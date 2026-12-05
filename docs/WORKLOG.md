@@ -105,3 +105,23 @@ Bejegyzés sablon:
 - Az ellenőrzés az `ea0829d` fejre vonatkozik; a `def4821` (2. szimbólumkészlet) kiegészítő független ellenőrzést igényel beolvasztás és kiadás előtt.
 - A jelentés 3. találata (`heating.js` `text()` segéd) a `def4821` óta tárgytalan, a rajz a `kit.js`-be került; az 1., 2. és 4. találat a jelenlegi kódban is fennáll.
 - Ellenőrzőknek: a jelentésben a tiltott minták nevét ne írják le szó szerint, mert a `check.py` a `docs/reviews/`-t is vizsgálja.
+
+## 2026-12-05 – Claude (Anthropic) – m1-megjelenito – A két független ellenőrzés találatainak javítása
+**Állapot:** befejezve (a tulajdonos kérésére)
+
+**Elkészült** (`docs/reviews/0.1.0-2026-12-05.md` és `0.1.0-2026-12-05-2.md` nyitott pontjai):
+- Cső `flow`: `open` és `opening` állapot is „folyik” (`PIPE_FLOW_STATES`, `src/rules.js`); a mintaséma HMV töltőcsövei `valve.*` entitással most animálnak. Egységteszt a négy szelepállapotra.
+- `options.show_unavailable: false` a feliratokra és a csövekre is hat (`svgUpdateLabel`, `svgUpdatePipe` megkapja az `options`-t). Böngészős teszt (`test_show_unavailable`, a tesztoldal `unavail=0` paramétere).
+- `unknown_type` útvonala az eredeti sorszámot mutatja: a `cfgList` egy `WeakMap`-be (`CFG_SOURCE_PATH`) jegyzi az elem nyers útvonalát, a normalizált elem alakja nem változott. A `broken` tesztkészletben a sorrend úgy módosult, hogy a kimaradó elem az ismeretlen típus előtt álljon (a régi kód itt rossz indexet adna).
+- Hibapanel: 50 tétel után „…és további N hiba” sor (`err.more`, HU/EN), böngészős teszt 60 hibával.
+- `double_tap_action` böngészős teszt: dupla koppintás → egy `hass-action(double_tap)`; egyszeri koppintás csak a 250 ms-os ablak után fut.
+- Sötét téma: a csatlakozócsonkok külön színt kapnak (`--hd-stub`, alapból `#7a8794`, kb. 3,7:1 fehéren és 4,6:1 `#1c1c1c`-n; felülírható: `--hd-symbol-stub`). A test és a körvonal (tulajdonosi döntés) nem változott.
+- Tesztkészlet/mintakép: a HMV-felirat a tárolón belülre került (`y: 440`). Képek frissítve (`docs/img/`).
+- `docs/CONFIG.md`: forráslista, animáció leírása (szivattyú nem forog), `damper`/`vav_box` állássáv, `running` jelentése, `flow` állapotok, `show_unavailable` hatóköre, hibapanel és index (HU és EN összefoglaló). `SYMBOLS.md` paletta, CHANGELOG „Javítva” rész.
+- Lefutott: `build.py`, `check.py`, `test.py` (egységtesztek + 144 böngészős ellenőrzés, 0 hiba).
+
+**Nyitva maradt:**
+- Ezek a javítások az ellenőrzések után készültek; kiadás előtt egy rövid független utóellenőrzés javasolt (csak ez a commit).
+- Valós HA példányban továbbra sem volt kipróbálva.
+
+**Döntésre vár (tulajdonos):** a csonkszín (`--hd-stub`) megfelel-e a saját ikonstílusodnak; ha nem, a téma `--hd-symbol-stub` változójával vagy itt az alapértékkel állítható.

@@ -30,7 +30,7 @@ test("all required keys exist in hu and en", () => {
   const keys = [
     ...U.LOOKS.map((l) => "look." + l),
     ...SYMBOLS.map((s) => "sym." + s),
-    "err.title", "err.invalid_config", "ai_notice", "state.missing", "state.unavailable", "confirm.default"
+    "err.title", "err.invalid_config", "err.more", "ai_notice", "state.missing", "state.unavailable", "confirm.default"
   ];
   for (const k of keys) {
     for (const lang of ["hu", "en"]) {

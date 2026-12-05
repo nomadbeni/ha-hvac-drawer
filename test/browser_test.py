@@ -300,8 +300,10 @@ def test_broken(browser, base):
     p = Page(browser, base, (1366, 900))
     p.open("harness.html", fixture="broken")
     text = p.js("window.harness.card.shadowRoot.querySelector('.errors').textContent")
-    check("symbols[1].type" in text, "error panel names symbols[1].type: %r" % text)
-    check("symbols[2]" in text, "error panel names symbols[2]")
+    # bad_pos (raw index 1) is dropped first; the unknown type must keep its raw index 2
+    check("symbols[2].type" in text, "error panel names symbols[2].type: %r" % text)
+    check("symbols[1].type" not in text, "unknown_type path not shifted by dropped elements")
+    check("symbols[1]" in text, "error panel names symbols[1]")
     check("labels[0]" in text, "error panel names labels[0]")
     check("pump_xyz" in text, "unknown type is named")
     check("AI" in text or "MI" in text, "AI notice in error panel")
@@ -324,6 +326,64 @@ def test_broken(browser, base):
     check(stub["card"], "customCards entry")
     check(stub["grid"]["columns"] == 12 and stub["grid"]["min_columns"] == 4, "grid options")
     check(not p.errors, "stub: console errors %s" % p.errors)
+    # more than 50 errors: the panel lists 50 and says how many are hidden
+    more = p.js("""() => { const c = document.createElement('hvac-drawer-card'); document.body.appendChild(c);
+      const symbols = []; for (let i = 0; i < 60; i++) symbols.push({ type: 'nope_' + i, x: 10, y: 10 });
+      c.setConfig({ type: 'custom:hvac-drawer-card', symbols }); c.hass = window.harness.hass;
+      const p = c.shadowRoot.querySelector('.errors');
+      return { items: p.querySelectorAll('li').length, more: (p.querySelector('.err-more') || {}).textContent || '' }; }""")
+    check(more["items"] == 51 and "10" in more["more"], "error panel: 50 items + '10 more' line, got %s" % more)
+    check(not p.errors, "error panel: console errors %s" % p.errors)
+    p.close()
+
+
+def test_show_unavailable(browser, base):
+    print("show_unavailable: false")
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid")
+    root = "window.harness.card.shadowRoot"
+    p.js("window.harness.setState('sensor.puffer_felso_homerseklet', 'unavailable')")
+    check(p.js(root + ".querySelector('.lbl[data-id=\"l_buf_top\"]').getAttribute('data-look')") == "unavailable",
+          "default: unavailable label look")
+    p.js("window.harness.setState('binary_sensor.kazan_kor1_aramlas', 'unavailable')")
+    check(p.js(root + ".querySelector('.pipe-grp[data-id=\"p_hp_sup\"] .pipe').classList.contains('unavail')"),
+          "default: unavailable pipe dimmed")
+    p.close()
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", unavail="0")
+    p.js("window.harness.setState('sensor.puffer_felso_homerseklet', 'unavailable')")
+    p.js("window.harness.setState('binary_sensor.kazan_kor1_aramlas', 'unavailable')")
+    p.js("window.harness.setState('switch.kazan_kor1_szivattyu', 'unavailable')")
+    check(p.js(root + ".querySelector('.lbl[data-id=\"l_buf_top\"]').getAttribute('data-look')") == "none",
+          "show_unavailable=false: label has no unavailable look")
+    check(not p.js(root + ".querySelector('.pipe-grp[data-id=\"p_hp_sup\"] .pipe').classList.contains('unavail')"),
+          "show_unavailable=false: pipe not dimmed")
+    check(sym(p, "k1").get_attribute("data-unavail") == "0", "show_unavailable=false: symbol not marked")
+    check(not p.errors, "show_unavailable: errors %s" % p.errors)
+    p.close()
+
+
+def test_double_tap(browser, base):
+    print("double tap")
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", ver="new")
+    p.js("""() => { const c = window.harness.card; const cfg = JSON.parse(JSON.stringify(window.harness.config));
+      const k1 = cfg.symbols.find(s => s.id === 'k1');
+      k1.double_tap_action = { action: 'more-info' };
+      c.setConfig(cfg); c.hass = window.harness.hass; }""")
+    p.clear_log()
+    sym(p, "k1").dblclick()
+    p.page.wait_for_timeout(400)
+    log = p.log()
+    check(len(log) == 1 and log[0]["type"] == "hass-action" and log[0]["detail"]["action"] == "double_tap",
+          "double tap -> one hass-action(double_tap), got %s" % log)
+    p.clear_log()
+    sym(p, "k1").click()
+    check(p.log() == [], "single tap waits for a possible second tap")
+    p.page.wait_for_timeout(400)
+    log = p.log()
+    check(len(log) == 1 and log[0]["detail"]["action"] == "tap", "single tap -> tap after the window, got %s" % log)
+    check(not p.errors, "double tap: errors %s" % p.errors)
     p.close()
 
 
@@ -372,6 +432,8 @@ def main():
             test_states(browser, base)
             test_motion(browser, base)
             test_broken(browser, base)
+            test_show_unavailable(browser, base)
+            test_double_tap(browser, base)
             test_gallery(browser, base)
             if UPDATE:
                 screenshots(browser, base)

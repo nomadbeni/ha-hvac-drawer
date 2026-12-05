@@ -17,6 +17,14 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 - Dokumentáció: `docs/CONFIG.md`, példa: `examples/hybrid-heating.yaml`.
 - HACS validáció push és pull request eseményre is.
 
+### Javítva (a független ellenőrzések nyomán)
+- A cső `flow` entitása szelep esetén is működik: `open` és `opening` állapotban a cső „folyik” (eddig csak `on` vagy pozitív szám).
+- Az `options.show_unavailable: false` a feliratokra és a csövekre is vonatkozik, nem csak a szimbólumokra.
+- Az `unknown_type` hiba útvonala a felhasználó konfigurációjában lévő sorszámot mutatja akkor is, ha egy korábbi elem kimaradt.
+- A hibapanel 50 tétel után jelzi, hány hiba maradt ki a listából.
+- A szimbólumok csatlakozócsonkjai középtónusú színt kapnak (`--hd-stub`, felülírható: `--hd-symbol-stub`), így sötét témában is látszanak.
+- A mintasémán a HMV-tároló hőmérséklet-felirata a tárolón belülre került.
+
 ## [0.0.0] – M0 (nem került kiadásra)
 
 ### Hozzáadva

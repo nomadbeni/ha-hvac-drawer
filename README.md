@@ -1,67 +1,84 @@
 # HVAC Drawer – gépészeti folyamatábra kártya Home Assistanthoz
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
-![Állapot: tervezés](https://img.shields.io/badge/%C3%A1llapot-tervez%C3%A9s-orange)
+![Állapot: fejlesztés alatt (M1)](https://img.shields.io/badge/%C3%A1llapot-fejleszt%C3%A9s%20alatt%20(M1)-yellow)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-> **Állapot: tervezési fázis.** A szabályok, a terv és az ütemterv kész, a kártya kódja még nem. Telepíteni az első kiadás (v0.1.0) után lehet. Hol tart: [ROADMAP.md](ROADMAP.md).
+> **Állapot: fejlesztés alatt (M1).** A megjelenítő kártya (konfiguráció, szabálymotor, 1. szimbólumkészlet, kattintás) készül; még nincs kiadás, ezért a HACS-es telepítés az első kiadás (v0.1.0) után működik. A grafikus szerkesztő és a riasztás harang későbbi mérföldkő. Hol tart: [ROADMAP.md](ROADMAP.md).
 
 Egyedi Lovelace kártya, amellyel gépészeti folyamatábrát (fűtés, hűtés, légtechnika) lehet rajzolni és élőben megjeleníteni a Home Assistantban, az épületfelügyeleti SCADA/HMI rendszerek mintájára, kisebb léptékben.
 
-## Mit fog tudni
+## Mit tud / mit fog tudni
 
 - **Séma rajzolása:** szimbólumok (kazán, hőszivattyú, szivattyú, szelepek, tárolók, radiátor, padlófűtés, érzékelők…), csővezetékek közegszínekkel, feliratok.
 - **Entitás a szimbólum mögött:** a szivattyú forog, ha jár; a szelep mutatja az állását; a hibás elem piros felkiáltójelet kap; a nem elérhető szaggatott körvonalat.
 - **Állapotszabályok:** beállítható, hogy melyik entitásértékre hogyan nézzen ki az elem (állapot, határérték, attribútum).
 - **Kezelés úgy, mint bármely HA entitásnál:** kattintásra kapcsolás (toggle), a megszokott részletes ablak (more-info), szolgáltatáshívás vagy navigálás. Megerősítés kérhető.
-- **Riasztáskezelés:** kis harang tehető a sémára; jelez, ha a hozzá kötött entitások valamelyike hibában van; kattintásra az aktív riasztások listája.
-- **Grafikus szerkesztő:** húzd-és-ejtsd rajzolás, rácsra és csatlakozási pontokra illesztés, entitásválasztó.
+- **Riasztáskezelés (M2, tervezett):** kis harang tehető a sémára; jelez, ha a hozzá kötött entitások valamelyike hibában van; kattintásra az aktív riasztások listája.
+- **Grafikus szerkesztő (M3, tervezett):** húzd-és-ejtsd rajzolás, rácsra és csatlakozási pontokra illesztés, entitásválasztó.
 - **Tessera kijelzők:** megjelenítés olcsó ESP32 érintőkijelzőkön (tervezett, lásd [ARCHITECTURE.md 7.](docs/ARCHITECTURE.md#7-tessera-kijelzők-m5--nyitott-kérdés)).
 - Világos és sötét HA téma, magyar és angol felület, billentyűzettel és képernyőolvasóval is kezelhető. Nincs külső hálózati kérés.
 
-## Telepítés (az első kiadás után)
+## Telepítés
+
+Az első kiadásig (v0.1.0) a HACS nem tud érdemben telepíteni, mert a HACS a legutóbbi GitHub Release-t tölti le. Addig a kézi telepítés a járható út.
+
+### HACS (egyéni tárolóként)
 
 1. HACS → jobb felső ⋮ menü → **Egyéni tárolók** (Custom repositories).
-2. Tároló: `https://github.com/nomadbeni/ha-hvac-drawer`, típus: **Dashboard**.
-3. Keresd meg a „HVAC Drawer” elemet, **Letöltés**, majd frissítsd a böngészőt.
-4. Dashboard szerkesztése → **Kártya hozzáadása** → „HVAC Drawer”.
+2. Tároló: `https://github.com/nomadbeni/ha-hvac-drawer`, típus (kategória): **Dashboard**.
+3. Keresd meg a „HVAC Drawer” elemet, **Letöltés**, majd frissítsd a böngészőt (szükség esetén a gyorsítótárat is).
+4. Dashboard szerkesztése → **Kártya hozzáadása** → „HVAC Drawer”, vagy kézzel: `type: custom:hvac-drawer-card`.
 
-Kézi telepítés: másold a `dist/ha-hvac-drawer.js` fájlt a `config/www/` mappába, és vedd fel erőforrásként (`/local/ha-hvac-drawer.js`, típus: JavaScript modul).
+A HACS az erőforrást (`/hacsfiles/ha-hvac-drawer/ha-hvac-drawer.js`) magától felveszi.
 
-## Példa (tervezet)
+### Kézi telepítés
+
+1. Másold a `dist/ha-hvac-drawer.js` fájlt a Home Assistant `config/www/` mappájába.
+2. Beállítások → Dashboardok → ⋮ → **Erőforrások** → új erőforrás: URL `/local/ha-hvac-drawer.js`, típus: **JavaScript modul**.
+3. Frissítsd a böngészőt.
+
+## Első kártya
+
+A rajz a kártya YAML-jában van. Ez a minta egy szivattyút, egy hőmérséklet-feliratot és egy csövet rajzol; az entitások kitaláltak, cseréld a sajátjaidra.
 
 ```yaml
 type: custom:hvac-drawer-card
 schema: 1
 title: Kazánkör
-canvas: { width: 800, height: 400 }
+canvas: { width: 800, height: 300, background: card }
 pipes:
-  - { id: p1, medium: supply, points: [[60, 200], [740, 200]] }
+  - { id: p1, medium: supply, points: [[60, 150], [330, 150]], flow: switch.kazan_kor1_szivattyu }
+  - { id: p2, medium: supply, points: [[370, 150], [740, 150]], flow: switch.kazan_kor1_szivattyu }
 symbols:
   - id: s1
-    type: boiler_gas
-    x: 100
-    y: 200
-    entity: climate.kazan
-  - id: s2
     type: pump
     x: 350
-    y: 200
+    y: 150
     entity: switch.kazan_kor1_szivattyu
+    name: Kazánkör szivattyú
     tap_action: { action: toggle, confirmation: true }
     hold_action: { action: more-info }
 labels:
-  - { id: l1, x: 350, y: 160, entity: sensor.kazan_elore_homerseklet, precision: 1 }
-bells:
-  - { id: b1, x: 760, y: 30, entities: [binary_sensor.kazan_hiba] }
+  - { id: l1, x: 200, y: 130, entity: sensor.kazan_elore_homerseklet, precision: 1 }
+texts:
+  - { id: t1, x: 30, y: 40, text: Kazánkör, size: 20, weight: bold }
 ```
 
-A teljes séma a [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 4. pontjában (tervezet; végleges leírás M1-ben a `docs/CONFIG.md`-be kerül). A példában szereplő entitások kitaláltak.
+A szivattyú szimbólum csatlakozási pontjai a középpont ±20 egységre vannak, ezért végződnek a csövek a 330 és a 370 koordinátán. Minden kulcs és a csatlakozási pontok: [docs/CONFIG.md](docs/CONFIG.md).
+
+![Hibrid fűtési séma példa, világos téma](docs/img/example-hybrid-light.png)
+
+![Hibrid fűtési séma példa, sötét téma](docs/img/example-hybrid-dark.png)
+
+A képek kitalált adatokkal készültek. A hozzájuk tartozó teljes konfiguráció: [examples/hybrid-heating.yaml](examples/hybrid-heating.yaml) (hőszivattyú + gázkazán + puffer + HMV + keverős padlófűtés + radiátoros kör).
 
 ## Dokumentáció
 
 | Fájl | Tartalom |
 |---|---|
+| [docs/CONFIG.md](docs/CONFIG.md) | Konfigurációs referencia (minden kulcs, hibakód, szimbólumtípus) |
+| [examples/](examples/) | Kipróbálható példák (`hybrid-heating.yaml`) |
 | [ROADMAP.md](ROADMAP.md) | Ütemterv, mérföldkövek, állapot |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Felépítés, konfigurációs séma, döntések |
 | [docs/SYMBOLS.md](docs/SYMBOLS.md) | Szimbólumkönyvtár |
@@ -94,7 +111,11 @@ A tárolóban minden kódot és leírást teljes egészében mesterséges intell
 
 **HVAC Drawer** is a custom Home Assistant Lovelace card (installable through HACS as a custom repository, category *Dashboard*) for drawing and displaying live mechanical schematics (heating, cooling, ventilation), similar to a small SCADA/HMI. Symbols are bound to entities and change appearance according to configurable state rules; tapping a symbol behaves like any HA entity (toggle, more-info, perform action, navigate). An alarm bell shows when bound entities are in a fault state. A graphical editor and support for Tessera ESP32 touch displays are planned.
 
-**Status:** planning phase, no code yet. See [ROADMAP.md](ROADMAP.md).
+**Status:** under development (M1): the display card is being built; there is no release yet. See [ROADMAP.md](ROADMAP.md).
+
+**Install:** HACS → Custom repositories → `https://github.com/nomadbeni/ha-hvac-drawer`, category *Dashboard* (works after the first release, v0.1.0); or manually copy `dist/ha-hvac-drawer.js` to `config/www/` and add `/local/ha-hvac-drawer.js` as a JavaScript module resource. Then use `type: custom:hvac-drawer-card`.
+
+**Configuration:** see [docs/CONFIG.md](docs/CONFIG.md) (Hungarian, with an English summary at the end) and the example [examples/hybrid-heating.yaml](examples/hybrid-heating.yaml) (fictional heat pump + gas boiler hybrid heating schematic).
 
 **Not affiliated** with Home Assistant / Open Home Foundation, the Tessera project or any building-automation vendor. All symbols are original drawings.
 

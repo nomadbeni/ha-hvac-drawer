@@ -1,8 +1,11 @@
-name: HACS validáció
+name: HACS validáció és ellenőrzés
 
-# M1-ig csak kézi indítás: amíg nincs dist/ha-hvac-drawer.js, a validáció piros lenne.
-# Ha a dist fájl elkészült, kapcsold be a push és pull_request eseményeket is (ROADMAP M1).
+# A HACS validáció és a saját ellenőrzés (build, szabályok, egységtesztek)
+# minden push-ra és pull requestre lefut; kézzel is indítható.
+# A böngészős teszt (Playwright) helyben fut: python3 tools/test.py
 on:
+  push:
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -16,3 +19,23 @@ jobs:
       - uses: hacs/action@main
         with:
           category: plugin
+
+  checks:
+    name: Build, szabályok, egységtesztek
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build naprakész-e
+        run: python3 tools/build.py --check
+      - name: Szabályellenőrzés
+        run: python3 tools/check.py
+      - name: Egységtesztek
+        run: python3 tools/test.py --unit-only

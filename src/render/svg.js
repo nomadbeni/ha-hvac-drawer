@@ -1,0 +1,272 @@
+// SVG scene construction and per-element updates.
+// All user-controlled text goes through textContent; numbers are validated before use.
+// The only innerHTML use is for built-in symbol markup.
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const SVG_ACTIVE_LOOKS = ["running", "open", "heating", "cooling", "defrost"];
+const SVG_MEDIA = ["supply", "return", "dhw", "dhw_circ", "cold", "gas", "refrigerant", "air_supply", "air_extract", "generic"];
+const SVG_ANCHORS = { start: "start", middle: "middle", end: "end" };
+
+function svgNum(v, def) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : def === undefined ? 0 : def;
+}
+
+function svgEl(tag, cls, attrs) {
+  const el = document.createElementNS(SVG_NS, tag);
+  if (cls) el.setAttribute("class", cls);
+  if (attrs) {
+    for (const k of Object.keys(attrs)) el.setAttribute(k, String(attrs[k]));
+  }
+  return el;
+}
+
+function svgText(tag, cls, text, attrs) {
+  const el = svgEl(tag, cls, attrs);
+  el.textContent = text;
+  return el;
+}
+
+function svgIsInteractive(cfg) {
+  return ["tap_action", "hold_action", "double_tap_action"].some((k) => cfg[k] && cfg[k].action && cfg[k].action !== "none");
+}
+
+// Half extents of a symbol frame after rotation and scale.
+function svgExtents(def, cfg) {
+  const size = def && Array.isArray(def.size) ? def.size : [40, 40];
+  const swap = cfg.rotation === 90 || cfg.rotation === 270;
+  const w = swap ? size[1] : size[0];
+  const h = swap ? size[0] : size[1];
+  return { ex: (w / 2) * cfg.scale, ey: (h / 2) * cfg.scale };
+}
+
+function svgBadge(cls, label) {
+  const g = svgEl("g", "ov-badge " + cls);
+  g.appendChild(svgEl("circle", "", { r: 8, cx: 0, cy: 0 }));
+  if (label) g.appendChild(svgText("text", "", label, { x: 0, y: 4.2 }));
+  return g;
+}
+
+function svgBuildSymbol(cfg, def) {
+  const { ex, ey } = svgExtents(def, cfg);
+  const g = svgEl("g", "sym", {
+    "data-id": cfg.id,
+    "data-type": cfg.type,
+    "data-look": "none",
+    transform: "translate(" + svgNum(cfg.x) + " " + svgNum(cfg.y) + ")",
+  });
+  const item = { kind: "symbol", cfg, def, node: g, ex, ey, interactive: svgIsInteractive(cfg) };
+  item.title = svgEl("title");
+  g.appendChild(item.title);
+  g.appendChild(svgEl("rect", "hit", { x: -ex, y: -ey, width: ex * 2, height: ey * 2, rx: 4 }));
+  const art = svgEl("g", "art", {
+    transform: "rotate(" + svgNum(cfg.rotation) + ") scale(" + svgNum(cfg.mirror ? -cfg.scale : cfg.scale, 1) + " " + svgNum(cfg.scale, 1) + ")",
+  });
+  art.innerHTML = def.draw(cfg.params || {}); // static-markup: built-in symbol drawing, no user text
+  g.appendChild(art);
+  const ovl = svgEl("g", "ovl");
+  ovl.appendChild(svgEl("rect", "ov-outline", { x: -ex, y: -ey, width: ex * 2, height: ey * 2, rx: 4 }));
+  const fault = svgBadge("ov-badge-fault", "!");
+  fault.setAttribute("transform", "translate(" + svgNum(ex - 2) + " " + svgNum(-ey + 2) + ")");
+  const unavail = svgBadge("ov-badge-unavail", "?");
+  unavail.setAttribute("transform", "translate(" + svgNum(ex - 2) + " " + svgNum(-ey + 2) + ")");
+  const manual = svgBadge("ov-badge-manual", "");
+  manual.setAttribute("transform", "translate(" + svgNum(-ex + 2) + " " + svgNum(-ey + 2) + ")");
+  // Simple hand glyph: palm and four fingers plus thumb.
+  manual.appendChild(svgEl("path", "", { d: "M-3.5 4 V0 M-1.2 4 V-4.5 M1.2 4 V-4.5 M3.5 4 V-2 M-3.5 1 L-5.5 -1" }));
+  manual.appendChild(svgEl("path", "", { d: "M-3.5 4 H3.5" }));
+  ovl.appendChild(fault);
+  ovl.appendChild(unavail);
+  ovl.appendChild(manual);
+  const barW = Math.max(16, Math.min(32, ex * 2 - 8));
+  const pos = svgEl("g", "ov-pos", { transform: "translate(4 " + svgNum(ey + 4) + ")" });
+  pos.appendChild(svgEl("rect", "ov-pos-track", { x: 0, y: 0, width: barW, height: 5, rx: 2 }));
+  item.posBar = svgEl("rect", "ov-pos-bar", { x: 0, y: 0, width: 0, height: 5, rx: 2 });
+  item.posBarW = barW;
+  pos.appendChild(item.posBar);
+  item.posText = svgText("text", "", "", { x: svgNum(barW / 2), y: 16 });
+  pos.appendChild(item.posText);
+  ovl.appendChild(pos);
+  g.appendChild(ovl);
+  g.appendChild(svgEl("rect", "focus", { x: -ex - 3, y: -ey - 3, width: ex * 2 + 6, height: ey * 2 + 6, rx: 6 }));
+  return item;
+}
+
+function svgBuildPipe(cfg) {
+  const d = cfg.points.map((p, i) => (i ? "L" : "M") + svgNum(p[0]) + " " + svgNum(p[1])).join(" ");
+  const medium = SVG_MEDIA.indexOf(cfg.medium) >= 0 ? cfg.medium : "generic";
+  const dashed = cfg.dashed || medium === "dhw_circ";
+  const g = svgEl("g", "pipe-grp", { "data-id": cfg.id });
+  const path = svgEl("path", "pipe" + (dashed ? " dashed" : ""), {
+    d,
+    "data-medium": medium,
+    "stroke-width": svgNum(cfg.width, 6),
+  });
+  if (cfg.color) path.style.setProperty("stroke", cfg.color);
+  const flow = svgEl("path", "flow", { d, "stroke-width": svgNum(Math.max(1, cfg.width * 0.3), 2) });
+  g.appendChild(path);
+  g.appendChild(flow);
+  return { kind: "pipe", cfg, node: g, path, flow, interactive: false };
+}
+
+function svgBuildLabel(cfg) {
+  const node = svgEl("text", "lbl", {
+    "data-id": cfg.id,
+    "data-look": "none",
+    x: svgNum(cfg.x),
+    y: svgNum(cfg.y),
+    "font-size": svgNum(cfg.size, 14),
+    "text-anchor": SVG_ANCHORS[cfg.anchor] || "middle",
+    "dominant-baseline": "central",
+  });
+  const item = { kind: "label", cfg, node, interactive: svgIsInteractive(cfg) };
+  item.title = svgEl("title");
+  node.appendChild(item.title);
+  item.span = svgEl("tspan");
+  node.appendChild(item.span);
+  return item;
+}
+
+function svgBuildTextItem(cfg) {
+  const node = svgEl("text", "txt", {
+    "data-id": cfg.id,
+    x: svgNum(cfg.x),
+    y: svgNum(cfg.y),
+    "font-size": svgNum(cfg.size, 16),
+    "text-anchor": SVG_ANCHORS[cfg.anchor] || "start",
+    "font-weight": cfg.weight === "bold" ? "bold" : "normal",
+  });
+  node.appendChild(svgText("tspan", "", cfg.text));
+  return { kind: "text", cfg, node, interactive: svgIsInteractive(cfg) };
+}
+
+// Builds the whole scene. Returns { svg, items, byId } (byId: element id -> items).
+function svgBuildScene(config) {
+  const cv = config.canvas;
+  const svg = svgEl("svg", "canvas", {
+    viewBox: "0 0 " + svgNum(cv.width) + " " + svgNum(cv.height),
+    preserveAspectRatio: "xMidYMid meet",
+    role: "group",
+  });
+  svg.setAttribute("aria-label", config.title || "HVAC");
+  const items = [];
+  if (cv.background === "card") svg.appendChild(svgEl("rect", "bg", { x: 0, y: 0, width: svgNum(cv.width), height: svgNum(cv.height) }));
+  const layers = { pipes: svgEl("g", "pipes"), symbols: svgEl("g", "symbols"), labels: svgEl("g", "labels"), texts: svgEl("g", "texts") };
+  for (const p of config.pipes) items.push(svgBuildPipe(p));
+  for (const s of config.symbols) {
+    const def = symbolDef(s.type);
+    if (def) items.push(svgBuildSymbol(s, def));
+  }
+  for (const l of config.labels) items.push(svgBuildLabel(l));
+  for (const x of config.texts) items.push(svgBuildTextItem(x));
+  const layerOf = { pipe: "pipes", symbol: "symbols", label: "labels", text: "texts" };
+  const byId = new Map();
+  for (const it of items) {
+    layers[layerOf[it.kind]].appendChild(it.node);
+    let list = byId.get(it.cfg.id);
+    if (!list) byId.set(it.cfg.id, (list = []));
+    list.push(it);
+  }
+  for (const k of ["pipes", "symbols", "labels", "texts"]) svg.appendChild(layers[k]);
+  return { svg, items, byId };
+}
+
+function svgStateText(stateObj, hass, lang) {
+  if (!stateObj) return t(lang, "state.missing");
+  if (stateObj.state === "unavailable" || stateObj.state === "unknown") return t(lang, "state.unavailable");
+  let text = null;
+  try {
+    if (hass && typeof hass.formatEntityState === "function") text = hass.formatEntityState(stateObj);
+  } catch (e) {
+    text = null;
+  }
+  if (text === null || text === undefined) {
+    const unit = stateObj.attributes && stateObj.attributes.unit_of_measurement;
+    text = String(stateObj.state) + (unit ? " " + unit : "");
+  }
+  return String(text);
+}
+
+function svgFriendlyName(stateObj) {
+  const n = stateObj && stateObj.attributes ? stateObj.attributes.friendly_name : null;
+  return typeof n === "string" ? n : null;
+}
+
+function svgSetAttr(el, name, value) {
+  if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+}
+
+function svgSetText(el, text) {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+function svgUpdateSymbol(item, hass, lang, options) {
+  const cfg = item.cfg;
+  const states = hass && hass.states ? hass.states : {};
+  const view = computeSymbolView(cfg, states);
+  const stateObj = cfg.entity ? states[cfg.entity] : null;
+  const showUnavail = options.show_unavailable !== false;
+  const look = view.unavailable && !showUnavail ? null : view.look;
+  const node = item.node;
+  svgSetAttr(node, "data-look", look || "none");
+  const on = SVG_ACTIVE_LOOKS.indexOf(look) >= 0 || (view.position !== null && view.position > 0 && !look);
+  svgSetAttr(node, "data-on", on ? "1" : "0");
+  svgSetAttr(node, "data-fault", look === "fault" || look === "warning" ? "1" : "0");
+  svgSetAttr(node, "data-unavail", view.unavailable && showUnavail ? "1" : "0");
+  svgSetAttr(node, "data-manual", view.manual ? "1" : "0");
+  svgSetAttr(node, "data-pos", view.position !== null ? "1" : "0");
+  let posText = "";
+  if (view.position !== null) {
+    svgSetAttr(item.posBar, "width", String(svgNum(item.posBarW * view.position)));
+    posText = Math.round(view.position * 100) + "%";
+    svgSetText(item.posText, posText);
+  }
+  const name = cfg.name || svgFriendlyName(stateObj) || t(lang, "sym." + cfg.type);
+  const parts = [];
+  if (cfg.entity) parts.push(svgStateText(stateObj, hass, lang));
+  if (look) parts.push(t(lang, "look." + look));
+  if (view.manual) parts.push(t(lang, "look.manual"));
+  if (posText) parts.push(posText);
+  const label = parts.length ? name + ": " + parts.join(", ") : name;
+  svgSetAttr(node, "aria-label", label);
+  svgSetText(item.title, label);
+}
+
+function svgUpdateLabel(item, hass, lang) {
+  const cfg = item.cfg;
+  const states = hass && hass.states ? hass.states : {};
+  const view = computeLabelView(cfg, states);
+  let text;
+  if (!cfg.entity) text = (cfg.prefix || "") + (cfg.suffix || "");
+  else text = formatLabel(cfg, view.stateObj, hass, lang);
+  svgSetAttr(item.node, "data-look", view.look || "none");
+  svgSetText(item.span, text);
+  const name = svgFriendlyName(view.stateObj);
+  const label = name ? name + ": " + text : text;
+  svgSetAttr(item.node, "aria-label", label);
+  svgSetText(item.title, label);
+}
+
+function svgUpdatePipe(item, hass) {
+  const view = computePipeView(item.cfg, hass && hass.states ? hass.states : {});
+  item.flow.setAttribute("class", "flow" + (view.flowing ? " on" : ""));
+  item.path.setAttribute("class", "pipe" + (item.cfg.dashed || item.path.getAttribute("data-medium") === "dhw_circ" ? " dashed" : "") + (view.unavailable ? " unavail" : ""));
+}
+
+function svgUpdateItem(item, hass, lang, options) {
+  if (item.kind === "symbol") svgUpdateSymbol(item, hass, lang, options);
+  else if (item.kind === "label") svgUpdateLabel(item, hass, lang);
+  else if (item.kind === "pipe") svgUpdatePipe(item, hass);
+}
+
+// Static a11y attributes (set once at build time).
+function svgApplyRoles(item, lang) {
+  const node = item.node;
+  if (item.interactive) {
+    node.setAttribute("role", "button");
+    node.setAttribute("tabindex", "0");
+    node.classList.add("act");
+  } else if (item.kind === "symbol") {
+    node.setAttribute("role", "img");
+  }
+}

@@ -1,0 +1,89 @@
+// Number and label formatting (pure; uses Intl only).
+
+function numberLocale(hass) {
+  const loc = hass && hass.locale;
+  if (!loc || typeof loc !== "object") return undefined;
+  switch (loc.number_format) {
+    case "language":
+      return typeof loc.language === "string" ? loc.language : undefined;
+    case "comma_decimal":
+      return "en-US";
+    case "decimal_comma":
+      return "de-DE";
+    case "space_comma":
+      return "fr-FR";
+    default:
+      return undefined;
+  }
+}
+
+function formatNumber(value, precision, locale, grouping = true) {
+  const n = toNumber(value);
+  if (n === null) return String(value);
+  const opts = { useGrouping: !!grouping };
+  const p = toNumber(precision);
+  if (p !== null) {
+    const d = clamp(Math.round(p), 0, 6);
+    opts.minimumFractionDigits = d;
+    opts.maximumFractionDigits = d;
+  }
+  try {
+    return new Intl.NumberFormat(locale, opts).format(n);
+  } catch (e) {
+    try {
+      return new Intl.NumberFormat(undefined, opts).format(n);
+    } catch (e2) {
+      return String(n);
+    }
+  }
+}
+
+function formatPlain(v) {
+  if (v !== null && typeof v === "object") {
+    try {
+      return JSON.stringify(v);
+    } catch (e) {
+      return "";
+    }
+  }
+  return String(v);
+}
+
+function formatCall(fn, ctx, stateObj, arg) {
+  if (typeof fn !== "function") return null;
+  try {
+    const r = fn.call(ctx, stateObj, arg);
+    return r === undefined || r === null ? null : String(r);
+  } catch (e) {
+    return null;
+  }
+}
+
+function formatLabel(label, stateObj, hass, lang) {
+  if (!stateObj || typeof stateObj !== "object") return "?";
+  if (stateObj.state === "unavailable" || stateObj.state === "unknown") return "—";
+  const prefix = (label && label.prefix) || "";
+  const attrs = stateObj.attributes && typeof stateObj.attributes === "object" ? stateObj.attributes : {};
+  const attr = label && label.attribute ? label.attribute : null;
+  const raw = attr ? attrs[attr] : stateObj.state;
+  const precision = label ? label.precision : null;
+  const suffix = label && typeof label.suffix === "string" ? label.suffix : null;
+  const grouping = !(hass && hass.locale && hass.locale.number_format === "none");
+  let text;
+  if (precision !== null && precision !== undefined && toNumber(raw) !== null) {
+    const unit = suffix !== null ? suffix : attr ? "" : attrs.unit_of_measurement;
+    text = formatNumber(raw, precision, numberLocale(hass), grouping);
+    if (unit) text += " " + unit;
+  } else if (attr) {
+    text = formatCall(hass && hass.formatEntityAttributeValue, hass, stateObj, attr);
+    if (text === null) text = raw === undefined || raw === null ? "?" : formatPlain(raw);
+    if (suffix) text += " " + suffix;
+  } else {
+    text = formatCall(hass && hass.formatEntityState, hass, stateObj);
+    if (text === null) {
+      const unit = suffix !== null ? suffix : attrs.unit_of_measurement;
+      text = String(stateObj.state) + (unit ? " " + unit : "");
+    }
+  }
+  return prefix + text;
+}

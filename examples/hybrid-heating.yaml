@@ -1,0 +1,219 @@
+# HVAC Drawer - hibrid fűtési séma (hőszivattyú + gázkazán + puffer + HMV +
+# keverős padlófűtés + radiátoros kör). Minden entitás KITALÁLT: a saját
+# entitásaidra cseréld. A kártya típusa: custom:hvac-drawer-card.
+#
+# Koordináták: a rajzvászon 1200 x 700 egység. A csövek végpontja a szimbólum
+# csatlakozási pontján van: pont = (x + port.x, y + port.y) (forgatás nélkül).
+# A csövek kapcsolat nélküli kereszteződése (pl. a (320, 340) pontban) szándékos.
+type: custom:hvac-drawer-card
+schema: 1
+title: Hibrid fűtés
+canvas:
+  width: 1200
+  height: 700
+  background: card
+options:
+  animations: true
+  show_unavailable: true
+  action_handler: auto
+
+pipes:
+  # --- hőszivattyú -> puffer (kör1) ---
+  - { id: hp_supply, medium: supply, flow: switch.hp_kor_szivattyu, points: [[200, 148], [320, 148], [320, 280], [380, 280]] }
+  - { id: hp_ret_a, medium: return, flow: switch.hp_kor_szivattyu, points: [[200, 172], [230, 172]] }
+  - { id: hp_ret_b, medium: return, flow: switch.hp_kor_szivattyu, points: [[270, 172], [300, 172], [300, 340], [380, 340]] }
+  # --- gázkazán -> puffer ---
+  - { id: boiler_supply_a, medium: supply, flow: switch.kazan_kor1_szivattyu, points: [[180, 440], [230, 440]] }
+  - { id: boiler_supply_b, medium: supply, flow: switch.kazan_kor1_szivattyu, points: [[270, 440], [320, 440], [320, 280], [380, 280]] }
+  - { id: boiler_return, medium: return, flow: switch.kazan_kor1_szivattyu, points: [[180, 480], [340, 480], [340, 340], [380, 340]] }
+  - { id: gas_in, medium: gas, points: [[126, 500], [126, 570]] }
+  # --- puffer fogyasztói oldal: előremenő és visszatérő gyűjtő ---
+  - { id: load_supply, medium: supply, points: [[460, 280], [900, 280]] }
+  - { id: load_return, medium: return, points: [[460, 340], [1100, 340]] }
+  - { id: vessel_stub, medium: return, points: [[500, 323], [500, 340]] }
+  - { id: pressure_stub, medium: return, points: [[560, 324], [560, 340]] }
+  - { id: temp_stub, medium: supply, points: [[520, 264], [520, 280]], width: 3 }
+  # --- HMV töltés ---
+  - { id: dhw_charge_a, medium: supply, flow: valve.hmv_toltoszelep, points: [[560, 280], [560, 146], [570, 146]] }
+  - { id: dhw_charge_b, medium: supply, flow: valve.hmv_toltoszelep, points: [[610, 146], [660, 146]] }
+  - { id: dhw_charge_ret, medium: return, flow: valve.hmv_toltoszelep, points: [[660, 170], [620, 170], [620, 340]] }
+  - { id: dhw_hot, medium: dhw, points: [[700, 90], [700, 58]] }
+  - { id: dhw_cold, medium: cold, points: [[688, 210], [688, 262]] }
+  # --- keverős padlófűtési kör ---
+  - { id: floor_supply_a, medium: supply, points: [[740, 280], [740, 420], [780, 420]] }
+  - { id: floor_supply_b, medium: supply, flow: switch.padlofutes_szivattyu, points: [[820, 420], [840, 420]] }
+  - { id: floor_supply_c, medium: supply, flow: switch.padlofutes_szivattyu, points: [[880, 420], [960, 420], [960, 440], [980, 440]] }
+  - { id: floor_temp_stub, medium: supply, points: [[920, 404], [920, 420]], width: 3 }
+  - { id: floor_mix_bypass, medium: return, points: [[800, 440], [800, 500]] }
+  - { id: floor_return, medium: return, flow: switch.padlofutes_szivattyu, points: [[980, 460], [940, 460], [940, 500], [700, 500], [700, 340]] }
+  # --- radiátoros kör ---
+  - { id: rad_supply_a, medium: supply, flow: binary_sensor.radiator_kor_aktiv, points: [[900, 280], [900, 150], [920, 150]] }
+  - { id: rad_supply_b, medium: supply, flow: binary_sensor.radiator_kor_aktiv, points: [[960, 150], [980, 150]] }
+  - { id: rad_return, medium: return, flow: binary_sensor.radiator_kor_aktiv, points: [[1060, 150], [1100, 150], [1100, 340]] }
+  # jelmagyarázat (közegszínek)
+  - { id: leg_supply, medium: supply, points: [[600, 640], [640, 640]] }
+  - { id: leg_return, medium: return, points: [[730, 640], [770, 640]] }
+  - { id: leg_dhw, medium: dhw, points: [[870, 640], [910, 640]] }
+  - { id: leg_cold, medium: cold, points: [[950, 640], [990, 640]] }
+  - { id: leg_gas, medium: gas, points: [[1060, 640], [1100, 640]] }
+
+symbols:
+  - id: hp
+    type: heat_pump_monoblock
+    x: 140
+    y: 160
+    entity: climate.hoszivattyu
+    name: Hőszivattyú
+    state_rules:
+      - when: { entity: binary_sensor.hoszivattyu_leolvasztas, state: "on" }
+        look: defrost
+      - when: { entity: binary_sensor.hoszivattyu_hiba, state: "on" }
+        look: fault
+  - id: hp_pump
+    type: pump
+    x: 250
+    y: 172
+    entity: switch.hp_kor_szivattyu
+    name: Hőszivattyú-kör szivattyú
+    tap_action: { action: toggle, confirmation: true }
+    hold_action: { action: more-info }
+  - id: boiler
+    type: boiler_gas
+    x: 140
+    y: 460
+    entity: switch.kazan_ego
+    name: Gázkazán
+    state_rules:
+      - when: { entity: binary_sensor.kazan_hiba, state: "on" }
+        look: fault
+      - when: { state: "on" }
+        look: heating
+  - id: boiler_pump
+    type: pump
+    x: 250
+    y: 440
+    entity: switch.kazan_kor1_szivattyu
+    name: Kazánkör szivattyú
+    manual: { entity: input_boolean.kazan_kezi_uzem }
+    tap_action: { action: toggle, confirmation: { text: "Biztosan átkapcsolod a kazánkör szivattyúját?" } }
+    hold_action: { action: more-info }
+  - id: buffer
+    type: buffer_tank
+    x: 420
+    y: 310
+    name: Puffertároló
+  - id: vessel
+    type: expansion_vessel
+    x: 500
+    y: 303
+    name: Tágulási tartály
+  - id: pressure
+    type: pressure_sensor
+    x: 560
+    y: 308
+    entity: sensor.futes_nyomas
+    name: Rendszernyomás
+  - id: temp_supply
+    type: temp_sensor
+    x: 520
+    y: 248
+    entity: sensor.kor_eloremeno_homerseklet
+    name: Előremenő hőmérséklet
+  - id: dhw_valve
+    type: valve_2way_motor
+    x: 590
+    y: 146
+    entity: valve.hmv_toltoszelep
+    name: HMV töltőszelep
+    tap_action: { action: toggle, confirmation: true }
+  - id: dhw
+    type: dhw_tank
+    x: 700
+    y: 150
+    name: HMV-tároló
+    entity: sensor.hmv_tarolo_homerseklet
+    state_rules:
+      - when: { above: 60 }
+        look: warning
+  - id: mix
+    type: valve_3way_mix
+    x: 800
+    y: 420
+    entity: sensor.padlo_keverocelep_allas
+    name: Keverőszelep
+    position: { min: 0, max: 100 }
+  - id: floor_pump
+    type: pump
+    x: 860
+    y: 420
+    entity: switch.padlofutes_szivattyu
+    name: Padlófűtés szivattyú
+    tap_action: { action: toggle }
+    hold_action: { action: more-info }
+  - id: temp_floor
+    type: temp_sensor
+    x: 920
+    y: 388
+    entity: sensor.padlo_eloremeno_homerseklet
+    name: Padló előremenő
+  - id: floor
+    type: floor_heating
+    x: 1020
+    y: 450
+    entity: climate.padlofutes_kor
+    name: Padlófűtés
+  - id: rad_valve
+    type: valve_2way_motor
+    x: 940
+    y: 150
+    entity: valve.radiator_zonaszelep
+    name: Radiátor zónaszelep
+  - id: rad
+    type: radiator
+    x: 1020
+    y: 150
+    entity: climate.nappali_termosztat
+    name: Radiátor
+  - id: thermostat
+    type: thermostat
+    x: 1020
+    y: 215
+    entity: climate.nappali_termosztat
+    name: Nappali termosztát
+  - id: controller
+    type: controller
+    x: 1140
+    y: 60
+    entity: binary_sensor.hibrid_vezerlo_online
+    name: Hibrid vezérlő
+
+labels:
+  - { id: l_hp_supply, x: 260, y: 134, size: 13, entity: sensor.hoszivattyu_eloremeno_homerseklet, precision: 1 }
+  - { id: l_boiler_supply, x: 260, y: 410, size: 13, entity: sensor.kazan_elore_homerseklet, precision: 1, state_rules: [{ when: { above: 85 }, look: warning }] }
+  - { id: l_buf_top, x: 420, y: 296, size: 14, entity: sensor.puffer_felso_homerseklet, precision: 1, state_rules: [{ when: { above: 65 }, look: warning }] }
+  - { id: l_buf_bottom, x: 420, y: 338, size: 14, entity: sensor.puffer_also_homerseklet, precision: 1 }
+  - { id: l_supply_t, x: 520, y: 232, size: 13, entity: sensor.kor_eloremeno_homerseklet, precision: 1 }
+  - { id: l_pressure, x: 560, y: 366, size: 13, entity: sensor.futes_nyomas, precision: 1, suffix: bar }
+  - { id: l_dhw, x: 700, y: 160, size: 16, entity: sensor.hmv_tarolo_homerseklet, precision: 0 }
+  - { id: l_mix, x: 812, y: 470, size: 13, anchor: start, entity: sensor.padlo_keverocelep_allas, precision: 0, suffix: "%" }
+  - { id: l_floor_t, x: 920, y: 372, size: 13, entity: sensor.padlo_eloremeno_homerseklet, precision: 1 }
+  - { id: l_room, x: 1020, y: 262, size: 16, entity: climate.nappali_termosztat, attribute: current_temperature, precision: 1, suffix: "°C" }
+  - { id: l_room_target, x: 1020, y: 282, size: 12, entity: climate.nappali_termosztat, attribute: temperature, precision: 1, prefix: "cél: ", suffix: "°C" }
+
+texts:
+  - { id: t_title, x: 30, y: 44, text: Hibrid fűtési rendszer, size: 24, weight: bold }
+  - { id: t_hp, x: 140, y: 222, text: Hőszivattyú, size: 14, anchor: middle }
+  - { id: t_boiler, x: 140, y: 518, text: Gázkazán, size: 14, anchor: middle }
+  - { id: t_gas, x: 126, y: 590, text: Gázcsatlakozás, size: 12, anchor: middle }
+  - { id: t_buffer, x: 420, y: 392, text: Puffertároló, size: 14, anchor: middle }
+  - { id: t_dhw_out, x: 700, y: 46, text: Melegvíz (HMV), size: 13, anchor: middle }
+  - { id: t_dhw_in, x: 688, y: 252, text: Hidegvíz, size: 12, anchor: end }
+  - { id: t_floor, x: 1020, y: 492, text: Padlófűtés, size: 14, anchor: middle }
+  - { id: t_rad, x: 1020, y: 112, text: Radiátoros kör, size: 14, anchor: middle }
+  - { id: t_ctrl, x: 1140, y: 100, text: Vezérlő, size: 12, anchor: middle }
+  # jelmagyarázat
+  - { id: t_leg_s, x: 650, y: 645, text: Előremenő, size: 12 }
+  - { id: t_leg_r, x: 780, y: 645, text: Visszatérő, size: 12 }
+  - { id: t_leg_d, x: 920, y: 645, text: HMV, size: 12 }
+  - { id: t_leg_c, x: 1000, y: 645, text: Hidegvíz, size: 12 }
+  - { id: t_leg_g, x: 1110, y: 645, text: Gáz, size: 12 }

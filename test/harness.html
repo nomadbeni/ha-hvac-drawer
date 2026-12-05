@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>HVAC Drawer test harness</title>
+<style>
+  html, body { margin: 0; padding: 0; background: var(--lovelace-background, #f2f2f2); color: var(--primary-text-color, #212121); font-family: sans-serif; }
+  body { padding: 8px; max-width: 100vw; overflow-x: hidden; }
+  #controls { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  #controls button, #controls select { font-size: 12px; padding: 4px 6px; }
+  #host { display: block; max-width: 100%; }
+  #log { max-height: 160px; overflow: auto; font-size: 11px; background: var(--card-background-color, #fff); padding: 4px; margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div id="controls"></div>
+<div id="host"></div>
+<pre id="log"></pre>
+<script src="../dist/ha-hvac-drawer.js"></script>
+<script src="fixtures/hybrid.js"></script>
+<script>
+(function () {
+  "use strict";
+  const params = new URLSearchParams(location.search);
+  const THEMES = {
+    light: {
+      "--primary-text-color": "#212121", "--secondary-text-color": "#727272", "--disabled-text-color": "#9e9e9e",
+      "--card-background-color": "#ffffff", "--lovelace-background": "#f2f2f2", "--divider-color": "#e0e0e0",
+      "--primary-color": "#03a9f4", "--error-color": "#db4437", "--success-color": "#2e7d32",
+      "--warning-color": "#e68a00", "--info-color": "#039be5",
+      "--state-climate-heat-color": "#ef6c00", "--state-climate-cool-color": "#1e88e5"
+    },
+    dark: {
+      "--primary-text-color": "#e1e1e1", "--secondary-text-color": "#9b9b9b", "--disabled-text-color": "#6f6f6f",
+      "--card-background-color": "#1c1c1c", "--lovelace-background": "#111111", "--divider-color": "#383838",
+      "--primary-color": "#03a9f4", "--error-color": "#ef5350", "--success-color": "#66bb6a",
+      "--warning-color": "#ffa726", "--info-color": "#4fc3f7",
+      "--state-climate-heat-color": "#ff8f3a", "--state-climate-cool-color": "#64b5f6"
+    }
+  };
+
+  const H = (window.harness = {
+    log: [],
+    params: params,
+    fixtureName: params.get("fixture") || "hybrid",
+    lang: params.get("lang") || "en",
+    version: params.get("ver") === "old" ? "2022.12.0" : "2025.1.0",
+    theme: params.get("theme") || "light",
+    card: null,
+    hass: null
+  });
+
+  H.setTheme = function (name) {
+    H.theme = name;
+    const vars = THEMES[name] || THEMES.light;
+    for (const k of Object.keys(vars)) document.documentElement.style.setProperty(k, vars[k]);
+    document.documentElement.style.colorScheme = name;
+  };
+
+  function record(type, detail) {
+    const entry = { type: type, detail: detail };
+    H.log.push(entry);
+    const el = document.getElementById("log");
+    el.textContent += type + " " + JSON.stringify(detail) + "\n";
+    el.scrollTop = el.scrollHeight;
+  }
+  H.clearLog = function () { H.log.length = 0; document.getElementById("log").textContent = ""; };
+
+  function formatEntityState(s) {
+    const u = s.attributes && s.attributes.unit_of_measurement;
+    if (s.state === "on") return H.lang === "hu" ? "Be" : "On";
+    if (s.state === "off") return H.lang === "hu" ? "Ki" : "Off";
+    const n = Number(s.state);
+    const text = Number.isFinite(n) && s.state.trim() !== ""
+      ? new Intl.NumberFormat(H.lang === "hu" ? "hu-HU" : "en-US", { maximumFractionDigits: 1 }).format(n)
+      : s.state;
+    return u ? text + " " + u : text;
+  }
+
+  function makeHass(states) {
+    return {
+      states: states,
+      language: H.lang,
+      locale: { language: H.lang, number_format: "language" },
+      config: { version: H.version },
+      user: { id: "user-1", name: "Tester" },
+      formatEntityState: formatEntityState,
+      callService: function (domain, service, data, target) {
+        record("callService", { domain: domain, service: service, data: data || {}, target: target || null });
+        if (domain === "homeassistant" && service === "toggle" && data && data.entity_id) {
+          const old = H.hass.states[data.entity_id];
+          if (old) H.setState(data.entity_id, old.state === "on" ? "off" : "on");
+        }
+        return Promise.resolve();
+      }
+    };
+  }
+
+  // Immutable state change: new state object, new states map, new hass object.
+  H.setState = function (id, state, attributes) {
+    const old = H.hass.states[id] || { attributes: {} };
+    const next = { entity_id: id, state: state, attributes: attributes || old.attributes, last_changed: new Date().toISOString() };
+    const states = Object.assign({}, H.hass.states);
+    states[id] = next;
+    H.hass = Object.assign({}, H.hass, { states: states });
+    H.card.hass = H.hass;
+  };
+  H.setLang = function (lang) {
+    H.lang = lang;
+    H.hass = Object.assign({}, H.hass, { language: lang, locale: { language: lang, number_format: "language" } });
+    H.card.hass = H.hass;
+  };
+
+  function withIds(states) {
+    const out = {};
+    for (const id of Object.keys(states)) {
+      out[id] = Object.assign({ entity_id: id, last_changed: "2026-01-01T00:00:00Z" }, JSON.parse(JSON.stringify(states[id])));
+    }
+    return out;
+  }
+
+  H.load = function (name) {
+    const fx = window.HD_FIXTURES[name];
+    const host = document.getElementById("host");
+    while (host.firstChild) host.removeChild(host.firstChild);
+    const config = JSON.parse(JSON.stringify(fx.config));
+    if (params.get("anim") === "0") config.options = Object.assign({}, config.options, { animations: false });
+    if (params.get("handler")) config.options = Object.assign({}, config.options, { action_handler: params.get("handler") });
+    H.config = config;
+    const card = document.createElement("hvac-drawer-card");
+    host.appendChild(card);
+    H.card = card;
+    H.hass = makeHass(withIds(fx.states));
+    card.setConfig(config);
+    card.hass = H.hass;
+  };
+
+  for (const ev of ["hass-action", "hass-more-info", "ll-custom"]) {
+    document.addEventListener(ev, function (e) { record(ev, e.detail); });
+  }
+  window.addEventListener("location-changed", function (e) { record("location-changed", e.detail || {}); });
+
+  function button(label, fn) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.addEventListener("click", fn);
+    document.getElementById("controls").appendChild(b);
+    return b;
+  }
+  button("Pump K1 on/off", function () {
+    const cur = H.hass.states["switch.kazan_kor1_szivattyu"].state;
+    H.setState("switch.kazan_kor1_szivattyu", cur === "on" ? "off" : "on");
+  });
+  button("Mixing valve 0/50/100", function () {
+    const cur = H.hass.states["valve.kor1_keverszelep"].attributes.current_position;
+    const next = cur === 0 ? 50 : cur === 50 ? 100 : 0;
+    H.setState("valve.kor1_keverszelep", next === 0 ? "closed" : "open", { current_position: next, friendly_name: "Mixing valve" });
+  });
+  button("Pump K1 unavailable", function () { H.setState("switch.kazan_kor1_szivattyu", "unavailable"); });
+  button("Heat pump fault", function () { H.setState("binary_sensor.hoszivattyu_hiba", "on"); });
+  button("K1 manual", function () { H.setState("input_boolean.kazan_kor1_kezi", "on"); });
+  button("HU/EN", function () { H.setLang(H.lang === "hu" ? "en" : "hu"); });
+  button("Light/dark", function () { H.setTheme(H.theme === "dark" ? "light" : "dark"); });
+
+  H.setTheme(H.theme);
+  H.load(H.fixtureName);
+  H.ready = true;
+})();
+</script>
+</body>
+</html>

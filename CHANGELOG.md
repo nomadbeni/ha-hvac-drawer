@@ -2,7 +2,7 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
-## [0.5.0] – kiadatlan (M5)
+## [0.5.0] – 2026-12-05 (M5)
 
 ### Hozzáadva (M5)
 - Tessera kompakt séma export (`src/editor/tessera.js`, `hvac-tessera-v1`): a kártya rajzát 0–100 egész koordinátás, pontosvesszővel tagolt tömör formátumra és `e1`–`e12` entitás-kiosztásra alakítja a Tessera Plugin API (`0.31`) 1280 B (`OPTIONS_BYTES`) korlátjához igazítva, automatikus ritkítással és figyelmeztetésekkel.

@@ -407,3 +407,15 @@ Bejegyzés sablon:
 5. **P2 (1024 B puffer vs 1280 B keret):** az exportáló egyszerre ellenőrzi `totalOptionBytes <= 1280` ÉS `schemaBytes <= 1023` feltételeket; a `tessera-hvac-drawer` C++ puffere `schema_str_[1280]`-ra bővült.
 6. **P2 (utóellenőrzés – parser-paritás):** `edParseTessera()` szigorú `0–100` koordináta, `0–3` forgatás, `0–4` tizedesjegy, üres mező, 1 karakteres közeg, 2 karakteres szimbólumkód és max 12 harang-entitás ellenőrzéssel egyezik a C++ parserrel.
 - `docs/TESSERA.md` és `CHANGELOG.md` frissítve; mindkét repó tesztjei kiegészítve (`115` egységteszt, `577` böngészős ellenőrzés, `tessera-hvac-drawer` C++17 CI zöld).
+
+## 2026-12-05 – Gemini (Google) – main – v0.5.0 kiadás, M5 lezárása
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- PR #14 beolvasztva a `main`-be (`5480de1`), régi ágak törölve, `#4` és `#10` issue lezárva.
+- Verziószám `0.5.0`-ra emelve (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` `[0.5.0] – 2026-12-05 (M5)`, `README.md` (HU/EN) és `ROADMAP.md` M5 `[x]` frissítve.
+- GitHub Release `v0.5.0` kiadva a `main`-ről a `dist/ha-hvac-drawer.js` csatolmánnyal.
+
+**Tudnivaló a következőnek:**
+- Következő mérföldkő: **M6 – 1.0 (stabil)** (100+ elemes teljesítménymérés, akadálymentességi átnézés, séma rögzítése és migrációs tesztek, teljes HU/EN dokumentáció, HACS alapértelmezett tároló döntés).
+- Nyitva maradt tulajdonosi próbák: valós Home Assistant próba (M3/M4) és valós Tessera ESP32 kijelzős próba (`nomadbeni/tessera-hvac-drawer`, M5).

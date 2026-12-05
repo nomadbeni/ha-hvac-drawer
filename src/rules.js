@@ -1,0 +1,169 @@
+// State -> appearance rules (pure functions, no DOM).
+
+const LOOKS = [
+  "running", "stopped", "fault", "warning", "manual", "unavailable",
+  "open", "closed", "heating", "cooling", "defrost", "idle", "off"
+];
+
+const RULE_PROBLEM_CLASSES = ["problem", "safety", "smoke", "gas", "moisture"];
+const RULE_POSITION_TYPES = ["valve_2way_motor", "valve_3way_mix"];
+
+function ruleState(states, entityId) {
+  if (!states || typeof entityId !== "string") return undefined;
+  const s = states[entityId];
+  return s && typeof s === "object" ? s : undefined;
+}
+
+function ruleDomain(entityId) {
+  return typeof entityId === "string" ? entityId.split(".")[0] : "";
+}
+
+function isUnavailable(stateObj) {
+  return !stateObj || typeof stateObj !== "object" || stateObj.state === "unavailable" || stateObj.state === "unknown";
+}
+
+function ruleList(v) {
+  return Array.isArray(v) ? v : [v];
+}
+
+function matchWhen(when, entityId, states) {
+  if (!when || typeof when !== "object") return true;
+  const entity = typeof when.entity === "string" ? when.entity : entityId;
+  const stateObj = ruleState(states, entity);
+  if (when.unavailable !== undefined && isUnavailable(stateObj) !== !!when.unavailable) return false;
+  const needsValue =
+    when.state !== undefined || when.state_not !== undefined || when.above !== undefined || when.below !== undefined;
+  if (!needsValue) return true;
+  if (!stateObj) return false;
+  const value = when.attribute
+    ? stateObj.attributes && typeof stateObj.attributes === "object"
+      ? stateObj.attributes[when.attribute]
+      : undefined
+    : stateObj.state;
+  if (value === undefined || value === null) return false;
+  const text = String(value);
+  if (when.state !== undefined && !ruleList(when.state).some((s) => String(s) === text)) return false;
+  if (when.state_not !== undefined && ruleList(when.state_not).some((s) => String(s) === text)) return false;
+  if (when.above !== undefined || when.below !== undefined) {
+    const n = toNumber(value);
+    if (n === null) return false;
+    if (when.above !== undefined && !(n > when.above)) return false;
+    if (when.below !== undefined && !(n < when.below)) return false;
+  }
+  return true;
+}
+
+function resolveLook(rules, entityId, states) {
+  if (!Array.isArray(rules)) return null;
+  for (const r of rules) {
+    if (r && matchWhen(r.when, entityId, states)) return r.look;
+  }
+  return null;
+}
+
+function defaultLook(stateObj, entityId) {
+  if (isUnavailable(stateObj)) return "unavailable";
+  const domain = ruleDomain(stateObj.entity_id || entityId);
+  const attrs = stateObj.attributes && typeof stateObj.attributes === "object" ? stateObj.attributes : {};
+  const st = stateObj.state;
+  switch (domain) {
+    case "switch":
+    case "input_boolean":
+    case "fan":
+    case "light":
+      return st === "on" ? "running" : st === "off" ? "stopped" : null;
+    case "binary_sensor":
+      if (RULE_PROBLEM_CLASSES.indexOf(attrs.device_class) >= 0) return st === "on" ? "fault" : null;
+      return st === "on" ? "running" : st === "off" ? "stopped" : null;
+    case "valve":
+    case "cover":
+      if (st === "open" || st === "opening") return "open";
+      if (st === "closed" || st === "closing") return "closed";
+      return null;
+    case "climate": {
+      const a = attrs.hvac_action;
+      if (a === "heating" || a === "cooling" || a === "idle" || a === "off") return a;
+      if (a === "defrosting") return "defrost";
+      return st === "off" ? "off" : null;
+    }
+    case "water_heater":
+      return st === "off" ? "off" : "idle";
+    default:
+      return null;
+  }
+}
+
+function computeSymbolView(sym, states) {
+  const entity = sym && sym.entity ? sym.entity : null;
+  const stateObj = entity ? ruleState(states, entity) : undefined;
+  const missing = !!entity && !stateObj;
+  const unavailable = entity ? isUnavailable(stateObj) : false;
+  let look = null;
+  if (unavailable) look = "unavailable";
+  else look = resolveLook(sym && sym.state_rules, entity, states) || (stateObj ? defaultLook(stateObj, entity) : null);
+  const manualObj = sym && sym.manual && sym.manual.entity ? ruleState(states, sym.manual.entity) : undefined;
+  const manual = !!manualObj && manualObj.state === "on";
+  let position = null;
+  const cfg = sym && sym.position ? sym.position : sym && RULE_POSITION_TYPES.indexOf(sym.type) >= 0 ? { attribute: null, min: 0, max: 100 } : null;
+  if (cfg && stateObj && !unavailable) {
+    const attr = cfg.attribute || (ruleDomain(entity) === "valve" || ruleDomain(entity) === "cover" ? "current_position" : null);
+    const raw = attr ? (stateObj.attributes ? stateObj.attributes[attr] : undefined) : stateObj.state;
+    const n = toNumber(raw);
+    const min = toNumber(cfg.min) === null ? 0 : cfg.min;
+    const max = toNumber(cfg.max) === null ? 100 : cfg.max;
+    if (n !== null && max !== min) position = clamp((n - min) / (max - min), 0, 1);
+  }
+  return { look, unavailable, missing, manual, position, state: stateObj ? String(stateObj.state) : null };
+}
+
+function computeLabelView(label, states) {
+  const entity = label && label.entity ? label.entity : null;
+  const stateObj = entity ? ruleState(states, entity) : undefined;
+  const missing = !!entity && !stateObj;
+  const unavailable = entity ? isUnavailable(stateObj) : false;
+  const look = unavailable ? "unavailable" : resolveLook(label && label.state_rules, entity, states);
+  let raw = null;
+  if (stateObj && !unavailable) {
+    const v = label.attribute
+      ? stateObj.attributes && typeof stateObj.attributes === "object" ? stateObj.attributes[label.attribute] : undefined
+      : stateObj.state;
+    raw = v === undefined ? null : v;
+  }
+  return { look, unavailable, missing, raw, stateObj: stateObj || null };
+}
+
+function computePipeView(pipe, states) {
+  const entity = pipe && pipe.flow ? pipe.flow : null;
+  if (!entity) return { flowing: false, unavailable: false };
+  const stateObj = ruleState(states, entity);
+  if (isUnavailable(stateObj)) return { flowing: false, unavailable: true };
+  const n = toNumber(stateObj.state);
+  return { flowing: stateObj.state === "on" || (n !== null && n > 0), unavailable: false };
+}
+
+function trackedEntities(config) {
+  const map = new Map();
+  const add = (entityId, elId) => {
+    if (typeof entityId !== "string" || !entityId) return;
+    let list = map.get(entityId);
+    if (!list) map.set(entityId, (list = []));
+    if (list.indexOf(elId) < 0) list.push(elId);
+  };
+  const addRules = (rules, elId) => {
+    for (const r of Array.isArray(rules) ? rules : []) {
+      if (r && r.when) add(r.when.entity, elId);
+    }
+  };
+  if (!config || typeof config !== "object") return map;
+  for (const s of config.symbols || []) {
+    add(s.entity, s.id);
+    if (s.manual) add(s.manual.entity, s.id);
+    addRules(s.state_rules, s.id);
+  }
+  for (const l of config.labels || []) {
+    add(l.entity, l.id);
+    addRules(l.state_rules, l.id);
+  }
+  for (const p of config.pipes || []) add(p.flow, p.id);
+  return map;
+}

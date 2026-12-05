@@ -1,0 +1,59 @@
+// Small shared helpers (pure, no DOM).
+
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function isPlainObject(v) {
+  if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+
+// Deep copy of JSON-like data. Drops forbidden keys, functions, symbols and
+// non-finite numbers; caps depth, array length, key count and string length.
+function safeClone(v, depth = 8) {
+  if (v === null) return null;
+  const type = typeof v;
+  if (type === "string") return v.length > 5000 ? v.slice(0, 5000) : v;
+  if (type === "boolean") return v;
+  if (type === "number") return Number.isFinite(v) ? v : undefined;
+  if (type !== "object" || depth <= 0) return undefined;
+  if (Array.isArray(v)) {
+    const out = [];
+    const n = Math.min(v.length, 1000);
+    for (let i = 0; i < n; i++) {
+      const c = safeClone(v[i], depth - 1);
+      if (c !== undefined) out.push(c);
+    }
+    return out;
+  }
+  if (!isPlainObject(v)) return undefined;
+  const out = {};
+  let count = 0;
+  for (const key of Object.keys(v)) {
+    if (FORBIDDEN_KEYS.has(key)) continue;
+    if (++count > 200) break;
+    const c = safeClone(v[key], depth - 1);
+    if (c !== undefined) out[key] = c;
+  }
+  return out;
+}
+
+function isEntityId(s) {
+  return typeof s === "string" && s.length <= 255 && /^[a-z_]+\.[a-z0-9_]+$/.test(s);
+}
+
+// Finite number or null. Accepts numeric strings, rejects "", NaN, Infinity.
+function toNumber(v) {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v === "string") {
+    const s = v.trim();
+    if (s === "" || s.length > 40) return null;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+function clamp(v, min, max) {
+  return Math.min(max, Math.max(min, v));
+}

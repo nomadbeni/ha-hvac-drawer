@@ -205,3 +205,15 @@ Bejegyzés sablon:
 
 **Nyitva maradt:** rövid független utóellenőrzés erre a commitra (az M1 gyakorlata szerint), utána tulajdonosi jóváhagyás, beolvasztás, v0.2.0 kiadás.
 
+
+## 2026-12-05 – Claude (Anthropic) – m2-riasztas – v0.2.0 kiadás előkészítése
+**Állapot:** befejezve
+
+**Elkészült:**
+- Az utóellenőrzés (`docs/reviews/0.2.0-2026-12-05-2.md`, Gemini) „elfogadva”, nyitott találat nincs; a PR #5 CI-je (build, szabályok, egységtesztek, HACS) zöld.
+- ROADMAP: M2 ellenőrzési pont `[x]`; a kiadás pont nyitva. CHANGELOG `[0.2.0] – 2026-12-05 (M2)`. README állapot és jelvény v0.2.0. Az MI-jelölés szövege változatlanul igaz (a v0.2.0-t is Gemini ellenőrizte).
+- Ez a commit csak szöveget módosít; a kód és a dist nem változott.
+
+**Következő lépés:**
+1. A tulajdonos beolvasztja a PR #5-öt a `main`-be (saját PR-t ügynök nem olvaszt be).
+2. Utána: GitHub Release `v0.2.0` a `main`-ről, `dist/ha-hvac-drawer.js` csatolva; ROADMAP „Kiadás v0.2.0” és az M2 fejléc `[x]`. Majd M3 új ágon (`m3-<rovid-nev>`).

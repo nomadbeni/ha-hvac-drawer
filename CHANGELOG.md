@@ -2,7 +2,7 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
-## [0.2.0] – kiadatlan (M2, független ellenőrzésre vár)
+## [0.2.0] – 2026-12-05 (M2)
 
 ### Hozzáadva
 - Riasztás harang (`bells`): figyelt entitások listája, három állapot (nincs riasztás: halvány körvonal; aktív: piros, szám jelvény, villog; nyugtázott: piros, szám és pipa jel, nem villog).

@@ -1,0 +1,445 @@
+# Konfigurációs referencia
+
+Ez a dokumentum a **HVAC Drawer** kártya (`custom:hvac-drawer-card`) konfigurációját írja le, a séma 1. változatában (`schema: 1`). A forrása a kód (`src/config.js`, `src/rules.js`, `src/format.js`, `src/symbols/heating.js`); ha eltérést találsz, a kód az erősebb, és az eltérést jelezd. A tervezési háttér az [ARCHITECTURE.md](ARCHITECTURE.md) 4. pontjában van.
+
+A teljes, kipróbálható példa: [examples/hybrid-heating.yaml](../examples/hybrid-heating.yaml). Minden példában szereplő entitás kitalált.
+
+Tartalom:
+
+1. [Alapelvek](#1-alapelvek)
+2. [Legfelső szint](#2-legfelső-szint)
+3. [Közös szabályok: azonosítók, koordináták, hibák](#3-közös-szabályok)
+4. [`pipes`: csővezetékek](#4-pipes-csővezetékek)
+5. [`symbols`: szimbólumok](#5-symbols-szimbólumok)
+6. [`labels`: értékfeliratok](#6-labels-értékfeliratok)
+7. [`texts`: szabad szövegek](#7-texts-szabad-szövegek)
+8. [Állapotszabályok: `state_rules`, `when`, `look`](#8-állapotszabályok)
+9. [Alapértelmezett megjelenés entitás szerint](#9-alapértelmezett-megjelenés-entitás-szerint)
+10. [Műveletek: `tap_action`, `hold_action`, `double_tap_action`](#10-műveletek)
+11. [Számformázás](#11-számformázás)
+12. [Szimbólumtípusok](#12-szimbólumtípusok)
+13. [Csőközegek és színek](#13-csőközegek-és-színek)
+14. [Hibakódok](#14-hibakódok)
+15. [English summary](#15-english-summary)
+
+## 1. Alapelvek
+
+- A rajz a kártya saját konfigurációjában tárolódik (YAML). Négy lista adja: `pipes`, `symbols`, `labels`, `texts`. A rétegek sorrendje alulról felfelé: csövek, szimbólumok, feliratok, szövegek.
+- A koordináták a **rajzvászon egységeiben** vannak (`canvas.width` × `canvas.height`), a bal felső sarok a (0, 0). A vászon a kártya szélességéhez igazodik, az arány megmarad.
+- A konfiguráció feldolgozása **soha nem dob hibát**. Ami hibás, arról a kártya hibalistát mutat (melyik elem, melyik mező, mi a baj), a többi elemet kirajzolja:
+  - kötelező mező hibája (pl. hiányzó `x`) esetén az **elem kimarad**;
+  - választható mező hibája esetén az **alapértéket** használja.
+- Ismeretlen kulcsot a kártya figyelmen kívül hagy. A `__proto__`, `constructor`, `prototype` kulcsot soha nem másolja.
+- A `bells` kulcs (riasztás harang) az **M2** mérföldkőben jön; most csendben figyelmen kívül marad, hiba nélkül.
+- Szöveg (feliratok, nevek) csak szövegként kerül a rajzba, HTML-ként soha.
+
+## 2. Legfelső szint
+
+```yaml
+type: custom:hvac-drawer-card
+schema: 1
+title: Hibrid fűtés
+canvas: { width: 1200, height: 700, background: card }
+options: { animations: true, show_unavailable: true, action_handler: auto }
+pipes: []
+symbols: []
+labels: []
+texts: []
+```
+
+| Kulcs | Típus | Alapérték | Leírás |
+|---|---|---|---|
+| `type` | szöveg | – | Kötelező a Home Assistantnak: `custom:hvac-drawer-card`. A kártya kódja nem használja. |
+| `schema` | szám (≥ 1) | `1` | A séma verziója. Hiányzik: 1. Nem szám vagy < 1: `bad_value`. Nagyobb, mint amit a kártya ismer: `unsupported_schema` (a kártya ettől még a tőle telhetőt kirajzolja). |
+| `title` | szöveg | nincs | A rajz címe (a kártya fejléce és a képernyőolvasó felirata). Legfeljebb 200 karakter, a hosszabbat levágja. |
+| `canvas` | objektum | lásd lent | A rajzvászon. Nem objektum: `bad_value`, alapértékek. |
+| `canvas.width` | szám | `800` | 10 … 10000 (a határon kívüli értéket a határra vágja). Nem szám: `bad_value`. |
+| `canvas.height` | szám | `450` | 10 … 10000, mint fent. |
+| `canvas.background` | `none` \| `card` | `none` | `card`: a vászon a kártya háttérszínével kitöltött; `none`: átlátszó. |
+| `options` | objektum | lásd lent | Kártyaszintű beállítások. Nem objektum: `bad_value`. |
+| `options.animations` | igaz/hamis | `true` | Animációk (forgó szivattyú, ventilátor, folyás). Ha `false`, nincs animáció. A böngésző `prefers-reduced-motion` beállítása ettől függetlenül is leállítja. Nem logikai érték: `bad_value`, alapérték. |
+| `options.show_unavailable` | igaz/hamis | `true` | Ha `false`, a nem elérhető entitás nem kap külön „nem elérhető” megjelenést. |
+| `options.action_handler` | `auto` \| `hass` \| `internal` | `auto` | Ki hajtsa végre a kattintás műveletét, lásd a [10. pontot](#10-műveletek). |
+| `pipes`, `symbols`, `labels`, `texts` | lista | üres | Lásd a következő pontokat. Nem lista: `bad_list`. Legfeljebb 500 elem listánként (`too_many`, a többi kimarad). |
+| `bells` | – | – | M2, most figyelmen kívül marad. |
+
+## 3. Közös szabályok
+
+### Azonosító (`id`)
+
+- Minden elemnek lehet `id`-je: betű, szám, `_`, `-`, 1–64 karakter. Nem kötelező.
+- Ha hiányzik vagy a formátuma érvénytelen, a kártya automatikusan ad: csövek `p1, p2…`, szimbólumok `s1…`, feliratok `l1…`, szövegek `t1…`. (Érvénytelen formátumnál nincs hibaüzenet.)
+- Listán belül az azonosító egyedi. Ismétlődésnél hiba (`dup_id`), a második elem automatikus azonosítót kap.
+- Az azonosító a hibaüzenetekben és a frissítési követésben segít; a megjelenést nem befolyásolja.
+
+### Koordináta
+
+`x`, `y`, `points`: szám vagy számot tartalmazó szöveg (pl. `"120"`), a vászon egységeiben, −100000 … 100000 közé vágva. Hiányzó vagy érvénytelen `x`/`y`: `bad_coord`, az elem kimarad.
+
+### Számmezők
+
+Ahol határ van megadva, a határon kívüli számot a kártya a határra vágja (nincs hiba). Ami nem szám (és nem számot tartalmazó szöveg), az `bad_value` hibát ad, és az alapérték lép életbe.
+
+### Entitásazonosító
+
+Alakja `domain.objektum` (kisbetű, szám, `_`; pl. `switch.kazan_kor1_szivattyu`), legfeljebb 255 karakter. Érvénytelen: `bad_entity` (a mező üres marad).
+
+### Attribútumnév
+
+Betű, szám, `_`, 1–64 karakter. Érvénytelen: `bad_value`.
+
+### Szín
+
+Csak ellenőrzött CSS szín fogadható el (legfeljebb 64 karakter): `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`; `rgb(...)`, `rgba(...)`, `hsl(...)`, `hsla(...)` számokkal; `var(--név)`; vagy színnév betűkkel (pl. `red`). Más: `bad_color`, a mező üres marad (alapszín).
+
+## 4. `pipes`: csővezetékek
+
+```yaml
+pipes:
+  - id: hp_supply
+    medium: supply
+    flow: switch.hp_kor_szivattyu
+    points: [[200, 148], [320, 148], [320, 280], [380, 280]]
+```
+
+| Kulcs | Típus | Alapérték | Leírás |
+|---|---|---|---|
+| `id` | szöveg | automatikus | Lásd a 3. pontot. |
+| `points` | `[[x, y], …]` | – (kötelező) | Legalább 2, legfeljebb 500 pont; a cső a pontokat egyenesekkel köti össze. Hibás/hiányzó lista vagy pont: `bad_points`, a cső kimarad. 500-nál több pont: `too_many`. |
+| `medium` | szöveg | `generic` | A közeg neve: kisbetű és `_`, 1–32 karakter. Meghatározza a színt, lásd a [13. pontot](#13-csőközegek-és-színek). Érvénytelen név: `bad_value`, `generic`. |
+| `width` | szám | `6` | Vonalvastagság, 1 … 40. |
+| `color` | szín | nincs | Felülírja a közeg színét (szabályok a 3. pontban). |
+| `flow` | entitás | nincs | Az áramlást jelző entitás. A cső „folyik”, ha az állapota `on`, vagy 0-nál nagyobb szám. Ha az entitás nem elérhető, a cső „nem elérhető” megjelenést kap. |
+| `dashed` | igaz/hamis | `false` | Szaggatott vonal. A `dhw_circ` közeg mindig szaggatott. A nem logikai érték csendben `false`. |
+
+A csövek nem kapcsolódnak automatikusan a szimbólumokhoz: a végpontot a szimbólum csatlakozási pontjára kell tenni (pont = `x + port.x`, `y + port.y`, lásd a [12. pontot](#12-szimbólumtípusok)).
+
+## 5. `symbols`: szimbólumok
+
+```yaml
+symbols:
+  - id: boiler_pump
+    type: pump
+    x: 250
+    y: 440
+    entity: switch.kazan_kor1_szivattyu
+    name: Kazánkör szivattyú
+    manual: { entity: input_boolean.kazan_kezi_uzem }
+    tap_action: { action: toggle, confirmation: true }
+    hold_action: { action: more-info }
+```
+
+| Kulcs | Típus | Alapérték | Leírás |
+|---|---|---|---|
+| `id` | szöveg | automatikus | Lásd a 3. pontot. |
+| `type` | szöveg | – (kötelező) | Szimbólumtípus (12. pont). Formátuma `[a-z0-9_]`, 1–64 karakter, különben `bad_type`. Ismeretlen típus: `unknown_type` (ezt a kártya jelzi a kirajzoláskor), az elem kimarad. |
+| `x`, `y` | szám | – (kötelező) | A szimbólum **középpontja** a vásznon. |
+| `rotation` | szám | `0` | Forgatás fokban, az óramutató járásával megegyezően: `0`, `90`, `180` vagy `270` (a negatív érték is jó, pl. `-90` = `270`). Más érték: `bad_value`, `0`. |
+| `scale` | szám | `1` | Nagyítás, 0,1 … 10. |
+| `mirror` | igaz/hamis | `false` | Tükrözés a függőleges tengely mentén (balra-jobbra). A forgatás előtt érvényesül. |
+| `entity` | entitás | nincs | A szimbólumhoz kötött entitás; ez adja az állapotot. |
+| `name` | szöveg | nincs | Megjelenített név (súgószöveg, képernyőolvasó). Legfeljebb 100 karakter. Ha nincs, az entitás `friendly_name`-je, ennek híján a szimbólum típusneve. |
+| `attribute` | attribútumnév | nincs | Elfogadott és tárolt, de az 1. változatban a megjelenítés **nem használja** (fenntartott). Attribútum alapú megjelenéshez használd a `state_rules[].when.attribute` és a `position.attribute` mezőt. |
+| `state_rules` | lista | üres | Állapotszabályok, lásd a 8. pontot. |
+| `manual` | `{ entity }` | nincs | Kézi üzem jelzése: ha a megadott entitás állapota `on`, a szimbólum kézi jelet kap. Az `entity` kötelező és érvényes entitás legyen; hibás: `bad_entity`. Nem objektum: `bad_value`. |
+| `position` | objektum | nincs | Folyamatos érték (pl. szelepállás) megjelenítése sávként és százalékként. |
+| `position.attribute` | attribútumnév | nincs | Melyik attribútum adja az értéket. Ha nincs megadva: `valve`/`cover` entitásnál a `current_position`, másnál az entitás állapota (számként). |
+| `position.min` | szám | `0` | Az érték, amely 0 %-nak felel meg. |
+| `position.max` | szám | `100` | Az érték, amely 100 %-nak felel meg. Ha `min` = `max`: `bad_value`, 0 és 100 lép életbe. Az eredmény 0–100 % közé vágott. |
+| `params` | objektum | `{}` | Szimbólumspecifikus paraméterek. Jelenleg csak a `manifold` használja: `circuits` (2 … 8, alapérték 4). Más kulcsok tárolódnak, de nincs hatásuk. |
+| `tap_action` | művelet | `more-info` (ha van `entity`), különben `none` | Kattintás / koppintás. Lásd a 10. pontot. |
+| `hold_action` | művelet | `more-info` (ha van `entity`), különben `none` | Hosszú nyomás. |
+| `double_tap_action` | művelet | `none` | Dupla koppintás. |
+
+Megjegyzések:
+
+- A `valve_2way_motor` és a `valve_3way_mix` típus a `position` megadása nélkül is mutatja az állást (0–100, `min: 0`, `max: 100`). Más típusnál a sáv csak akkor jelenik meg, ha `position` meg van adva.
+- Ha az `entity` megadott, de nem található vagy nem elérhető (`unavailable`, `unknown`), a szimbólum „nem elérhető” megjelenést kap (szaggatott körvonal és jel), az állapotszabályok ilyenkor nem futnak. Entitás nélküli szimbólum nem kap állapot szerinti megjelenést (kivéve ha a szabályai `when.entity`-vel másik entitásra hivatkoznak).
+- A szimbólum állapota nem csak színnel látszik (alak, jel, felirat), és billentyűzettel is kezelhető (`Enter` / `Space`).
+
+## 6. `labels`: értékfeliratok
+
+Entitásból számolt felirat (pl. hőmérséklet).
+
+```yaml
+labels:
+  - { id: l_buf_top, x: 420, y: 296, size: 14, entity: sensor.puffer_felso_homerseklet, precision: 1,
+      state_rules: [{ when: { above: 65 }, look: warning }] }
+```
+
+| Kulcs | Típus | Alapérték | Leírás |
+|---|---|---|---|
+| `id` | szöveg | automatikus | Lásd a 3. pontot. |
+| `x`, `y` | szám | – (kötelező) | A szöveg alapvonalának pontja (`anchor` szerint igazítva). |
+| `entity` | entitás | nincs | A megjelenített entitás. Nélküle a felirat csak a `prefix` + `suffix` szövegét mutatja. |
+| `attribute` | attribútumnév | nincs | Ha meg van adva, az állapot helyett ezt az attribútumot mutatja. |
+| `precision` | egész | nincs | Tizedesjegyek száma, 0 … 6 (kerekítve). Ha nincs megadva, a HA saját formázását használja (11. pont). |
+| `prefix` | szöveg | üres | Az érték elé kerül. Legfeljebb 50 karakter. |
+| `suffix` | szöveg | nincs | Mértékegység vagy utótag; legfeljebb 30 karakter. Ha nincs megadva, az entitás mértékegysége (`unit_of_measurement`) kerül ki (attribútumnál nem). Üres szöveg (`""`) = nincs mértékegység. |
+| `size` | szám | `14` | Betűméret a vászon egységeiben, 4 … 200. |
+| `anchor` | `start` \| `middle` \| `end` | `middle` | A szöveg igazítása az `x` ponthoz. |
+| `state_rules` | lista | üres | Állapotszabályok (8. pont); a felirat megjelenését (pl. `warning`, `fault`) változtatják. |
+| `tap_action`, `hold_action` | művelet | `more-info` (ha van `entity`), különben `none` | Lásd a 10. pontot. |
+| `double_tap_action` | művelet | `none` | |
+
+Ha az entitás nem található, a felirat `?`, ha nem elérhető, `—` (gondolatjel).
+
+## 7. `texts`: szabad szövegek
+
+```yaml
+texts:
+  - { id: t_title, x: 30, y: 44, text: Hibrid fűtési rendszer, size: 24, weight: bold }
+```
+
+| Kulcs | Típus | Alapérték | Leírás |
+|---|---|---|---|
+| `id` | szöveg | automatikus | Lásd a 3. pontot. |
+| `x`, `y` | szám | – (kötelező) | A szöveg pontja. |
+| `text` | szöveg | – (kötelező) | A megjelenített szöveg (a szám is jó, szöveggé alakul). Legfeljebb 500 karakter. Más típus: `bad_value`, az elem kimarad. |
+| `size` | szám | `16` | Betűméret, 4 … 200. |
+| `anchor` | `start` \| `middle` \| `end` | `start` | Igazítás. |
+| `weight` | `normal` \| `bold` | `normal` | Vastagság. |
+| `tap_action`, `hold_action`, `double_tap_action` | művelet | `none` | A szöveg entitás nélküli, ezért alapból nem kattintható; kifejezetten megadott művelettel (pl. `navigate`) az lehet. |
+
+## 8. Állapotszabályok
+
+A `state_rules` (szimbólumon és feliratón) sorrendben kiértékelt lista; az **első egyező** szabály `look` értéke érvényes. Ha egyik sem egyezik, az [alapértelmezett megjelenés](#9-alapértelmezett-megjelenés-entitás-szerint) lép életbe.
+
+```yaml
+state_rules:
+  - when: { entity: binary_sensor.kazan_hiba, state: "on" }
+    look: fault
+  - when: { state: "on" }
+    look: heating
+```
+
+Egy szabály: `{ when: {...}, look: <megjelenés> }`.
+
+- A szabály, amelynek a `when`-je érvénytelen, **kimarad** (hibaüzenet: `bad_when`; nem egyezhet mindennel). Ismeretlen `look`: `bad_look`, a szabály kimarad. Nem objektum szabály: `bad_element`. A `state_rules` nem lista: `bad_list`. Legfeljebb 50 szabály számít.
+- Üres `when` (`{}`) mindig egyezik.
+
+### Feltételek (`when`)
+
+Tiszta adat, sablon és kódfuttatás nincs. Ha több kulcs van, **mindnek** teljesülnie kell.
+
+| Kulcs | Típus | Jelentés |
+|---|---|---|
+| `state` | szöveg, szám, `true`/`false`, vagy ezek listája (legfeljebb 50) | Az érték egyezik valamelyikkel. A `true` = `"on"`, a `false` = `"off"`. Az összehasonlítás szövegként történik. |
+| `state_not` | mint `state` | Az érték **egyikkel sem** egyezik. |
+| `above` | szám | Az érték számként nagyobb (nem szám: nem egyezik). |
+| `below` | szám | Az érték számként kisebb. |
+| `attribute` | attribútumnév | A vizsgált érték az entitás állapota helyett ez az attribútum (pl. `hvac_action`). |
+| `entity` | entitás | A feltétel egy **másik** entitásra vonatkozik (alapból a szimbólum/felirat entitására). |
+| `unavailable` | igaz/hamis | `true`: az entitás hiányzik, `unavailable` vagy `unknown`; `false`: elérhető. |
+
+Ha az entitás nem található, vagy a vizsgált érték nincs (pl. hiányzó attribútum), az `state`/`state_not`/`above`/`below` feltétel nem egyezik. Hibás kulcs (pl. nem szám `above`): `bad_when`.
+
+### Megjelenések (`look`)
+
+Közös, szimbólumtól független nevek; a szimbólum dönti el, hogyan jeleníti meg.
+
+| `look` | Magyar név | Jelentés |
+|---|---|---|
+| `running` | jár | jár / be van kapcsolva (pl. a szivattyú forog) |
+| `stopped` | áll | áll / ki van kapcsolva |
+| `fault` | hiba | hiba (piros jel és felkiáltójel) |
+| `warning` | figyelmeztetés | figyelmeztetés (pl. határérték fölött) |
+| `manual` | kézi üzem | kézi üzem |
+| `unavailable` | nem elérhető | nem elérhető (szaggatott körvonal, kérdőjel) |
+| `open` | nyitva | szelep nyitva |
+| `closed` | zárva | szelep zárva |
+| `heating` | fűt | fűt (pl. láng jel) |
+| `cooling` | hűt | hűt |
+| `defrost` | leolvasztás | leolvasztás (hőszivattyú) |
+| `idle` | készenlét | készenlét |
+| `off` | kikapcsolva | kikapcsolva |
+
+## 9. Alapértelmezett megjelenés entitás szerint
+
+Ha nincs egyező `state_rules` szabály, a kártya az entitás tartománya (domain) és `device_class`-a szerint dönt. Nem elérhető vagy hiányzó entitásnál mindig `unavailable`.
+
+| Tartomány | Állapot / attribútum | Megjelenés |
+|---|---|---|
+| `switch`, `input_boolean`, `fan`, `light` | `on` / `off` | `running` / `stopped` |
+| `binary_sensor` (`device_class`: `problem`, `safety`, `smoke`, `gas`, `moisture`) | `on` | `fault` |
+| | `off` | nincs külön megjelenés |
+| `binary_sensor` (egyéb) | `on` / `off` | `running` / `stopped` |
+| `valve`, `cover` | `open`, `opening` | `open` |
+| | `closed`, `closing` | `closed` |
+| `climate` | `hvac_action`: `heating`, `cooling`, `idle`, `off` | ugyanaz a név |
+| | `hvac_action`: `defrosting` | `defrost` |
+| | nincs `hvac_action`, állapot `off` | `off` |
+| `water_heater` | `off` | `off` |
+| | egyéb | `idle` |
+| minden más | – | nincs külön megjelenés |
+
+## 10. Műveletek
+
+A `tap_action`, `hold_action` és `double_tap_action` a szokásos Lovelace műveleti formátum.
+
+| `action` | Kötelező mezők | Leírás |
+|---|---|---|
+| `none` | – | Nem csinál semmit. |
+| `more-info` | – (`entity` opcionális) | Megnyitja az entitás részletes ablakát. Az entitás alapból az elem `entity`-je. |
+| `toggle` | – (`entity` opcionális) | Kapcsolja az entitást (`homeassistant.toggle`). |
+| `perform-action` | `perform_action` | Szolgáltatáshívás, alakja `domain.szolgáltatás`; adat: `data`, cél: `target`. |
+| `call-service` | `service` | A régi elnevezés: a kártya átalakítja `perform-action`-ra (`service` → `perform_action`, `service_data` → `data`). |
+| `navigate` | `navigation_path` | Navigálás a HA-n belül; az útvonal `/`-jellel kezdődik (`//` és `\` tilos), legfeljebb 500 karakter. |
+| `url` | `url_path` | Új lap megnyitása; csak `http://` vagy `https://` cím, legfeljebb 2000 karakter. |
+| `fire-dom-event` | – | `ll-custom` esemény küldése (a többi kulcs változatlanul megy az eseménnyel). |
+
+Közös, opcionális mezők: `entity` (érvényes entitásazonosító), `confirmation`.
+
+Hibás művelet (ismeretlen `action`, hiányzó vagy érvénytelen kötelező mező, tiltott kulcs): `bad_action`, és az adott kulcs **alapműveletét** használja (szimbólum/felirat entitással: `more-info`, `more-info`, `none`; entitás nélkül és szövegnél: `none`).
+
+### Megerősítés (`confirmation`)
+
+- `confirmation: true`: a művelet előtt a kártya rákérdez („Biztosan végrehajtod: …?”).
+- Objektumként: `text` (egyedi kérdés, legfeljebb 300 karakter) és `exemptions` (lista, legfeljebb 50 elem, `- user: <felhasználóazonosító>`): azok a felhasználók, akiknek nem kell megerősíteniük.
+
+```yaml
+tap_action:
+  action: toggle
+  confirmation:
+    text: Biztosan átkapcsolod a szivattyút?
+    exemptions:
+      - user: 0123456789abcdef0123456789abcdef
+```
+
+Kritikus műveletnél (pl. egy szivattyú vagy kazán kikapcsolása) használj megerősítést.
+
+### Ki hajtja végre: `options.action_handler`
+
+- `hass`: a kártya a HA standard `hass-action` eseményét küldi (a HA saját kártyái is ezt használják). A megerősítést és a végrehajtást a HA végzi.
+- `internal`: a kártya saját végrehajtása: `more-info` → `hass-more-info` esemény; `toggle` → `homeassistant.toggle`; `perform-action` → szolgáltatáshívás (`hass.callService`); `navigate` → navigálás; `url` → `window.open` (`noopener`); `fire-dom-event` → `ll-custom`. A megerősítés a böngésző kérdőablakával történik (a `confirmation.exemptions` felhasználói azonosítók a bejelentkezett felhasználóéval hasonlítódnak).
+- `auto` (alapérték): ha a HA verziója 2023.7 vagy újabb, `hass`, különben `internal`.
+
+A kártya szolgáltatást **csak a felhasználó kattintására** hív, soha magától.
+
+Gesztusok: koppintás = `tap_action`; hosszú nyomás (500 ms) = `hold_action`; dupla koppintás (250 ms-on belül) = `double_tap_action`. Billentyűzettel: `Enter` / `Space` = `tap_action`. Ha `double_tap_action` nincs beállítva (`none`), a koppintás azonnal lefut; ha be van állítva, a koppintás 250 ms-ot vár a második koppintásra.
+
+## 11. Számformázás
+
+A felirat (`labels`) szövege:
+
+1. Ha `precision` meg van adva **és** az érték szám: a szám a megadott tizedesjeggyel, a számformátum szerint, utána szóközzel a `suffix` (ha nincs, az entitás mértékegysége; attribútumnál nincs).
+2. Ha `attribute` van megadva: a HA `hass.formatEntityAttributeValue` formázása, ennek híján az érték szövegként; a `suffix` utána kerül.
+3. Különben a HA `hass.formatEntityState` formázása (a HA saját nyelvén, mértékegységgel), ennek híján az állapot + mértékegység.
+
+A `prefix` mindig az eredmény elé kerül.
+
+A tizedesjel és az ezres elválasztó a HA felhasználói beállítását követi (`hass.locale.number_format`): nyelv szerinti, rendszer szerinti, vessző tizedes (`decimal_comma`), pont tizedes (`comma_decimal`), szóköz ezres és vessző tizedes (`space_comma`); `none`: ezres tagolás nélkül.
+
+## 12. Szimbólumtípusok
+
+Minden szimbólum a (0, 0) középpont körül van rajzolva; az alapkeret 40 × 40, a nagyobbaké 80 × 40, 80 × 80, 120 × 80 vagy 80 × 120 egység (a táblázat „méret” oszlopa).
+
+**A csatlakozási pont helye a vásznon** (forgatás és nagyítás nélkül): `(x + port.x, y + port.y)`. Forgatással, tükrözéssel és nagyítással: a pont `(px, py)` = `(port.x · scale · (mirror ? −1 : 1), port.y · scale)`, majd elforgatva `rotation` fokkal az óramutató járásával megegyezően (`x' = px·cos − py·sin`, `y' = px·sin + py·cos`), és hozzáadva `(x, y)`-t.
+
+A „pozíció” oszlop: igen = alapból mutat 0–100 % állást.
+
+| Típus | Magyar név | Méret | Pozíció | Csatlakozási pontok (név: x, y, irány) |
+|---|---|---|---|---|
+| `boiler_gas` | Gázkazán | 80 × 80 | nem | `supply`: 40, −20, kelet; `return`: 40, 20, kelet; `gas`: −14, 40, dél |
+| `heat_pump_monoblock` | Hőszivattyú (monoblokk, kültéri) | 120 × 80 | nem | `supply`: 60, −12, kelet; `return`: 60, 12, kelet |
+| `electric_heater` | Elektromos fűtőpatron | 40 × 40 | nem | nincs |
+| `pv_panel` | Napelem | 40 × 40 | nem | nincs |
+| `dhw_tank` | HMV-tároló | 80 × 120 | nem | `hot`: 0, −60, észak; `cold`: −12, 60, dél; `coil_in`: −40, −4, nyugat; `coil_out`: −40, 20, nyugat |
+| `buffer_tank` | Puffertároló | 80 × 120 | nem | `gen_flow`: −40, −30, nyugat; `gen_return`: −40, 30, nyugat; `load_flow`: 40, −30, kelet; `load_return`: 40, 30, kelet |
+| `expansion_vessel` | Tágulási tartály | 40 × 40 | nem | `conn`: 0, 20, dél |
+| `pump` | Keringtető szivattyú | 40 × 40 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
+| `valve_2way` | Kétutú szelep (kézi) | 40 × 40 | nem | `a`: −20, 0, nyugat; `b`: 20, 0, kelet |
+| `valve_2way_motor` | Kétutú motoros (zóna)szelep | 40 × 40 | igen | `a`: −20, 0, nyugat; `b`: 20, 0, kelet |
+| `valve_3way_mix` | Háromutú keverőszelep | 40 × 40 | igen | `A`: −20, 0, nyugat; `B`: 0, 20, dél; `AB`: 20, 0, kelet |
+| `valve_check` | Visszacsapó szelep | 40 × 40 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
+| `valve_bypass` | Túláramszelep | 40 × 40 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
+| `radiator` | Radiátor | 80 × 40 | nem | `in`: −40, 0, nyugat; `out`: 40, 0, kelet |
+| `floor_heating` | Padlófűtési kör | 80 × 40 | nem | `in`: −40, −10, nyugat; `out`: −40, 10, nyugat |
+| `manifold` | Osztó-gyűjtő | 120 × 80 | nem | `supply`: −60, −10, nyugat; `return`: −60, 10, nyugat; körönként `flowN`: x, −40, észak és `retN`: x, 40, dél (lásd lent) |
+| `thermostat` | Szobatermosztát | 40 × 40 | nem | nincs |
+| `temp_sensor` | Hőmérséklet-érzékelő | 40 × 40 | nem | `tap`: 0, 16, dél |
+| `pressure_sensor` | Nyomásmérő | 40 × 40 | nem | `tap`: 0, 16, dél |
+| `flow_switch` | Áramláskapcsoló | 40 × 40 | nem | `tap`: 0, 16, dél |
+| `controller` | Vezérlő | 40 × 40 | nem | nincs |
+
+Az `a`/`b`, `in`/`out` megnevezés csak jelölés, az áramlás irányát nem rögzíti. A harang (`bell`) M2-ben külön elemtípusként jön.
+
+### `manifold`: osztó-gyűjtő
+
+A körök számát a `params.circuits` adja (egész, 2 … 8, alapérték 4; a tört értéket kerekíti, a nem számot 4-nek veszi). A `N`. kör (1-től) csatlakozásai: `flowN` = `((N − 1 − (körök − 1) / 2) · 12, −40)`, `retN` = ugyanaz az x, y = 40. Négy körnél az x értékek: −18, −6, 6, 18.
+
+```yaml
+- { id: m1, type: manifold, x: 600, y: 300, params: { circuits: 3 } }
+```
+
+### Szimbólum állapotmegjelenés
+
+A `look` értékek hatása a szimbólumokra (a rajz a szimbólumtól függ): `running` és `open` kitöltött jel/forgás; `heating` láng; `cooling` és `defrost` hópehely; `fault` piros felkiáltójel; `unavailable` szaggatott körvonal és kérdőjel; `manual` kéz jel; `position` sáv és százalék. A pontos kinézetet a [SYMBOLS.md](SYMBOLS.md) írja le.
+
+## 13. Csőközegek és színek
+
+A `pipes[].medium` értékei és alapszíneik (a szín a HA témától függetlenül ezek, felülírható CSS változóval, vagy elemenként a `color` mezővel):
+
+| `medium` | Jelentés | Szín (alap) | CSS változó |
+|---|---|---|---|
+| `supply` | előremenő | piros `#e53935` | `--hd-medium-supply` |
+| `return` | visszatérő | kék `#1e88e5` | `--hd-medium-return` |
+| `dhw` | használati melegvíz | narancs `#fb8c00` | `--hd-medium-dhw` |
+| `dhw_circ` | HMV-cirkuláció (mindig szaggatott) | narancs `#fb8c00` | `--hd-medium-dhw_circ` |
+| `cold` | hidegvíz | zöld `#43a047` | `--hd-medium-cold` |
+| `gas` | gáz | sárga `#fdd835` | `--hd-medium-gas` |
+| `refrigerant` | hűtőközeg | lila `#8e24aa` | `--hd-medium-refrigerant` |
+| `air_supply` | befújt levegő | zöldeskék `#26a69a` | `--hd-medium-air_supply` |
+| `air_extract` | elszívott levegő | barna `#8d6e63` | `--hd-medium-air_extract` |
+| `generic` | általános (alapérték) | a HA másodlagos szövegszíne | `--hd-medium-generic` |
+
+Más (kisbetűs, `_`-t tartalmazó) közegnév is elfogadott, de külön színe nincs: az általános színnel jelenik meg, hacsak nem adsz meg `color` mezőt.
+
+A szín átírható a HA téma változóival (a téma YAML-jában):
+
+```yaml
+sajat-tema:
+  --hd-medium-supply: "#d81b60"
+```
+
+A színek mellett a közeget a feliratok és a jelmagyarázat is megkülönböztetheti (lásd a példát), mert a szín egyedül nem elég a színtévesztőknek.
+
+## 14. Hibakódok
+
+A hibalista elemei `útvonal` (pl. `symbols[2].tap_action`) és `kód` párok; a kártya a felhasználó nyelvén mutatja.
+
+| Kód | Jelentés |
+|---|---|
+| `not_object` | A konfiguráció nem objektum (a kártya üres rajzot mutat). |
+| `internal` | Belső hiba a feldolgozáskor (a kártya üres rajzot mutat). |
+| `unsupported_schema` | A `schema` újabb, mint amit a kártya ismer; a kártya a tőle telhetőt jeleníti meg. |
+| `bad_value` | Érvénytelen érték egy mezőben (`field` megnevezi); az alapérték lép életbe. |
+| `bad_list` | A mezőnek listának kell lennie (`pipes`, `symbols`, `labels`, `texts`, `state_rules`). |
+| `bad_element` | A lista eleme nem objektum; kihagyva. |
+| `too_many` | Legfeljebb 500 elem (vagy cső pont) engedélyezett; a többi kimaradt. |
+| `dup_id` | Ismétlődő azonosító; az elem automatikus azonosítót kapott. |
+| `bad_type` | Hiányzó vagy érvénytelen szimbólumtípus-név; az elem kimaradt. |
+| `unknown_type` | Ismeretlen szimbólumtípus (a kártya jelzi kirajzoláskor); az elem kimarad. |
+| `bad_coord` | Hiányzó vagy érvénytelen `x`/`y`; az elem kimaradt. |
+| `bad_points` | A cső pontjai érvénytelenek (legalább két `[x, y]` kell); a cső kimaradt. |
+| `bad_entity` | Érvénytelen entitásazonosító (`field` megnevezi a mezőt). |
+| `bad_when` | Érvénytelen `when` feltétel; a szabály kimaradt. |
+| `bad_look` | Ismeretlen `look` a szabályban; a szabály kimaradt. |
+| `bad_action` | Érvénytelen vagy nem engedélyezett művelet; az alapművelet lép életbe. |
+| `bad_color` | Érvénytelen szín; az alapszín lép életbe. |
+
+A hibalista legfeljebb 200 elemű.
+
+## 15. English summary
+
+**Overview.** The card `custom:hvac-drawer-card` draws a schematic from four lists in its own YAML config: `pipes`, `symbols`, `labels`, `texts` (schema `1`). Coordinates are in canvas units (`canvas.width` x `canvas.height`, default 800 x 450, range 10..10000; `canvas.background`: `none` | `card`). Options: `animations` (default true), `show_unavailable` (default true), `action_handler` (`auto` | `hass` | `internal`). The `bells` key is reserved for milestone M2 and ignored for now. Unknown keys are ignored. Invalid required fields drop the element, invalid optional fields fall back to defaults, and the card shows an error list (path + code, see section 14) while still rendering everything else. Limits: 500 elements per list, 500 points per pipe, 50 rules per `state_rules`.
+
+**Pipes.** `points` (>= 2 `[x, y]` pairs, required), `medium` (default `generic`; colours from `--hd-medium-<medium>` CSS variables, section 13), `width` 1..40 (6), `color` (safe CSS colour only), `flow` (entity; flowing when `on` or numeric > 0), `dashed`.
+
+**Symbols.** `type` (see the table in section 12 with sizes and port names), `x`, `y` (centre), `rotation` (0/90/180/270), `scale` 0.1..10, `mirror`, `entity`, `name`, `state_rules`, `manual.entity`, `position {attribute, min, max}`, `params` (only `manifold.circuits` 2..8), `tap_action`, `hold_action`, `double_tap_action`. A port is at `(x + port.x, y + port.y)` for rotation 0, scale 1; for other values rotate/scale/mirror the port offset around the centre (see section 12). `attribute` is accepted but unused in schema 1.
+
+**Labels / texts.** Labels show an entity value (`attribute`, `precision` 0..6, `prefix`, `suffix`, `size`, `anchor`, `state_rules`); texts are static (`text`, `size`, `anchor`, `weight`).
+
+**State rules.** First matching `{ when, look }` wins. `when` keys: `state`, `state_not`, `above`, `below`, `attribute`, `entity`, `unavailable` (all must match). Looks: `running`, `stopped`, `fault`, `warning`, `manual`, `unavailable`, `open`, `closed`, `heating`, `cooling`, `defrost`, `idle`, `off`. Without a matching rule the default look is chosen by domain / device class (section 9).
+
+**Actions.** `none`, `more-info`, `toggle`, `perform-action` (`call-service` is converted), `navigate` (path starts with `/`), `url` (`http(s)` only), `fire-dom-event`; optional `confirmation: true` or `{ text, exemptions: [{ user }] }`. Defaults: tap and hold `more-info` when an entity is set, double tap `none`. With `action_handler: auto` the card fires the standard `hass-action` event on Home Assistant 2023.7 or newer and otherwise uses its own implementation (`hass-more-info`, `hass.callService`, ...). Services are only ever called on a user gesture.

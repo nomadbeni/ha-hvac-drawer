@@ -191,9 +191,14 @@ function svgBuildScene(config) {
     bells: svgEl("g", "bells"),
   };
   for (const p of config.pipes) items.push(svgBuildPipe(p));
-  for (const s of config.symbols) {
-    const def = symbolDef(s.type);
-    if (def) items.push(svgBuildSymbol(s, def));
+  const prevScope = useCustomSymbols(config.customDefs);
+  try {
+    for (const s of config.symbols) {
+      const def = symbolDef(s.type);
+      if (def) items.push(svgBuildSymbol(s, def));
+    }
+  } finally {
+    useCustomSymbols(prevScope);
   }
   for (const l of config.labels) items.push(svgBuildLabel(l));
   for (const x of config.texts) items.push(svgBuildTextItem(x));

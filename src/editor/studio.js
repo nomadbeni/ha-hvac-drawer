@@ -87,6 +87,7 @@ class EdStudio {
     this.pal = edNode("aside", "st-side st-pal");
     this.pal.setAttribute("data-open", "0");
     this.pal.setAttribute("aria-label", t(L, "ed.palette"));
+    this._prevScope = useCustomSymbols(normalizeConfig(this.doc).config.customDefs);
     this._buildPalette();
     this.view = edNode("div", "st-view");
     this.view.tabIndex = 0;
@@ -153,6 +154,7 @@ class EdStudio {
     this.io = null;
     this.help = null;
     this.shell = null;
+    useCustomSymbols(this._prevScope || null);
     this.host.studioClosed();
   }
 
@@ -312,6 +314,7 @@ class EdStudio {
     pal.appendChild(search);
     const hint = edNode("div", "ed-muted", t(L, "ed.add_hint"));
     pal.appendChild(hint);
+    pal.appendChild(this._buildImport());
     const list = edNode("div");
     pal.appendChild(list);
     const fill = () => {
@@ -323,12 +326,80 @@ class EdStudio {
         list.appendChild(grid);
       }
     };
+    this._palFill = fill;
     search.addEventListener("input", fill);
     fill();
   }
 
+  // Import of an own SVG symbol (M4): the text is sanitised (sanitizeSvg) and stored in `custom_symbols`.
+  _buildImport() {
+    const L = this.lang;
+    const box = edNode("div", "pal-import");
+    const file = edNode("input");
+    file.type = "file";
+    file.accept = ".svg,image/svg+xml";
+    file.hidden = true;
+    const msg = edNode("div", "ed-muted");
+    msg.setAttribute("aria-live", "polite");
+    const say = (text) => {
+      msg.textContent = text;
+    };
+    file.addEventListener("change", () => {
+      const f = file.files && file.files[0];
+      file.value = "";
+      if (!f) return;
+      if (f.size > CUSTOM_MAX_BYTES) return say(t(L, "ed.custom.err", { reason: t(L, "ed.custom.r.too_big") }));
+      const reader = new FileReader();
+      reader.onload = () => say(this._importSvg(typeof reader.result === "string" ? reader.result : "", f.name));
+      reader.onerror = () => say(t(L, "ed.err.file"));
+      reader.readAsText(f);
+    });
+    const btn = edNode("button", "", t(L, "ed.custom.import"));
+    btn.type = "button";
+    btn.addEventListener("click", () => file.click());
+    box.appendChild(btn);
+    box.appendChild(file);
+    box.appendChild(msg);
+    box.appendChild(edNode("div", "ed-muted", t(L, "ed.custom.note")));
+    return box;
+  }
+
+  // Returns the message to show. Pure apart from the document change.
+  _importSvg(text, fileName) {
+    const L = this.lang;
+    const r = sanitizeSvg(text);
+    if (!r.ok) return t(L, "ed.custom.err", { reason: t(L, "ed.custom.r." + r.code) });
+    const list = Array.isArray(this.doc.custom_symbols) ? this.doc.custom_symbols : [];
+    if (list.length >= CUSTOM_MAX_SYMBOLS) return t(L, "ed.custom.err", { reason: t(L, "ed.custom.r.limit") });
+    const base = String(fileName || "symbol").replace(/\.svg$/i, "");
+    const stem = (base.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 30)) || "symbol";
+    let id = stem;
+    for (let n = 2; list.some((c) => c && c.id === id); n++) id = stem + "_" + n;
+    this._apply(() => {
+      if (!Array.isArray(this.doc.custom_symbols)) this.doc.custom_symbols = [];
+      this.doc.custom_symbols.push({ id, name: base.slice(0, 60), svg: text });
+    });
+    this._render(true);
+    return t(L, "ed.custom.imported", { name: base }) + (r.removed.length ? " " + t(L, "ed.custom.removed", { items: r.removed.join(", ") }) : "");
+  }
+
+  _removeCustom(type) {
+    const L = this.lang;
+    const id = type.slice(CUSTOM_PREFIX.length);
+    if (edAllRefs(this.doc).some((r) => r.kind === "symbol" && (edFind(this.doc, r) || {}).type === type)) {
+      return window.alert(t(L, "ed.custom.in_use"));
+    }
+    this._apply(() => {
+      this.doc.custom_symbols = (this.doc.custom_symbols || []).filter((c) => !(c && c.id === id));
+      if (!this.doc.custom_symbols.length) delete this.doc.custom_symbols;
+    });
+    this._render(true);
+    // The palette was rebuilt, the removed button's focus is gone: keep shortcuts (undo) working.
+    this.view.focus({ preventScroll: true });
+  }
+
   _palItem(type) {
-    const name = t(this.lang, "sym." + type);
+    const name = edSymbolLabel(this.lang, type);
     const b = edNode("button", "pal-item");
     b.type = "button";
     b.title = name;
@@ -353,6 +424,18 @@ class EdStudio {
       window.addEventListener("pointerup", this._onWinUp);
       window.addEventListener("pointercancel", this._onWinUp);
     });
+    const def = symbolDef(type);
+    if (def && def.custom) {
+      const wrap = edNode("div", "pal-wrap");
+      const rm = edNode("button", "pal-rm", "×");
+      rm.type = "button";
+      rm.title = t(this.lang, "ed.custom.remove");
+      rm.setAttribute("aria-label", t(this.lang, "ed.custom.remove") + ": " + name);
+      rm.addEventListener("click", () => this._removeCustom(type));
+      wrap.appendChild(b);
+      wrap.appendChild(rm);
+      return wrap;
+    }
     return b;
   }
 
@@ -483,6 +566,12 @@ class EdStudio {
     this._raf = 0;
     const res = normalizeConfig(this._displayDoc());
     const cfg = res.config;
+    useCustomSymbols(cfg.customDefs);
+    const sig = CUSTOM_TYPES().join(",");
+    if (sig !== this._customSig) {
+      this._customSig = sig;
+      if (this._palFill) this._palFill();
+    }
     cfg.symbols = cfg.symbols.filter((s) => symbolDef(s.type));
     this.cfg = cfg;
     if (full !== false) this.problems = this._collectProblems();

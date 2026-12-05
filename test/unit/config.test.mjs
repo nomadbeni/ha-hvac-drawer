@@ -10,7 +10,9 @@ test("empty and default config", () => {
   const r = U.normalizeConfig({});
   assert.deepEqual(r.errors, []);
   assert.equal(r.fatal, undefined);
-  assert.deepEqual(r.config, {
+  const { customDefs, ...rest } = r.config;
+  assert.deepEqual(Object.keys(customDefs), []);
+  assert.deepEqual(rest, {
     schema: 1,
     title: null,
     canvas: { width: 800, height: 450, background: "none", grid: 10 },

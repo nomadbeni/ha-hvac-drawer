@@ -13,10 +13,28 @@ function registerSymbol(type, def) {
   });
 }
 
+// Custom (user SVG) symbols are per card configuration: whoever builds or
+// edits a drawing activates its definitions around the work and restores the
+// previous scope afterwards (see useCustomSymbols).
+let CUSTOM_SCOPE = null;
+
+function useCustomSymbols(defs) {
+  const prev = CUSTOM_SCOPE;
+  CUSTOM_SCOPE = defs || null;
+  return prev;
+}
+
 function symbolDef(type) {
-  return typeof type === "string" && Object.prototype.hasOwnProperty.call(SYMBOLS, type) ? SYMBOLS[type] : null;
+  if (typeof type !== "string") return null;
+  if (CUSTOM_SCOPE && Object.prototype.hasOwnProperty.call(CUSTOM_SCOPE, type)) return CUSTOM_SCOPE[type];
+  return Object.prototype.hasOwnProperty.call(SYMBOLS, type) ? SYMBOLS[type] : null;
 }
 
 function SYMBOL_TYPES() {
   return Object.keys(SYMBOLS).sort();
+}
+
+// Types defined by the active custom scope (sorted).
+function CUSTOM_TYPES() {
+  return CUSTOM_SCOPE ? Object.keys(CUSTOM_SCOPE).sort() : [];
 }

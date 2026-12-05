@@ -4,13 +4,13 @@
 ![Állapot: v0.3.0 (M3)](https://img.shields.io/badge/%C3%A1llapot-v0.3.0%20(M3)-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-> **Állapot: v0.3.0 (M3).** A megjelenítő kártya (konfiguráció, szabálymotor, 58 szimbólum, kattintás), a riasztáskezelés (harang, riasztáslista, nyugtázás) és a grafikus szerkesztő (teljes képernyős rajzfelület) elkészült, független MI-ellenőrzésen átment; valós Home Assistant példányban még kevés tapasztalat van vele. A következő mérföldkő az ikonkészlet bővítése és a saját SVG szimbólum import (M4). Hol tart: [ROADMAP.md](ROADMAP.md).
+> **Állapot: v0.3.0 (M3).** A megjelenítő kártya (konfiguráció, szabálymotor, 69 szimbólum, kattintás), a riasztáskezelés (harang, riasztáslista, nyugtázás) és a grafikus szerkesztő (teljes képernyős rajzfelület) elkészült, független MI-ellenőrzésen átment; valós Home Assistant példányban még kevés tapasztalat van vele. A következő mérföldkő az ikonkészlet bővítése és a saját SVG szimbólum import (M4). Hol tart: [ROADMAP.md](ROADMAP.md).
 
 Egyedi Lovelace kártya, amellyel gépészeti folyamatábrát (fűtés, hűtés, légtechnika) lehet rajzolni és élőben megjeleníteni a Home Assistantban, az épületfelügyeleti SCADA/HMI rendszerek mintájára, kisebb léptékben.
 
 ## Mit tud / mit fog tudni
 
-- **Séma rajzolása:** 58 szimbólum (kazán, hőszivattyú, szivattyú, szelepek, tárolók, radiátor, padlófűtés, érzékelők, ventilátor, zsalu, kalorifer, hővisszanyerő, hűtőgép, mérők…), csővezetékek közegszínekkel, feliratok.
+- **Séma rajzolása:** 69 szimbólum (kazán, hőszivattyú, szivattyú, szelepek, tárolók, radiátor, padlófűtés, érzékelők, ventilátor, zsalu, kalorifer, hővisszanyerő, hűtőgép, mérők…), csővezetékek közegszínekkel, feliratok.
 - **Entitás a szimbólum mögött:** a szivattyú, szelep, kazán az állapot színét kapja, a ventilátor forog, ha jár; a szelep mutatja az állását; a hibás elem piros felkiáltójelet kap; a nem elérhető szaggatott körvonalat.
 - **Állapotszabályok:** beállítható, hogy melyik entitásértékre hogyan nézzen ki az elem (állapot, határérték, attribútum).
 - **Kezelés úgy, mint bármely HA entitásnál:** kattintásra kapcsolás (toggle), a megszokott részletes ablak (more-info), szolgáltatáshívás vagy navigálás. Megerősítés kérhető.

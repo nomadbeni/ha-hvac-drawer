@@ -315,3 +315,25 @@ Bejegyzés sablon:
 
 **Nyitva maradt / következő lépés:**
 - Független MI-ellenőrzés (`docs/REVIEW.md`) és tulajdonosi jóváhagyás a PR beolvasztása előtt.
+
+## 2026-12-05 – Claude (Anthropic) – m4-ikonok – M4 ikonkészlet bővítés és saját SVG import
+**Állapot:** befejezve (független ellenőrzésre vár)
+
+**Elkészült:**
+- 3. szimbólumkészlet (`src/symbols/library3.js`, 11 típus): légkezelő keret, tűzvédelmi csappantyú, 3 csatornaérzékelő, kompresszor, VRF beltéri, távfűtési hőközpont, vízlágyító, gázmérő, villanyóra. HU/EN név, paletta-kategória, galéria (69 típus), egységteszt, `docs/SYMBOLS.md`, `docs/CONFIG.md` táblázat.
+- Saját SVG szimbólum (`src/symbols/custom.js`, nincs DOM, nincs `DOMParser`): kis XML-olvasó, elem- és attribútum-engedélylista, a jelölést csak ellenőrzött értékekből írja újra. `custom_symbols` konfigurációs kulcs, a típus `custom_<id>`. Szerkesztő: importálás gomb a palettán, saját csoport, „×” törlés (használatban nem engedi), visszavonható.
+- Hatókör (scope): a saját definíciók konfigurációnként élnek (`config.customDefs`); `useCustomSymbols()` köré tekeredik a felépítés (`svgBuildScene`, `setConfig` szűrő, a szerkesztő nyitása/rajzolása), előző állapot visszaállítással. Két kártya azonos `id`-vel is más rajzot használ (böngészős teszt).
+- Tesztek: `test/unit/custom.test.mjs` (rosszindulatú minták, entitás-trükkök, zajvizsgálat, korlátok, scope), `test_custom_symbols` (böngésző: hostile SVG, nincs külső kérés, nincs beinjektált kód, importálás/törlés/visszavonás a szerkesztőben). Lefutott: `build.py`, `check.py`, `test.py` (egység + 558 böngészős ellenőrzés, 0 hiba).
+
+**Döntések / eltérések:**
+- A „szűrő szennyezettség-jelzéssel” nem lett külön típus: `filter` + `state_rules` (pl. dP `above`) elég; ezt a SYMBOLS.md írja.
+- A saját SVG a konfigurációban szövegként tárolódik (YAML-ban többsoros blokk), mérete 32 KB-ig; a hibalistában az eltávolított részek `svg_removed` figyelmeztetésként jelennek meg.
+- `fill`/`stroke` kulcsszavak (`active`, `ink`, `body`, …) a kártya témájához kötnek; a gyökér alapkitöltése `--hd-ink`, hogy sötét témában is látszódjon.
+- A képernyőképek közül csak a szimbólumgalériát frissítettem (az új típusok miatt).
+
+**Nyitva maradt:**
+- Független ellenőrzés (`docs/reviews/0.4.0-*.md`), különös figyelemmel a `custom.js` tisztítóra (kerülő utak: entitások, szokatlan tag-szintaxis, attribútum-trükkök) és a scope kezelésre.
+- Verziószám (0.4.0), CHANGELOG fejléc, README állapot és kiadás: az ellenőrzés és a tulajdonosi jóváhagyás után.
+- Valós HA-ban nem próbáltam: importálás fájlválasztóval a kártyaablakban, nagyobb saját SVG a konfigurációs mentésnél.
+
+**Döntésre vár (tulajdonos):** nincs.

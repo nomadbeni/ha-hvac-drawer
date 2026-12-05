@@ -65,6 +65,7 @@ bells: []
 | `options.action_handler` | `auto` \| `hass` \| `internal` | `auto` | Ki hajtsa végre a kattintás műveletét, lásd a [10. pontot](#10-műveletek). |
 | `options.alarm_blink` | igaz/hamis | `true` | A nyugtázatlan riasztás villog (harang, szimbólum „!” jele, összesítő harang). A `prefers-reduced-motion` ettől függetlenül leállítja; az `animations` nem hat rá. Lásd a [15. pontot](#15-riasztások). |
 | `options.alarm_summary` | igaz/hamis | `false` | Összesítő harang a kártya fejlécében: a kártya összes riasztását számolja (harangok és szimbólumok `alarm` kulcsa), kattintásra a teljes lista. Cím nélkül is megjelenik egy fejlécsor. |
+| `custom_symbols` | lista | üres | Saját SVG szimbólumok, lásd a [12. pont](#saját-svg-szimbólumok-custom_symbols-v040) végét. |
 | `pipes`, `symbols`, `labels`, `texts`, `bells` | lista | üres | Lásd a következő pontokat. Nem lista: `bad_list`. Legfeljebb 500 elem listánként (`too_many`, a többi kimarad). |
 
 ## 3. Közös szabályok
@@ -409,6 +410,17 @@ A „pozíció” oszlop: igen = alapból mutat 0–100 % állást.
 | `motor` | Motor | 24 × 24 | nem | nincs |
 | `dp_sensor` | Nyomáskülönbség-mérő (dP) | 50 × 40 | nem | `plus`: −23.6, 20, dél; `minus`: 23.6, 20, dél |
 | `service_switch` | Szervizkapcsoló | 24 × 24 | nem | nincs |
+| `ahu_frame` | Légkezelő keret (szaggatott kontúr) | 200 × 90 | nem | `in`: −100, 0, nyugat; `out`: 100, 0, kelet |
+| `fire_damper` | Tűzvédelmi csappantyú | 30 × 80 | igen | `in`: −15, 0, nyugat; `out`: 15, 0, kelet |
+| `duct_temp_sensor` | Csatorna hőmérséklet-érzékelő | 24 × 34 | nem | `tap`: 0, 17, dél |
+| `duct_humidity_sensor` | Csatorna páratartalom-érzékelő | 24 × 34 | nem | `tap`: 0, 17, dél |
+| `duct_pressure_sensor` | Csatorna nyomásérzékelő | 24 × 34 | nem | `tap`: 0, 17, dél |
+| `compressor` | Kompresszor | 40 × 40 | nem | `suction`: −20, 0, nyugat; `discharge`: 0, −20, észak |
+| `vrf_indoor` | VRF beltéri egység | 60 × 40 | nem | `liquid`: −10, 20, dél; `gas`: 10, 20, dél |
+| `district_heating_station` | Távfűtési hőközpont | 100 × 80 | nem | `primary_flow`: −50, −20, nyugat; `primary_return`: −50, 20, nyugat; `secondary_flow`: 50, −20, kelet; `secondary_return`: 50, 20, kelet |
+| `water_softener` | Vízlágyító | 40 × 70 | nem | `in`: −10, −35, észak; `out`: 10, −35, észak |
+| `gas_meter` | Gázmérő | 40 × 36 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
+| `electricity_meter` | Villanyóra | 34 × 34 | nem | nincs |
 
 Az `a`/`b`, `in`/`out` megnevezés csak jelölés, az áramlás irányát nem rögzíti. A harang (`bell`) M2-ben külön elemtípusként jön.
 
@@ -419,6 +431,46 @@ A körök számát a `params.circuits` adja (egész, 2 … 8, alapérték 4; a t
 ```yaml
 - { id: m1, type: manifold, x: 600, y: 300, params: { circuits: 3 } }
 ```
+
+### Saját SVG szimbólumok (`custom_symbols`, v0.4.0)
+
+Saját rajz a kártya konfigurációjába is beírható. A rajz a `custom_symbols` listába kerül, a `symbols` elem `type` értéke `custom_<id>`:
+
+```yaml
+custom_symbols:
+  - id: kazan_sajat              # a-z, 0-9, _ ; legfeljebb 40 karakter, egyedi
+    name: Saját kazán            # a szerkesztő palettájának felirata (alap: az id)
+    width: 60                    # opcionális, 4 … 400 (alap: az SVG width / viewBox)
+    height: 80
+    position: false              # opcionális: alapból mutat 0–100 % állást
+    ports:                       # opcionális, legfeljebb 8: a szimbólum közepéhez (0, 0) viszonyítva
+      - { name: in, x: -30, y: 0, dir: w }     # dir: n | e | s | w
+    svg: |
+      <svg viewBox="0 0 60 80">
+        <rect x="2" y="2" width="56" height="76" rx="6" fill="body" stroke="ink" stroke-width="2"/>
+        <circle cx="30" cy="40" r="14" fill="active" stroke="ink" stroke-width="2"/>
+      </svg>
+symbols:
+  - { id: k1, type: custom_kazan_sajat, x: 300, y: 200, entity: switch.kazan_kor1_szivattyu }
+```
+
+A szerkesztőben a paletta **SVG szimbólum importálása…** gombja egy `.svg` fájlt tölt be ugyanebbe a listába (fájlnévből azonosító); a „×” gomb törli a nem használt saját szimbólumot.
+
+**Tisztítás (engedélylista).** Az SVG szövegét a kártya soha nem szúrja be, hanem megjelölt, ellenőrzött elemekből újraépíti. Ami nincs az engedélylistán, **törlődik**, és a hibalista `svg_removed` bejegyzése felsorolja (pl. `script`, `@onclick`). Formai hiba esetén az egész szimbólum elutasított (`bad_svg`, az ok a `reason` mezőben).
+
+| Engedélyezett | Részletek |
+|---|---|
+| Elemek | `svg` (gyökér), `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `text`, `tspan` |
+| Számattribútumok | `x y cx cy r rx ry x1 y1 x2 y2 width height stroke-width font-size stroke-miterlimit` (egység nélkül vagy `px`), `opacity fill-opacity stroke-opacity` (0–1) |
+| Alakzat | `d` (csak útvonalparancsok és számok), `points`, `transform` (`translate scale rotate skewX skewY matrix`), `stroke-dasharray` |
+| Szöveg | `text-anchor`, `font-weight` (`normal`, `bold`, 400 … 700), `font-family` (`sans-serif`, `serif`, `monospace`); szöveg legfeljebb 40 karakter |
+| `fill`, `stroke` | `none`, `#rgb` / `#rrggbb` / `#rrggbbaa`, `rgb()` / `hsl()`, színnév, **kulcsszó**: `active` (a szimbólum állapotszíne, szabály nélkül szürke), `ink`, `text`, `body`, `body2`, `white`, `stub`, vagy `var(--hd-…)` |
+| Forgás | `class="hd-spin"` egy `g`-n: jár állapotban forog a (0, 0) körül (a tartalmat `translate(cx cy)` után kell rajzolni) |
+| Gyökér | `viewBox` (a méretezéshez), `width`, `height`; `xmlns`, `version`, `id` figyelmen kívül marad |
+
+Nem engedélyezett (törlődik vagy elutasított): `script`, `style`, `foreignObject`, `image`, `use`, `a`, `defs`, színátmenet, `filter`, `mask`, `clipPath`, `animate*`, `set`, minden `on…` attribútum, `href` / `xlink:href`, `style` és `id` attribútum, `url(...)` bárhol, `<!DOCTYPE>`, `<!ENTITY>`, CDATA, feldolgozási utasítás. Korlátok: legfeljebb 32 KB, 400 elem, 12 szint mélység, 30 saját szimbólum kártyánként. A rajz alapkitöltése a kártya körvonalszíne (`--hd-ink`), így sötét témában is látszik.
+
+A saját szimbólum a kártyán belül él: két kártya azonos `id`-vel is más rajzot használhat.
 
 ### Szimbólum állapotmegjelenés
 
@@ -468,6 +520,9 @@ A hibalista elemei `útvonal` (pl. `symbols[2].tap_action`) és `kód` párok; a
 | `dup_id` | Ismétlődő azonosító; az elem automatikus azonosítót kapott. |
 | `bad_type` | Hiányzó vagy érvénytelen szimbólumtípus-név; az elem kimaradt. |
 | `unknown_type` | Ismeretlen szimbólumtípus (a kártya jelzi kirajzoláskor); az elem kimarad. |
+| `bad_custom_id` | A `custom_symbols[].id` érvénytelen (a–z, 0–9, `_`, legfeljebb 40); kihagyva. |
+| `bad_svg` | A saját szimbólum SVG-je elutasítva (`reason`: `empty`, `too_big`, `bad_xml`, `no_svg`, `forbidden_construct`, `too_many_nodes`, `too_deep`, `bad_viewbox`, `no_size`, `bad_size`). |
+| `svg_removed` | Az SVG-ből nem engedélyezett elemek/attribútumok törlődtek (`items` felsorolja); a szimbólum használható. |
 | `bad_coord` | Hiányzó vagy érvénytelen `x`/`y`; az elem kimaradt. |
 | `bad_points` | A cső pontjai érvénytelenek (legalább két `[x, y]` kell); a cső kimaradt. |
 | `bad_entity` | Érvénytelen entitásazonosító (`field` megnevezi a mezőt). |

@@ -93,9 +93,26 @@ A csatlakozási pontokat a [CONFIG.md](CONFIG.md) 12. pontja sorolja fel. Állap
 
 A tulajdonos szerkesztőjének ezek az elemei nem lettek külön típusok: balra fújó ventilátor, balra és felfelé szállító szivattyú, vízszintes zsalu (`mirror` / `rotation`), függőleges kétjáratú szelep (`valve_2way` + `rotation`), szövegmezős érzékelő / kapcsoló, értékmező (a kártyán `labels`), AUTO / HAND jelzés (a kártyán a `manual` kéz jel).
 
-## 3. készlet és tovább (M4, tervezet)
+## 3. készlet: légtechnika, hűtés, hőközpont, mérők (M4)
 
-- **Légtechnika:** légkezelő keret, szűrő szennyezettség-jelzéssel, tűzvédelmi csappantyú, légcsatorna-érzékelők.
-- **Hűtés:** kompresszor, VRF beltéri.
-- **Egyéb:** távfűtési hőközpont, vízlágyító, gáz- és villanymérő.
-- **Saját szimbólum import:** felhasználói SVG, engedélylistás tisztítással (lásd AGENTS.md, Biztonság).
+Saját rajz, a flat kit (`src/symbols/kit.js`) elemeivel, a `src/symbols/library3.js`-ben. Csatlakozási pontok: [CONFIG.md](CONFIG.md) 12. pont.
+
+| Típusnév | Magyar név | Méret |
+|---|---|---|
+| `ahu_frame` | Légkezelő keret (szaggatott kontúr, a többi elem fölé rajzolva) | 200 × 90 |
+| `fire_damper` | Tűzvédelmi csappantyú | 30 × 80 |
+| `duct_temp_sensor` | Csatorna hőmérséklet-érzékelő | 24 × 34 |
+| `duct_humidity_sensor` | Csatorna páratartalom-érzékelő | 24 × 34 |
+| `duct_pressure_sensor` | Csatorna nyomásérzékelő | 24 × 34 |
+| `compressor` | Kompresszor | 40 × 40 |
+| `vrf_indoor` | VRF beltéri egység | 60 × 40 |
+| `district_heating_station` | Távfűtési hőközpont | 100 × 80 |
+| `water_softener` | Vízlágyító | 40 × 70 |
+| `gas_meter` | Gázmérő | 40 × 36 |
+| `electricity_meter` | Villanyóra | 34 × 34 |
+
+A légkezelő keretet a rajzban előbb vegyük fel, mint a benne lévő elemeket (a későbbi elem van felül). A „szűrő szennyezettség-jelzéssel” a meglévő `filter` + `state_rules` (pl. dP-érzékelő `above`) kombinációjával oldható meg, külön típus nem készült.
+
+## Saját szimbólum import (M4)
+
+Felhasználói SVG a `custom_symbols` konfigurációs kulccsal vagy a szerkesztő importálás gombjával kerül be (leírás és engedélylista: [CONFIG.md](CONFIG.md), „Saját SVG szimbólumok”). A megvalósítás (`src/symbols/custom.js`) nem használ DOM-ot: kis XML-olvasó fát épít, minden elemet és attribútumot az engedélylista szerint ellenőriz, és a jelölést csak az ellenőrzött értékekből írja újra, ezért a bemenet szövege sehol nem kerül változatlanul a DOM-ba. Tesztek: `test/unit/custom.test.mjs` (rosszindulatú minták, zajvizsgálat), `test_custom_symbols` a böngészős tesztben.

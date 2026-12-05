@@ -93,3 +93,15 @@ Bejegyzés sablon:
 **Tudnivaló a következőnek / az ellenőrzőnek:**
 - A 2. készlet az M4-ből lett előrehozva az M1 ágon, a tulajdonos kifejezett kérésére; a független ellenőrzésnek ezt is át kell néznie.
 - A `paint()` csak `fill`/`stroke` attribútum `var(...)` értékét mozgatja; új rajznál más attribútumba ne kerüljön `var()`.
+
+## 2026-12-05 – Claude (Anthropic) – m1-megjelenito – CI javítás az ellenőrzési jelentés után
+**Állapot:** befejezve
+
+**Elkészült:**
+- A CI az ellenőrzési jelentés (`5ab25ba`) óta piros volt: a `tools/check.py` tiltott mintának vette, hogy a `docs/reviews/0.1.0-2026-12-05.md` A3 sora szó szerint megnevezi a tiltott commit-sort. A tulajdonos jóváhagyásával a sor átfogalmazva („nincs társszerző-sor”), a jelentés tartalma és eredménye nem változott; ugyanott négy elírás javítva („static-markup”, „ügynök”, „higiénia”, „jelzés”). A szabály nem lett lazítva.
+- Helyben lefutott: `build.py --check`, `check.py`, `test.py` (az ellenőrző környezetében nem futottak).
+
+**Tudnivaló a következőnek / az ellenőrzőnek:**
+- Az ellenőrzés az `ea0829d` fejre vonatkozik; a `def4821` (2. szimbólumkészlet) kiegészítő független ellenőrzést igényel beolvasztás és kiadás előtt.
+- A jelentés 3. találata (`heating.js` `text()` segéd) a `def4821` óta tárgytalan, a rajz a `kit.js`-be került; az 1., 2. és 4. találat a jelenlegi kódban is fennáll.
+- Ellenőrzőknek: a jelentésben a tiltott minták nevét ne írják le szó szerint, mert a `check.py` a `docs/reviews/`-t is vizsgálja.

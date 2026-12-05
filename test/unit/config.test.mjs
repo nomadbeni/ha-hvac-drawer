@@ -13,7 +13,7 @@ test("empty and default config", () => {
   assert.deepEqual(r.config, {
     schema: 1,
     title: null,
-    canvas: { width: 800, height: 450, background: "none" },
+    canvas: { width: 800, height: 450, background: "none", grid: 10 },
     options: { animations: true, show_unavailable: true, action_handler: "auto", alarm_blink: true, alarm_summary: false },
     pipes: [], symbols: [], labels: [], texts: [], bells: []
   });
@@ -100,10 +100,13 @@ test("unknown keys are ignored silently", () => {
 test("canvas, options, title", () => {
   const r = U.normalizeConfig({ title: "Kazánkör", canvas: { width: 1200, height: 5, background: "card" }, options: { animations: false, show_unavailable: false, action_handler: "hass" } });
   assert.equal(r.config.title, "Kazánkör");
-  assert.deepEqual(r.config.canvas, { width: 1200, height: 10, background: "card" });
+  assert.deepEqual(r.config.canvas, { width: 1200, height: 10, background: "card", grid: 10 });
   assert.deepEqual(r.config.options, { animations: false, show_unavailable: false, action_handler: "hass", alarm_blink: true, alarm_summary: false });
   assert.deepEqual(r.errors, []);
   assert.equal(U.normalizeConfig({ canvas: { width: 99999 } }).config.canvas.width, 10000);
+  assert.equal(U.normalizeConfig({ canvas: { grid: 5 } }).config.canvas.grid, 5);
+  assert.equal(U.normalizeConfig({ canvas: { grid: 0 } }).config.canvas.grid, 1);
+  assert.deepEqual(U.normalizeConfig({ canvas: { grid: "x" } }).errors.map((e) => e.code), ["bad_value"]);
   const bad = U.normalizeConfig({ canvas: { width: "abc", background: "red" }, options: { animations: "yes", action_handler: "x" } });
   assert.equal(bad.config.canvas.width, 800);
   assert.equal(bad.config.canvas.background, "none");

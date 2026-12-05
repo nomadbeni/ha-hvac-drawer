@@ -229,3 +229,8 @@ Bejegyzés sablon:
 **Tudnivaló a következőnek:**
 - Következő mérföldkő: M3 (grafikus szerkesztő), új ágon (`m3-<rovid-nev>`), friss `main`-ből. Az M3 nagy feladat; az ARCHITECTURE 3. pontja szerint a keretrendszer-igény tulajdonosi döntés, alapból vanília Web Components marad.
 - Valós Home Assistant példányban a riasztáskezelés még nem volt kipróbálva; a tulajdonos visszajelzését érdemes ide gyűjteni.
+
+## 2026-12-05 – Claude (Anthropic) – m3-szerkeszto – M3 grafikus szerkesztő
+**Állapot:** elkezdve
+
+**Terv:** a tulajdonos kérésére („jöhet az m3”) indul az M3. Az ág az `m2-lezaras` ágból indul (az a `main` + egy dokumentációs commit, PR #6 nyitott), hogy a ROADMAP és a WORKLOG ne ütközzön; ha a PR #6 beolvad, a különbség eltűnik. Vanília Web Components marad (ARCHITECTURE 3. pont). Tiszta modell (`src/editor/model.js`, `src/editor/yaml.js`) egységtesztekkel, DOM-os szerkesztő (`getConfigElement`, teljes képernyős rajzfelület), böngészős tesztek.

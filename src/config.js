@@ -523,7 +523,7 @@ function defaultConfig() {
   return {
     schema: SCHEMA_VERSION,
     title: null,
-    canvas: { width: 800, height: 450, background: "none" },
+    canvas: { width: 800, height: 450, background: "none", grid: 10 },
     options: { animations: true, show_unavailable: true, action_handler: "auto", alarm_blink: true, alarm_summary: false },
     pipes: [],
     symbols: [],
@@ -555,6 +555,8 @@ function normalizeConfig(raw) {
     cfg.canvas.width = cfgNum(errors, "canvas.width", "canvas.width", cv.width, 800, 10, 10000);
     cfg.canvas.height = cfgNum(errors, "canvas.height", "canvas.height", cv.height, 450, 10, 10000);
     cfg.canvas.background = cfgEnum(errors, "canvas.background", "canvas.background", cv.background, ["none", "card"], "none");
+    // Editor grid step (M3); the card itself does not draw the grid.
+    cfg.canvas.grid = cfgNum(errors, "canvas.grid", "canvas.grid", cv.grid, 10, 1, 200);
     const op = isPlainObject(src.options) ? src.options : {};
     if (src.options !== undefined && src.options !== null && !isPlainObject(src.options)) {
       cfgErr(errors, "options", "bad_value", { field: "options" });

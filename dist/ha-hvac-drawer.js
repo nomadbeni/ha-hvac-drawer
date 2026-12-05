@@ -866,7 +866,7 @@ function defaultConfig() {
   return {
     schema: SCHEMA_VERSION,
     title: null,
-    canvas: { width: 800, height: 450, background: "none" },
+    canvas: { width: 800, height: 450, background: "none", grid: 10 },
     options: { animations: true, show_unavailable: true, action_handler: "auto", alarm_blink: true, alarm_summary: false },
     pipes: [],
     symbols: [],
@@ -898,6 +898,8 @@ function normalizeConfig(raw) {
     cfg.canvas.width = cfgNum(errors, "canvas.width", "canvas.width", cv.width, 800, 10, 10000);
     cfg.canvas.height = cfgNum(errors, "canvas.height", "canvas.height", cv.height, 450, 10, 10000);
     cfg.canvas.background = cfgEnum(errors, "canvas.background", "canvas.background", cv.background, ["none", "card"], "none");
+    // Editor grid step (M3); the card itself does not draw the grid.
+    cfg.canvas.grid = cfgNum(errors, "canvas.grid", "canvas.grid", cv.grid, 10, 1, 200);
     const op = isPlainObject(src.options) ? src.options : {};
     if (src.options !== undefined && src.options !== null && !isPlainObject(src.options)) {
       cfgErr(errors, "options", "bad_value", { field: "options" });
@@ -2044,6 +2046,1090 @@ const SYMBOL_KIT = (function () {
   });
   reg("service_switch", { size: [24, 24], ports: [], body: (w, h) => k.serviceSwitch(w, h, act(K.red)) });
 })();
+
+// ---- src/editor/model.js ----
+// Editor model (pure, no DOM). The editor works on a copy of the user's raw
+// configuration (not the normalized one), so keys the editor does not know
+// survive a round trip. Elements are addressed by { kind, id }; ids are unique
+// per list, so a key is "kind:id".
+
+const ED_LISTS = { pipe: "pipes", symbol: "symbols", label: "labels", text: "texts", bell: "bells" };
+const ED_PREFIX = { pipe: "p", symbol: "s", label: "l", text: "t", bell: "b" };
+const ED_KIND_ORDER = ["pipe", "symbol", "label", "text", "bell"];
+const ED_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const ED_HISTORY_MAX = 100;
+const ED_PORT_EPS = 0.5;
+
+// Palette categories. Types missing here fall into "other" (see edPaletteGroups).
+const ED_CATEGORIES = [
+  ["heat_source", ["boiler_gas", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "solar_collector", "pv_panel"]],
+  ["storage", ["buffer_tank", "dhw_tank", "chilled_water_tank", "expansion_vessel", "hydraulic_separator", "plate_heat_exchanger"]],
+  ["pump_valve", [
+    "pump", "valve_2way", "valve_2way_motor", "valve_3way_mix", "valve_3way", "valve_check", "valve_bypass",
+    "valve_balancing", "valve_thermostatic", "valve_safety", "strainer", "air_vent"
+  ]],
+  ["emitter", ["radiator", "floor_heating", "manifold", "fan_coil"]],
+  ["air", [
+    "fan", "fan_axial", "damper", "filter", "heating_coil", "cooling_coil", "heat_recovery_plate", "heat_recovery_wheel",
+    "runaround_coil", "runaround_system", "humidifier", "silencer", "vav_box", "air_diffuser"
+  ]],
+  ["cooling", ["chiller", "ac_outdoor", "ac_indoor", "cooling_tower", "dry_cooler"]],
+  ["measure", [
+    "thermostat", "temp_sensor", "thermometer", "pressure_sensor", "dp_sensor", "flow_switch", "heat_meter",
+    "water_meter", "controller", "motor", "service_switch"
+  ]]
+];
+
+function edRound(v) {
+  return Math.round(v * 100) / 100;
+}
+
+function edSnap(v, grid) {
+  const g = toNumber(grid);
+  if (g === null || g <= 0) return edRound(v);
+  return edRound(Math.round(v / g) * g);
+}
+
+function edKey(ref) {
+  return ref.kind + ":" + ref.id;
+}
+
+function edParseKey(key) {
+  const i = typeof key === "string" ? key.indexOf(":") : -1;
+  if (i < 0) return null;
+  const kind = key.slice(0, i);
+  return ED_LISTS[kind] ? { kind, id: key.slice(i + 1) } : null;
+}
+
+function edList(doc, kind) {
+  const name = ED_LISTS[kind];
+  if (!name) return [];
+  if (!Array.isArray(doc[name])) doc[name] = [];
+  return doc[name];
+}
+
+function edFind(doc, ref) {
+  if (!ref || !ED_LISTS[ref.kind] || !Array.isArray(doc[ED_LISTS[ref.kind]])) return null;
+  return doc[ED_LISTS[ref.kind]].find((el) => isPlainObject(el) && el.id === ref.id) || null;
+}
+
+function edNewId(doc, kind, preferred) {
+  const list = edList(doc, kind);
+  const used = new Set(list.map((el) => (isPlainObject(el) ? el.id : null)));
+  if (typeof preferred === "string" && ED_ID_RE.test(preferred) && !used.has(preferred)) return preferred;
+  let n = list.length;
+  let id;
+  do id = ED_PREFIX[kind] + ++n; while (used.has(id));
+  return id;
+}
+
+// A safe working copy of the raw config: plain data only, every list an array,
+// every element an object with a unique valid id. Non-object list entries are
+// dropped (the card drops them too). Returns a new object.
+function edPrepare(raw) {
+  const doc = isPlainObject(raw) ? safeClone(raw, 16) : {};
+  if (doc.schema === undefined) doc.schema = SCHEMA_VERSION;
+  for (const kind of ED_KIND_ORDER) {
+    const name = ED_LISTS[kind];
+    if (doc[name] === undefined) continue;
+    const src = Array.isArray(doc[name]) ? doc[name].filter(isPlainObject) : [];
+    doc[name] = [];
+    for (const el of src) {
+      el.id = edNewId(doc, kind, el.id);
+      doc[name].push(el);
+    }
+  }
+  return doc;
+}
+
+// Removes empty element lists so the YAML stays short; returns a copy.
+function edOutput(doc) {
+  const out = safeClone(doc, 16) || {};
+  for (const kind of ED_KIND_ORDER) {
+    const name = ED_LISTS[kind];
+    if (Array.isArray(out[name]) && !out[name].length) delete out[name];
+  }
+  return out;
+}
+
+function edAllRefs(doc) {
+  const out = [];
+  for (const kind of ED_KIND_ORDER) {
+    const list = doc[ED_LISTS[kind]];
+    if (!Array.isArray(list)) continue;
+    for (const el of list) if (isPlainObject(el)) out.push({ kind, id: el.id });
+  }
+  return out;
+}
+
+// ---- symbol geometry ----
+
+function edSymRotation(el) {
+  const r = toNumber(el.rotation);
+  const m = r === null ? 0 : ((r % 360) + 360) % 360;
+  return m === 90 || m === 180 || m === 270 ? m : 0;
+}
+
+function edSymScale(el) {
+  const s = toNumber(el.scale);
+  return s === null ? 1 : clamp(s, 0.1, 10);
+}
+
+// Local point -> world point, the same transform as the card's symbol art:
+// rotate(r) scale(mirror ? -s : s, s), then translate(x, y).
+function edLocalToWorld(el, px, py) {
+  const s = edSymScale(el);
+  const lx = px * (el.mirror === true ? -s : s);
+  const ly = py * s;
+  const r = edSymRotation(el);
+  let wx = lx;
+  let wy = ly;
+  if (r === 90) {
+    wx = -ly;
+    wy = lx;
+  } else if (r === 180) {
+    wx = -lx;
+    wy = -ly;
+  } else if (r === 270) {
+    wx = ly;
+    wy = -lx;
+  }
+  return [edRound((toNumber(el.x) || 0) + wx), edRound((toNumber(el.y) || 0) + wy)];
+}
+
+function edPortsWorld(el) {
+  const def = symbolDef(el && el.type);
+  if (!def) return [];
+  return def.ports.map((p) => {
+    const w = edLocalToWorld(el, p.x, p.y);
+    return { name: p.name, x: w[0], y: w[1] };
+  });
+}
+
+// Axis-aligned bounds { x1, y1, x2, y2 } of an element (labels and texts:
+// an estimate from the font size; the studio uses the real DOM box instead).
+function edBounds(kind, el) {
+  const x = toNumber(el.x) || 0;
+  const y = toNumber(el.y) || 0;
+  if (kind === "symbol") {
+    const def = symbolDef(el.type);
+    const size = def ? def.size : [40, 40];
+    const r = edSymRotation(el);
+    const s = edSymScale(el);
+    const w = ((r === 90 || r === 270 ? size[1] : size[0]) / 2) * s;
+    const h = ((r === 90 || r === 270 ? size[0] : size[1]) / 2) * s;
+    return { x1: x - w, y1: y - h, x2: x + w, y2: y + h };
+  }
+  if (kind === "pipe") {
+    const pts = Array.isArray(el.points) ? el.points.filter(Array.isArray) : [];
+    if (!pts.length) return { x1: 0, y1: 0, x2: 0, y2: 0 };
+    const xs = pts.map((p) => toNumber(p[0]) || 0);
+    const ys = pts.map((p) => toNumber(p[1]) || 0);
+    return { x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
+  }
+  if (kind === "bell") {
+    const s = (toNumber(el.scale) || 1) * 15;
+    return { x1: x - s, y1: y - s, x2: x + s, y2: y + s };
+  }
+  const size = toNumber(el.size) || (kind === "text" ? 16 : 14);
+  const len = kind === "text" ? String(el.text || "").length : 6;
+  const w = Math.max(size, len * size * 0.55);
+  const anchor = el.anchor || (kind === "text" ? "start" : "middle");
+  const x1 = anchor === "start" ? x : anchor === "end" ? x - w : x - w / 2;
+  const y1 = kind === "text" ? y - size : y - size / 2;
+  return { x1, y1, x2: x1 + w, y2: y1 + size };
+}
+
+function edUnion(boxes) {
+  if (!boxes.length) return null;
+  return boxes.reduce((a, b) => ({
+    x1: Math.min(a.x1, b.x1),
+    y1: Math.min(a.y1, b.y1),
+    x2: Math.max(a.x2, b.x2),
+    y2: Math.max(a.y2, b.y2)
+  }));
+}
+
+// ---- snapping and pipe routing ----
+
+// Every port of every symbol (except the excluded keys), in world coordinates.
+function edAllPorts(doc, excludeKeys) {
+  const out = [];
+  for (const el of Array.isArray(doc.symbols) ? doc.symbols : []) {
+    if (!isPlainObject(el) || (excludeKeys && excludeKeys.has("symbol:" + el.id))) continue;
+    for (const p of edPortsWorld(el)) out.push({ id: el.id, name: p.name, x: p.x, y: p.y });
+  }
+  return out;
+}
+
+// Nearest port within `radius`, else the grid point. Returns { x, y, port }.
+function edSnapPoint(doc, x, y, grid, radius, excludeKeys) {
+  let best = null;
+  let bestD = radius > 0 ? radius * radius : -1;
+  for (const p of edAllPorts(doc, excludeKeys)) {
+    const d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
+    if (d <= bestD) {
+      bestD = d;
+      best = p;
+    }
+  }
+  if (best) return { x: best.x, y: best.y, port: best };
+  return { x: edSnap(x, grid), y: edSnap(y, grid), port: null };
+}
+
+// Constrains p to a horizontal or vertical line from prev (the larger delta wins).
+function edOrtho(prev, p) {
+  return Math.abs(p[0] - prev[0]) >= Math.abs(p[1] - prev[1]) ? [p[0], prev[1]] : [prev[0], p[1]];
+}
+
+// Points to append after `prev` to reach `target` with right angles only.
+// horizontalFirst: the elbow goes horizontally first.
+function edRoute(prev, target, horizontalFirst) {
+  if (prev[0] === target[0] || prev[1] === target[1]) return [target.slice()];
+  const elbow = horizontalFirst ? [target[0], prev[1]] : [prev[0], target[1]];
+  return [elbow, target.slice()];
+}
+
+// Removes repeated points and middle points of straight runs.
+function edSimplify(points) {
+  const out = [];
+  for (const p of points) {
+    const last = out[out.length - 1];
+    if (last && last[0] === p[0] && last[1] === p[1]) continue;
+    out.push([p[0], p[1]]);
+    while (out.length >= 3) {
+      const a = out[out.length - 3];
+      const b = out[out.length - 2];
+      const c = out[out.length - 1];
+      if ((a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1])) out.splice(out.length - 2, 1);
+      else break;
+    }
+  }
+  return out;
+}
+
+// ---- editing operations (mutate doc, return the affected refs) ----
+
+function edAdd(doc, kind, props) {
+  const el = Object.assign({}, safeClone(props) || {});
+  el.id = edNewId(doc, kind, el.id);
+  edList(doc, kind).push(el);
+  return { kind, id: el.id };
+}
+
+function edDefaults(kind, x, y, extra) {
+  if (kind === "symbol") return Object.assign({ type: "pump", x, y }, extra);
+  if (kind === "label") return Object.assign({ x, y }, extra);
+  if (kind === "text") return Object.assign({ x, y, text: "Text", size: 16 }, extra);
+  if (kind === "bell") return Object.assign({ x, y, entities: [] }, extra);
+  return Object.assign({ medium: "supply", points: [[x, y], [x + 100, y]] }, extra);
+}
+
+function edDelete(doc, refs) {
+  const keys = new Set(refs.map(edKey));
+  for (const kind of ED_KIND_ORDER) {
+    const name = ED_LISTS[kind];
+    if (Array.isArray(doc[name])) doc[name] = doc[name].filter((el) => !(isPlainObject(el) && keys.has(kind + ":" + el.id)));
+  }
+}
+
+function edMovePoint(p, dx, dy) {
+  return [edRound((toNumber(p[0]) || 0) + dx), edRound((toNumber(p[1]) || 0) + dy)];
+}
+
+// Moves the elements by (dx, dy). With follow, pipe ends sitting on a port of
+// a moved symbol move along (the pipe itself not selected), keeping right angles.
+function edMove(doc, refs, dx, dy, follow) {
+  const keys = new Set(refs.map(edKey));
+  let before = [];
+  if (follow) {
+    for (const r of refs) {
+      if (r.kind !== "symbol") continue;
+      const el = edFind(doc, r);
+      if (el) before = before.concat(edPortsWorld(el));
+    }
+  }
+  for (const r of refs) {
+    const el = edFind(doc, r);
+    if (!el) continue;
+    if (r.kind === "pipe") {
+      if (Array.isArray(el.points)) el.points = el.points.map((p) => (Array.isArray(p) ? edMovePoint(p, dx, dy) : p));
+    } else {
+      el.x = edRound((toNumber(el.x) || 0) + dx);
+      el.y = edRound((toNumber(el.y) || 0) + dy);
+    }
+  }
+  if (!before.length || (!dx && !dy)) return;
+  const onPort = (p) => before.some((q) => Math.abs(q.x - p[0]) <= ED_PORT_EPS && Math.abs(q.y - p[1]) <= ED_PORT_EPS);
+  for (const pipe of Array.isArray(doc.pipes) ? doc.pipes : []) {
+    if (!isPlainObject(pipe) || keys.has("pipe:" + pipe.id) || !Array.isArray(pipe.points)) continue;
+    let pts = pipe.points.filter(Array.isArray).map((p) => [toNumber(p[0]) || 0, toNumber(p[1]) || 0]);
+    if (pts.length < 2) continue;
+    const moveStart = onPort(pts[0]);
+    const moveEnd = onPort(pts[pts.length - 1]);
+    if (!moveStart && !moveEnd) continue;
+    if (moveStart && moveEnd) {
+      // Both ends ride along: the whole pipe moves.
+      pipe.points = pts.map((p) => edMovePoint(p, dx, dy));
+      continue;
+    }
+    if (moveEnd) pts.reverse();
+    pts = edFollowStart(pts, dx, dy);
+    if (moveEnd) pts.reverse();
+    pipe.points = pts;
+  }
+}
+
+// Moves the first point of a polyline, keeping the first segment straight.
+function edFollowStart(pts, dx, dy) {
+  const a = pts[0];
+  const b = pts[1];
+  const horiz = a[1] === b[1];
+  const vert = a[0] === b[0];
+  const na = edMovePoint(a, dx, dy);
+  if (pts.length >= 3 && (horiz || vert)) {
+    const nb = horiz ? [b[0], na[1]] : [na[0], b[1]];
+    return edSimplifyKeepEnds([na, nb].concat(pts.slice(2)));
+  }
+  if ((horiz && dy === 0) || (vert && dx === 0) || (!horiz && !vert)) return [na].concat(pts.slice(1));
+  // Two-point pipe moved off its line: add a dog-leg in the middle.
+  let mid;
+  if (horiz) {
+    const mx = edRound((na[0] + b[0]) / 2);
+    mid = [[mx, na[1]], [mx, b[1]]];
+  } else {
+    const my = edRound((na[1] + b[1]) / 2);
+    mid = [[na[0], my], [b[0], my]];
+  }
+  return edSimplifyKeepEnds([na].concat(mid, pts.slice(1)));
+}
+
+function edSimplifyKeepEnds(pts) {
+  const s = edSimplify(pts);
+  return s.length >= 2 ? s : pts;
+}
+
+// Centre of the selection, snapped to the grid (rotation and mirroring pivot).
+function edPivot(doc, refs, grid) {
+  const box = edUnion(refs.map((r) => {
+    const el = edFind(doc, r);
+    return el ? edBounds(r.kind, el) : null;
+  }).filter(Boolean));
+  if (!box) return [0, 0];
+  return [edSnap((box.x1 + box.x2) / 2, grid), edSnap((box.y1 + box.y2) / 2, grid)];
+}
+
+// Rotates the selection by 90 degrees clockwise around its centre; a single
+// symbol rotates in place.
+function edRotate(doc, refs, grid) {
+  const pivot = refs.length === 1 && refs[0].kind === "symbol" ? null : edPivot(doc, refs, grid);
+  const rot = (p) => [edRound(pivot[0] - (p[1] - pivot[1])), edRound(pivot[1] + (p[0] - pivot[0]))];
+  for (const r of refs) {
+    const el = edFind(doc, r);
+    if (!el) continue;
+    if (r.kind === "symbol") el.rotation = (edSymRotation(el) + 90) % 360;
+    if (!pivot) continue;
+    if (r.kind === "pipe") {
+      if (Array.isArray(el.points)) el.points = el.points.filter(Array.isArray).map((p) => rot([toNumber(p[0]) || 0, toNumber(p[1]) || 0]));
+    } else {
+      const np = rot([toNumber(el.x) || 0, toNumber(el.y) || 0]);
+      el.x = np[0];
+      el.y = np[1];
+    }
+  }
+  edTidy(doc, refs);
+}
+
+// Mirrors the selection horizontally (on screen). A rotated symbol keeps the
+// on-screen meaning: horizontal flip = mirror flag toggled and rotation negated.
+function edMirror(doc, refs, grid) {
+  const pivot = refs.length === 1 && refs[0].kind === "symbol" ? null : edPivot(doc, refs, grid);
+  for (const r of refs) {
+    const el = edFind(doc, r);
+    if (!el) continue;
+    if (r.kind === "symbol") {
+      el.mirror = el.mirror !== true;
+      el.rotation = (360 - edSymRotation(el)) % 360;
+    }
+    if (!pivot) continue;
+    if (r.kind === "pipe") {
+      if (Array.isArray(el.points)) el.points = el.points.filter(Array.isArray).map((p) => [edRound(2 * pivot[0] - (toNumber(p[0]) || 0)), toNumber(p[1]) || 0]);
+    } else {
+      el.x = edRound(2 * pivot[0] - (toNumber(el.x) || 0));
+      if (r.kind === "label" || r.kind === "text") {
+        const a = el.anchor || (r.kind === "text" ? "start" : "middle");
+        if (a === "start") el.anchor = "end";
+        else if (a === "end") el.anchor = "start";
+      }
+    }
+  }
+  edTidy(doc, refs);
+}
+
+// Drops default values the editor itself produced (rotation 0, mirror false).
+function edTidy(doc, refs) {
+  for (const r of refs) {
+    if (r.kind !== "symbol") continue;
+    const el = edFind(doc, r);
+    if (!el) continue;
+    if (el.rotation === 0) delete el.rotation;
+    if (el.mirror === false) delete el.mirror;
+  }
+}
+
+// Multiplies the size: symbols and bells by `scale`, labels and texts by `size`.
+function edResize(doc, refs, factor) {
+  for (const r of refs) {
+    const el = edFind(doc, r);
+    if (!el) continue;
+    if (r.kind === "symbol") el.scale = edRound(clamp(edSymScale(el) * factor, 0.1, 10));
+    else if (r.kind === "bell") el.scale = edRound(clamp((toNumber(el.scale) || 1) * factor, 0.3, 5));
+    else if (r.kind === "label" || r.kind === "text") {
+      el.size = edRound(clamp((toNumber(el.size) || (r.kind === "text" ? 16 : 14)) * factor, 4, 200));
+    } else if (r.kind === "pipe") el.width = edRound(clamp((toNumber(el.width) || 6) * factor, 1, 40));
+    if (el.scale === 1 && (r.kind === "symbol" || r.kind === "bell")) delete el.scale;
+  }
+}
+
+// Sets one field; undefined, null or "" removes it.
+function edSetField(doc, ref, key, value) {
+  const el = edFind(doc, ref);
+  if (!el || typeof key !== "string" || FORBIDDEN_KEYS.has(key) || key === "id") return false;
+  if (value === undefined || value === null || value === "") delete el[key];
+  else el[key] = safeClone(value, 12);
+  return true;
+}
+
+// Renames an element; false if the id is invalid or taken.
+function edRename(doc, ref, id) {
+  const el = edFind(doc, ref);
+  if (!el || typeof id !== "string" || !ED_ID_RE.test(id)) return false;
+  if (id === el.id) return true;
+  if (edFind(doc, { kind: ref.kind, id })) return false;
+  el.id = id;
+  return true;
+}
+
+// ---- clipboard ----
+
+function edCopy(doc, refs) {
+  const items = [];
+  for (const r of refs) {
+    const el = edFind(doc, r);
+    if (el) items.push({ kind: r.kind, data: safeClone(el, 16) });
+  }
+  return items.length ? { items } : null;
+}
+
+// Pastes a clipboard with an offset; returns the new refs. Ids are kept when
+// free, else renamed. Symbol ids named in bells are not rewritten.
+function edPaste(doc, clip, dx, dy) {
+  if (!clip || !Array.isArray(clip.items)) return [];
+  const refs = [];
+  for (const it of clip.items) {
+    if (!ED_LISTS[it.kind] || !isPlainObject(it.data)) continue;
+    const el = safeClone(it.data, 16);
+    el.id = edNewId(doc, it.kind, el.id);
+    edList(doc, it.kind).push(el);
+    refs.push({ kind: it.kind, id: el.id });
+  }
+  edMove(doc, refs, dx, dy, false);
+  return refs;
+}
+
+// ---- history ----
+
+function edHistory() {
+  return { past: [], future: [] };
+}
+
+function edSnapshot(doc) {
+  return JSON.stringify(doc);
+}
+
+// Records the state before a change.
+function edRecord(h, doc) {
+  const snap = edSnapshot(doc);
+  if (h.past.length && h.past[h.past.length - 1] === snap) return;
+  h.past.push(snap);
+  if (h.past.length > ED_HISTORY_MAX) h.past.shift();
+  h.future.length = 0;
+}
+
+// Returns the previous document (or null); `doc` is the current one.
+function edUndo(h, doc) {
+  if (!h.past.length) return null;
+  h.future.push(edSnapshot(doc));
+  return JSON.parse(h.past.pop());
+}
+
+function edRedo(h, doc) {
+  if (!h.future.length) return null;
+  h.past.push(edSnapshot(doc));
+  return JSON.parse(h.future.pop());
+}
+
+// ---- palette ----
+
+function edFold(s) {
+  return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+// [{ cat, types: [type...] }] filtered by the query (type name or localized name).
+function edPaletteGroups(lang, query) {
+  const all = SYMBOL_TYPES();
+  const seen = new Set();
+  const groups = [];
+  const q = edFold(query || "").trim();
+  const match = (type) => !q || edFold(type).indexOf(q) >= 0 || edFold(t(lang, "sym." + type)).indexOf(q) >= 0;
+  for (const [cat, types] of ED_CATEGORIES) {
+    const list = types.filter((ty) => all.indexOf(ty) >= 0);
+    list.forEach((ty) => seen.add(ty));
+    const shown = list.filter(match);
+    if (shown.length) groups.push({ cat, types: shown });
+  }
+  const rest = all.filter((ty) => !seen.has(ty) && match(ty));
+  if (rest.length) groups.push({ cat: "other", types: rest });
+  return groups;
+}
+
+// Elements whose bounds intersect the rectangle (rubber-band selection).
+function edHitRect(doc, rect, boundsOf) {
+  const x1 = Math.min(rect.x1, rect.x2);
+  const x2 = Math.max(rect.x1, rect.x2);
+  const y1 = Math.min(rect.y1, rect.y2);
+  const y2 = Math.max(rect.y1, rect.y2);
+  return edAllRefs(doc).filter((r) => {
+    const el = edFind(doc, r);
+    const b = boundsOf ? boundsOf(r, el) : edBounds(r.kind, el);
+    return b && b.x1 <= x2 && b.x2 >= x1 && b.y1 <= y2 && b.y2 >= y1;
+  });
+}
+
+// ---- src/editor/yaml.js ----
+// YAML / JSON import and export for the editor (pure, no DOM).
+// The parser covers the YAML subset Home Assistant dashboards use: block
+// mappings and sequences, flow [..] and {..}, plain / single / double quoted
+// scalars, | and > block scalars, comments. Anchors, aliases, tags and multiple
+// documents are rejected (no alias expansion, so no "billion laughs").
+// Scalars follow the YAML 1.2 core schema like the HA frontend: on/off/yes/no
+// stay strings.
+
+const YAML_MAX_BYTES = 512 * 1024;
+const YAML_MAX_DEPTH = 40;
+const YAML_MAX_NODES = 200000;
+
+function YamlError(code, line) {
+  this.code = code;
+  this.line = line;
+}
+
+// ---- dump ----
+
+const YAML_RESERVED = /^(?:null|true|false|~|yes|no|on|off|y|n)$/i;
+
+function yamlKey(k) {
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(k) ? k : JSON.stringify(k);
+}
+
+function yamlScalar(v) {
+  if (v === null || v === undefined) return "null";
+  if (typeof v === "boolean") return v ? "true" : "false";
+  if (typeof v === "number") return Number.isFinite(v) ? String(v) : "null";
+  const s = String(v);
+  if (
+    s !== "" &&
+    /^[A-Za-z_][A-Za-z0-9_ .()/%+°-]*$/.test(s) &&
+    !YAML_RESERVED.test(s) &&
+    s.trim() === s &&
+    s.indexOf(": ") < 0 &&
+    s.indexOf(" #") < 0
+  ) {
+    return s;
+  }
+  return JSON.stringify(s);
+}
+
+function yamlIsScalar(v) {
+  return v === null || typeof v !== "object";
+}
+
+// Short arrays of scalars (or of scalar arrays, like pipe points) go on one line.
+function yamlFlow(v) {
+  if (!Array.isArray(v)) return null;
+  const ok = v.every((x) => yamlIsScalar(x) || (Array.isArray(x) && x.every(yamlIsScalar)));
+  if (!ok) return null;
+  const text = "[" + v.map((x) => (Array.isArray(x) ? "[" + x.map(yamlScalar).join(", ") + "]" : yamlScalar(x))).join(", ") + "]";
+  return text.length <= 120 || v.every((x) => Array.isArray(x)) ? text : null;
+}
+
+function yamlLines(v, indent, out) {
+  const pad = " ".repeat(indent);
+  if (Array.isArray(v)) {
+    for (const item of v) {
+      if (yamlIsScalar(item)) out.push(pad + "- " + yamlScalar(item));
+      else {
+        const flow = yamlFlow(item);
+        if (flow !== null) {
+          out.push(pad + "- " + flow);
+          continue;
+        }
+        if (Array.isArray(item) && !item.length) {
+          out.push(pad + "- []");
+          continue;
+        }
+        if (!Array.isArray(item) && !Object.keys(item).length) {
+          out.push(pad + "- {}");
+          continue;
+        }
+        const sub = [];
+        yamlLines(item, indent + 2, sub);
+        out.push(pad + "- " + sub[0].slice(indent + 2));
+        for (let i = 1; i < sub.length; i++) out.push(sub[i]);
+      }
+    }
+    return;
+  }
+  for (const k of Object.keys(v)) {
+    const val = v[k];
+    if (yamlIsScalar(val)) {
+      out.push(pad + yamlKey(k) + ": " + yamlScalar(val));
+      continue;
+    }
+    const flow = yamlFlow(val);
+    if (flow !== null) out.push(pad + yamlKey(k) + ": " + flow);
+    else if (Array.isArray(val) && !val.length) out.push(pad + yamlKey(k) + ": []");
+    else if (!Array.isArray(val) && !Object.keys(val).length) out.push(pad + yamlKey(k) + ": {}");
+    else {
+      out.push(pad + yamlKey(k) + ":");
+      yamlLines(val, Array.isArray(val) ? indent : indent + 2, out);
+    }
+  }
+}
+
+function yamlDump(v) {
+  const data = safeClone(v, 32);
+  if (yamlIsScalar(data)) return yamlScalar(data) + "\n";
+  const out = [];
+  yamlLines(data, 0, out);
+  return out.join("\n") + "\n";
+}
+
+// ---- parse ----
+
+function yamlStripComment(s) {
+  let q = null;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q === '"') {
+      if (c === "\\") i++;
+      else if (c === '"') q = null;
+    } else if (q === "'") {
+      if (c === "'") {
+        if (s[i + 1] === "'") i++;
+        else q = null;
+      }
+    } else if ((c === '"' || c === "'") && (i === 0 || " \t[{,:-".indexOf(s[i - 1]) >= 0)) {
+      q = c;
+    } else if (c === "#" && (i === 0 || s[i - 1] === " " || s[i - 1] === "\t")) {
+      return s.slice(0, i);
+    }
+  }
+  return s;
+}
+
+function yamlTokenize(text) {
+  const raw = text.replace(/\r\n?/g, "\n").split("\n");
+  const lines = [];
+  raw.forEach((line, i) => {
+    const no = i + 1;
+    const m = /^( *)/.exec(line);
+    const indent = m[1].length;
+    if (line[indent] === "\t") throw new YamlError("yaml_tab", no);
+    const body = yamlStripComment(line.slice(indent)).replace(/\s+$/, "");
+    lines.push({ no, indent, text: body, raw: line, blank: body === "" });
+  });
+  // One document only: an optional leading "---", nothing after "..." or a second "---".
+  let first = lines.findIndex((l) => !l.blank);
+  if (first >= 0 && lines[first].indent === 0 && /^---(?:\s|$)/.test(lines[first].text)) {
+    const rest = lines[first].text.slice(3).trim();
+    if (rest) throw new YamlError("yaml_unsupported", lines[first].no);
+    lines[first].blank = true;
+    lines[first].text = "";
+  }
+  for (const l of lines) {
+    if (!l.blank && l.indent === 0 && (/^---(?:\s|$)/.test(l.text) || /^\.\.\.(?:\s|$)/.test(l.text))) {
+      throw new YamlError("yaml_multi_doc", l.no);
+    }
+  }
+  return lines;
+}
+
+function yamlUnescape(body, no) {
+  let out = "";
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (c !== "\\") {
+      out += c;
+      continue;
+    }
+    const e = body[++i];
+    const simple = { n: "\n", t: "\t", r: "\r", "0": "\0", b: "\b", f: "\f", '"': '"', "\\": "\\", "/": "/", " ": " ", e: "\x1b" };
+    if (Object.prototype.hasOwnProperty.call(simple, e)) out += simple[e];
+    else if (e === "x" || e === "u" || e === "U") {
+      const len = e === "x" ? 2 : e === "u" ? 4 : 8;
+      const hex = body.slice(i + 1, i + 1 + len);
+      if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length !== len) throw new YamlError("yaml_syntax", no);
+      const cp = parseInt(hex, 16);
+      if (cp > 0x10ffff) throw new YamlError("yaml_syntax", no);
+      out += String.fromCodePoint(cp);
+      i += len;
+    } else throw new YamlError("yaml_syntax", no);
+  }
+  return out;
+}
+
+function yamlPlain(s) {
+  if (s === "" || s === "~" || /^(?:null|Null|NULL)$/.test(s)) return null;
+  if (/^(?:true|True|TRUE)$/.test(s)) return true;
+  if (/^(?:false|False|FALSE)$/.test(s)) return false;
+  if (/^[-+]?(?:0|[1-9][0-9]*)$/.test(s) || /^[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?$/.test(s)) {
+    const n = Number(s);
+    if (Number.isFinite(n)) return n;
+  }
+  return s;
+}
+
+function YamlParser(text) {
+  this.lines = yamlTokenize(text);
+  this.i = 0;
+  this.nodes = 0;
+}
+
+YamlParser.prototype.count = function (no, depth) {
+  if (++this.nodes > YAML_MAX_NODES || depth > YAML_MAX_DEPTH) throw new YamlError("yaml_too_big", no);
+};
+
+YamlParser.prototype.skip = function () {
+  while (this.i < this.lines.length && this.lines[this.i].blank) this.i++;
+  return this.i < this.lines.length ? this.lines[this.i] : null;
+};
+
+YamlParser.prototype.isSeq = function (l) {
+  return l.text === "-" || l.text.startsWith("- ");
+};
+
+// Position of the mapping colon in a line, or -1.
+YamlParser.prototype.keyColon = function (s) {
+  if (s[0] === '"' || s[0] === "'") {
+    const q = s[0];
+    let i = 1;
+    for (; i < s.length; i++) {
+      if (q === '"' && s[i] === "\\") i++;
+      else if (s[i] === q) {
+        if (q === "'" && s[i + 1] === "'") i++;
+        else break;
+      }
+    }
+    const rest = s.slice(i + 1);
+    const m = /^\s*:(?:\s|$)/.exec(rest);
+    return m ? i + 1 + m[0].indexOf(":") : -1;
+  }
+  if (s[0] === "[" || s[0] === "{") return -1;
+  const m = /:(?:\s|$)/.exec(s);
+  return m ? m.index : -1;
+};
+
+YamlParser.prototype.parseKey = function (s, no) {
+  s = s.trim();
+  let k;
+  if (s[0] === '"') k = yamlUnescape(s.slice(1, -1), no);
+  else if (s[0] === "'") k = s.slice(1, -1).replace(/''/g, "'");
+  else if (/^[&*!?|>%@`]/.test(s)) throw new YamlError("yaml_unsupported", no);
+  else k = s;
+  return k;
+};
+
+YamlParser.prototype.parseNode = function (indent, depth) {
+  const l = this.skip();
+  if (!l || l.indent < indent) return null;
+  this.count(l.no, depth);
+  if (this.isSeq(l)) return this.parseSeq(l.indent, depth);
+  if (this.keyColon(l.text) >= 0) return this.parseMap(l.indent, depth);
+  this.i++;
+  return this.parseInline(l.text, l, depth);
+};
+
+YamlParser.prototype.parseSeq = function (indent, depth) {
+  const out = [];
+  for (;;) {
+    const l = this.skip();
+    if (!l || l.indent !== indent || !this.isSeq(l)) {
+      if (l && l.indent > indent) throw new YamlError("yaml_indent", l.no);
+      break;
+    }
+    this.count(l.no, depth);
+    const rest = l.text.slice(1);
+    const off = rest.length - rest.replace(/^ +/, "").length;
+    const body = rest.slice(off);
+    if (!body) {
+      this.i++;
+      const n = this.skip();
+      out.push(n && n.indent > indent ? this.parseNode(n.indent, depth + 1) : null);
+      continue;
+    }
+    // "- key: value" or "- - x": continue as a virtual line indented past the dash.
+    l.indent = indent + 1 + off;
+    l.text = body;
+    out.push(this.parseNode(l.indent, depth + 1));
+  }
+  return out;
+};
+
+YamlParser.prototype.parseMap = function (indent, depth) {
+  const out = {};
+  const seen = new Set();
+  for (;;) {
+    const l = this.skip();
+    if (!l || l.indent !== indent || this.isSeq(l)) {
+      if (l && l.indent > indent) throw new YamlError("yaml_indent", l.no);
+      break;
+    }
+    const c = this.keyColon(l.text);
+    if (c < 0) throw new YamlError("yaml_syntax", l.no);
+    this.count(l.no, depth);
+    const key = this.parseKey(l.text.slice(0, c), l.no);
+    if (seen.has(key)) throw new YamlError("yaml_dup_key", l.no);
+    seen.add(key);
+    const rest = l.text.slice(c + 1).trim();
+    this.i++;
+    let val;
+    if (!rest) {
+      const n = this.skip();
+      if (n && n.indent > indent) val = this.parseNode(n.indent, depth + 1);
+      else if (n && n.indent === indent && this.isSeq(n)) val = this.parseSeq(indent, depth + 1);
+      else val = null;
+    } else if (/^[|>][-+0-9]*$/.test(rest)) {
+      val = this.parseBlock(rest, indent);
+    } else {
+      val = this.parseInline(rest, l, depth + 1);
+    }
+    if (!FORBIDDEN_KEYS.has(key)) out[key] = val;
+  }
+  return out;
+};
+
+YamlParser.prototype.parseBlock = function (head, indent) {
+  const lines = [];
+  let ind = -1;
+  while (this.i < this.lines.length) {
+    const l = this.lines[this.i];
+    const rawIndent = /^( *)/.exec(l.raw)[1].length;
+    const empty = l.raw.trim() === "";
+    if (!empty && rawIndent <= indent) break;
+    if (!empty && ind < 0) ind = rawIndent;
+    if (!empty && rawIndent < ind) throw new YamlError("yaml_indent", l.no);
+    lines.push(empty ? "" : l.raw.slice(ind));
+    this.i++;
+  }
+  while (lines.length && lines[lines.length - 1] === "") lines.pop();
+  let text;
+  if (head[0] === "|") text = lines.join("\n");
+  else {
+    text = "";
+    lines.forEach((s, k) => {
+      if (k === 0) text = s;
+      else if (s === "") text += "\n";
+      else text += (text.endsWith("\n") || text === "" ? "" : " ") + s;
+    });
+  }
+  if (head.indexOf("-") < 0 && text) text += "\n";
+  return text;
+};
+
+YamlParser.prototype.parseInline = function (s, l, depth) {
+  if (s[0] === "[" || s[0] === "{") {
+    // A flow collection may continue on the following lines.
+    let text = s;
+    const balanced = (x) => {
+      let d = 0;
+      let q = null;
+      for (let k = 0; k < x.length; k++) {
+        const ch = x[k];
+        if (q) {
+          if (q === '"' && ch === "\\") k++;
+          else if (ch === q) q = null;
+        } else if (ch === '"' || ch === "'") q = ch;
+        else if (ch === "[" || ch === "{") d++;
+        else if (ch === "]" || ch === "}") d--;
+      }
+      return d <= 0;
+    };
+    while (!balanced(text)) {
+      if (this.i >= this.lines.length) throw new YamlError("yaml_syntax", l.no);
+      text += " " + this.lines[this.i].text.trim();
+      this.i++;
+    }
+    const f = { s: text, p: 0, no: l.no };
+    const v = this.flowValue(f, depth);
+    this.flowWs(f);
+    if (f.p !== f.s.length) throw new YamlError("yaml_syntax", l.no);
+    return v;
+  }
+  if (s[0] === '"' || s[0] === "'") {
+    const f = { s, p: 0, no: l.no };
+    const v = this.flowQuoted(f);
+    if (f.s.slice(f.p).trim()) throw new YamlError("yaml_syntax", l.no);
+    return v;
+  }
+  if (/^[&*!%@`]/.test(s)) throw new YamlError("yaml_unsupported", l.no);
+  if (s.startsWith("- ") || s === "-") throw new YamlError("yaml_syntax", l.no);
+  return yamlPlain(s.trim());
+};
+
+YamlParser.prototype.flowWs = function (f) {
+  while (f.p < f.s.length && /\s/.test(f.s[f.p])) f.p++;
+};
+
+YamlParser.prototype.flowQuoted = function (f) {
+  const q = f.s[f.p];
+  let k = f.p + 1;
+  let body = "";
+  for (; k < f.s.length; k++) {
+    const ch = f.s[k];
+    if (q === '"' && ch === "\\") {
+      body += ch + f.s[k + 1];
+      k++;
+    } else if (ch === q) {
+      if (q === "'" && f.s[k + 1] === "'") {
+        body += "'";
+        k++;
+      } else break;
+    } else body += ch;
+  }
+  if (k >= f.s.length) throw new YamlError("yaml_syntax", f.no);
+  f.p = k + 1;
+  return q === '"' ? yamlUnescape(body, f.no) : body;
+};
+
+YamlParser.prototype.flowValue = function (f, depth) {
+  this.count(f.no, depth);
+  this.flowWs(f);
+  const c = f.s[f.p];
+  if (c === "[") {
+    f.p++;
+    const out = [];
+    for (;;) {
+      this.flowWs(f);
+      if (f.s[f.p] === "]") {
+        f.p++;
+        return out;
+      }
+      out.push(this.flowValue(f, depth + 1));
+      this.flowWs(f);
+      if (f.s[f.p] === ",") f.p++;
+      else if (f.s[f.p] !== "]") throw new YamlError("yaml_syntax", f.no);
+    }
+  }
+  if (c === "{") {
+    f.p++;
+    const out = {};
+    const seen = new Set();
+    for (;;) {
+      this.flowWs(f);
+      if (f.s[f.p] === "}") {
+        f.p++;
+        return out;
+      }
+      let key;
+      if (f.s[f.p] === '"' || f.s[f.p] === "'") key = this.flowQuoted(f);
+      else {
+        const m = /^[^:,{}[\]]*/.exec(f.s.slice(f.p));
+        key = m[0].trim();
+        f.p += m[0].length;
+        if (/^[&*!]/.test(key)) throw new YamlError("yaml_unsupported", f.no);
+      }
+      this.flowWs(f);
+      let val = null;
+      if (f.s[f.p] === ":") {
+        f.p++;
+        this.flowWs(f);
+        val = f.s[f.p] === "," || f.s[f.p] === "}" ? null : this.flowValue(f, depth + 1);
+      }
+      if (seen.has(key)) throw new YamlError("yaml_dup_key", f.no);
+      seen.add(key);
+      if (!FORBIDDEN_KEYS.has(key)) out[key] = val;
+      this.flowWs(f);
+      if (f.s[f.p] === ",") f.p++;
+      else if (f.s[f.p] !== "}") throw new YamlError("yaml_syntax", f.no);
+    }
+  }
+  if (c === '"' || c === "'") return this.flowQuoted(f);
+  if (c === undefined) throw new YamlError("yaml_syntax", f.no);
+  const m = /^[^,{}[\]]*/.exec(f.s.slice(f.p));
+  f.p += m[0].length;
+  const s = m[0].trim();
+  if (/^[&*!%@`]/.test(s)) throw new YamlError("yaml_unsupported", f.no);
+  return yamlPlain(s);
+};
+
+// Parses YAML text. Returns { ok: true, value } or { ok: false, code, line }.
+function yamlParse(text) {
+  try {
+    if (typeof text !== "string") return { ok: false, code: "import_empty", line: 0 };
+    const p = new YamlParser(text);
+    const first = p.skip();
+    if (!first) return { ok: false, code: "import_empty", line: 0 };
+    const v = p.parseNode(first.indent, 0);
+    const extra = p.skip();
+    if (extra) return { ok: false, code: extra.indent < first.indent ? "yaml_indent" : "yaml_syntax", line: extra.no };
+    return { ok: true, value: v };
+  } catch (e) {
+    if (e instanceof YamlError) return { ok: false, code: e.code, line: e.line };
+    return { ok: false, code: "yaml_syntax", line: 0 };
+  }
+}
+
+// Import: JSON or YAML text -> raw card config. Checks the size, parses, and
+// validates with normalizeConfig. Result: { ok, config, errors, format } or
+// { ok: false, code, line }. `config` is the raw (cleaned) object.
+function edImportText(text) {
+  if (typeof text !== "string" || !text.trim()) return { ok: false, code: "import_empty", line: 0 };
+  let bytes = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    bytes += c < 0x80 ? 1 : c < 0x800 ? 2 : 3;
+    if (bytes > YAML_MAX_BYTES) return { ok: false, code: "import_too_big", line: 0, params: { kb: YAML_MAX_BYTES / 1024 } };
+  }
+  const s = text.trim();
+  let value;
+  let format;
+  if (s[0] === "{") {
+    try {
+      value = JSON.parse(s);
+      format = "json";
+    } catch (e) {
+      value = undefined;
+    }
+  }
+  if (format !== "json") {
+    const r = yamlParse(text);
+    if (!r.ok) return r;
+    value = r.value;
+    format = "yaml";
+  }
+  if (!isPlainObject(value)) return { ok: false, code: "import_not_object", line: 0 };
+  const clean = safeClone(value, 16);
+  const res = normalizeConfig(clean);
+  if (res.fatal) return { ok: false, code: "import_not_object", line: 0 };
+  return { ok: true, config: clean, errors: res.errors, format };
+}
+
+// Export text of the editor document (card config incl. type).
+function edExportText(doc, format) {
+  const out = edOutput(doc);
+  return format === "json" ? JSON.stringify(out, null, 2) + "\n" : yamlDump(out);
+}
 
 // ---- src/render/styles.js ----
 // Card stylesheet. Colours come from Home Assistant theme variables with fallbacks.

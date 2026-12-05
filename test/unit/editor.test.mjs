@@ -1,0 +1,304 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { load } from "./load.mjs";
+
+const U = load();
+const plain = (v) => JSON.parse(JSON.stringify(v));
+
+test("edPrepare: clone, unique ids, drops non-objects, keeps unknown keys", () => {
+  const raw = {
+    type: "custom:hvac-drawer-card",
+    my_key: { a: 1 },
+    symbols: [{ type: "pump", x: 1, y: 2 }, { id: "s1", type: "pump", x: 3, y: 4 }, 5, { id: "s1", type: "fan", x: 0, y: 0 }],
+    pipes: "nope"
+  };
+  const doc = U.edPrepare(raw);
+  assert.notEqual(doc, raw);
+  assert.equal(doc.schema, 1);
+  assert.deepEqual(doc.my_key, { a: 1 });
+  const ids = doc.symbols.map((s) => s.id);
+  assert.equal(new Set(ids).size, 3);
+  assert.ok(ids.includes("s1"));
+  assert.deepEqual(doc.pipes, []);
+  assert.equal(raw.symbols[0].id, undefined, "input untouched");
+});
+
+test("edPrepare drops __proto__ keys", () => {
+  const raw = JSON.parse('{"symbols":[{"type":"pump","x":1,"y":1,"__proto__":{"polluted":1}}]}');
+  const doc = U.edPrepare(raw);
+  assert.equal({}.polluted, undefined);
+  assert.equal(Object.prototype.hasOwnProperty.call(doc.symbols[0], "__proto__"), false);
+});
+
+test("edSnap and edOrtho", () => {
+  assert.equal(U.edSnap(14, 10), 10);
+  assert.equal(U.edSnap(15, 10), 20);
+  assert.equal(U.edSnap(3.333, 0), 3.33);
+  assert.deepEqual(U.edOrtho([0, 0], [50, 10]), [50, 0]);
+  assert.deepEqual(U.edOrtho([0, 0], [5, -40]), [0, -40]);
+});
+
+test("edRoute adds one elbow", () => {
+  assert.deepEqual(U.edRoute([0, 0], [100, 0], true), [[100, 0]]);
+  assert.deepEqual(U.edRoute([0, 0], [100, 50], true), [[100, 0], [100, 50]]);
+  assert.deepEqual(U.edRoute([0, 0], [100, 50], false), [[0, 50], [100, 50]]);
+});
+
+test("edSimplify removes duplicates and straight middles", () => {
+  assert.deepEqual(U.edSimplify([[0, 0], [0, 0], [10, 0], [20, 0], [20, 10]]), [[0, 0], [20, 0], [20, 10]]);
+});
+
+test("ports follow rotation, mirror and scale", () => {
+  const base = { type: "pump", x: 100, y: 50 };
+  const p = (o) => plain(U.edPortsWorld(Object.assign({}, base, o)));
+  assert.deepEqual(p({}), [{ name: "in", x: 80, y: 50 }, { name: "out", x: 120, y: 50 }]);
+  assert.deepEqual(p({ rotation: 90 }), [{ name: "in", x: 100, y: 30 }, { name: "out", x: 100, y: 70 }]);
+  assert.deepEqual(p({ mirror: true }), [{ name: "in", x: 120, y: 50 }, { name: "out", x: 80, y: 50 }]);
+  assert.deepEqual(p({ scale: 2 }), [{ name: "in", x: 60, y: 50 }, { name: "out", x: 140, y: 50 }]);
+  // valve_3way_mix B port is at the bottom (0, 20); 270 degrees puts it on the right.
+  const v = plain(U.edPortsWorld({ type: "valve_3way_mix", x: 0, y: 0, rotation: 270 }));
+  assert.deepEqual(v.find((q) => q.name === "B"), { name: "B", x: 20, y: 0 });
+});
+
+test("edSnapPoint prefers a port within the radius", () => {
+  const doc = U.edPrepare({ symbols: [{ id: "s1", type: "pump", x: 100, y: 50 }] });
+  const a = U.edSnapPoint(doc, 117, 53, 10, 8);
+  assert.equal(a.x, 120);
+  assert.equal(a.y, 50);
+  assert.equal(a.port.name, "out");
+  const b = U.edSnapPoint(doc, 147, 53, 10, 8);
+  assert.deepEqual([b.x, b.y, b.port], [150, 50, null]);
+  const c = U.edSnapPoint(doc, 117, 53, 10, 8, new Set(["symbol:s1"]));
+  assert.equal(c.port, null);
+});
+
+test("edMove moves elements and connected pipe ends keep right angles", () => {
+  const doc = U.edPrepare({
+    symbols: [{ id: "s1", type: "pump", x: 100, y: 50 }],
+    pipes: [
+      { id: "p1", points: [[0, 50], [80, 50]] },
+      { id: "p2", points: [[120, 50], [200, 50], [200, 150]] },
+      { id: "p3", points: [[0, 0], [10, 0]] }
+    ]
+  });
+  U.edMove(doc, [{ kind: "symbol", id: "s1" }], 0, 20, true);
+  assert.deepEqual([doc.symbols[0].x, doc.symbols[0].y], [100, 70]);
+  // two-point pipe: dog-leg added, still orthogonal
+  assert.deepEqual(doc.pipes[0].points, [[0, 50], [40, 50], [40, 70], [80, 70]]);
+  // three-point pipe: neighbour follows on the same axis
+  assert.deepEqual(doc.pipes[1].points, [[120, 70], [200, 70], [200, 150]]);
+  assert.deepEqual(doc.pipes[2].points, [[0, 0], [10, 0]]);
+  U.edMove(doc, [{ kind: "pipe", id: "p3" }], 5, 5, true);
+  assert.deepEqual(doc.pipes[2].points, [[5, 5], [15, 5]]);
+});
+
+test("edRotate and edMirror", () => {
+  const doc = U.edPrepare({ symbols: [{ id: "s1", type: "pump", x: 0, y: 0 }] });
+  const r = [{ kind: "symbol", id: "s1" }];
+  U.edRotate(doc, r, 10);
+  assert.equal(doc.symbols[0].rotation, 90);
+  U.edRotate(doc, r, 10);
+  U.edRotate(doc, r, 10);
+  U.edRotate(doc, r, 10);
+  assert.equal(doc.symbols[0].rotation, undefined, "0 is removed");
+  U.edRotate(doc, r, 10);
+  U.edMirror(doc, r, 10);
+  assert.equal(doc.symbols[0].mirror, true);
+  assert.equal(doc.symbols[0].rotation, 270);
+
+  const g = U.edPrepare({
+    symbols: [{ id: "a", type: "pump", x: 0, y: 0 }],
+    labels: [{ id: "l", x: 100, y: 0, anchor: "start" }]
+  });
+  const refs = [{ kind: "symbol", id: "a" }, { kind: "label", id: "l" }];
+  U.edMirror(g, refs, 10);
+  assert.ok(g.symbols[0].x > g.labels[0].x, "positions swapped");
+  assert.equal(g.labels[0].anchor, "end");
+});
+
+test("edResize, edSetField, edRename, edDelete", () => {
+  const doc = U.edPrepare({ symbols: [{ id: "s1", type: "pump", x: 0, y: 0 }], texts: [{ id: "t1", x: 0, y: 0, text: "a" }] });
+  const s = { kind: "symbol", id: "s1" };
+  U.edResize(doc, [s, { kind: "text", id: "t1" }], 2);
+  assert.equal(doc.symbols[0].scale, 2);
+  assert.equal(doc.texts[0].size, 32);
+  assert.equal(U.edSetField(doc, s, "entity", "switch.a"), true);
+  assert.equal(doc.symbols[0].entity, "switch.a");
+  U.edSetField(doc, s, "entity", "");
+  assert.equal("entity" in doc.symbols[0], false);
+  assert.equal(U.edSetField(doc, s, "__proto__", { x: 1 }), false);
+  assert.equal(U.edSetField(doc, s, "id", "zz"), false);
+  assert.equal(U.edRename(doc, s, "bad id"), false);
+  assert.equal(U.edRename(doc, s, "pump_1"), true);
+  assert.equal(doc.symbols[0].id, "pump_1");
+  U.edDelete(doc, [{ kind: "symbol", id: "pump_1" }]);
+  assert.equal(doc.symbols.length, 0);
+  assert.equal(doc.texts.length, 1);
+});
+
+test("edCopy / edPaste: new ids, offset, independent copies", () => {
+  const doc = U.edPrepare({ symbols: [{ id: "s1", type: "pump", x: 10, y: 10, params: { n: 1 } }] });
+  const clip = U.edCopy(doc, [{ kind: "symbol", id: "s1" }]);
+  const refs = U.edPaste(doc, clip, 20, 20);
+  assert.equal(refs.length, 1);
+  assert.notEqual(refs[0].id, "s1");
+  const copy = U.edFind(doc, refs[0]);
+  assert.deepEqual([copy.x, copy.y], [30, 30]);
+  copy.params.n = 2;
+  assert.equal(doc.symbols[0].params.n, 1);
+  assert.deepEqual(U.edPaste(doc, null, 0, 0), []);
+});
+
+test("history: undo / redo", () => {
+  const h = U.edHistory();
+  let doc = U.edPrepare({ symbols: [] });
+  U.edRecord(h, doc);
+  U.edAdd(doc, "symbol", { type: "pump", x: 1, y: 1 });
+  doc = U.edUndo(h, doc);
+  assert.equal(doc.symbols.length, 0);
+  doc = U.edRedo(h, doc);
+  assert.equal(doc.symbols.length, 1);
+  assert.equal(U.edRedo(h, doc), null);
+  for (let i = 0; i < 150; i++) {
+    U.edRecord(h, doc);
+    U.edAdd(doc, "text", { x: i, y: 0, text: "x" });
+  }
+  assert.equal(h.past.length, 100);
+});
+
+test("palette: every symbol type exactly once, search by localized name", () => {
+  const groups = U.edPaletteGroups("hu", "");
+  const all = groups.flatMap((g) => g.types);
+  assert.deepEqual(all.slice().sort(), U.SYMBOL_TYPES());
+  assert.equal(groups.find((g) => g.cat === "other"), undefined, "every type has a category");
+  const hit = U.edPaletteGroups("hu", "szivattyu").flatMap((g) => g.types);
+  assert.ok(hit.includes("pump"));
+  assert.ok(!hit.includes("radiator"));
+  assert.deepEqual(U.edPaletteGroups("en", "zzzz"), []);
+});
+
+test("edHitRect", () => {
+  const doc = U.edPrepare({ symbols: [{ id: "a", type: "pump", x: 0, y: 0 }, { id: "b", type: "pump", x: 300, y: 300 }] });
+  const hit = U.edHitRect(doc, { x1: -50, y1: -50, x2: 50, y2: 50 });
+  assert.deepEqual(plain(hit), [{ kind: "symbol", id: "a" }]);
+});
+
+// ---- YAML ----
+
+test("yamlDump / yamlParse round trip", () => {
+  const cfg = {
+    type: "custom:hvac-drawer-card",
+    schema: 1,
+    title: "Kazánkör: fő",
+    canvas: { width: 800, height: 450 },
+    options: { animations: false },
+    pipes: [{ id: "p1", medium: "supply", points: [[0, 0], [100.5, 0]] }],
+    symbols: [
+      {
+        id: "s1", type: "pump", x: 10, y: 20, entity: "switch.kazan_kor1_szivattyu",
+        name: "on", tap_action: { action: "toggle", confirmation: { text: "Sure? #1" } },
+        state_rules: [{ when: { state: ["on", "heat"] }, look: "running" }, { when: {}, look: "stopped" }]
+      }
+    ],
+    texts: [{ id: "t1", x: 1, y: 2, text: "Line1\nLine2 'q' \"d\"" }, { id: "t2", x: 0, y: 0, text: "123" }],
+    empty_list: [],
+    empty_obj: {},
+    n: null
+  };
+  const text = U.yamlDump(cfg);
+  const r = U.yamlParse(text);
+  assert.equal(r.ok, true, JSON.stringify(r) + "\n" + text);
+  assert.deepEqual(plain(r.value), cfg);
+});
+
+test("yamlParse: HA style YAML", () => {
+  const text = [
+    "# comment",
+    "type: custom:hvac-drawer-card",
+    "title: 'It''s mine'   # trailing",
+    "canvas: {width: 400, height: 200}",
+    "symbols:",
+    "- id: s1",
+    "  type: pump",
+    "  x: 10",
+    "  y: -2.5e1",
+    "  state_rules:",
+    "    - when:",
+    "        state: on",
+    "      look: running",
+    "pipes:",
+    "  - points:",
+    "      - [0, 0]",
+    "      - [10,",
+    "         0]",
+    "texts:",
+    "  - text: |",
+    "      a",
+    "      b",
+    "    x: 1",
+    "    y: 1",
+    "  - text: >-",
+    "      folded",
+    "      line",
+    "    x: 2",
+    "    y: 2"
+  ].join("\n");
+  const r = U.yamlParse(text);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const v = r.value;
+  assert.equal(v.title, "It's mine");
+  assert.deepEqual(plain(v.canvas), { width: 400, height: 200 });
+  assert.equal(v.symbols[0].y, -25);
+  assert.equal(v.symbols[0].state_rules[0].when.state, "on");
+  assert.deepEqual(plain(v.pipes[0].points), [[0, 0], [10, 0]]);
+  assert.equal(v.texts[0].text, "a\nb\n");
+  assert.equal(v.texts[1].text, "folded line");
+});
+
+test("yamlParse rejects unsafe or unsupported input", () => {
+  const bad = (s, code) => {
+    const r = U.yamlParse(s);
+    assert.equal(r.ok, false, s);
+    assert.equal(r.code, code, s + " -> " + JSON.stringify(r));
+  };
+  bad("a: &x [1]\nb: *x", "yaml_unsupported");
+  bad("a: !!python/object 1", "yaml_unsupported");
+  bad("a: 1\n---\nb: 2", "yaml_multi_doc");
+  bad("a: 1\na: 2", "yaml_dup_key");
+  bad("a:\n\tb: 1", "yaml_tab");
+  bad("a: [1, 2", "yaml_syntax");
+  bad("", "import_empty");
+  const deep = "a: " + "[".repeat(100) + "]".repeat(100);
+  bad(deep, "yaml_too_big");
+});
+
+test("yamlParse drops __proto__ keys", () => {
+  const r = U.yamlParse("__proto__:\n  polluted: 1\nok: 1\nx: {__proto__: 1}");
+  assert.equal(r.ok, true);
+  assert.equal({}.polluted, undefined);
+  assert.deepEqual(Object.keys(r.value), ["ok", "x"]);
+  assert.deepEqual(Object.keys(r.value.x), []);
+});
+
+test("edImportText: JSON, YAML, size limit, not an object, validation errors", () => {
+  const j = U.edImportText('{"symbols":[{"type":"pump","x":1,"y":2}]}');
+  assert.equal(j.ok, true);
+  assert.equal(j.format, "json");
+  const y = U.edImportText("symbols:\n  - type: pump\n    x: 1\n    y: oops\n");
+  assert.equal(y.ok, true);
+  assert.equal(y.format, "yaml");
+  assert.deepEqual(y.errors.map((e) => e.code), ["bad_coord"]);
+  assert.equal(U.edImportText("- 1\n- 2").code, "import_not_object");
+  assert.equal(U.edImportText("   ").code, "import_empty");
+  const big = "a: " + "x".repeat(600 * 1024);
+  assert.equal(U.edImportText(big).code, "import_too_big");
+});
+
+test("edExportText: YAML and JSON, empty lists dropped", () => {
+  const doc = U.edPrepare({ type: "custom:hvac-drawer-card", symbols: [{ type: "pump", x: 1, y: 2 }], pipes: [] });
+  const y = U.edExportText(doc, "yaml");
+  assert.ok(!/pipes/.test(y));
+  assert.deepEqual(plain(U.yamlParse(y).value), plain(U.edOutput(doc)));
+  const j = JSON.parse(U.edExportText(doc, "json"));
+  assert.equal(j.symbols[0].type, "pump");
+});

@@ -77,7 +77,10 @@ class EdStudio {
     const shell = native ? dlg : document.createElement("div");
     shell.className = native ? "studio" : "studio studio-fallback";
     shell.setAttribute("aria-label", t(L, "ed.title"));
-    if (!native) shell.setAttribute("role", "dialog");
+    if (!native) {
+      shell.setAttribute("role", "dialog");
+      shell.setAttribute("aria-modal", "true");
+    }
     this.shell = shell;
     const st = edNode("div", "st");
     shell.appendChild(st);
@@ -91,6 +94,7 @@ class EdStudio {
     this._buildPalette();
     this.view = edNode("div", "st-view");
     this.view.tabIndex = 0;
+    this.view.setAttribute("role", "region");
     this.view.setAttribute("aria-label", t(L, "ed.title"));
     this._buildCanvas();
     this.propsEl = edNode("aside", "st-side st-props");
@@ -251,7 +255,10 @@ class EdStudio {
     this.b.help.setAttribute("aria-expanded", "false");
     this.b.help.setAttribute("aria-controls", "ed-help-panel");
     g5.appendChild(this.b.help);
-    g5.appendChild(this._btn("io", t(L, "ed.io"), () => this._openIo()));
+    this.b.io = this._btn("io", t(L, "ed.io"), () => this._openIo());
+    this.b.io.setAttribute("aria-expanded", "false");
+    this.b.io.setAttribute("aria-controls", "ed-io-panel");
+    g5.appendChild(this.b.io);
     const cancel = edNode("button", "ed-btn", t(L, "ed.cancel"));
     cancel.type = "button";
     cancel.addEventListener("click", () => this._cancel());
@@ -1305,6 +1312,7 @@ class EdStudio {
     if (this.help) this._closeHelp(false);
     const L = this.lang;
     const io = edNode("div", "io");
+    io.id = "ed-io-panel";
     io.setAttribute("role", "region");
     io.setAttribute("aria-label", t(L, "ed.io"));
     io.appendChild(edNode("h3", "", t(L, "ed.io")));
@@ -1457,6 +1465,7 @@ class EdStudio {
     io.appendChild(noteEl);
     this.main.appendChild(io);
     this.io = io;
+    if (this.b && this.b.io) this.b.io.setAttribute("aria-expanded", "true");
     exportNow();
     ta.focus();
   }
@@ -1465,6 +1474,7 @@ class EdStudio {
     if (!this.io) return;
     this.io.parentNode.removeChild(this.io);
     this.io = null;
+    if (this.b && this.b.io) this.b.io.setAttribute("aria-expanded", "false");
     this.view.focus();
   }
 }

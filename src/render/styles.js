@@ -10,7 +10,7 @@ const CARD_CSS = `
   --hd-c-running: var(--hd-running-color, var(--success-color, #2e7d32));
   --hd-c-stopped: var(--hd-stopped-color, var(--secondary-text-color, #727272));
   --hd-c-fault: var(--hd-fault-color, var(--error-color, #db4437));
-  --hd-c-warning: var(--hd-warning-color, var(--warning-color, #e68a00));
+  --hd-c-warning: var(--hd-warning-color, var(--warning-color, #c76b00));
   --hd-c-manual: var(--hd-manual-color, var(--info-color, #039be5));
   --hd-c-unavailable: var(--hd-unavailable-color, var(--disabled-text-color, #9e9e9e));
   --hd-c-open: var(--hd-open-color, var(--success-color, #2e7d32));

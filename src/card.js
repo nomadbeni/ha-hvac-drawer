@@ -172,7 +172,11 @@ class HvacDrawerCard extends HTMLElement {
       head.className = "head";
       const title = document.createElement("div");
       title.className = "title";
-      title.textContent = cfg.title || "";
+      if (cfg.title) {
+        title.setAttribute("role", "heading");
+        title.setAttribute("aria-level", "2");
+        title.textContent = cfg.title;
+      }
       head.appendChild(title);
       if (cfg.options.alarm_summary) {
         this._summary = alarmBuildSummary((btn) => this._openAlarmList(null, btn));
@@ -191,6 +195,7 @@ class HvacDrawerCard extends HTMLElement {
       svgUpdateItem(item, this._hass, lang, cfg.options, acks);
     }
     const panel = document.createElement("div");
+    panel.id = "hd-alarm-list";
     panel.className = "alarm-list";
     panel.hidden = true;
     panel.addEventListener("keydown", (ev) => {
@@ -230,6 +235,7 @@ class HvacDrawerCard extends HTMLElement {
     this._list = { bell, opener: node };
     this._renderAlarmList();
     this._panel.hidden = false;
+    if (this._summary) this._summary.setExpanded(true);
     const first = this._panel.querySelector(".al-name") || this._panel.querySelector(".al-close");
     if (first) first.focus();
   }
@@ -238,6 +244,7 @@ class HvacDrawerCard extends HTMLElement {
     if (!this._list) return;
     const opener = this._list.opener;
     this._list = null;
+    if (this._summary) this._summary.setExpanded(false);
     if (this._panel) {
       this._panel.hidden = true;
       while (this._panel.firstChild) this._panel.removeChild(this._panel.firstChild);
@@ -261,7 +268,10 @@ class HvacDrawerCard extends HTMLElement {
   }
 
   _updateAlarmUi() {
-    if (this._summary) this._summary.update(this._alarmEntries(null), this._lang);
+    if (this._summary) {
+      this._summary.update(this._alarmEntries(null), this._lang);
+      this._summary.setExpanded(!!this._list);
+    }
     if (this._list) this._renderAlarmList();
   }
 

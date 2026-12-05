@@ -1370,9 +1370,29 @@ function cfgBell(errors, item, path, id) {
   );
 }
 
-// Hook for future schema versions; identity for schema 1.
-function migrateConfig(raw) {
-  return raw;
+// Schema migration registry: maps version N -> function(doc) returning version N+1.
+// Schema 1 is frozen for 1.x; future breaking schema versions register a step here.
+const CFG_MIGRATIONS = Object.create(null);
+
+function migrateConfig(raw, migrations) {
+  if (!isPlainObject(raw)) return raw;
+  const reg = migrations || CFG_MIGRATIONS;
+  const rawVer = raw.schema === undefined || raw.schema === null ? 1 : toNumber(raw.schema);
+  if (rawVer === null || rawVer < 0) return raw;
+  let ver = Math.floor(rawVer);
+  if (typeof reg[ver] !== "function") return raw;
+  let cur = safeClone(raw, 16);
+  let steps = 0;
+  while (typeof reg[ver] === "function" && steps < 20) {
+    const next = reg[ver](cur);
+    if (!isPlainObject(next)) break;
+    cur = safeClone(next, 16);
+    const nextVer = toNumber(cur.schema);
+    ver = nextVer !== null && nextVer > ver ? Math.floor(nextVer) : ver + 1;
+    cur.schema = ver;
+    steps++;
+  }
+  return cur;
 }
 
 function defaultConfig() {
@@ -4759,7 +4779,7 @@ const CARD_CSS = `
   --hd-c-running: var(--hd-running-color, var(--success-color, #2e7d32));
   --hd-c-stopped: var(--hd-stopped-color, var(--secondary-text-color, #727272));
   --hd-c-fault: var(--hd-fault-color, var(--error-color, #db4437));
-  --hd-c-warning: var(--hd-warning-color, var(--warning-color, #e68a00));
+  --hd-c-warning: var(--hd-warning-color, var(--warning-color, #c76b00));
   --hd-c-manual: var(--hd-manual-color, var(--info-color, #039be5));
   --hd-c-unavailable: var(--hd-unavailable-color, var(--disabled-text-color, #9e9e9e));
   --hd-c-open: var(--hd-open-color, var(--success-color, #2e7d32));
@@ -5066,11 +5086,12 @@ function svgBuildSymbol(cfg, def) {
   g.appendChild(item.title);
   g.appendChild(svgEl("rect", "hit", { x: -ex, y: -ey, width: ex * 2, height: ey * 2, rx: 4 }));
   const art = svgEl("g", "art", {
+    "aria-hidden": "true",
     transform: "rotate(" + svgNum(cfg.rotation) + ") scale(" + svgNum(cfg.mirror ? -cfg.scale : cfg.scale, 1) + " " + svgNum(cfg.scale, 1) + ")",
   });
   art.innerHTML = def.draw(cfg.params || {}); // static-markup: built-in symbol drawing, no user text
   g.appendChild(art);
-  const ovl = svgEl("g", "ovl");
+  const ovl = svgEl("g", "ovl", { "aria-hidden": "true" });
   ovl.appendChild(svgEl("rect", "ov-outline", { x: -ex, y: -ey, width: ex * 2, height: ey * 2, rx: 4 }));
   const fault = svgBadge("ov-badge-fault", "!");
   fault.setAttribute("transform", "translate(" + svgNum(ex - 2) + " " + svgNum(-ey + 2) + ")");
@@ -5143,7 +5164,9 @@ function svgBuildTextItem(cfg) {
     "font-weight": cfg.weight === "bold" ? "bold" : "normal",
   });
   node.appendChild(svgText("tspan", "", cfg.text));
-  return { kind: "text", cfg, node, interactive: svgIsInteractive(cfg) };
+  const interactive = svgIsInteractive(cfg);
+  if (interactive) node.setAttribute("aria-label", cfg.text);
+  return { kind: "text", cfg, node, interactive };
 }
 
 // Alarm bell: glyph drawn from constant path data, count badge (textContent)
@@ -5158,7 +5181,7 @@ function svgBuildBell(cfg) {
   const item = { kind: "bell", cfg, node: g, interactive: svgIsInteractive(cfg) };
   item.title = svgEl("title");
   g.appendChild(item.title);
-  const art = svgEl("g", "bell-art", { transform: "scale(" + sc + ")" });
+  const art = svgEl("g", "bell-art", { "aria-hidden": "true", transform: "scale(" + sc + ")" });
   art.appendChild(svgEl("rect", "hit", { x: -15, y: -15, width: 30, height: 30, rx: 6 }));
   art.appendChild(svgEl("path", "bell-glyph", {
     d: "M0 -11 C1.2 -11 2 -10.3 2 -9.3 C5.3 -8.4 7.2 -5.6 7.2 -1.8 V3 L9.6 6.2 V7.6 H-9.6 V6.2 L-7.2 3 V-1.8 C-7.2 -5.6 -5.3 -8.4 -2 -9.3 C-2 -10.3 -1.2 -11 0 -11 Z",
@@ -5190,7 +5213,7 @@ function svgBuildScene(config) {
   const items = [];
   if (cv.background === "card") svg.appendChild(svgEl("rect", "bg", { x: 0, y: 0, width: svgNum(cv.width), height: svgNum(cv.height) }));
   const layers = {
-    pipes: svgEl("g", "pipes"),
+    pipes: svgEl("g", "pipes", { "aria-hidden": "true" }),
     symbols: svgEl("g", "symbols"),
     labels: svgEl("g", "labels"),
     texts: svgEl("g", "texts"),
@@ -5436,9 +5459,12 @@ function alarmBuildSummary(onOpen) {
   btn.type = "button";
   btn.className = "sum-bell";
   btn.setAttribute("data-status", "none");
+  btn.setAttribute("aria-expanded", "false");
+  btn.setAttribute("aria-controls", "hd-alarm-list");
   btn.appendChild(alarmSvgIcon());
   const count = document.createElement("span");
   count.className = "sum-count";
+  count.setAttribute("aria-hidden", "true");
   btn.appendChild(count);
   const ack = document.createElement("span");
   ack.className = "sum-ack";
@@ -5448,6 +5474,9 @@ function alarmBuildSummary(onOpen) {
   btn.addEventListener("click", () => onOpen(btn));
   return {
     node: btn,
+    setExpanded(open) {
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    },
     update(entries, lang) {
       const unacked = entries.filter((e) => !e.acked).length;
       const status = alarmStatus(entries.length, unacked);
@@ -6526,7 +6555,10 @@ class EdStudio {
     const shell = native ? dlg : document.createElement("div");
     shell.className = native ? "studio" : "studio studio-fallback";
     shell.setAttribute("aria-label", t(L, "ed.title"));
-    if (!native) shell.setAttribute("role", "dialog");
+    if (!native) {
+      shell.setAttribute("role", "dialog");
+      shell.setAttribute("aria-modal", "true");
+    }
     this.shell = shell;
     const st = edNode("div", "st");
     shell.appendChild(st);
@@ -6540,6 +6572,7 @@ class EdStudio {
     this._buildPalette();
     this.view = edNode("div", "st-view");
     this.view.tabIndex = 0;
+    this.view.setAttribute("role", "region");
     this.view.setAttribute("aria-label", t(L, "ed.title"));
     this._buildCanvas();
     this.propsEl = edNode("aside", "st-side st-props");
@@ -6700,7 +6733,10 @@ class EdStudio {
     this.b.help.setAttribute("aria-expanded", "false");
     this.b.help.setAttribute("aria-controls", "ed-help-panel");
     g5.appendChild(this.b.help);
-    g5.appendChild(this._btn("io", t(L, "ed.io"), () => this._openIo()));
+    this.b.io = this._btn("io", t(L, "ed.io"), () => this._openIo());
+    this.b.io.setAttribute("aria-expanded", "false");
+    this.b.io.setAttribute("aria-controls", "ed-io-panel");
+    g5.appendChild(this.b.io);
     const cancel = edNode("button", "ed-btn", t(L, "ed.cancel"));
     cancel.type = "button";
     cancel.addEventListener("click", () => this._cancel());
@@ -7754,6 +7790,7 @@ class EdStudio {
     if (this.help) this._closeHelp(false);
     const L = this.lang;
     const io = edNode("div", "io");
+    io.id = "ed-io-panel";
     io.setAttribute("role", "region");
     io.setAttribute("aria-label", t(L, "ed.io"));
     io.appendChild(edNode("h3", "", t(L, "ed.io")));
@@ -7906,6 +7943,7 @@ class EdStudio {
     io.appendChild(noteEl);
     this.main.appendChild(io);
     this.io = io;
+    if (this.b && this.b.io) this.b.io.setAttribute("aria-expanded", "true");
     exportNow();
     ta.focus();
   }
@@ -7914,6 +7952,7 @@ class EdStudio {
     if (!this.io) return;
     this.io.parentNode.removeChild(this.io);
     this.io = null;
+    if (this.b && this.b.io) this.b.io.setAttribute("aria-expanded", "false");
     this.view.focus();
   }
 }
@@ -8183,7 +8222,11 @@ class HvacDrawerCard extends HTMLElement {
       head.className = "head";
       const title = document.createElement("div");
       title.className = "title";
-      title.textContent = cfg.title || "";
+      if (cfg.title) {
+        title.setAttribute("role", "heading");
+        title.setAttribute("aria-level", "2");
+        title.textContent = cfg.title;
+      }
       head.appendChild(title);
       if (cfg.options.alarm_summary) {
         this._summary = alarmBuildSummary((btn) => this._openAlarmList(null, btn));
@@ -8202,6 +8245,7 @@ class HvacDrawerCard extends HTMLElement {
       svgUpdateItem(item, this._hass, lang, cfg.options, acks);
     }
     const panel = document.createElement("div");
+    panel.id = "hd-alarm-list";
     panel.className = "alarm-list";
     panel.hidden = true;
     panel.addEventListener("keydown", (ev) => {
@@ -8241,6 +8285,7 @@ class HvacDrawerCard extends HTMLElement {
     this._list = { bell, opener: node };
     this._renderAlarmList();
     this._panel.hidden = false;
+    if (this._summary) this._summary.setExpanded(true);
     const first = this._panel.querySelector(".al-name") || this._panel.querySelector(".al-close");
     if (first) first.focus();
   }
@@ -8249,6 +8294,7 @@ class HvacDrawerCard extends HTMLElement {
     if (!this._list) return;
     const opener = this._list.opener;
     this._list = null;
+    if (this._summary) this._summary.setExpanded(false);
     if (this._panel) {
       this._panel.hidden = true;
       while (this._panel.firstChild) this._panel.removeChild(this._panel.firstChild);
@@ -8272,7 +8318,10 @@ class HvacDrawerCard extends HTMLElement {
   }
 
   _updateAlarmUi() {
-    if (this._summary) this._summary.update(this._alarmEntries(null), this._lang);
+    if (this._summary) {
+      this._summary.update(this._alarmEntries(null), this._lang);
+      this._summary.setExpanded(!!this._list);
+    }
     if (this._list) this._renderAlarmList();
   }
 

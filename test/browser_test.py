@@ -1193,6 +1193,88 @@ def test_performance_stress(browser, base):
         p.close()
 
 
+def test_accessibility(browser, base):
+    name = "accessibility audit (card, alarms, editor)"
+    print(name)
+    # 1. Card + alarms fixture
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="alarms", theme="light", lang="hu")
+    a11y_card = p.js("""() => {
+      const r = window.harness.card.shadowRoot;
+      const title = r.querySelector('.title');
+      const pipes = r.querySelector('g.pipes');
+      const btns = Array.from(r.querySelectorAll('svg [role="button"]'));
+      const badBtns = btns.filter((el) => el.getAttribute('tabindex') !== '0' || !(el.getAttribute('aria-label') || '').trim());
+      const symArtHidden = Array.from(r.querySelectorAll('.sym .art, .sym .ovl, .bell .bell-art')).every((el) => el.getAttribute('aria-hidden') === 'true');
+      const sum = r.querySelector('.sum-bell');
+      const sumCountHidden = sum && sum.querySelector('.sum-count') && sum.querySelector('.sum-count').getAttribute('aria-hidden') === 'true';
+      return {
+        titleRole: title ? title.getAttribute('role') : null,
+        titleLevel: title ? title.getAttribute('aria-level') : null,
+        pipesHidden: pipes ? pipes.getAttribute('aria-hidden') : null,
+        btnCount: btns.length,
+        badBtns: badBtns.length,
+        symArtHidden,
+        sumControls: sum ? sum.getAttribute('aria-controls') : null,
+        sumExpandedInit: sum ? sum.getAttribute('aria-expanded') : null,
+        sumCountHidden: !!sumCountHidden,
+        panelId: r.querySelector('#hd-alarm-list') ? 'hd-alarm-list' : null,
+      };
+    }""")
+    check(a11y_card["titleRole"] == "heading" and a11y_card["titleLevel"] == "2", name + ": card title has heading role level 2")
+    check(a11y_card["pipesHidden"] == "true", name + ": pipes layer aria-hidden=true")
+    check(a11y_card["btnCount"] >= 4 and a11y_card["badBtns"] == 0, name + ": all interactive SVG buttons have tabindex=0 & aria-label")
+    check(a11y_card["symArtHidden"], name + ": decorative symbol/bell sublayers have aria-hidden=true")
+    check(a11y_card["sumControls"] == "hd-alarm-list" and a11y_card["panelId"] == "hd-alarm-list", name + ": summary bell aria-controls matches alarm panel id")
+    check(a11y_card["sumExpandedInit"] == "false" and a11y_card["sumCountHidden"], name + ": summary bell aria-expanded=false and count aria-hidden=true")
+
+    # Open alarm list via summary bell -> aria-expanded=true, Escape -> aria-expanded=false & focus returns
+    p.page.locator("hvac-drawer-card .sum-bell").click()
+    check(p.js("window.harness.card.shadowRoot.querySelector('.sum-bell').getAttribute('aria-expanded')") == "true", name + ": summary bell aria-expanded=true when open")
+    p.page.keyboard.press("Escape")
+    check(p.js("window.harness.card.shadowRoot.querySelector('.sum-bell').getAttribute('aria-expanded')") == "false", name + ": summary bell aria-expanded=false after Escape")
+    check(p.js("window.harness.card.shadowRoot.activeElement === window.harness.card.shadowRoot.querySelector('.sum-bell')"), name + ": focus returns to summary bell after Escape")
+    check(not p.errors, name + ": card console errors: %s" % p.errors)
+    p.close()
+
+    # 2. Editor studio accessibility
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", theme="dark", lang="en", editor="1")
+    ed_open(p)
+    a11y_ed = p.js("""() => {
+      const r = window.harness.editor.shadowRoot;
+      const bar = r.querySelector('.st-bar');
+      const view = r.querySelector('.st-view');
+      const status = r.querySelector('.status');
+      const icos = Array.from(r.querySelectorAll('.st-bar .ed-ico'));
+      const missingLabel = icos.filter((b) => !(b.getAttribute('aria-label') || '').trim()).length;
+      const ioBtn = window.harness.editor._studio.b.io;
+      return {
+        barRole: bar ? bar.getAttribute('role') : null,
+        barLabel: bar ? !!(bar.getAttribute('aria-label') || '').trim() : false,
+        viewRole: view ? view.getAttribute('role') : null,
+        viewLabel: view ? !!(view.getAttribute('aria-label') || '').trim() : false,
+        statusLive: status ? status.getAttribute('aria-live') : null,
+        icoCount: icos.length,
+        missingLabel,
+        ioExpandedInit: ioBtn ? ioBtn.getAttribute('aria-expanded') : null,
+        ioControls: ioBtn ? ioBtn.getAttribute('aria-controls') : null,
+      };
+    }""")
+    check(a11y_ed["barRole"] == "toolbar" and a11y_ed["barLabel"], name + ": editor toolbar role and aria-label")
+    check(a11y_ed["viewRole"] == "region" and a11y_ed["viewLabel"], name + ": editor canvas view role=region and aria-label")
+    check(a11y_ed["statusLive"] == "polite", name + ": editor status aria-live=polite")
+    check(a11y_ed["icoCount"] >= 15 and a11y_ed["missingLabel"] == 0, name + ": every editor icon button has aria-label")
+    check(a11y_ed["ioExpandedInit"] == "false" and a11y_ed["ioControls"] == "ed-io-panel", name + ": editor IO button aria-expanded and aria-controls")
+    # Toggle IO panel and verify aria-expanded
+    p.js("window.harness.editor._studio._openIo()")
+    check(p.js("window.harness.editor._studio.b.io.getAttribute('aria-expanded')") == "true", name + ": IO button aria-expanded=true when open")
+    p.js("window.harness.editor._studio._closeIo()")
+    check(p.js("window.harness.editor._studio.b.io.getAttribute('aria-expanded')") == "false", name + ": IO button aria-expanded=false when closed")
+    check(not p.errors, name + ": editor console errors: %s" % p.errors)
+    p.close()
+
+
 def screenshots(browser, base):
     for theme in THEMES:
         p = Page(browser, base, (1200, 900))
@@ -1237,6 +1319,7 @@ def main():
             test_custom_symbols(browser, base)
             test_editor_tessera_export(browser, base)
             test_performance_stress(browser, base)
+            test_accessibility(browser, base)
             if UPDATE:
                 screenshots(browser, base)
         finally:

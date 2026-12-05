@@ -76,9 +76,12 @@ function alarmBuildSummary(onOpen) {
   btn.type = "button";
   btn.className = "sum-bell";
   btn.setAttribute("data-status", "none");
+  btn.setAttribute("aria-expanded", "false");
+  btn.setAttribute("aria-controls", "hd-alarm-list");
   btn.appendChild(alarmSvgIcon());
   const count = document.createElement("span");
   count.className = "sum-count";
+  count.setAttribute("aria-hidden", "true");
   btn.appendChild(count);
   const ack = document.createElement("span");
   ack.className = "sum-ack";
@@ -88,6 +91,9 @@ function alarmBuildSummary(onOpen) {
   btn.addEventListener("click", () => onOpen(btn));
   return {
     node: btn,
+    setExpanded(open) {
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    },
     update(entries, lang) {
       const unacked = entries.filter((e) => !e.acked).length;
       const status = alarmStatus(entries.length, unacked);

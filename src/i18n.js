@@ -96,7 +96,7 @@ const I18N = {
     "err.bad_action": "Érvénytelen vagy nem engedélyezett művelet: {action}.",
     "err.bad_color": "Érvénytelen szín, az alapérték lett használva.",
 
-    "ai_notice": "A kártya kódját és leírását teljes egészében MI készíti; minden kiadás előtt egy másik, független MI ellenőrzi.",
+    "ai_notice": "A kártya kódját és leírását teljes egészében MI készítette, az ellenőrzést egy másik MI végezte.",
     "state.missing": "entitás nem található",
     "state.unavailable": "nem elérhető",
     "confirm.default": "Biztosan végrehajtod: {action}?"
@@ -196,7 +196,7 @@ const I18N = {
     "err.bad_action": "Invalid or disallowed action: {action}.",
     "err.bad_color": "Invalid color, the default was used.",
 
-    "ai_notice": "The code and documentation of this card are created entirely by AI; before every release another, independent AI reviews it.",
+    "ai_notice": "The code and documentation of this card were created entirely by AI; the review was done by another AI.",
     "state.missing": "entity not found",
     "state.unavailable": "unavailable",
     "confirm.default": "Are you sure you want to run: {action}?"

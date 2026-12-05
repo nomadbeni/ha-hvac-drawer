@@ -131,3 +131,16 @@ Bejegyzés sablon:
 
 - A tulajdonos jóváhagyta a csatlakozócsonkok színét (`--hd-stub`, alapból `#7a8794`); az előző bejegyzés „Döntésre vár” pontja lezárva, a szín marad.
 - Nyitva: rövid független utóellenőrzés az `1f14168` commitra, utána tulajdonosi jóváhagyás, beolvasztás és v0.1.0 kiadás.
+
+## 2026-12-05 – Claude (Anthropic) – m1-megjelenito – v0.1.0 kiadás előkészítése
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- Az utóellenőrzés (`docs/reviews/0.1.0-2026-12-05-3.md`, Gemini) „elfogadva”, nyitott találat nincs; a ROADMAP ellenőrzési pontja `[x]`.
+- MI-jelölés az AGENTS.md szerint átírva (az első lezárt ellenőrzés után megengedett): README HU/EN, kártya `ai_notice` (HU/EN), `customCards` leírás, dist fejléc: „…MI készítette, az ellenőrzést egy másik MI végezte.” A README megnevezi az ellenőrző modelleket.
+- README állapot és telepítés: v0.1.0 az első kiadás; CHANGELOG `[0.1.0] – 2026-12-05`.
+
+**Nyitva maradt / következő lépés:**
+1. A tulajdonos beolvasztja a PR #1-et a `main`-be (saját PR-t ügynök nem olvaszt be).
+2. Utána: GitHub Release `v0.1.0` címkével a `main`-ről, a `dist/ha-hvac-drawer.js` csatolva; a ROADMAP „Kiadás v0.1.0” pontja és az M1 fejléc `[x]`.
+- Ez a commit csak szöveget és jelölést módosít (a kód logikája nem változott); a tulajdonos döntése, hogy ehhez kell-e újabb ellenőrzés.

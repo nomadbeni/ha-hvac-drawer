@@ -18,7 +18,7 @@ Cél: a tároló úgy álljon, hogy bármely ügynök beszélgetés nélkül el 
 - [x] HACS validáló munkafolyamat (egyelőre csak kézi indítással, lásd M1)
 - [x] GitHub beállítások: leírás, témák (topics), issues bekapcsolva (2026-12-05, tulajdonosi jóváhagyással)
 
-## M1 – Megjelenítő kártya (v0.1.0) — `[~]` ág: `m1-megjelenito`, független ellenőrzésre vár
+## M1 – Megjelenítő kártya (v0.1.0) — `[~]` ág: `m1-megjelenito`, ellenőrizve, beolvasztásra és kiadásra vár
 
 Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások szerint változnak, kattintásra a HA standard művelete fut. HACS-ból telepíthető.
 
@@ -57,7 +57,7 @@ Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások sz
 - [x] `docs/CONFIG.md`: teljes konfigurációs leírás példákkal (HU, EN összefoglaló)
 - [x] Példa: „Hibrid fűtés” mintaséma (`examples/hybrid-heating.yaml`), kitalált entitásokkal
 - [x] HACS validáció: indítás push/PR-re is, zöld (PR #1)
-- [ ] Független ellenőrzés → `docs/reviews/0.1.0-*.md`
+- [x] Független ellenőrzés → `docs/reviews/0.1.0-2026-12-05.md` (GLM), `-2.md` (Gemini, teljes kód), `-3.md` (Gemini, utóellenőrzés: elfogadva)
 - [ ] Kiadás v0.1.0 (tulajdonosi jóváhagyás után)
 
 ## M2 – Riasztáskezelés (v0.2.0)

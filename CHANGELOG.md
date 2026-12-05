@@ -2,7 +2,7 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
-## [0.1.0] – kiadás előtt (M1, független ellenőrzésre vár)
+## [0.1.0] – 2026-12-05 (M1)
 
 ### Hozzáadva
 - `hvac-drawer-card` megjelenítő kártya: SVG folyamatábra arányos méretezéssel, csővezetékek közegszínekkel és áramlás-animációval, szimbólumok, értékfeliratok, szöveg elemek.

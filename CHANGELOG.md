@@ -2,7 +2,7 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
-## [Kiadás előtt]
+## [0.4.0] – 2026-12-05 (M4)
 
 ### Hozzáadva (M4)
 - 3. szimbólumkészlet, 11 új típus: `ahu_frame` (légkezelő keret), `fire_damper`, `duct_temp_sensor`, `duct_humidity_sensor`, `duct_pressure_sensor`, `compressor`, `vrf_indoor`, `district_heating_station`, `water_softener`, `gas_meter`, `electricity_meter` (összesen 69 szimbólum). Szótár (HU/EN), paletta-kategóriák, galéria és tesztek.

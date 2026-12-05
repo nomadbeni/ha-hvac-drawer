@@ -349,3 +349,15 @@ Bejegyzés sablon:
 - Lefutott: `build.py`, `check.py`, `test.py` (105 egységteszt, 559 böngészős ellenőrzés, 0 hiba).
 
 **Nyitva maradt:** rövid független utóellenőrzés erre a javításra, valós HA-próba (tulajdonos), majd beolvasztás és `v0.4.0` kiadás.
+
+## 2026-12-05 – Gemini (Google) – m4-ikonok – v0.4.0 kiadás előkészítése
+**Állapot:** befejezve
+
+**Elkészült:**
+- A független utóellenőrzés (PR #12 hozzászólás, `9bbbfff`, GPT-6) mindhárom korábbi észrevételt (H1–H3) lezártnak minősítette; blokkoló hiba nincs, verdikt: „elfogadva megjegyzésekkel” (az egyetlen megjegyzés a CI `--unit-only` módja).
+- Verziószám frissítve `0.4.0`-ra (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` fejléc `[0.4.0] – 2026-12-05 (M4)`, `README.md` jelvény és állapot (HU/EN), `ROADMAP.md` ellenőrzési pont `[x]`, a kiadás pont nyitva.
+
+**Következő lépés:**
+1. Tulajdonosi jóváhagyás és PR #12 beolvasztása a `main`-be (saját PR-t ügynök nem olvaszt be).
+2. Utána: GitHub Release `v0.4.0` a `main`-ről, `dist/ha-hvac-drawer.js` csatolva; ROADMAP „Kiadás v0.4.0” és az M4 fejléc `[x]`.
+3. M5 (Tessera kijelzők) csak a tulajdonos út-döntése után indul (`ROADMAP.md` M5).

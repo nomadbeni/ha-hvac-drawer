@@ -2,7 +2,7 @@
 
 Ez a dokumentum a tervezési döntéseket és a konfigurációs séma tervét rögzíti. Ha egy döntés változik, ne töröld a régit: írd mellé, mikor és miért változott (döntési napló a fájl végén).
 
-> Állapot: **terv (M0)**. Kód még nincs. A séma az M1 során véglegesedik; addig változhat.
+> Állapot: **rögzített (M6 / 1.0, `schema: 1`)**. A 1.x verziókban a `schema: 1` konfigurációs séma visszafelé kompatibilis; jövőbeli törő változás csak új sémaverzióval és `migrateConfig()` migrációs lépéssel vezethető be (`CFG_MIGRATIONS`).
 
 ## 1. Cél és határok
 
@@ -65,7 +65,7 @@ dist/
 
 Miért nincs npm és Lit: a kártya így egyetlen, függőség nélküli fájl, amit bárki átnézhet; a build egy rövid Python szkript. Ha a szerkesztő (M3) bonyolultsága miatt mégis kellene keretrendszer, az tulajdonosi döntés.
 
-## 4. Konfigurációs séma (1. változat, tervezet)
+## 4. Konfigurációs séma (`schema: 1` — rögzített)
 
 A rajz a kártya konfigurációjában él. Koordináták a kártya saját rajzlapján (`canvas.width` × `canvas.height` egység), a kártya arányosan méretez.
 
@@ -228,6 +228,7 @@ Javasolt sorrend: B (gyors, natív), utána A, ha a kép-renderelés megoldható
 - Amit a HA frontend támogat (aktuális Chrome/Edge/Firefox/Safari, HA Companion app).
 - Falitablet (régebbi Android WebView, Fully Kiosk): új JS/CSS funkció (`:has()`, CSS nesting, `structuredClone`, `Array.prototype.at`) csak tartalékkal.
 - Célméretek a tesztben: 390 px (telefon), 768 px (falitablet), 1366 px (laptop).
+- Teljesítménymérés (M6, 142 elem: 40 cső, 50 szimbólum, 36 felirat, 10 szöveg, 6 harang; 768×1024 px, 4× CPU lassítás Chromiumban): kezdeti felépítés ~116 ms, nem érintett entitások frissítése ~0,57 ms (0 újrarajzolás), 60 db 1 mp-es frissítés (5 entitás/tick + periodikus riasztás) átlag ~0,48 ms, p95 ~1,5 ms, max ~3,2 ms (60 fps kereten belül).
 
 ## Döntési napló
 

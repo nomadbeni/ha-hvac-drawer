@@ -514,9 +514,29 @@ function cfgBell(errors, item, path, id) {
   );
 }
 
-// Hook for future schema versions; identity for schema 1.
-function migrateConfig(raw) {
-  return raw;
+// Schema migration registry: maps version N -> function(doc) returning version N+1.
+// Schema 1 is frozen for 1.x; future breaking schema versions register a step here.
+const CFG_MIGRATIONS = Object.create(null);
+
+function migrateConfig(raw, migrations) {
+  if (!isPlainObject(raw)) return raw;
+  const reg = migrations || CFG_MIGRATIONS;
+  const rawVer = raw.schema === undefined || raw.schema === null ? 1 : toNumber(raw.schema);
+  if (rawVer === null || rawVer < 0) return raw;
+  let ver = Math.floor(rawVer);
+  if (typeof reg[ver] !== "function") return raw;
+  let cur = safeClone(raw, 16);
+  let steps = 0;
+  while (typeof reg[ver] === "function" && steps < 20) {
+    const next = reg[ver](cur);
+    if (!isPlainObject(next)) break;
+    cur = safeClone(next, 16);
+    const nextVer = toNumber(cur.schema);
+    ver = nextVer !== null && nextVer > ver ? Math.floor(nextVer) : ver + 1;
+    cur.schema = ver;
+    steps++;
+  }
+  return cur;
 }
 
 function defaultConfig() {

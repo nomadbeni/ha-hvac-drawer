@@ -34,3 +34,8 @@ Bejegyzés sablon:
 1. GitHub tároló beállítások: rövid leírás (javaslat: „Gépészeti folyamatábra kártya Home Assistanthoz – HVAC schematic card”), témák: `home-assistant`, `hacs`, `lovelace`, `custom-card`, `hvac`, `scada`, `hmi`, `building-automation`; Issues bekapcsolva. (Ezt az ügynök nem tudta beállítani.)
 2. Tessera út (A/B/C/D) – ráér M5 előtt.
 3. Riasztás tartós nyugtázása (M2) – ráér M2 előtt.
+
+## 2026-12-05 – Claude (Anthropic) – m1-megjelenito – M1 megjelenítő kártya
+**Állapot:** elkezdve
+
+**Terv:** eszközök (`tools/build.py`, `check.py`, `test.py`, `test/harness.html`), majd a kártya váza, konfiguráció-ellenőrzés, szabálymotor, SVG megjelenítés, 1. szimbólumkészlet, dokumentáció.

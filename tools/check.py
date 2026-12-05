@@ -235,7 +235,7 @@ def check_commits():
         print("note: origin/main not found, commit check skipped")
         return
     # --no-merges: on pull_request events CI checks out GitHub's synthetic merge
-    # commit (committer "GitHub <noreply@github.com>", no AI marker); the real
+    # commit (committed by GitHub itself, no AI marker); the real
     # commits of the branch are still all checked.
     r = run(["git", "log", "--no-merges", "origin/main..HEAD", "--format=%H%x1f%an <%ae>%x1f%cn <%ce>%x1f%B%x1e"])
     if r.returncode != 0:

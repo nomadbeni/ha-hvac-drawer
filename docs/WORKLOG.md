@@ -217,3 +217,15 @@ Bejegyzés sablon:
 **Következő lépés:**
 1. A tulajdonos beolvasztja a PR #5-öt a `main`-be (saját PR-t ügynök nem olvaszt be).
 2. Utána: GitHub Release `v0.2.0` a `main`-ről, `dist/ha-hvac-drawer.js` csatolva; ROADMAP „Kiadás v0.2.0” és az M2 fejléc `[x]`. Majd M3 új ágon (`m3-<rovid-nev>`).
+
+## 2026-12-05 – Claude (Anthropic) – m2-lezaras – v0.2.0 kiadás, M2 lezárása
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- A tulajdonos beolvasztotta a PR #5-öt (`4dff07f`). A `main`-en lefutott: `build.py --check`, `check.py`, `test.py` (72 egységteszt, 280 böngészős ellenőrzés) – mind zöld.
+- GitHub Release `v0.2.0` a `main`-ről (`4dff07f`), csatolva: `dist/ha-hvac-drawer.js` (148 232 bájt). Kiadási jegyzet a CHANGELOG alapján.
+- ROADMAP: M2 és a „Kiadás v0.2.0” pont `[x]`.
+
+**Tudnivaló a következőnek:**
+- Következő mérföldkő: M3 (grafikus szerkesztő), új ágon (`m3-<rovid-nev>`), friss `main`-ből. Az M3 nagy feladat; az ARCHITECTURE 3. pontja szerint a keretrendszer-igény tulajdonosi döntés, alapból vanília Web Components marad.
+- Valós Home Assistant példányban a riasztáskezelés még nem volt kipróbálva; a tulajdonos visszajelzését érdemes ide gyűjteni.

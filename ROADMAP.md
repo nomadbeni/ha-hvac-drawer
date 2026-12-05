@@ -60,9 +60,7 @@ Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások sz
 - [x] Független ellenőrzés → `docs/reviews/0.1.0-2026-12-05.md` (GLM), `-2.md` (Gemini, teljes kód), `-3.md` (Gemini, utóellenőrzés: elfogadva)
 - [x] Kiadás v0.1.0 (tulajdonosi jóváhagyás után; GitHub Release `v0.1.0`, 2026-12-05)
 
-## M2 – Riasztáskezelés (v0.2.0) — `[~]` `m2-riasztas`: ellenőrizve, beolvasztásra és kiadásra vár
-
-Megjegyzés: az `[x]` itt „elkészült, tesztelve, független ellenőrzésen átment” (`m2-riasztas` ág).
+## M2 – Riasztáskezelés (v0.2.0) — `[x]` kiadva: v0.2.0 (2026-12-05)
 
 - [x] `bells` elem: nincs / aktív / nyugtázott állapot, szám jelvény
 - [x] Hibafeltétel: alapértelmezés (`device_class` problem, safety, smoke, gas, moisture `on`), `alarm_when`, opcionálisan `unavailable` (`alarm_unavailable`)
@@ -73,7 +71,7 @@ Megjegyzés: az `[x]` itt „elkészült, tesztelve, független ellenőrzésen �
 - [x] Nyugtázás böngésző-munkamenetre (`sessionStorage`, előfordulásonként)
 - [x] Tartós nyugtázás és riasztásnapló: tulajdonosi döntés (2026-12-05): a v0.2.0-ban marad a böngészőlapos nyugtázás, tartós nyugtázás és saját napló nincs (a HA logbook rögzíti az állapotváltásokat). Később újra felvehető (Ötletek).
 - [x] Független ellenőrzés → `docs/reviews/0.2.0-2026-12-05.md` (Gemini: elfogadva megjegyzésekkel), `-2.md` (Gemini, utóellenőrzés: elfogadva)
-- [ ] Kiadás v0.2.0 (tulajdonosi jóváhagyás és beolvasztás után)
+- [x] Kiadás v0.2.0 (tulajdonosi jóváhagyás után; GitHub Release `v0.2.0`, 2026-12-05)
 
 ## M3 – Grafikus szerkesztő (v0.3.0)
 

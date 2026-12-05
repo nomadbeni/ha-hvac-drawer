@@ -89,6 +89,7 @@ A képek kitalált adatokkal készültek. A hozzájuk tartozó teljes konfigurá
 | [ROADMAP.md](ROADMAP.md) | Ütemterv, mérföldkövek, állapot |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Felépítés, konfigurációs séma, döntések |
 | [docs/SYMBOLS.md](docs/SYMBOLS.md) | Szimbólumkönyvtár |
+| [docs/TESSERA.md](docs/TESSERA.md) | Tessera ESP32 kijelzők – kompakt séma specifikáció (`hvac-tessera-v1`) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Hibajelentés, ötlet, közreműködés |
 | [AGENTS.md](AGENTS.md) | Szabályok a fejlesztő MI-ügynököknek |
 | [docs/REVIEW.md](docs/REVIEW.md) | A független ellenőrzés rendje |

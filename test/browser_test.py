@@ -899,6 +899,37 @@ def test_custom_symbols(browser, base):
     check(not p.errors, name + ": console errors %s" % p.errors)
     p.close()
 
+
+def test_editor_tessera_export(browser, base):
+    name = "editor tessera export"
+    print(name)
+    for width, theme, lang in [(1366, "light", "hu"), (390, "dark", "en")]:
+        tag = "%s (%dpx %s %s)" % (name, width, theme, lang)
+        p = Page(browser, base, (width, 860))
+        p.open("harness.html", fixture="hybrid", theme=theme, editor="1", lang=lang)
+        ed_open(p)
+        io_label = "Import / export" if lang == "hu" else "Import / export"
+        p.page.locator('hvac-drawer-card-editor button[aria-label="%s"]' % io_label).click()
+        sel = p.page.locator('hvac-drawer-card-editor .io select[data-f="io.format"]')
+        sel.select_option("tessera")
+        ta = p.page.locator("hvac-drawer-card-editor .io textarea")
+        val = ta.input_value()
+        check(val.startswith("v1;"), tag + ": compact schema starts with v1; (got %r)" % val[:30])
+        check(ta.evaluate("el => el.readOnly") is True, tag + ": textarea is readOnly in tessera mode")
+        panel = p.page.locator("hvac-drawer-card-editor .io-tessera")
+        check(panel.is_visible(), tag + ": tessera info panel visible")
+        budget_txt = panel.locator(".io-ts-budget").text_content()
+        check("/ 1280 B" in budget_txt, tag + ": byte budget shown: %r" % budget_txt)
+        slots = panel.locator(".io-ts-slot").all_text_contents()
+        check(len(slots) >= 1 and slots[0] == "e1", tag + ": entity slots listed: %s" % slots[:4])
+        # Switching back to YAML hides tessera panel and unlocks textarea
+        sel.select_option("yaml")
+        check(not panel.is_visible(), tag + ": tessera panel hidden in yaml mode")
+        check(ta.evaluate("el => el.readOnly") is False, tag + ": textarea writable in yaml mode")
+        check(not p.errors, tag + ": console errors: %s" % p.errors)
+        check(not [r for r in p.requests if not r.startswith(base)], tag + ": no external requests")
+        p.close()
+
     # editor: import, palette, use, remove, undo
     p = Page(browser, base, (1366, 900))
     p.open("harness.html", fixture="hybrid", editor="1")
@@ -1096,6 +1127,7 @@ def main():
             test_editor_review_fixes(browser, base)
             test_editor_help(browser, base)
             test_custom_symbols(browser, base)
+            test_editor_tessera_export(browser, base)
             if UPDATE:
                 screenshots(browser, base)
         finally:

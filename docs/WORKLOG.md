@@ -372,3 +372,38 @@ Bejegyzés sablon:
 **Tudnivaló a következőnek:**
 - Következő mérföldkő: **M5 – Tessera kijelzők (v0.5.0)** — **indulás csak a tulajdonos út-döntése után** (`ROADMAP.md` M5, `docs/ARCHITECTURE.md` 7. pont: A kép-entitás / B Tessera oldal export / C mindkettő / D Tessera-fejlesztési javaslat), vagy ha a tulajdonos előrehozza, **M6 – 1.0 (stabil)**.
 - Valós Home Assistant próbák továbbra is nyitva (szerkesztő, saját SVG fájlimport, Companion app / tablet).
+
+## 2026-12-05 – Gemini (Google) – m5-tessera – M5 Tessera kijelzők (kompakt séma export + specifikáció)
+**Állapot:** elkezdve
+
+**Terv:** a tulajdonos döntése (2026-12-05): **natív LVGL Tessera Plugin (kompakt séma, ≤ 1280 B, külön tárolóban) + export a `ha-hvac-drawer` szerkesztőből**. A Tessera aktuális képességeinek újraellenőrzése megtörtént (`MaxGramser/homeassistant_espscreen` Plugin API 0.31, `MaxGramser/tessera-plugins`, `OPTIONS_BYTES = 1280`, `kind: entity` opciók). Ebben az ágban elkészül a tiszta `src/editor/tessera.js` kompakt exportáló (`hvac-tessera-v1`), a szerkesztő Import/Export panelének Tessera nézete (bájtkorlát-mérő, entitás-kiosztás `e1`..`e12`, figyelmeztetések, másolás/letöltés), a teljes formátum-specifikáció (`docs/TESSERA.md`), valamint egység- és böngészős tesztek.
+
+## 2026-12-05 – Gemini (Google) – m5-tessera – M5 Tessera kompakt séma export (ha-hvac-drawer rész)
+**Állapot:** befejezve (független ellenőrzésre vár; a külön C++ Tessera plugin tároló külön lépés)
+
+**Elkészült:**
+- **Tessera újraellenőrzés és tulajdonosi döntés:** a Tessera már hivatalos Plugin rendszert kínál (`MaxGramser/tessera-plugins`, Plugin API `0.31`, a `0.4.87` óta minden alkalmazásban aktív) natív C++/LVGL csempékkel, teljes képernyős kártyákkal (`tessera::Card`), több `kind: entity` opcióval és `tessera::action` vezérléssel (`OPTIONS_BYTES = 1280`). A tulajdonos a **natív LVGL Tessera Plugin (külön tárolóban) + kompakt séma export a `ha-hvac-drawer` szerkesztőből** utat választotta (`ROADMAP.md`, `docs/ARCHITECTURE.md` frissítve).
+- **Tiszta exportáló modul (`src/editor/tessera.js`, `tools/build.py` `ORDER` + `PURE`):** `edExportTessera(rawConfig)` és `edParseTessera(schema)`. A teljes rajzot 0–100 egész koordinátás, pontosvesszővel tagolt `hvac-tessera-v1` (`v1;P:…;S:…;L:…;B:…`) formátumra alakítja, mind a 69 beépített szimbólumot 19 LVGL rajzkategóriába képezi le (`custom_*` → `cu` figyelmeztetéssel), prioritási sorrendben deduplikálva legfeljebb 12 entitást oszt ki (`e1`–`e12`), szűri a felirat-mértékegységeket (elválasztó-injektálás ellen), pontos UTF-8 bájthosszt mér a teljes Tessera `options` JSON-ra, és 1280 B felett fokozatosan ritkítja az alacsonyabb prioritású elemeket.
+- **Szerkesztő UI (`src/editor/studio.js`, `src/editor/styles.js`, `src/i18n.js`):** az Import/Export panel Formátum választójában megjelent a **Tessera (kompakt séma)** opció; élő bájtkorlát-mérőt (`Séma: X B · Összesen: Y / 1280 B`), figyelmeztetéseket és `e1`–`e12` entitás-kiosztás táblázatot mutat; a Másolás a `schema` szöveget másolja, a Letöltés a teljes `hvac-drawer-tessera.json` csomagot menti; importálás és fájlmegnyitás ebben a módban le van tiltva. Teljes HU/EN fordítás.
+- **Dokumentáció:** új specifikáció [`docs/TESSERA.md`](TESSERA.md), frissítve: `docs/CONFIG.md`, `docs/ARCHITECTURE.md`, `ROADMAP.md`, `README.md`, `CHANGELOG.md` (`[0.5.0] – kiadatlan`).
+- **Tesztek:** 6 új egységteszt (`test/unit/tessera.test.mjs`) és új böngészős teszt (`test_editor_tessera_export`, 1366px light HU és 390px dark EN). Lefutott: `build.py`, `check.py`, `test.py` — **111 egységteszt és 577 böngészős ellenőrzés, 0 hiba**.
+
+**Nyitva maradt:**
+- Külön GitHub tárolóban a C++/LVGL Tessera plugin (`tessera-hvac-drawer`, MIT licenc, `docs/TESSERA.md` alapján) elkészítése és tesztelése a Tessera WASM előnézetével (`preview.py`) és valós ESP32 kijelzőn (tulajdonos).
+- Független MI-ellenőrzés (`docs/reviews/0.5.0-*.md`), majd verzióemelés (`0.5.0`), beolvasztás és kiadás tulajdonosi jóváhagyással.
+
+**Tudnivaló a következőnek:**
+- A `src/version.js` szándékosan `0.4.0` maradt az ellenőrzés lezárásáig (a `CHANGELOG.md`-ben `[0.5.0] – kiadatlan` került a `[0.4.0]` fölé).
+- A `docs/TESSERA.md` tartalmazza a teljes `hvac-tessera-v1` drótformátumot és a 19 szimbólumkódot, amelyre a külön `tessera-hvac-drawer` C++ plugin közvetlenül ráépülhet.
+
+## 2026-12-05 – Gemini (Google) – m5-tessera – Az M5 független ellenőrzés (PR #14) találatainak javítása
+**Állapot:** befejezve (utóellenőrzés és P2 paritási javítás kész, beolvasztva tulajdonosi jóváhagyással)
+
+**Elkészült** (PR #14 független review mind az 5 találata — 4× P1, 1× P2 — és az utóellenőrzés P2 parser-paritási megjegyzése javítva):
+1. **P1 (cső > 8 pont):** `tesseraSplitPipePoints()` a 8-nál több nem kollineáris pontot tartalmazó csöveket automatikusan átfedő, legfeljebb 8 pontos szakaszokra bontja (`TESSERA_MAX_PIPE_PTS = 8`); `edParseTessera` is elutasítja a 8-nál több pontos nyers rekordot. Egységteszt mindkét repóban.
+2. **P1 (rekorddarabszám-korlátok):** `TESSERA_MAX_PIPES = 24`, `TESSERA_MAX_SYMBOLS = 24`, `TESSERA_MAX_LABELS = 16`, `TESSERA_MAX_BELLS = 6` érvényesítve az exportálóban (szimbólumoknál az entitással/riasztással bíró elemek megmaradnak a nem kötöttek előtt), túllépéskor `pruned` figyelmeztetéssel. Mind a 4 határérték tesztelve (határ és határ+2).
+3. **P1 (`perform-action`):** az exportáló nem bocsát ki `p` műveletkódot; `perform-action`/`call-service` esetén `n` kerül ki és `unsupported_action` figyelmeztetés jelenik meg (HU/EN). A `edParseTessera` és a C++ `hvac_schema.h` is elutasítja a `p` műveletkódot.
+4. **P1 (`light` és nem támogatott domainek):** `TESSERA_ALLOWED_DOMAINS` pontosan megegyezik a `tessera-plugin.yaml` 8 domainjével (`switch`, `binary_sensor`, `sensor`, `climate`, `fan`, `valve`, `water_heater`, `input_boolean`); más domain (pl. `light`) nem kap `e1`–`e12` helyet és `unsupported_domain` figyelmeztetést ad (HU/EN).
+5. **P2 (1024 B puffer vs 1280 B keret):** az exportáló egyszerre ellenőrzi `totalOptionBytes <= 1280` ÉS `schemaBytes <= 1023` feltételeket; a `tessera-hvac-drawer` C++ puffere `schema_str_[1280]`-ra bővült.
+6. **P2 (utóellenőrzés – parser-paritás):** `edParseTessera()` szigorú `0–100` koordináta, `0–3` forgatás, `0–4` tizedesjegy, üres mező, 1 karakteres közeg, 2 karakteres szimbólumkód és max 12 harang-entitás ellenőrzéssel egyezik a C++ parserrel.
+- `docs/TESSERA.md` és `CHANGELOG.md` frissítve; mindkét repó tesztjei kiegészítve (`115` egységteszt, `577` böngészős ellenőrzés, `tessera-hvac-drawer` C++17 CI zöld).

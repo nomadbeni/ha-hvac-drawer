@@ -2,6 +2,20 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
+## [0.5.0] – kiadatlan (M5)
+
+### Hozzáadva (M5)
+- Tessera kompakt séma export (`src/editor/tessera.js`, `hvac-tessera-v1`): a kártya rajzát 0–100 egész koordinátás, pontosvesszővel tagolt tömör formátumra és `e1`–`e12` entitás-kiosztásra alakítja a Tessera Plugin API (`0.31`) 1280 B (`OPTIONS_BYTES`) korlátjához igazítva, automatikus ritkítással és figyelmeztetésekkel.
+- Szerkesztő Import/Export panel: új **Tessera (kompakt séma)** formátum élő UTF-8 bájtkorlát-mérővel, `e1`–`e12` entitás-kiosztás listával, figyelmeztetésekkel, `schema` vágólap-másolással és `hvac-drawer-tessera.json` letöltéssel (HU/EN).
+- Specifikáció ([`docs/TESSERA.md`](docs/TESSERA.md)), egységtesztek (`test/unit/tessera.test.mjs`) és böngészős tesztek (`test_editor_tessera_export`).
+
+### Javítva (a független M5 ellenőrzés nyomán, PR #14)
+- A 8-nál több nem kollineáris töréspontú csöveket az exportáló automatikusan átfedő, legfeljebb 8 pontos szakaszokra bontja (`TESSERA_MAX_PIPE_PTS = 8`), így a C++ parser nem utasítja el a teljes sémát (P1).
+- Az exportáló és a `edParseTessera` összehangolva kezeli a kísérő plugin fix kapacitásait (`24` cső, `24` szimbólum, `16` felirat, `6` harang) és a túllépéskor `pruned` figyelmeztetést ad (P1).
+- Egyedi `perform-action`/`call-service` műveletnél nem exportál `p` kódot, hanem `n`-ként menti `unsupported_action` figyelmeztetéssel (P1).
+- A támogatott domain-lista pontosan egyezik a `tessera-plugin.yaml` 8 domainjével (`switch`, `binary_sensor`, `sensor`, `climate`, `fan`, `valve`, `water_heater`, `input_boolean`); más domain (pl. `light`) `unsupported_domain` figyelmeztetéssel kimarad (P1).
+- A `schema` önálló UTF-8 hossza is legfeljebb 1023 B (`TESSERA_MAX_SCHEMA_BYTES`), a kísérő plugin puffere pedig 1280 B-ra nőtt (P2).
+
 ## [0.4.0] – 2026-12-05 (M4)
 
 ### Hozzáadva (M4)

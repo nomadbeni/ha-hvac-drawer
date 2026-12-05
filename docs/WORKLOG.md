@@ -64,3 +64,12 @@ Bejegyzés sablon:
 - A `.venv/` (Playwright) helyi, nincs a tárolóban; CI-ben csak `--unit-only` fut.
 
 **Döntésre vár (tulajdonos):** az M0-ból maradt GitHub beállítások (leírás, témák, Issues) — ezek a HACS-hoz is kellenek.
+
+## 2026-12-05 – Claude (Anthropic) – m1-megjelenito – CI javítás, tároló beállítások
+**Állapot:** befejezve
+
+**Elkészült:**
+- `tools/check.py`: a commitvizsgálat `--no-merges` móddal fut, mert pull_request eseménynél a CI a GitHub ideiglenes merge commitját is látta (hamis hiba).
+- GitHub tároló leírás és témák beállítva a tulajdonos jóváhagyásával (M0 „Döntésre vár” 1. pont lezárva). A HACS validáció és a `checks` job zöld a PR #1-en.
+
+**Nyitva maradt:** független ellenőrzés és kiadás v0.1.0.

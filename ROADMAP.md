@@ -16,7 +16,7 @@ Cél: a tároló úgy álljon, hogy bármely ügynök beszélgetés nélkül el 
 - [x] Ellenőrzési rend (`docs/REVIEW.md`), munkanapló (`docs/WORKLOG.md`)
 - [x] README (HU/EN), CONTRIBUTING, CHANGELOG, LICENSE (MIT), `hacs.json`
 - [x] HACS validáló munkafolyamat (egyelőre csak kézi indítással, lásd M1)
-- [ ] GitHub beállítások a tulajdonostól: leírás, témák (topics), issues bekapcsolva — lásd WORKLOG „Döntésre vár”
+- [x] GitHub beállítások: leírás, témák (topics), issues bekapcsolva (2026-12-05, tulajdonosi jóváhagyással)
 
 ## M1 – Megjelenítő kártya (v0.1.0) — `[~]` ág: `m1-megjelenito`, független ellenőrzésre vár
 
@@ -55,7 +55,7 @@ Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások sz
 - [x] README: telepítés HACS-ból lépésenként, első kártya YAML példa, képernyőképek (kitalált adatokkal)
 - [x] `docs/CONFIG.md`: teljes konfigurációs leírás példákkal (HU, EN összefoglaló)
 - [x] Példa: „Hibrid fűtés” mintaséma (`examples/hybrid-heating.yaml`), kitalált entitásokkal
-- [~] HACS validáció: indítás push/PR-re is beállítva (`m1-megjelenito`); a zöld futás a PR-en derül ki
+- [x] HACS validáció: indítás push/PR-re is, zöld (PR #1)
 - [ ] Független ellenőrzés → `docs/reviews/0.1.0-*.md`
 - [ ] Kiadás v0.1.0 (tulajdonosi jóváhagyás után)
 

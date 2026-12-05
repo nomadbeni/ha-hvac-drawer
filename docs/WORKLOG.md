@@ -419,3 +419,14 @@ Bejegyzés sablon:
 **Tudnivaló a következőnek:**
 - Következő mérföldkő: **M6 – 1.0 (stabil)** (100+ elemes teljesítménymérés, akadálymentességi átnézés, séma rögzítése és migrációs tesztek, teljes HU/EN dokumentáció, HACS alapértelmezett tároló döntés).
 - Nyitva maradt tulajdonosi próbák: valós Home Assistant próba (M3/M4) és valós Tessera ESP32 kijelzős próba (`nomadbeni/tessera-hvac-drawer`, M5).
+
+## 2026-12-05 – Gemini (Google) – m6-stabil – M6 1.0 (stabil)
+**Állapot:** elkezdve
+
+**Terv:** a tulajdonos kérésére („jöhet az m6. Ne küld be az alapértelmezett hacs tárolókhoz”) indul az M6 mérföldkő a `m6-stabil` ágon:
+1. HACS alapértelmezett tárolókhoz való beküldés elvetése (tulajdonosi döntés: marad egyéni tárolóként, `ROADMAP.md` és `ARCHITECTURE.md` rögzíti).
+2. Teljesítménymérés 100+ elemmel (120+ elemes valósághű gépészeti tesztséma, 1 mp-es frissítés, falitablet 768 px + CPU lassítás Playwright mérés, esetleges szűk keresztmetszetek javítása, automatikus teljesítményteszt).
+3. Akadálymentességi átnézés (kártya, SVG, riasztáslista, grafikus szerkesztő: ARIA, billentyűzet, fókuszkezelés, kontraszt, `prefers-reduced-motion`, nem csak színbeli jelzés), talált hiányosságok javítása és automatikus tesztek.
+4. Séma (`schema: 1`) rögzítése és migrációs / visszafelé kompatibilitási tesztek (`migrateConfig`, hiányzó / régi / jövőbeli sémaverzió, v0.1–v0.5 konfigurációk, ismeretlen kulcsok, prototípus-szennyezés).
+5. Teljes HU/EN dokumentáció és GYIK átnézése és kiegészítése (`README.md`, `docs/GUIDE.md`, `docs/CONFIG.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md`).
+6. Független ellenőrzésre előkészített PR a `main`-be (`src/version.js` a független ellenőrzés lezárásáig `0.5.0` marad, a `CHANGELOG.md`-ben `[1.0.0] – kiadatlan`).

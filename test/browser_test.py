@@ -1085,6 +1085,114 @@ def test_editor_help(browser, base):
     p.close()
 
 
+def test_performance_stress(browser, base):
+    name = "performance 142 elements (768px, 4x CPU throttle)"
+    print(name)
+    p = Page(browser, base, (768, 1024))
+    p.open("harness.html", fixture="stress", theme="light", lang="hu")
+    cdp = p.ctx.new_cdp_session(p.page)
+    cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+    try:
+        # Verify all 142 elements rendered
+        counts = p.js("""() => ({
+          pipes: document.querySelector('hvac-drawer-card').shadowRoot.querySelectorAll('.pipe').length,
+          symbols: document.querySelector('hvac-drawer-card').shadowRoot.querySelectorAll('.sym').length,
+          labels: document.querySelector('hvac-drawer-card').shadowRoot.querySelectorAll('.lbl').length,
+          texts: document.querySelector('hvac-drawer-card').shadowRoot.querySelectorAll('.txt').length,
+          bells: document.querySelector('hvac-drawer-card').shadowRoot.querySelectorAll('.bell').length
+        })""")
+        total = sum(counts.values())
+        check(total == 142, name + ": total elements == 142, got %d (%s)" % (total, counts))
+        overflow = p.js("document.documentElement.scrollWidth > window.innerWidth")
+        check(not overflow, name + ": horizontal overflow")
+
+        # Measure fresh initial render of 142 elements under 4x CPU throttle
+        init_ms = p.js("""() => {
+          const H = window.harness;
+          const host = document.getElementById('host');
+          const t0 = performance.now();
+          const card = document.createElement('hvac-drawer-card');
+          host.replaceChildren(card);
+          card.setConfig(H.config);
+          card.hass = H.hass;
+          // Force layout/style flush to measure real render cost
+          card.getBoundingClientRect();
+          const dt = performance.now() - t0;
+          H.card = card;
+          return dt;
+        }""")
+
+        # 30 unrelated entity updates: must trigger 0 full and 0 partial updates
+        unrelated = p.js("""() => {
+          const H = window.harness;
+          const times = [];
+          for (let i = 0; i < 30; i++) {
+            const t0 = performance.now();
+            H.setState('sensor.unrelated_' + i, String(100 + i));
+            times.push(performance.now() - t0);
+          }
+          const s = H.card._stats;
+          return { full: s.full, partial: s.partial, mean: times.reduce((a, b) => a + b, 0) / times.length };
+        }""")
+        check(unrelated["full"] == 1, name + ": unrelated updates caused no full render (%d)" % unrelated["full"])
+        check(unrelated["partial"] == 0, name + ": unrelated updates caused 0 partial renders (%d)" % unrelated["partial"])
+
+        # 60 simulated 1s ticks, each mutating 5 tracked entities (and an alarm every 10th tick)
+        req_before = len(p.requests)
+        ticks = p.js("""() => {
+          const H = window.harness;
+          const times = [];
+          let maxUpdated = 0;
+          for (let tick = 0; tick < 60; tick++) {
+            const states = Object.assign({}, H.hass.states);
+            const now = '2026-01-01T00:01:' + String(tick).padStart(2, '0') + 'Z';
+            const l1 = 'sensor.stress_homerseklet_' + (tick % 36);
+            const l2 = 'sensor.stress_homerseklet_' + ((tick + 18) % 36);
+            const sw = 'switch.stress_eszkoz_' + ((tick * 3) % 50);
+            const fl = 'binary_sensor.stress_aramlas_' + (tick % 12);
+            const vl = 'valve.stress_szelep_' + ((tick % 15) * 3 + 1);
+            states[l1] = Object.assign({}, states[l1], { state: (25 + (tick % 35) + 0.3).toFixed(1), last_changed: now });
+            states[l2] = Object.assign({}, states[l2], { state: (40 + (tick % 20) + 0.7).toFixed(1), last_changed: now });
+            if (states[sw]) states[sw] = Object.assign({}, states[sw], { state: states[sw].state === 'on' ? 'off' : 'on', last_changed: now });
+            states[fl] = Object.assign({}, states[fl], { state: states[fl].state === 'on' ? 'off' : 'on', last_changed: now });
+            if (states[vl]) states[vl] = Object.assign({}, states[vl], {
+              state: tick % 2 ? 'open' : 'closed',
+              attributes: Object.assign({}, states[vl].attributes, { current_position: (tick * 13) % 101 }),
+              last_changed: now
+            });
+            if (tick % 10 === 0) {
+              const al = 'binary_sensor.stress_riasztas_' + ((tick / 10) % 6);
+              states[al] = Object.assign({}, states[al], { state: states[al].state === 'on' ? 'off' : 'on', last_changed: now });
+            }
+            H.hass = Object.assign({}, H.hass, { states: states });
+            const t0 = performance.now();
+            H.card.hass = H.hass;
+            times.push(performance.now() - t0);
+            if (H.card._stats.lastUpdated.length > maxUpdated) maxUpdated = H.card._stats.lastUpdated.length;
+          }
+          times.sort((a, b) => a - b);
+          const mean = times.reduce((a, b) => a + b, 0) / times.length;
+          const p95 = times[Math.min(times.length - 1, Math.floor(times.length * 0.95))];
+          const max = times[times.length - 1];
+          const s = H.card._stats;
+          return { full: s.full, partial: s.partial, maxUpdated, mean, p95, max };
+        }""")
+        print("  perf (4x throttle, 142 el): init=%.1fms, unrelated_mean=%.3fms, tick_mean=%.2fms, p95=%.2fms, max=%.2fms, max_updated=%d" % (
+            init_ms, unrelated["mean"], ticks["mean"], ticks["p95"], ticks["max"], ticks["maxUpdated"]
+        ))
+        check(ticks["full"] == 1, name + ": 60 ticks caused 0 extra full renders (%d)" % ticks["full"])
+        check(ticks["partial"] == 60, name + ": 60 ticks caused 60 partial renders (%d)" % ticks["partial"])
+        check(ticks["maxUpdated"] <= 8, name + ": diff only touched changed elements (max %d <= 8)" % ticks["maxUpdated"])
+        check(init_ms < 500.0, name + ": initial 142-element render < 500ms under 4x throttle (got %.1fms)" % init_ms)
+        check(ticks["mean"] < 16.0, name + ": mean 1s tick < 16ms frame budget under 4x throttle (got %.2fms)" % ticks["mean"])
+        check(ticks["p95"] < 32.0, name + ": p95 1s tick < 32ms under 4x throttle (got %.2fms)" % ticks["p95"])
+        check(len(p.requests) == req_before, name + ": 0 network requests during ticks")
+        check(not p.errors, name + ": console errors: %s" % p.errors)
+    finally:
+        cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
+        p.close()
+
+
 def screenshots(browser, base):
     for theme in THEMES:
         p = Page(browser, base, (1200, 900))
@@ -1128,6 +1236,7 @@ def main():
             test_editor_help(browser, base)
             test_custom_symbols(browser, base)
             test_editor_tessera_export(browser, base)
+            test_performance_stress(browser, base)
             if UPDATE:
                 screenshots(browser, base)
         finally:

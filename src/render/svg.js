@@ -297,8 +297,8 @@ function svgUpdateLabel(item, hass, lang, options) {
 function svgUpdatePipe(item, hass, options) {
   const view = computePipeView(item.cfg, hass && hass.states ? hass.states : {});
   const unavail = view.unavailable && options.show_unavailable !== false;
-  item.flow.setAttribute("class", "flow" + (view.flowing ? " on" : ""));
-  item.path.setAttribute("class", "pipe" + (item.cfg.dashed || item.path.getAttribute("data-medium") === "dhw_circ" ? " dashed" : "") + (unavail ? " unavail" : ""));
+  svgSetAttr(item.flow, "class", "flow" + (view.flowing ? " on" : ""));
+  svgSetAttr(item.path, "class", "pipe" + (item.cfg.dashed || item.path.getAttribute("data-medium") === "dhw_circ" ? " dashed" : "") + (unavail ? " unavail" : ""));
 }
 
 function svgUpdateBell(item, hass, lang, acks) {

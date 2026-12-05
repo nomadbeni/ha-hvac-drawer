@@ -17,24 +17,39 @@ function numberLocale(hass) {
   }
 }
 
+const FORMAT_NUM_CACHE = new Map();
+const FORMAT_NUM_CACHE_MAX = 32;
+
 function formatNumber(value, precision, locale, grouping = true) {
   const n = toNumber(value);
   if (n === null) return String(value);
-  const opts = { useGrouping: !!grouping };
+  const g = !!grouping;
   const p = toNumber(precision);
-  if (p !== null) {
-    const d = clamp(Math.round(p), 0, 6);
-    opts.minimumFractionDigits = d;
-    opts.maximumFractionDigits = d;
+  const d = p !== null ? clamp(Math.round(p), 0, 6) : -1;
+  const key = (locale || "") + "|" + d + "|" + (g ? "1" : "0");
+  let nf = FORMAT_NUM_CACHE.get(key);
+  if (!nf) {
+    const opts = { useGrouping: g };
+    if (d >= 0) {
+      opts.minimumFractionDigits = d;
+      opts.maximumFractionDigits = d;
+    }
+    try {
+      nf = new Intl.NumberFormat(locale, opts);
+    } catch (e) {
+      try {
+        nf = new Intl.NumberFormat(undefined, opts);
+      } catch (e2) {
+        return String(n);
+      }
+    }
+    if (FORMAT_NUM_CACHE.size >= FORMAT_NUM_CACHE_MAX) FORMAT_NUM_CACHE.delete(FORMAT_NUM_CACHE.keys().next().value);
+    FORMAT_NUM_CACHE.set(key, nf);
   }
   try {
-    return new Intl.NumberFormat(locale, opts).format(n);
+    return nf.format(n);
   } catch (e) {
-    try {
-      return new Intl.NumberFormat(undefined, opts).format(n);
-    } catch (e2) {
-      return String(n);
-    }
+    return String(n);
   }
 }
 

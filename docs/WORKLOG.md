@@ -299,3 +299,19 @@ Bejegyzés sablon:
 **Tudnivaló a következőnek:**
 - Nyitva maradt az M3-ból: valós Home Assistant próba (szerkesztő a kártyaablakból, mentés, Companion app, tablet) — ROADMAP M3 `[ ]` pont, a tulajdonos visszajelzését ide érdemes gyűjteni.
 - Következő mérföldkő: M4 (ikonkészlet bővítés, saját SVG szimbólum import engedélylistás tisztítással), új ágon (`m4-<rovid-nev>`), friss `main`-ből. Az SVG-importnál az AGENTS.md biztonsági szabályai és a REVIEW.md B pontja kötelezők (rosszindulatú SVG minták tesztje).
+
+## 2026-12-05 – Gemini (Google) – issue-9-sugo-utmutato – Súgó és használati útmutató (#9)
+**Állapot:** befejezve
+
+**Elkészült:**
+- **Használati útmutató (`docs/GUIDE.md`)**: teljes, kezdőknek szóló magyar útmutató + angol összefoglaló (`#english-guide`), amely lefedi a HACS/manuális telepítést, frissítést, eltávolítást, az első egyszerű fűtőkör összerakását lépésről lépésre (YAML-lel és kitalált entitásokkal), a grafikus szerkesztő kezelését, billentyűparancsokat, érintéses használatot, entitáskötést és `defaultLook`/`state_rules` szabályokat, kattintási műveleteket és `confirmation`-t, riasztásokat és munkamenet-szintű nyugtázást, 4 gyakori receptet (`examples/hybrid-heating.yaml`-re építve), mind a 18 hibakód táblázatát, hibaelhárítást és GYIK-et.
+- **Képernyőképek (`docs/img/`)**: elkészült kitalált adatokkal világos és sötét témában a `guide-simple-heating-{light,dark}.png` és a `guide-editor-help-{light,dark}.png`.
+- **`README.md`**: hivatkozások a `docs/GUIDE.md`-re a magyar `Első kártya` és `Dokumentáció` részekben, valamint az `English summary`-ban; az MI-jelölés változatlanul megmaradt.
+- **Kártyán belüli súgó (`src/editor/studio.js`, `src/editor/styles.js`, `src/i18n.js`)**: `?` gomb az eszköztáron (`data-act="help"`, `aria-expanded`, `aria-controls`), `F1` / `?` és `Escape` billentyűkezelés fókusz-visszaadással, `.help` súgópanel rövid tippekkel, `<kbd>` billentyűparancsokkal (sötét/világos témában is kontrasztos háttérrel), kattintásra nyíló GitHub útmutató-linkkel (`target="_blank" rel="noopener noreferrer"`) és MI-jelöléssel.
+- **Mezőszintű segítség (`src/editor/props.js`, `src/editor/styles.js`, `src/i18n.js`)**: `.fld-help` + `aria-describedby` a szimbólum, cső, felirat, harang és rajzlap fontosabb mezőinél (HU + EN).
+- **Szabályellenőrzés (`tools/check.py`)**: az `URL_OK` engedélylistába bekerült az egyetlen fix, kattintásra nyíló GitHub útmutató URL (`https://github.com/nomadbeni/ha-hvac-drawer/blob/main/docs/GUIDE.md`).
+- **Tesztek (`test/unit/i18n.test.mjs`, `test/browser_test.py`)**: az összes új `ed.help.*` és `ed.fhelp.*` kulcs ellenőrzése, valamint `test_editor_help` (390 és 1366 px, világos/sötét, HU/EN, billentyűzet, `aria`, fókusz, hálózati kérés = 0, nincs vízszintes túlcsordulás).
+- **Build és ellenőrzés**: `tools/build.py`, `tools/check.py`, `tools/test.py` mind zöld (93 egységteszt, 535 böngészős ellenőrzés, 0 hiba).
+
+**Nyitva maradt / következő lépés:**
+- Független MI-ellenőrzés (`docs/REVIEW.md`) és tulajdonosi jóváhagyás a PR beolvasztása előtt.

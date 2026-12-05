@@ -44,7 +44,12 @@ JS_RULES = [
     (re.compile(r"\bouterHTML\s*=(?!=)"), "outerHTML assignment"),
 ]
 URL_RE = re.compile(r"https?://[^\s\"'`)<>]*")
-URL_OK = {"http://www.w3.org/2000/svg", "http://www.w3.org/1999/xlink"}
+URL_OK = {
+    "http://www.w3.org/2000/svg",
+    "http://www.w3.org/1999/xlink",
+    # Single clickable documentation link in the editor help panel (never fetched automatically).
+    "https://github.com/nomadbeni/ha-hvac-drawer/blob/main/docs/GUIDE.md",
+}
 SECTION_RE = re.compile(r"^// ---- (src/\S+) ----\s*$")
 
 failures = []

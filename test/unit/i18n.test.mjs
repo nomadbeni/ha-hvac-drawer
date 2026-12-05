@@ -54,3 +54,31 @@ test("AI notice is present", () => {
   assert.match(U.t("hu", "ai_notice"), /MI/);
   assert.match(U.t("en", "ai_notice"), /AI/);
 });
+
+test("editor help and field-level help keys exist in hu and en", () => {
+  const keys = [
+    "ed.help.btn", "ed.help.title", "ed.help.close",
+    "ed.help.tips_title", "ed.help.tip_palette", "ed.help.tip_pipe",
+    "ed.help.tip_props", "ed.help.tip_touch", "ed.help.tip_save",
+    "ed.help.keys_title", "ed.help.k_tools", "ed.help.k_rotate",
+    "ed.help.k_mirror", "ed.help.k_resize", "ed.help.k_nudge",
+    "ed.help.k_undo", "ed.help.k_clip", "ed.help.k_del",
+    "ed.help.k_enter", "ed.help.k_alt", "ed.help.k_zoom",
+    "ed.help.k_esc", "ed.help.k_help",
+    "ed.help.guide_title", "ed.help.guide_link", "ed.help.guide_note",
+    "ed.fhelp.sym_entity", "ed.fhelp.lbl_entity", "ed.fhelp.attribute",
+    "ed.fhelp.alarm", "ed.fhelp.manual", "ed.fhelp.position",
+    "ed.fhelp.tap_action", "ed.fhelp.state_rules",
+    "ed.fhelp.medium", "ed.fhelp.flow",
+    "ed.fhelp.precision", "ed.fhelp.suffix",
+    "ed.fhelp.bell_entities", "ed.fhelp.alarm_unavailable",
+    "ed.fhelp.grid", "ed.fhelp.animations", "ed.fhelp.alarm_summary"
+  ];
+  for (const k of keys) {
+    for (const lang of ["hu", "en"]) {
+      const val = U.t(lang, k);
+      assert.notEqual(val, k, lang + " missing " + k);
+      assert.ok(val.trim().length > 0, lang + " empty " + k);
+    }
+  }
+});

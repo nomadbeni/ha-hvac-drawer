@@ -44,6 +44,8 @@ A HACS az erőforrást (`/hacsfiles/ha-hvac-drawer/ha-hvac-drawer.js`) magától
 
 ## Első kártya
 
+Kezdőként a lépésről lépésre haladó, képes leírást a [Használati útmutatóban](docs/GUIDE.md) találod (telepítés, első rajz a grafikus szerkesztővel, receptek, hibaelhárítás).
+
 A rajz a kártya YAML-jában van. Ez a minta egy szivattyút, egy hőmérséklet-feliratot és egy csövet rajzol; az entitások kitaláltak, cseréld a sajátjaidra.
 
 ```yaml
@@ -81,6 +83,7 @@ A képek kitalált adatokkal készültek. A hozzájuk tartozó teljes konfigurá
 
 | Fájl | Tartalom |
 |---|---|
+| [docs/GUIDE.md](docs/GUIDE.md) | Használati útmutató (lépésről lépésre, GYIK, hibaelhárítás) |
 | [docs/CONFIG.md](docs/CONFIG.md) | Konfigurációs referencia (minden kulcs, hibakód, szimbólumtípus) |
 | [examples/](examples/) | Kipróbálható példák (`hybrid-heating.yaml`) |
 | [ROADMAP.md](ROADMAP.md) | Ütemterv, mérföldkövek, állapot |
@@ -119,7 +122,7 @@ A tárolóban minden kódot és leírást teljes egészében mesterséges intell
 
 **Install:** HACS → Custom repositories → `https://github.com/nomadbeni/ha-hvac-drawer`, category *Dashboard* (HACS downloads the latest GitHub release, first: v0.1.0); or manually copy `dist/ha-hvac-drawer.js` to `config/www/` and add `/local/ha-hvac-drawer.js` as a JavaScript module resource. Then use `type: custom:hvac-drawer-card`.
 
-**Configuration:** see [docs/CONFIG.md](docs/CONFIG.md) (Hungarian, with an English summary at the end) and the example [examples/hybrid-heating.yaml](examples/hybrid-heating.yaml) (fictional heat pump + gas boiler hybrid heating schematic).
+**User guide & configuration:** see the step-by-step [User guide](docs/GUIDE.md#english-guide) (installation, editor shortcuts, entity binding, alarms, troubleshooting), the full reference [docs/CONFIG.md](docs/CONFIG.md) (Hungarian, with an English summary at the end), and the example [examples/hybrid-heating.yaml](examples/hybrid-heating.yaml) (fictional heat pump + gas boiler hybrid heating schematic).
 
 **Not affiliated** with Home Assistant / Open Home Foundation, the Tessera project or any building-automation vendor. All symbols are original drawings, based on the repository owner's own icon set.
 

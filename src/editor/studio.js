@@ -27,6 +27,7 @@ const ED_ICONS = {
   fit: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
   pal: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   props: "M4 6h16M4 12h16M4 18h10",
+  help: "M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01M12 22a10 10 0 110-20 10 10 0 010 20z",
   io: "M12 3v12M7 10l5 5 5-5M4 21h16"
 };
 
@@ -60,6 +61,8 @@ class EdStudio {
     this.problems = [];
     this.items = new Map();
     this.cursor = [0, 0];
+    this.io = null;
+    this.help = null;
     this._raf = 0;
     this._onWinMove = (ev) => this._palMove(ev);
     this._onWinUp = (ev) => this._palUp(ev);
@@ -147,6 +150,8 @@ class EdStudio {
       if (typeof this.shell.close === "function" && this.shell.open) this.shell.close();
       if (this.shell.parentNode) this.shell.parentNode.removeChild(this.shell);
     }
+    this.io = null;
+    this.help = null;
     this.shell = null;
     this.host.studioClosed();
   }
@@ -239,6 +244,11 @@ class EdStudio {
     g4.appendChild(this._btn("props", t(L, "ed.props"), () => this._togglePanel(this.propsEl), { cls: "st-toggle", toggle: true }));
     bar.appendChild(edNode("span", "spacer"));
     const g5 = edNode("div", "grp");
+    this.b.help = this._btn("help", t(L, "ed.help.btn"), () => this._toggleHelp());
+    this.b.help.setAttribute("data-act", "help");
+    this.b.help.setAttribute("aria-expanded", "false");
+    this.b.help.setAttribute("aria-controls", "ed-help-panel");
+    g5.appendChild(this.b.help);
     g5.appendChild(this._btn("io", t(L, "ed.io"), () => this._openIo()));
     const cancel = edNode("button", "ed-btn", t(L, "ed.cancel"));
     cancel.type = "button";
@@ -1040,6 +1050,7 @@ class EdStudio {
   // ---- keyboard ----
 
   _escape() {
+    if (this.help) return this._closeHelp();
     if (this.io) return this._closeIo();
     if (this.draft) {
       this.draft = null;
@@ -1062,6 +1073,13 @@ class EdStudio {
       return;
     }
     if (typing || this.io) return;
+    if (k === "F1" || (k === "?" && !mod)) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this._toggleHelp();
+      return;
+    }
+    if (this.help) return;
     const lower = typeof k === "string" ? k.toLowerCase() : "";
     let handled = true;
     if (mod && lower === "z" && !ev.shiftKey) this._undo();
@@ -1097,10 +1115,105 @@ class EdStudio {
     }
   }
 
+  // ---- help ----
+
+  _toggleHelp() {
+    if (this.help) this._closeHelp();
+    else this._openHelp();
+  }
+
+  _openHelp() {
+    if (this.help) return;
+    if (this.io) this._closeIo();
+    const L = this.lang;
+    const help = edNode("div", "help");
+    help.id = "ed-help-panel";
+    help.setAttribute("role", "region");
+    help.setAttribute("aria-labelledby", "ed-help-title");
+    const inner = edNode("div", "help-inner");
+    const head = edNode("div", "help-head");
+    const title = edNode("h3", "", t(L, "ed.help.title"));
+    title.id = "ed-help-title";
+    head.appendChild(title);
+    const closeBtn = edNode("button", "ed-ico help-close", "×");
+    closeBtn.type = "button";
+    closeBtn.title = t(L, "ed.help.close");
+    closeBtn.setAttribute("aria-label", t(L, "ed.help.close"));
+    closeBtn.setAttribute("data-act", "help_close");
+    closeBtn.addEventListener("click", () => this._closeHelp());
+    head.appendChild(closeBtn);
+    inner.appendChild(head);
+
+    const tipsBox = edNode("div", "box");
+    tipsBox.appendChild(edNode("div", "cap", t(L, "ed.help.tips_title")));
+    const ul = edNode("ul", "help-tips");
+    for (const k of ["tip_palette", "tip_pipe", "tip_props", "tip_touch", "tip_save"]) {
+      ul.appendChild(edNode("li", "", t(L, "ed.help." + k)));
+    }
+    tipsBox.appendChild(ul);
+    inner.appendChild(tipsBox);
+
+    const keysBox = edNode("div", "box");
+    keysBox.appendChild(edNode("div", "cap", t(L, "ed.help.keys_title")));
+    const dl = edNode("dl", "help-keys");
+    const addKey = (parts, descKey) => {
+      const dt = edNode("dt");
+      for (const p of parts) {
+        if (p.kbd) dt.appendChild(edNode("kbd", "", p.kbd));
+        else dt.appendChild(document.createTextNode(p.txt));
+      }
+      dl.appendChild(dt);
+      dl.appendChild(edNode("dd", "", t(L, "ed.help." + descKey)));
+    };
+    addKey([{ kbd: "V" }, { txt: " / " }, { kbd: "P" }, { txt: " / " }, { kbd: "L" }, { txt: " / " }, { kbd: "T" }, { txt: " / " }, { kbd: "B" }], "k_tools");
+    addKey([{ kbd: "R" }], "k_rotate");
+    addKey([{ kbd: "M" }], "k_mirror");
+    addKey([{ kbd: "+" }, { txt: " / " }, { kbd: "-" }], "k_resize");
+    addKey([{ kbd: "↑↓←→" }, { txt: " / " }, { kbd: "Shift" }, { txt: "+" }, { kbd: "↑↓←→" }], "k_nudge");
+    addKey([{ kbd: "Ctrl+Z" }, { txt: " / " }, { kbd: "Ctrl+Y" }], "k_undo");
+    addKey([{ kbd: "Ctrl+C" }, { txt: " / " }, { kbd: "X" }, { txt: " / " }, { kbd: "V" }, { txt: " / " }, { kbd: "D" }, { txt: " / " }, { kbd: "A" }], "k_clip");
+    addKey([{ kbd: "Delete" }], "k_del");
+    addKey([{ kbd: "Enter" }], "k_enter");
+    addKey([{ kbd: "Alt" }], "k_alt");
+    addKey([{ kbd: "Ctrl" }, { txt: " + wheel" }], "k_zoom");
+    addKey([{ kbd: "Escape" }], "k_esc");
+    addKey([{ kbd: "?" }, { txt: " / " }, { kbd: "F1" }], "k_help");
+    keysBox.appendChild(dl);
+    inner.appendChild(keysBox);
+
+    const guideBox = edNode("div", "box");
+    guideBox.appendChild(edNode("div", "cap", t(L, "ed.help.guide_title")));
+    const link = edNode("a", "help-link", t(L, "ed.help.guide_link"));
+    link.href = "https://github.com/nomadbeni/ha-hvac-drawer/blob/main/docs/GUIDE.md";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    guideBox.appendChild(link);
+    guideBox.appendChild(edNode("div", "ed-muted", t(L, "ed.help.guide_note")));
+    inner.appendChild(guideBox);
+
+    inner.appendChild(edNode("div", "ed-ai help-ai", t(L, "ai_notice")));
+    help.appendChild(inner);
+    this.main.appendChild(help);
+    this.help = help;
+    if (this.b && this.b.help) this.b.help.setAttribute("aria-expanded", "true");
+    closeBtn.focus();
+  }
+
+  _closeHelp(restoreFocus) {
+    if (!this.help) return;
+    if (this.help.parentNode) this.help.parentNode.removeChild(this.help);
+    this.help = null;
+    if (this.b && this.b.help) {
+      this.b.help.setAttribute("aria-expanded", "false");
+      if (restoreFocus !== false) this.b.help.focus();
+    }
+  }
+
   // ---- import / export ----
 
   _openIo() {
     if (this.io) return;
+    if (this.help) this._closeHelp(false);
     const L = this.lang;
     const io = edNode("div", "io");
     io.setAttribute("role", "region");

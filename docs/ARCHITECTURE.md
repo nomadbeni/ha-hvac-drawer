@@ -31,12 +31,14 @@ src/
   main.js            belépési pont, customElements.define, window.customCards bejegyzés
   card.js            <hvac-drawer-card>: setConfig, hass setter, getCardSize, getGridOptions
   config.js          séma ellenőrzés, alapértékek, migráció (schema verzió)
-  rules.js           tiszta függvények: állapot → megjelenés (stílus, érték, riasztás)
+  rules.js           tiszta függvények: állapot → megjelenés (stílus, érték)
+  alarms.js          tiszta függvények: riasztási feltétel, harang állapot, nyugtázás-token (M2)
   render/
     svg.js           SVG felépítés, elemek frissítése diff alapon
     pipes.js         csővezetékek, áramlás-animáció
     labels.js        értékkiírás, formázás (hass.formatEntityState, ha van)
-    bells.js         riasztás harang
+    alarm_ui.js      nyugtázás tárolása (sessionStorage), összesítő harang, riasztáslista (M2;
+                     a harang SVG rajza az svg.js-ben van)
   symbols/
     index.js         szimbólum-nyilvántartás (type → rajz, csatlakozási pontok, állapotok)
     heating.js       első készlet (lásd docs/SYMBOLS.md)
@@ -173,6 +175,7 @@ Ha nincs `state_rules`, a kártya **alapértelmezett szabályokat** ad a domain 
 - Harang állapotok: nincs riasztás (halvány, áthúzás nélkül), aktív (piros, szám jelvény, villog, ha engedélyezett), nyugtázott (piros, nem villog).
 - Kattintás alapértelmezés szerint az aktív riasztások listáját nyitja (a kártyán belüli egyszerű lista, nem külön ablakrendszer); a listaelemre kattintva a standard `more-info`.
 - Nyugtázás: első körben csak böngészőben, munkamenetre. Tartós nyugtázás (pl. `input_boolean` vagy saját helper) M2 döntési pont.
+- Megvalósítás (M2, 2026-12-05): az `alarm_when` **helyettesíti** az alapfeltételt (nem „vagy” kapcsolat), mert így egy `binary_sensor` riasztási iránya (pl. `connectivity` `off`) egyértelműen megadható. A nyugtázás `sessionStorage`-ban, előfordulásonként (állapot + `last_changed`), az egy lapon lévő kártyák közös ablakeseménnyel (`hvac-drawer-ack-changed`) szinkronizálnak. A villogást az `options.alarm_blink` és a `prefers-reduced-motion` szabályozza, az `options.animations` nem. Részletek: `docs/CONFIG.md` 15. pont.
 - Összesítő: a kártya fejlécében opcionálisan egy közös harang az összes riasztással.
 
 ## 6. Kattintás és HA-integráció
@@ -226,3 +229,6 @@ Javasolt sorrend: B (gyors, natív), utána A, ha a kép-renderelés megoldható
 | 2026-12-05 | Kattintás a standard Lovelace műveletekkel | A kérés szerint ugyanúgy viselkedjen, mint egy HA entitás |
 | 2026-12-05 | A rajz a kártya konfigurációjában tárolódik | Mentés, mentésvisszaállítás és másolás a dashboarddal együtt |
 | 2026-12-05 | Tessera: döntésre vár (7. pont) | A Tessera nem böngészőt futtat |
+| 2026-12-05 | M2 az M3 előtt (tulajdonosi döntés) | A ROADMAP sorrendje marad |
+| 2026-12-05 | `alarm_when` helyettesíti az alapértelmezett riasztási feltételt | Egyértelmű, előre látható viselkedés; a „vagy” kapcsolatot nem lehetne kikapcsolni |
+| 2026-12-05 | Nyugtázás: `sessionStorage`, előfordulásonként; `alarm-list` a kártya saját művelete | Nincs szerveroldali tárolás és szolgáltatáshívás; a tartós nyugtázás tulajdonosi döntés |

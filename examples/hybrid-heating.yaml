@@ -16,6 +16,8 @@ options:
   animations: true
   show_unavailable: true
   action_handler: auto
+  alarm_blink: true     # nyugtázatlan riasztás villog
+  alarm_summary: true   # összesítő harang a fejlécben
 
 pipes:
   # --- hőszivattyú -> puffer (kör1) ---
@@ -186,6 +188,8 @@ symbols:
     y: 60
     entity: binary_sensor.hibrid_vezerlo_online
     name: Hibrid vezérlő
+    # a szimbólum saját riasztása: ha a vezérlő nem elérhető vagy offline
+    alarm: { entity: binary_sensor.hibrid_vezerlo_online, alarm_when: [{ state: "off" }], alarm_unavailable: true }
 
 labels:
   - { id: l_hp_supply, x: 260, y: 134, size: 13, entity: sensor.hoszivattyu_eloremeno_homerseklet, precision: 1 }
@@ -217,3 +221,22 @@ texts:
   - { id: t_leg_d, x: 920, y: 645, text: HMV, size: 12 }
   - { id: t_leg_c, x: 1000, y: 645, text: Hidegvíz, size: 12 }
   - { id: t_leg_g, x: 1110, y: 645, text: Gáz, size: 12 }
+
+# Riasztás harangok (docs/CONFIG.md 15. pont). Alapból a problem / safety /
+# smoke / gas / moisture osztályú binary_sensor "on" állapota riasztás.
+bells:
+  - id: b_hoszivattyu
+    x: 1060
+    y: 60
+    name: Hőtermelők riasztás
+    entities:
+      - binary_sensor.hoszivattyu_hiba
+      - binary_sensor.kazan_hiba
+      - binary_sensor.kazan_gaz_szivargas
+  - id: b_nyomas
+    x: 620
+    y: 366
+    scale: 0.8
+    name: Rendszernyomás
+    entities: [sensor.futes_nyomas]
+    alarm_when: [{ below: 0.8 }, { above: 2.5 }]

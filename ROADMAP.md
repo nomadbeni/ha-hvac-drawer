@@ -60,15 +60,17 @@ Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások sz
 - [x] Független ellenőrzés → `docs/reviews/0.1.0-2026-12-05.md` (GLM), `-2.md` (Gemini, teljes kód), `-3.md` (Gemini, utóellenőrzés: elfogadva)
 - [x] Kiadás v0.1.0 (tulajdonosi jóváhagyás után; GitHub Release `v0.1.0`, 2026-12-05)
 
-## M2 – Riasztáskezelés (v0.2.0)
+## M2 – Riasztáskezelés (v0.2.0) — `[~]` `m2-riasztas`
 
-- [ ] `bells` elem: nincs / aktív / nyugtázott állapot, szám jelvény
-- [ ] Hibafeltétel: alapértelmezés (`device_class` problem, safety, smoke, gas, moisture `on`), `alarm_when`, opcionálisan `unavailable`
-- [ ] Szimbólum saját riasztás jelzése (`alarm` kulcs): piros + felkiáltójel
-- [ ] Villogás (kikapcsolható, `prefers-reduced-motion`)
-- [ ] Aktív riasztások listája a kártyán belül (`action: alarm-list`), listaelem → `more-info`
-- [ ] Összesítő harang a kártya fejlécében (opcionális)
-- [ ] Nyugtázás böngésző-munkamenetre
+Megjegyzés: az `[x]` itt „elkészült, tesztelve, független ellenőrzésre vár” (`m2-riasztas` ág).
+
+- [x] `bells` elem: nincs / aktív / nyugtázott állapot, szám jelvény
+- [x] Hibafeltétel: alapértelmezés (`device_class` problem, safety, smoke, gas, moisture `on`), `alarm_when`, opcionálisan `unavailable` (`alarm_unavailable`)
+- [x] Szimbólum saját riasztás jelzése (`alarm` kulcs): piros + felkiáltójel
+- [x] Villogás (kikapcsolható: `options.alarm_blink`, `prefers-reduced-motion`)
+- [x] Aktív riasztások listája a kártyán belül (`action: alarm-list`), listaelem → `more-info`
+- [x] Összesítő harang a kártya fejlécében (opcionális: `options.alarm_summary`)
+- [x] Nyugtázás böngésző-munkamenetre (`sessionStorage`, előfordulásonként)
 - [?] Tartós nyugtázás és riasztásnapló: helper entitás vagy semmi? — **tulajdonosi döntés**
 - [ ] Független ellenőrzés, kiadás v0.2.0
 

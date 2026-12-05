@@ -157,3 +157,35 @@ Bejegyzés sablon:
 - Következő mérföldkő: M2 (riasztás harang), új ágon (`m2-<rovid-nev>`), friss `main`-ből.
 - Tanulság: a PR-t csak az ellenőrzés „elfogadva” eredménye után szabad beolvasztani; a PR #1 korai beolvasztása miatt kellett a PR #2.
 - Valós Home Assistant példányban a kártya még kevés tapasztalattal bír; az első visszajelzéseket érdemes a WORKLOG-ba gyűjteni.
+
+## 2026-12-05 – Claude (Anthropic) – m2-riasztas – M2 riasztáskezelés
+**Állapot:** elkezdve
+
+**Terv:** a tulajdonos a v0.1.0-t HACS-ból kipróbálta (települt). A tulajdonos döntése: előbb M2, utána M3 (a ROADMAP sorrendje marad). Riasztási feltétel (tiszta függvények, `src/alarms.js`), `bells` elem, szimbólum `alarm` kulcs, villogás, aktív riasztások listája, összesítő harang, nyugtázás böngésző-munkamenetre. A tartós nyugtázás (`[?]`) tulajdonosi döntésre vár, ebben az ágban nem készül.
+
+## 2026-12-05 – Claude (Anthropic) – m2-riasztas – M2 riasztáskezelés
+**Állapot:** befejezve (független ellenőrzésre vár)
+
+**Elkészült:**
+- Tulajdonosi visszajelzés: a v0.1.0 HACS-ból települt. A tulajdonos döntése: M2 az M3 előtt.
+- `src/alarms.js` (tiszta függvények): `alarmActive` (alapfeltétel, `alarm_when` – helyettesíti az alapot –, `alarm_unavailable`), `alarmToken` / `alarmIsAcked` (nyugtázás előfordulásonként: állapot + `last_changed`), `computeBellView`, `computeSymbolAlarm`, `collectAlarms` (entitásonként egy sor, forrásokkal), `alarmEntities`.
+- Konfiguráció: `bells[]` (`x`, `y`, `entities` vagy `entity`, `name`, `scale`, `alarm_when`, `alarm_unavailable`, műveletek; alap `tap_action: alarm-list`), `symbols[].alarm` (rövid és hosszú alak), `options.alarm_blink` (alap `true`), `options.alarm_summary` (alap `false`), új művelet `alarm-list`, új hibakód `no_entities`.
+- Megjelenítés: harang SVG (`svg.js`, konstans útvonalak, szám `textContent`-tel; nincs / aktív / nyugtázott, alakkal is: üres körvonal, kitöltés + szám, pipa), szimbólum `data-alarm` (a `fault` megjelenés és „!” jel minden más megjelenést felülír), villogás csak `alarm_blink` + `prefers-reduced-motion: no-preference` mellett.
+- `src/render/alarm_ui.js`: nyugtázás tárolása (`sessionStorage`, 500 bejegyzés, hibatűrő betöltés), a kártyák közös ablakeseménnyel szinkronizálnak; összesítő harang gomb; riasztáslista (név → `hass-more-info`, Nyugtáz / Mind nyugtáz, `×` és `Esc`, fókusz vissza a harangra, élő frissítés, megjegyzés: a nyugtázás csak a jelzést állítja le).
+- `alarm-list` műveletet mindig a kártya kezeli (`hass-action` módban sem megy a HA-hoz).
+- Tesztek: 71 egységteszt (új: `test/unit/alarms.test.mjs`), 279 böngészős ellenőrzés (új `alarms` tesztkészlet: 390/768/1366 px × világos/sötét, lista, nyugtázás, újraelőfordulás, újratöltés után megmaradó nyugtázás, `alarm_unavailable`, `alarm_when`, villogás be/ki/reduced motion, billentyűzet, nincs hálózati kérés). Lefutott: `build.py`, `check.py`, `test.py` – mind zöld.
+- Dokumentáció: `docs/CONFIG.md` 15. pont (és angol összefoglaló), ARCHITECTURE döntési napló, README, CHANGELOG `[0.2.0] – kiadatlan`, `examples/hybrid-heating.yaml` (két harang, vezérlő saját riasztása, összesítő), képek: `docs/img/example-alarms-*.png` (kitalált adatok). Verzió: 0.2.0.
+
+**Nyitva maradt:**
+- Független ellenőrzés (`docs/reviews/0.2.0-*.md`), utána tulajdonosi jóváhagyás, beolvasztás, kiadás v0.2.0.
+- Valós Home Assistant példányban nem volt kipróbálva (különösen: a `hass-more-info` a listából, a `sessionStorage` a Companion appban, a fejléc és a `ha-card` együttese).
+- Egy korábbi egységteszt az `alarm-list` műveletet tiltottként várta (M1-ben fenntartott volt); ez a teszt most a 16 tiltott eset listájából kikerült, mert a művelet érvényes lett.
+
+**Tudnivaló a következőnek / az ellenőrzőnek:**
+- A `computeSymbolView` harmadik paramétere (`acks`) opcionális; a `rules.js` a `alarms.js` függvényét hívja (a bundle egy hatókör, a sorrend: `rules.js`, `alarms.js`).
+- A böngészős tesztben egy hamis pozitív villogás-ellenőrzést találtam és javítottam (a szelektor nem talált elemet, és ez átment); az `anim_of` segéd most hibának veszi a hiányzó elemet.
+- Az `--update-screenshots` a régi képeket (galéria, mintaséma) is újraírja; ezek csak animációs fázisban tértek el, ezért nem lettek commitolva.
+
+**Döntésre vár (tulajdonos):**
+1. Tartós nyugtázás és riasztásnapló (ROADMAP M2 `[?]`): helper entitással (pl. `input_text`/`input_boolean`, ehhez a nyugtázás szolgáltatást hívna) vagy maradjon a böngészőlapos nyugtázás? Javaslat: maradjon így a v0.2.0-ban, a HA saját naplója (logbook) úgyis rögzíti az entitások állapotváltásait.
+

@@ -87,13 +87,14 @@ Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások sz
 - [x] Független ellenőrzés → `docs/reviews/0.3.0-2026-12-05.md` (Gemini: elfogadva megjegyzésekkel), `-2.md` (Gemini, utóellenőrzés: elfogadva)
 - [x] Kiadás v0.3.0 (tulajdonosi jóváhagyás után; GitHub Release `v0.3.0`, 2026-12-05)
 
-## M4 – Ikonkészlet bővítés (v0.4.0)
+## M4 – Ikonkészlet bővítés (v0.4.0) — `[~]` ág: `m4-ikonok` (ellenőrizve, beolvasztásra és kiadásra vár)
 
-- [~] Légtechnika készlet: alapelemek kész (2. készlet, 2026-12-05, M1 ágon a tulajdonos kérésére); hiányzik: légkezelő keret, tűzvédelmi csappantyú, légcsatorna-érzékelők
-- [~] Hűtés készlet: hűtőgép, hűtőtorony, szárazhűtő, fan-coil, klímaegységek kész; hiányzik: kompresszor, VRF beltéri
-- [~] Egyéb: napkollektor, hő- és vízmérő, szennyfogó kész; hiányzik: hőközpont, vízlágyító, gáz- és villanymérő
-- [ ] Saját SVG szimbólum import engedélylistás tisztítással + biztonsági tesztek (rosszindulatú SVG minták)
-- [ ] Független ellenőrzés, kiadás v0.4.0
+- [x] Légtechnika készlet: légkezelő keret, tűzvédelmi csappantyú, csatorna hőmérséklet-, páratartalom- és nyomásérzékelő (3. készlet); a „szűrő szennyezettség-jelzéssel” a `filter` + `state_rules` kombinációja, külön típus nélkül
+- [x] Hűtés készlet: kompresszor, VRF beltéri egység (a hűtőgép, hűtőtorony, szárazhűtő, fan-coil, klímaegységek korábban készültek)
+- [x] Egyéb: távfűtési hőközpont, vízlágyító, gázmérő, villanyóra (a napkollektor, hő- és vízmérő, szennyfogó korábban készültek)
+- [x] Saját SVG szimbólum import engedélylistás tisztítással (`custom_symbols`, szerkesztő gomb) + biztonsági tesztek (rosszindulatú SVG minták, zajvizsgálat)
+- [x] Független ellenőrzés → `docs/reviews/0.4.0-2026-12-05.md` (GPT-6: elfogadva megjegyzésekkel), utóellenőrzés PR #12 (`9bbbfff`: H1–H3 javítva, blokkoló hiba nincs)
+- [ ] Kiadás v0.4.0 (tulajdonosi jóváhagyás után)
 
 ## M5 – Tessera kijelzők (v0.5.0)
 

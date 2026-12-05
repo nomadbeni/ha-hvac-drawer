@@ -529,7 +529,8 @@ function defaultConfig() {
     symbols: [],
     labels: [],
     texts: [],
-    bells: []
+    bells: [],
+    customDefs: Object.create(null)
   };
 }
 
@@ -572,6 +573,7 @@ function normalizeConfig(raw) {
     cfg.labels = cfgList(errors, src.labels, "labels", "l", (it, p, id) => cfgLabel(errors, it, p, id));
     cfg.texts = cfgList(errors, src.texts, "texts", "t", (it, p, id) => cfgText(errors, it, p, id));
     cfg.bells = cfgList(errors, src.bells, "bells", "b", (it, p, id) => cfgBell(errors, it, p, id));
+    cfg.customDefs = normalizeCustomSymbols(errors, src.custom_symbols);
     return { config: cfg, errors };
   } catch (e) {
     return { config: defaultConfig(), errors: [{ path: "", code: "internal" }], fatal: true };

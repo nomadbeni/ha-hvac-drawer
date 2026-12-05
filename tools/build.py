@@ -30,6 +30,8 @@ ORDER = [
     "symbols/kit.js",
     "symbols/heating.js",
     "symbols/library.js",
+    "symbols/library3.js",
+    "symbols/custom.js",
     "editor/model.js",
     "editor/yaml.js",
     "render/styles.js",
@@ -57,6 +59,8 @@ PURE = [
     "symbols/kit.js",
     "symbols/heating.js",
     "symbols/library.js",
+    "symbols/library3.js",
+    "symbols/custom.js",
     "editor/model.js",
     "editor/yaml.js",
 ]

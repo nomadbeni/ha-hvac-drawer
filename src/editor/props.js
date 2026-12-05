@@ -299,7 +299,7 @@ function edRulesBox(S, ref, el) {
 
 function edSymbolProps(S, ref, el, out) {
   const L = S.lang;
-  const types = SYMBOL_TYPES().map((ty) => [ty, t(L, "sym." + ty)]).sort((a, b) => a[1].localeCompare(b[1]));
+  const types = SYMBOL_TYPES().concat(CUSTOM_TYPES()).map((ty) => [ty, edSymbolLabel(L, ty)]).sort((a, b) => a[1].localeCompare(b[1]));
   if (types.every((o) => o[0] !== el.type)) types.unshift([String(el.type), String(el.type)]);
   out.appendChild(edSelectField(t(L, "ed.f.type"), String(el.type), types, (v) => S.setField(ref, "type", v, true), "type"));
   out.appendChild(edStrField(S, ref, "name", t(L, "ed.f.name"), el));

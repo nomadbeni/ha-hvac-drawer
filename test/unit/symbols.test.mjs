@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const src = ["src/symbols/index.js", "src/symbols/kit.js", "src/symbols/heating.js", "src/symbols/library.js"]
+const src = ["src/symbols/index.js", "src/symbols/kit.js", "src/symbols/heating.js", "src/symbols/library.js", "src/symbols/library3.js"]
   .map((f) => fs.readFileSync(path.join(root, f), "utf8"))
   .join("\n");
 const ctx = vm.createContext({});
@@ -28,7 +28,12 @@ const SET2 = [
   "valve_safety", "strainer", "heat_meter", "water_meter", "thermometer", "motor", "dp_sensor",
   "service_switch",
 ];
-const ALL = [...SET1, ...SET2];
+const SET3 = [
+  "ahu_frame", "fire_damper", "duct_temp_sensor", "duct_humidity_sensor", "duct_pressure_sensor",
+  "compressor", "vrf_indoor", "district_heating_station", "water_softener", "gas_meter",
+  "electricity_meter",
+];
+const ALL = [...SET1, ...SET2, ...SET3];
 const def = (t) => run(`symbolDef(${JSON.stringify(t)})`);
 
 test("all set-1 and set-2 types are registered", () => {

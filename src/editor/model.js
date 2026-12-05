@@ -12,8 +12,8 @@ const ED_PORT_EPS = 0.5;
 
 // Palette categories. Types missing here fall into "other" (see edPaletteGroups).
 const ED_CATEGORIES = [
-  ["heat_source", ["boiler_gas", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "solar_collector", "pv_panel"]],
-  ["storage", ["buffer_tank", "dhw_tank", "chilled_water_tank", "expansion_vessel", "hydraulic_separator", "plate_heat_exchanger"]],
+  ["heat_source", ["boiler_gas", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "solar_collector", "pv_panel", "district_heating_station"]],
+  ["storage", ["buffer_tank", "dhw_tank", "chilled_water_tank", "expansion_vessel", "hydraulic_separator", "plate_heat_exchanger", "water_softener"]],
   ["pump_valve", [
     "pump", "valve_2way", "valve_2way_motor", "valve_3way_mix", "valve_3way", "valve_check", "valve_bypass",
     "valve_balancing", "valve_thermostatic", "valve_safety", "strainer", "air_vent"
@@ -21,12 +21,13 @@ const ED_CATEGORIES = [
   ["emitter", ["radiator", "floor_heating", "manifold", "fan_coil"]],
   ["air", [
     "fan", "fan_axial", "damper", "filter", "heating_coil", "cooling_coil", "heat_recovery_plate", "heat_recovery_wheel",
-    "runaround_coil", "runaround_system", "humidifier", "silencer", "vav_box", "air_diffuser"
+    "runaround_coil", "runaround_system", "humidifier", "silencer", "vav_box", "air_diffuser", "ahu_frame", "fire_damper",
+    "duct_temp_sensor", "duct_humidity_sensor", "duct_pressure_sensor"
   ]],
-  ["cooling", ["chiller", "ac_outdoor", "ac_indoor", "cooling_tower", "dry_cooler"]],
+  ["cooling", ["chiller", "ac_outdoor", "ac_indoor", "cooling_tower", "dry_cooler", "compressor", "vrf_indoor"]],
   ["measure", [
     "thermostat", "temp_sensor", "thermometer", "pressure_sensor", "dp_sensor", "flow_switch", "heat_meter",
-    "water_meter", "controller", "motor", "service_switch"
+    "water_meter", "gas_meter", "electricity_meter", "controller", "motor", "service_switch"
   ]]
 ];
 
@@ -525,13 +526,22 @@ function edFold(s) {
   return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
 
+// Localized display name of a symbol type (custom symbols carry their own label).
+function edSymbolLabel(lang, type) {
+  const def = symbolDef(type);
+  return def && def.custom ? def.label : t(lang, "sym." + type);
+}
+
 // [{ cat, types: [type...] }] filtered by the query (type name or localized name).
 function edPaletteGroups(lang, query) {
   const all = SYMBOL_TYPES();
   const seen = new Set();
   const groups = [];
   const q = edFold(query || "").trim();
-  const match = (type) => !q || edFold(type).indexOf(q) >= 0 || edFold(t(lang, "sym." + type)).indexOf(q) >= 0;
+  const match = (type) => !q || edFold(type).indexOf(q) >= 0 || edFold(edSymbolLabel(lang, type)).indexOf(q) >= 0;
+  const custom = CUSTOM_TYPES();
+  const customShown = custom.filter(match);
+  if (customShown.length) groups.push({ cat: "custom", types: customShown });
   for (const [cat, types] of ED_CATEGORIES) {
     const list = types.filter((ty) => all.indexOf(ty) >= 0);
     list.forEach((ty) => seen.add(ty));

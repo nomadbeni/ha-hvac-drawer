@@ -51,12 +51,17 @@ class HvacDrawerCard extends HTMLElement {
     const errors = res.errors.slice();
     const config = res.config;
     if (!res.fatal) {
-      config.symbols = config.symbols.filter((s, i) => {
-        if (symbolDef(s.type)) return true;
-        const src = CFG_SOURCE_PATH.get(s) || "symbols[" + i + "]";
-        errors.push({ path: src + ".type", code: "unknown_type", params: { type: s.type } });
-        return false;
-      });
+      const prevScope = useCustomSymbols(config.customDefs);
+      try {
+        config.symbols = config.symbols.filter((s, i) => {
+          if (symbolDef(s.type)) return true;
+          const src = CFG_SOURCE_PATH.get(s) || "symbols[" + i + "]";
+          errors.push({ path: src + ".type", code: "unknown_type", params: { type: s.type } });
+          return false;
+        });
+      } finally {
+        useCustomSymbols(prevScope);
+      }
     }
     this._config = config;
     this._errors = errors;

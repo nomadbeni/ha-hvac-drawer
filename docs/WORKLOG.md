@@ -315,3 +315,49 @@ Bejegyzés sablon:
 
 **Nyitva maradt / következő lépés:**
 - Független MI-ellenőrzés (`docs/REVIEW.md`) és tulajdonosi jóváhagyás a PR beolvasztása előtt.
+
+## 2026-12-05 – Claude (Anthropic) – m4-ikonok – M4 ikonkészlet bővítés és saját SVG import
+**Állapot:** befejezve (független ellenőrzésre vár)
+
+**Elkészült:**
+- 3. szimbólumkészlet (`src/symbols/library3.js`, 11 típus): légkezelő keret, tűzvédelmi csappantyú, 3 csatornaérzékelő, kompresszor, VRF beltéri, távfűtési hőközpont, vízlágyító, gázmérő, villanyóra. HU/EN név, paletta-kategória, galéria (69 típus), egységteszt, `docs/SYMBOLS.md`, `docs/CONFIG.md` táblázat.
+- Saját SVG szimbólum (`src/symbols/custom.js`, nincs DOM, nincs `DOMParser`): kis XML-olvasó, elem- és attribútum-engedélylista, a jelölést csak ellenőrzött értékekből írja újra. `custom_symbols` konfigurációs kulcs, a típus `custom_<id>`. Szerkesztő: importálás gomb a palettán, saját csoport, „×” törlés (használatban nem engedi), visszavonható.
+- Hatókör (scope): a saját definíciók konfigurációnként élnek (`config.customDefs`); `useCustomSymbols()` köré tekeredik a felépítés (`svgBuildScene`, `setConfig` szűrő, a szerkesztő nyitása/rajzolása), előző állapot visszaállítással. Két kártya azonos `id`-vel is más rajzot használ (böngészős teszt).
+- Tesztek: `test/unit/custom.test.mjs` (rosszindulatú minták, entitás-trükkök, zajvizsgálat, korlátok, scope), `test_custom_symbols` (böngésző: hostile SVG, nincs külső kérés, nincs beinjektált kód, importálás/törlés/visszavonás a szerkesztőben). Lefutott: `build.py`, `check.py`, `test.py` (egység + 558 böngészős ellenőrzés, 0 hiba).
+
+**Döntések / eltérések:**
+- A „szűrő szennyezettség-jelzéssel” nem lett külön típus: `filter` + `state_rules` (pl. dP `above`) elég; ezt a SYMBOLS.md írja.
+- A saját SVG a konfigurációban szövegként tárolódik (YAML-ban többsoros blokk), mérete 32 KB-ig; a hibalistában az eltávolított részek `svg_removed` figyelmeztetésként jelennek meg.
+- `fill`/`stroke` kulcsszavak (`active`, `ink`, `body`, …) a kártya témájához kötnek; a gyökér alapkitöltése `--hd-ink`, hogy sötét témában is látszódjon.
+- A képernyőképek közül csak a szimbólumgalériát frissítettem (az új típusok miatt).
+
+**Nyitva maradt:**
+- Független ellenőrzés (`docs/reviews/0.4.0-*.md`), különös figyelemmel a `custom.js` tisztítóra (kerülő utak: entitások, szokatlan tag-szintaxis, attribútum-trükkök) és a scope kezelésre.
+- Verziószám (0.4.0), CHANGELOG fejléc, README állapot és kiadás: az ellenőrzés és a tulajdonosi jóváhagyás után.
+- Valós HA-ban nem próbáltam: importálás fájlválasztóval a kártyaablakban, nagyobb saját SVG a konfigurációs mentésnél.
+
+**Döntésre vár (tulajdonos):** nincs.
+
+## 2026-12-05 – Gemini (Google) – m4-ikonok – Az M4 ellenőrzés megjegyzéseinek javítása (H1–H3)
+**Állapot:** befejezve
+
+**Elkészült** (`docs/reviews/0.4.0-2026-12-05.md`, elfogadva megjegyzésekkel; mindhárom találat javítva):
+1. **H1 (`src/symbols/custom.js`, `src/editor/studio.js`):** a `sanitizeSvg()` most kanonikus, megtisztított `<svg>` szöveget is visszaad (`cleanSvg`), amely csak az ellenőrzött elemekből és attribútumokból épül fel (`active` és `var(--hd-…)` színértékekkel, így újra-szanitizáláskor változtatás nélkül átmegy). Az `_importSvg()` ezt a `cleanSvg` értéket menti a `custom_symbols` listába az eredeti nyers bemenet helyett, így tiltott tartalom (`<script>`, `onload`, külső URL) a konfigurációba/exportba sem kerül be.
+2. **H2 (`src/symbols/custom.js`):** a `CUSTOM_MAX_BYTES` (32 KiB) korlátot a `customByteLength()` UTF-8 bájthosszal ellenőrzi (`TextEncoder`, tartalékként kézi UTF-8 számítás), nem `s.length` UTF-16 kódegység-számmal; a visszaadott `cleanSvg` bájthosszát is ellenőrzi.
+3. **H3 (`docs/CONFIG.md`):** a dokumentum forráslistája kiegészítve a `src/symbols/library3.js` és `src/symbols/custom.js` fájlokkal.
+- Új tesztek: `test/unit/custom.test.mjs` (`cleanSvg` tisztítás + round-trip, több-bájtos UTF-8 bájthossz-határ) és `test/browser_test.py` (`test_custom_symbols` ellenőrzi, hogy a szerkesztő által tárolt SVG mentes a tiltott részektől). `CHANGELOG.md` kiegészítve.
+- Lefutott: `build.py`, `check.py`, `test.py` (105 egységteszt, 559 böngészős ellenőrzés, 0 hiba).
+
+**Nyitva maradt:** rövid független utóellenőrzés erre a javításra, valós HA-próba (tulajdonos), majd beolvasztás és `v0.4.0` kiadás.
+
+## 2026-12-05 – Gemini (Google) – m4-ikonok – v0.4.0 kiadás előkészítése
+**Állapot:** befejezve
+
+**Elkészült:**
+- A független utóellenőrzés (PR #12 hozzászólás, `9bbbfff`, GPT-6) mindhárom korábbi észrevételt (H1–H3) lezártnak minősítette; blokkoló hiba nincs, verdikt: „elfogadva megjegyzésekkel” (az egyetlen megjegyzés a CI `--unit-only` módja).
+- Verziószám frissítve `0.4.0`-ra (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` fejléc `[0.4.0] – 2026-12-05 (M4)`, `README.md` jelvény és állapot (HU/EN), `ROADMAP.md` ellenőrzési pont `[x]`, a kiadás pont nyitva.
+
+**Következő lépés:**
+1. Tulajdonosi jóváhagyás és PR #12 beolvasztása a `main`-be (saját PR-t ügynök nem olvaszt be).
+2. Utána: GitHub Release `v0.4.0` a `main`-ről, `dist/ha-hvac-drawer.js` csatolva; ROADMAP „Kiadás v0.4.0” és az M4 fejléc `[x]`.
+3. M5 (Tessera kijelzők) csak a tulajdonos út-döntése után indul (`ROADMAP.md` M5).

@@ -396,7 +396,7 @@ def test_gallery(browser, base):
         p.page.wait_for_timeout(200)
         n_cards = p.js("document.querySelectorAll('hvac-drawer-card').length")
         n_types = p.js("window.galleryTypes")
-        check(n_cards == n_types == 58, name + ": 58 cards, got %d/%d" % (n_cards, n_types))
+        check(n_cards == n_types == 69, name + ": 69 cards, got %d/%d" % (n_cards, n_types))
         n_sym = p.js("[...document.querySelectorAll('hvac-drawer-card')].reduce((a, c) => a + c.shadowRoot.querySelectorAll('.sym').length, 0)")
         check(n_sym == n_cards * 10, name + ": %d symbols, got %d" % (n_cards * 10, n_sym))
         check(not p.js("document.documentElement.scrollWidth > window.innerWidth"), name + ": horizontal overflow")
@@ -859,6 +859,85 @@ def test_editor_review_fixes(browser, base):
     p.close()
 
 
+CUSTOM_RECT = '<svg viewBox="0 0 40 30"><rect x="1" y="1" width="38" height="28" fill="active" stroke="ink" stroke-width="2"/></svg>'
+CUSTOM_EVIL = ('<svg viewBox="0 0 40 30" onload="window.__pwned=1"><script>window.__pwned=2</script>'
+               '<foreignObject><div onclick="window.__pwned=3">x</div></foreignObject><image href="http://evil.invalid/a.png"/>'
+               '<rect width="10" height="10" onclick="window.__pwned=4" fill="url(http://evil.invalid/g)"/>'
+               '<circle cx="20" cy="15" r="6" fill="#ff0000" style="background:url(http://evil.invalid/s)"/></svg>')
+
+
+def test_custom_symbols(browser, base):
+    name = "custom symbols"
+    print(name)
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid")
+    res = p.js("""([rect, evil]) => {
+      const mk = (cfg) => { const c = document.createElement('hvac-drawer-card'); document.body.appendChild(c);
+        c.setConfig(cfg); c.hass = window.harness.hass; return c; };
+      const a = mk({ custom_symbols: [{ id: 'dup', svg: rect }], symbols: [
+        { id: 'c1', type: 'custom_dup', x: 50, y: 50, entity: 'switch.kazan_kor1_szivattyu' }, { id: 'u1', type: 'custom_missing', x: 90, y: 50 }] });
+      const b = mk({ custom_symbols: [{ id: 'dup', svg: evil }], symbols: [{ id: 'c1', type: 'custom_dup', x: 50, y: 50 }] });
+      const q = (c, sel) => c.shadowRoot.querySelectorAll(sel).length;
+      const html = (c) => c.shadowRoot.querySelector('svg').outerHTML;
+      return { aRect: q(a, '.sym[data-type="custom_dup"] .art rect'), aCircle: q(a, '.sym .art circle'),
+        bRect: q(b, '.sym .art rect'), bCircle: q(b, '.sym .art circle'),
+        aErr: (a.shadowRoot.querySelector('.errors') || {}).textContent || '',
+        bErr: (b.shadowRoot.querySelector('.errors') || {}).textContent || '',
+        bHtml: html(b), look: a.shadowRoot.querySelector('.sym[data-id="c1"]').getAttribute('data-look'),
+        aSyms: q(a, '.sym'), pwned: window.__pwned || 0 }; }""", [CUSTOM_RECT, CUSTOM_EVIL])
+    check(res["aRect"] == 1 and res["aCircle"] == 0, name + ": card A keeps its own drawing: %s" % res)
+    check(res["bCircle"] == 1 and res["bRect"] == 1, name + ": card B has its own drawing (same id, no leak): %s" % res)
+    check("custom_missing" in res["aErr"], name + ": unknown custom type reported")
+    check(res["aSyms"] == 1, name + ": unknown type is not drawn")
+    check("evil" not in res["bHtml"] and "script" not in res["bHtml"].lower() and "foreignObject" not in res["bHtml"]
+          and "onclick" not in res["bHtml"] and "onload" not in res["bHtml"] and "<image" not in res["bHtml"]
+          and "url(" not in res["bHtml"], name + ": hostile SVG is cleaned in the DOM")
+    check("script" in res["bErr"] and "foreignObject" in res["bErr"], name + ": removed parts reported: %r" % res["bErr"])
+    check(res["pwned"] == 0, name + ": no injected script ran")
+    check(res["look"] in ("running", "stopped"), name + ": custom symbol follows the entity state (%s)" % res["look"])
+    check(not [r for r in p.requests if "evil.invalid" in r], name + ": no request to external hosts")
+    check(not p.errors, name + ": console errors %s" % p.errors)
+    p.close()
+
+    # editor: import, palette, use, remove, undo
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", editor="1")
+    ed_open(p)
+    pal0 = p.page.locator("hvac-drawer-card-editor .pal-item").count()
+    fi = p.page.locator("hvac-drawer-card-editor .pal-import input[type=file]")
+    fi.set_input_files({"name": "Saját Kazán.svg", "mimeType": "image/svg+xml", "buffer": CUSTOM_EVIL.encode()})
+    p.page.wait_for_selector('hvac-drawer-card-editor .pal-item[data-type="custom_sajat_kazan"]')
+    doc = ed_doc(p)
+    check(len(doc.get("custom_symbols", [])) == 1 and doc["custom_symbols"][0]["id"] == "sajat_kazan", name + ": editor stored the symbol: %s" % doc.get("custom_symbols"))
+    stored_svg = doc["custom_symbols"][0]["svg"]
+    check("script" not in stored_svg.lower() and "foreignObject" not in stored_svg and "onclick" not in stored_svg
+          and "onload" not in stored_svg and "evil.invalid" not in stored_svg and "url(" not in stored_svg,
+          name + ": stored SVG in config is already cleaned (H1): %r" % stored_svg)
+    check(p.page.locator("hvac-drawer-card-editor .pal-item").count() == pal0 + 1, name + ": palette shows the new symbol")
+    msg = p.page.locator("hvac-drawer-card-editor .pal-import .ed-muted").first.text_content()
+    check("script" in msg, name + ": import message lists removed parts: %r" % msg)
+    p.page.locator('hvac-drawer-card-editor .pal-item[data-type="custom_sajat_kazan"]').click()
+    n = ed_count(p, "symbols")
+    check(ed_doc(p)["symbols"][-1]["type"] == "custom_sajat_kazan", name + ": click adds the custom symbol")
+    check(p.page.locator('hvac-drawer-card-editor .ed-scene g.symbols [data-type="custom_sajat_kazan"]').count() == 1, name + ": drawn on the editor canvas")
+    p.page.locator('hvac-drawer-card-editor .pal-rm').click()
+    check(len(p.dialogs) == 1 and len(ed_doc(p).get("custom_symbols", [])) == 1, name + ": removal blocked while in use")
+    p.page.keyboard.press("Control+z")
+    check(ed_count(p, "symbols") == n - 1, name + ": undo removes the placed symbol")
+    p.page.locator('hvac-drawer-card-editor .pal-rm').click()
+    check("custom_symbols" not in ed_doc(p) and p.page.locator('hvac-drawer-card-editor .pal-item[data-type="custom_sajat_kazan"]').count() == 0,
+          name + ": unused custom symbol removed")
+    p.page.keyboard.press("Control+z")
+    check(len(ed_doc(p).get("custom_symbols", [])) == 1, name + ": undo restores the custom symbol")
+    fi.set_input_files({"name": "bad.svg", "mimeType": "image/svg+xml", "buffer": b"<svg><g>"})
+    p.page.wait_for_timeout(200)
+    check(len(ed_doc(p).get("custom_symbols", [])) == 1, name + ": malformed SVG is refused")
+    check(p.js("window.__pwned || 0") == 0, name + ": no injected script ran in the editor")
+    check(not [r for r in p.requests if "evil.invalid" in r], name + ": editor made no external request")
+    check(not p.errors, name + ": editor console errors %s" % p.errors)
+    p.close()
+
+
 def test_editor_help(browser, base):
     guide_url = "https://github.com/nomadbeni/ha-hvac-drawer/blob/main/docs/GUIDE.md"
     for vw, vh in [(390, 800), (1366, 900)]:
@@ -1016,6 +1095,7 @@ def main():
             test_editor_touch(browser, base)
             test_editor_review_fixes(browser, base)
             test_editor_help(browser, base)
+            test_custom_symbols(browser, base)
             if UPDATE:
                 screenshots(browser, base)
         finally:

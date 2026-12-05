@@ -51,6 +51,13 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
   border: 1px solid var(--divider-color, #e0e0e0); background: transparent; color: inherit; font: inherit; font-size: 10px; line-height: 1.15;
   text-align: center; touch-action: none; user-select: none; -webkit-user-select: none;
 }
+.pal-wrap { position: relative; display: contents; }
+.pal-wrap .pal-item { width: 100%; }
+.pal-import { margin: 6px 0; display: flex; flex-direction: column; gap: 4px; }
+.pal-import button, .pal-rm { cursor: pointer; }
+.pal-rm { position: absolute; margin: 2px; width: 20px; height: 20px; padding: 0; line-height: 1; border-radius: 50%; border: 1px solid var(--divider-color, #ccc); background: var(--card-background-color, #fff); color: var(--primary-text-color, #212121); font-size: 14px; }
+.pal-grid > .pal-wrap { display: block; position: relative; }
+.pal-rm { top: 0; right: 0; }
 .pal-item svg { width: 44px; height: 36px; pointer-events: none; }
 .pal-item span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .pal-ghost { position: fixed; z-index: 10; pointer-events: none; opacity: 0.85; width: 48px; height: 48px; transform: translate(-50%, -50%); }

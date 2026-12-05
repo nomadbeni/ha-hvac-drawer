@@ -476,3 +476,16 @@ Bejegyzés sablon:
 
 **Nyitva maradt:**
 - Független ellenőrzés és PR a `main`-be tulajdonosi jóváhagyással.
+
+## 2026-12-05 – Gemini (Google) – main – M6 és modern stílus független ellenőrzések megjegyzéseinek javítása
+**Állapot:** befejezve (v1.0.0 kiadásra kész, tulajdonosi jóváhagyásra vár)
+
+**Elkészült:**
+- **M6 ellenőrzés (`docs/reviews/1.0.0-2026-12-05-gpt6.md`, GPT-6, elfogadva megjegyzésekkel):** mindkét P2 megjegyzés (H1: fallback dialógus fókuszcsapda és fókusz-visszaállítás + böngészős teszt; H2: `docs/GUIDE.md` magyar bevezető `schema: 1, 1.0`) javítva és a PR #16 (`7e6829f`) beolvasztásával a `main`-be került; a második ellenőrzés (`1.0.0-2026-12-05-gpt6-modern.md`) mindkettőt ✅ javítottnak minősítette.
+- **Modern 2.5D stílus ellenőrzése (`docs/reviews/1.0.0-2026-12-05-gpt6-modern.md`, GPT-6, elfogadva megjegyzésekkel):** mindkét fennmaradó megjegyzés javítva:
+  - **H1 (P2):** `src/render/styles.js` — a `--hd-m-hot`, `--hd-m-warm`, `--hd-m-amber`, `--hd-m-cool` és `--hd-m-cyan` tokenek `var(--hd-symbol-m-*, #…)` felülírásra kötve, összhangban a `docs/SYMBOLS.md` leírásával.
+  - **H2 (P3):** `docs/CONFIG.md` — a forráslista kiegészítve a `src/symbols/modern.js` fájllal.
+- `CHANGELOG.md` kiegészítve a négy javítással; `dist/ha-hvac-drawer.js` újraépítve.
+
+**Nyitva maradt / következő lépés:**
+- Tulajdonosi jóváhagyás a `v1.0.0` kiadásra: verzióemelés `1.0.0`-ra (`src/version.js`, `dist/ha-hvac-drawer.js`), `CHANGELOG.md` dátum, `README.md` (HU/EN) és `ROADMAP.md` M6 `[x]` frissítése, majd GitHub Release `v1.0.0` a `dist/ha-hvac-drawer.js` csatolmánnyal.

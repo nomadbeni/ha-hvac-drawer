@@ -12,6 +12,12 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 - Teljes HU/EN dokumentáció és GYIK frissítése (`docs/GUIDE.md`, `docs/CONFIG.md`, `docs/ARCHITECTURE.md`): saját SVG, Tessera export, teljesítmény, akadálymentesség, `schema: 1` stabilitás, HACS egyéni tároló döntés (nem kerül beküldésre a HACS alapértelmezett listájára).
 - Választható modern (2.5D HMI) szimbólumstílus (`options.symbol_style: "flat" | "modern"`, `src/symbols/modern.js`) mind a 69 beépített szimbólumra, élő stílusváltó mezővel a szerkesztő gyorspanelén és a rajzfelület kártyabeállításainál.
 
+### Javítva (a független M6 és modern stílus ellenőrzések nyomán)
+- A natív `HTMLDialogElement.showModal()` nélküli tartalék (fallback) szerkesztői dialógus most kezeli a `Tab`/`Shift+Tab` fókuszcsapdát, visszahúzza a kiszökő fókuszt (`focusin`), és bezáráskor visszaállítja a fókuszt a megnyitó elemre (`src/editor/studio.js`, `test/browser_test.py`).
+- A `docs/GUIDE.md` magyar bevezetőjének verzióhivatkozása frissítve `schema: 1, 1.0`-ra.
+- A modern 2.5D szimbólumpaletta öt akcentusszíne (`--hd-m-hot`, `--hd-m-warm`, `--hd-m-amber`, `--hd-m-cool`, `--hd-m-cyan`) is `var(--hd-symbol-m-*, #…)` felülírási változóval működik (`src/render/styles.js`).
+- A `docs/CONFIG.md` forráslistája kiegészítve a `src/symbols/modern.js` fájllal.
+
 ## [0.5.0] – 2026-12-05 (M5)
 
 ### Hozzáadva (M5)

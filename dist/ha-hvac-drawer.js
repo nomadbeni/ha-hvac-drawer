@@ -5830,11 +5830,11 @@ const CARD_CSS = `
   --hd-m-rim: var(--hd-symbol-m-rim, #525f6d);
   --hd-m-dark: var(--hd-symbol-m-dark, #252d38);
   --hd-m-dark2: var(--hd-symbol-m-dark2, #161b22);
-  --hd-m-hot: #ef4444;
-  --hd-m-warm: #f97316;
-  --hd-m-amber: #fbbf24;
-  --hd-m-cool: #3b82f6;
-  --hd-m-cyan: #06b6d4;
+  --hd-m-hot: var(--hd-symbol-m-hot, #ef4444);
+  --hd-m-warm: var(--hd-symbol-m-warm, #f97316);
+  --hd-m-amber: var(--hd-symbol-m-amber, #fbbf24);
+  --hd-m-cool: var(--hd-symbol-m-cool, #3b82f6);
+  --hd-m-cyan: var(--hd-symbol-m-cyan, #06b6d4);
 }
 * { box-sizing: border-box; }
 .card {

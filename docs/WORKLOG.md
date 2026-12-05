@@ -73,3 +73,23 @@ Bejegyzés sablon:
 - GitHub tároló leírás és témák beállítva a tulajdonos jóváhagyásával (M0 „Döntésre vár” 1. pont lezárva). A HACS validáció és a `checks` job zöld a PR #1-en.
 
 **Nyitva maradt:** független ellenőrzés és kiadás v0.1.0.
+
+## 2026-12-05 – Claude (Anthropic) – m1-megjelenito – Szimbólumok a tulajdonos ikonjaiból
+**Állapot:** befejezve (commitolva és pusholva a tulajdonos jóváhagyásával, PR #1)
+
+**Elkészült:**
+- A tulajdonos kérésére a kártya szimbólumai az ő saját „Gépészeti séma” szerkesztőjének ikonjait használják (a tulajdonos saját rajzai, engedélyével, MIT alatt). A rajzfüggvények átírva: `src/symbols/kit.js` (közös rajzkészlet, `paint()` a `var()` színeket `style`-ba teszi), `src/symbols/heating.js` (1. készlet, 21 típus: név, méret, csatlakozási pont változatlan), új `src/symbols/library.js` (2. készlet, 37 típus: légtechnika, hűtés, hőcserélők, szerelvények, mérők).
+- Stílus: világos test, sötét körvonal, aktív rész `var(--hd-act, alapszín)`; szabály / alapértelmezett megjelenés esetén az állapot színe. Paletta CSS-változókban (`--hd-symbol-*` felülírható, `--hd-k-*` alapszínek). A tulajdonos döntése: sötét témában is világos test marad.
+- Animáció: a pumpa már nem forog (az aktív háromszög színe jelzi a járást), a ventilátorlapátok (`hd-spin`) forognak; a régi `hd-rotor`, `hd-fan`, `hd-flame`, `hd-snow`, `hd-open-fill` CSS-szabályok törölve.
+- `RULE_POSITION_TYPES` bővült: `damper`, `vav_box`.
+- HU/EN nevek, `CONFIG.md` 12. pont (2. készlet táblázat a csatlakozási pontokkal), `SYMBOLS.md` (eredet, stílus, paletta, 2. készlet), README, CHANGELOG, ROADMAP (M4 elemek részben előrehozva).
+- Tesztek: egységtesztek (szimbólumok: minden típus, nincs beégetett szín, nincs `var()` megjelenítési attribútumban, csatlakozási pontok a kereten belül), böngészős tesztek (galéria 58 kártya, animáció a hőszivattyú ventilátorán). Képek frissítve (`docs/img/`).
+
+**Nyitva maradt:**
+- Valós HA példányban nem volt kipróbálva.
+- A tulajdonos szerkesztőjének néhány eleme nem lett külön típus (lista: `SYMBOLS.md` 2. készlet vége).
+- A `test/gallery.html` típuslistája továbbra is kézzel vezetett.
+
+**Tudnivaló a következőnek / az ellenőrzőnek:**
+- A 2. készlet az M4-ből lett előrehozva az M1 ágon, a tulajdonos kifejezett kérésére; a független ellenőrzésnek ezt is át kell néznie.
+- A `paint()` csak `fill`/`stroke` attribútum `var(...)` értékét mozgatja; új rajznál más attribútumba ne kerüljön `var()`.

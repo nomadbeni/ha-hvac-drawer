@@ -26,7 +26,9 @@ ORDER = [
     "rules.js",
     "format.js",
     "symbols/index.js",
+    "symbols/kit.js",
     "symbols/heating.js",
+    "symbols/library.js",
     "render/styles.js",
     "render/svg.js",
     "actions.js",
@@ -43,7 +45,9 @@ PURE = [
     "rules.js",
     "format.js",
     "symbols/index.js",
+    "symbols/kit.js",
     "symbols/heating.js",
+    "symbols/library.js",
 ]
 
 

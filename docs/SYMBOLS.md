@@ -2,10 +2,14 @@
 
 A szimbólumok saját rajzú SVG-k, a szokásos gépészeti folyamatábra-jelképek mintájára (EN ISO 14617, DIN 2481 jelleg). Szabványábrát, gyártói szimbólumkönyvtárat, logót nem másolunk.
 
+**Eredet (2026-12-05):** a rajzok a tároló tulajdonosának saját „Gépészeti séma” szerkesztőjéből származnak (a tulajdonos saját ikonjai, az ő kérésére és engedélyével kerültek ide, a tároló MIT licence alatt). Az ikonkódot MI ültette át a kártyába (`src/symbols/kit.js`); harmadik féltől származó rajz nincs benne.
+
 ## Rajzolási szabályok
 
-- Egy szimbólum 40 × 40 egységes alapkeretben készül (nagy berendezés: 80 × 80 vagy 80 × 120), középpontja a (0, 0), így forgatás és tükrözés egyszerű.
-- Vonalvastagság 2 egység, kerekített végek. Szín nincs beégetve: `currentColor` és CSS-változók (`--hd-stroke`, `--hd-fill`, `--hd-accent`), hogy a HA téma és az állapot színezze.
+- Egységes, lapos stílus: világos test, vékony sötét körvonal, az **aktív rész** (szivattyú háromszöge, szeleptest, láng, ventilátorlapát, tároló teste stb.) állapotszínnel. A rajzfüggvények a `src/symbols/kit.js`-ben vannak (helyi koordináta 0..w, 0..h, a vonalvastagság a mérettel arányos); a típusok a `heating.js` (1. készlet) és a `library.js` (2. készlet) fájlban, a (0, 0) középpont köré helyezve, így forgatás és tükrözés egyszerű. Az 1. készlet méretei és csatlakozási pontjai a konfiguráció része, nem változhatnak.
+- Szín nincs beégetve a rajzba, csak CSS-változó (a `paint()` a `style` attribútumba teszi, mert a megjelenítési attribútum nem minden böngészőben fogad `var()`-t). Az aktív rész színe `var(--hd-act, <alapszín>)`: ha a szimbólumra szabály vagy alapértelmezett megjelenés (`look`) vonatkozik, az állapot színe (`currentColor`), különben a szimbólum saját alapszíne.
+- Paletta (`src/render/styles.js`, `:host`): `--hd-ink` körvonal, `--hd-ink2` szöveg, `--hd-body` / `--hd-body2` test, `--hd-white`, és az alapszínek `--hd-k-*` (szürke, zöld, piros, kék, sárga, narancs, HMV, hűtöttvíz, tartály, türkiz, napkollektor, víz, kijelző). A test sötét témában is világos marad (a tulajdonos döntése, 2026-12-05); a HA témában átírható: `--hd-symbol-ink`, `--hd-symbol-text`, `--hd-symbol-body`, `--hd-symbol-body2`, `--hd-symbol-white`.
+- Forgó rész (ventilátorlapát): `class="hd-spin"` csoport, a (0, 0) körül rajzolva és a forgástengelybe tolva; jár/nyitva/fűt/hűt állapotban forog.
 - Minden szimbólum megadja a **csatlakozási pontjait** (`ports`: név, x, y, irány), a szerkesztő ide illeszti a csöveket.
 - Állapotok: legalább `running`/`open`, `stopped`/`closed`, `fault`, `unavailable`; ahol értelmes, `manual`, `heating`, `cooling`, és folytonos érték (szelepállás 0–100 %).
 - Az állapot ne csak színnel látszódjon: hiba = piros + felkiáltójel, nem elérhető = szaggatott körvonal + kérdőjel, kézi = kéz jel, jár = forgás/kitöltött jel.
@@ -18,15 +22,15 @@ Ezek egy tipikus családi házas, hőszivattyú + gázkazán hibrid, radiátoros
 
 | Típusnév | Magyar név | Állapotok / adat | Megjegyzés |
 |---|---|---|---|
-| `boiler_gas` | Gázkazán | running, stopped, heating, fault, unavailable | láng jel fűtéskor |
-| `heat_pump_monoblock` | Hőszivattyú (monoblokk, kültéri) | running, stopped, heating, cooling, defrost, fault | ventilátor forog járáskor |
+| `boiler_gas` | Gázkazán | running, stopped, heating, fault, unavailable | láng az állapot színében |
+| `heat_pump_monoblock` | Hőszivattyú (monoblokk, kültéri) | running, stopped, heating, cooling, defrost, fault | ventilátor forog járáskor; fel/le nyíl (fűtés/hűtés) |
 | `dhw_tank` | HMV-tároló | hőmérséklet felirat, fűtőpatron állapot | belső hőcserélő csatlakozással is |
 | `electric_heater` | Elektromos fűtőpatron | running, stopped, fault | tárolóba helyezhető |
 | `buffer_tank` | Puffertároló | felső/alsó hőmérséklet | 4 csatlakozás |
-| `pump` | Keringtető szivattyú | running, stopped, fault, manual | járáskor forgó belső jel |
+| `pump` | Keringtető szivattyú | running, stopped, fault, manual | háromszög az állapot színében |
 | `valve_2way` | Kétutú szelep (kézi) | open, closed | |
-| `valve_2way_motor` | Kétutú motoros (zóna)szelep | open, closed, 0–100 % | állás kitöltéssel |
-| `valve_3way_mix` | Háromutú keverőszelep | 0–100 % | A–AB–B kapuk jelölve |
+| `valve_2way_motor` | Kétutú motoros (zóna)szelep | open, closed, 0–100 % | szelepmozgató „M”; állás sávval |
+| `valve_3way_mix` | Háromutú keverőszelep | 0–100 % | A, B, AB a csatlakozási pontok neve |
 | `valve_check` | Visszacsapó szelep | — | |
 | `valve_bypass` | Túláramszelep / nyomáskülönbség-határoló | — | segédenergia nélküli |
 | `expansion_vessel` | Tágulási tartály | — | |
@@ -43,9 +47,55 @@ Ezek egy tipikus családi házas, hőszivattyú + gázkazán hibrid, radiátoros
 
 Csővezeték-közegek (`pipes.medium`): `supply` (előremenő, piros), `return` (visszatérő, kék), `dhw` (HMV, narancs), `dhw_circ` (cirkuláció, szaggatott narancs), `cold` (hidegvíz, zöld), `gas` (sárga), `refrigerant` (hűtőközeg, lila), `air_supply`, `air_extract` (M4), `generic`. A színek felülírhatók.
 
-## 2. készlet és tovább (M4, tervezet)
+## 2. készlet: légtechnika, hűtés, hőcserélők, szerelvények, mérők (a tulajdonos ikonjaiból)
 
-- **Légtechnika:** légkezelő keret, ventilátor, szűrő (szennyezettség), hővisszanyerő (lemezes, forgódobos), fűtő- és hűtőkalorifer, zsalu (nyitott/zárt/állás), párásító, tűzvédelmi csappantyú, légcsatorna-érzékelők.
-- **Hűtés:** folyadékhűtő, kompresszor, kondenzátor, hűtőtorony, fan-coil, VRF beltéri.
-- **Egyéb:** szolár kollektor, távfűtési hőközpont hőcserélő, vízlágyító, szennyfogó, mérők (hő, víz, gáz, villany).
+A csatlakozási pontokat a [CONFIG.md](CONFIG.md) 12. pontja sorolja fel. Állapotszínes rész: ventilátor, zsalu, kalorifer, hővisszanyerő, VAV, anemosztát, klíma- és hűtőegységek, szelepek, motor, szervizkapcsoló. A `damper` és a `vav_box` alapból 0–100 % állást mutat.
+
+| Típusnév | Magyar név | Méret |
+|---|---|---|
+| `fan` | Ventilátor | 60 × 60 |
+| `fan_axial` | Axiálventilátor | 60 × 60 |
+| `damper` | Zsalu | 30 × 80 |
+| `filter` | Szűrő | 30 × 80 |
+| `heating_coil` | Fűtő kalorifer | 40 × 80 |
+| `cooling_coil` | Hűtő kalorifer | 40 × 80 |
+| `heat_recovery_plate` | Keresztlemezes hővisszanyerő | 80 × 80 |
+| `heat_recovery_wheel` | Forgódobos hővisszanyerő | 40 × 80 |
+| `runaround_coil` | Vízkörös hővisszanyerő kalorifer | 40 × 80 |
+| `runaround_system` | Vízkörös hővisszanyerő (2 kalorifer, szivattyú) | 40 × 140 |
+| `humidifier` | Nedvesítő | 40 × 80 |
+| `silencer` | Hangcsillapító | 40 × 80 |
+| `vav_box` | VAV doboz | 60 × 40 |
+| `air_diffuser` | Anemosztát | 40 × 30 |
+| `ac_indoor` | Klíma beltéri egység (fali) | 80 × 30 |
+| `ac_outdoor` | Klíma kültéri egység | 80 × 60 |
+| `chiller` | Hűtőgép (folyadékhűtő) | 120 × 60 |
+| `heat_pump_indoor` | Hőszivattyú beltéri egység | 50 × 80 |
+| `plate_heat_exchanger` | Lemezes hőcserélő | 40 × 70 |
+| `solar_collector` | Napkollektor | 80 × 50 |
+| `cooling_tower` | Hűtőtorony | 60 × 80 |
+| `dry_cooler` | Szárazhűtő / kondenzátor | 120 × 50 |
+| `fan_coil` | Fan-coil | 80 × 40 |
+| `chilled_water_tank` | Hűtöttvíz-tároló | 80 × 120 |
+| `hydraulic_separator` | Hidraulikus váltó | 40 × 100 |
+| `air_vent` | Automata légtelenítő | 20 × 30 |
+| `valve_3way` | Háromutú szelep | 40 × 40 |
+| `valve_balancing` | Beszabályozó szelep | 40 × 30 |
+| `valve_thermostatic` | Termosztatikus szelep | 30 × 40 |
+| `valve_safety` | Biztonsági szelep | 30 × 40 |
+| `strainer` | Szennyfogó (Y-szűrő) | 40 × 40 |
+| `heat_meter` | Hőmennyiségmérő | 50 × 36 |
+| `water_meter` | Vízmérő / átfolyásmérő | 30 × 30 |
+| `thermometer` | Hőmérő | 24 × 34 |
+| `motor` | Motor | 24 × 24 |
+| `dp_sensor` | Nyomáskülönbség-mérő (dP) | 50 × 40 |
+| `service_switch` | Szervizkapcsoló | 24 × 24 |
+
+A tulajdonos szerkesztőjének ezek az elemei nem lettek külön típusok: balra fújó ventilátor, balra és felfelé szállító szivattyú, vízszintes zsalu (`mirror` / `rotation`), függőleges kétjáratú szelep (`valve_2way` + `rotation`), szövegmezős érzékelő / kapcsoló, értékmező (a kártyán `labels`), AUTO / HAND jelzés (a kártyán a `manual` kéz jel).
+
+## 3. készlet és tovább (M4, tervezet)
+
+- **Légtechnika:** légkezelő keret, szűrő szennyezettség-jelzéssel, tűzvédelmi csappantyú, légcsatorna-érzékelők.
+- **Hűtés:** kompresszor, VRF beltéri.
+- **Egyéb:** távfűtési hőközpont, vízlágyító, gáz- és villanymérő.
 - **Saját szimbólum import:** felhasználói SVG, engedélylistás tisztítással (lásd AGENTS.md, Biztonság).

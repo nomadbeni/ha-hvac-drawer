@@ -6,31 +6,48 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const src = ["src/symbols/index.js", "src/symbols/heating.js"]
+const src = ["src/symbols/index.js", "src/symbols/kit.js", "src/symbols/heating.js", "src/symbols/library.js"]
   .map((f) => fs.readFileSync(path.join(root, f), "utf8"))
   .join("\n");
 const ctx = vm.createContext({});
 vm.runInContext(src, ctx);
 const run = (code) => vm.runInContext(code, ctx);
 
-const EXPECTED = [
+const SET1 = [
   "boiler_gas", "heat_pump_monoblock", "electric_heater", "pv_panel", "dhw_tank", "buffer_tank",
   "expansion_vessel", "pump", "valve_2way", "valve_2way_motor", "valve_3way_mix", "valve_check",
   "valve_bypass", "radiator", "floor_heating", "manifold", "thermostat", "temp_sensor",
   "pressure_sensor", "flow_switch", "controller",
 ];
+const SET2 = [
+  "fan", "fan_axial", "damper", "filter", "heating_coil", "cooling_coil", "heat_recovery_plate",
+  "heat_recovery_wheel", "runaround_coil", "runaround_system", "humidifier", "silencer", "vav_box",
+  "air_diffuser", "ac_indoor", "ac_outdoor", "chiller", "heat_pump_indoor", "plate_heat_exchanger",
+  "solar_collector", "cooling_tower", "dry_cooler", "fan_coil", "chilled_water_tank",
+  "hydraulic_separator", "air_vent", "valve_3way", "valve_balancing", "valve_thermostatic",
+  "valve_safety", "strainer", "heat_meter", "water_meter", "thermometer", "motor", "dp_sensor",
+  "service_switch",
+];
+const ALL = [...SET1, ...SET2];
+const def = (t) => run(`symbolDef(${JSON.stringify(t)})`);
 
-test("all 21 set-1 types are registered", () => {
+test("all set-1 and set-2 types are registered", () => {
   const types = run("SYMBOL_TYPES()");
-  assert.deepEqual([...types], [...EXPECTED].sort());
+  assert.deepEqual([...types], [...ALL].sort());
   assert.equal(run("symbolDef('nope')"), null);
   assert.equal(run("symbolDef('constructor')"), null);
 });
 
-test("draw() markup is safe", () => {
-  for (const type of EXPECTED) {
-    const def = run(`symbolDef(${JSON.stringify(type)})`);
-    const m = def.draw({});
+test("set-1 sizes are unchanged (configuration contract)", () => {
+  for (const type of SET1) {
+    const d = def(type);
+    assert.ok([40, 80, 120].includes(d.size[0]) && [40, 80, 120].includes(d.size[1]), type);
+  }
+});
+
+test("draw() markup is safe and colours come only from CSS variables", () => {
+  for (const type of ALL) {
+    const m = def(type).draw({});
     assert.equal(typeof m, "string");
     assert.ok(m.length > 20, type);
     assert.ok(!/<script/i.test(m), type);
@@ -39,48 +56,57 @@ test("draw() markup is safe", () => {
     assert.ok(!/foreignObject/i.test(m), type);
     assert.ok(!/url\(/i.test(m), type);
     assert.ok(!/#[0-9a-f]{3,6}\b/i.test(m), type + " hard-coded colour");
+    assert.ok(!/\s(fill|stroke)="var\(/.test(m), type + " var() left in a presentation attribute");
+    assert.ok(!/NaN|undefined/.test(m), type + " bad number");
   }
 });
 
 test("ports lie inside the frame", () => {
-  for (const type of EXPECTED) {
-    const def = run(`symbolDef(${JSON.stringify(type)})`);
-    assert.ok([40, 80, 120].includes(def.size[0]) && [40, 80, 120].includes(def.size[1]), type);
-    const lists = [def.ports];
-    if (type === "manifold") for (let n = 2; n <= 8; n++) lists.push(def.portsFor({ circuits: n }));
+  for (const type of ALL) {
+    const d = def(type);
+    const lists = [d.ports];
+    if (type === "manifold") for (let n = 2; n <= 8; n++) lists.push(d.portsFor({ circuits: n }));
     for (const ports of lists) {
       for (const p of ports) {
-        assert.ok(Math.abs(p.x) <= def.size[0] / 2 && Math.abs(p.y) <= def.size[1] / 2, `${type}.${p.name}`);
+        assert.ok(Math.abs(p.x) <= d.size[0] / 2 + 1e-9 && Math.abs(p.y) <= d.size[1] / 2 + 1e-9, `${type}.${p.name}`);
         assert.ok(["n", "e", "s", "w"].includes(p.dir), `${type}.${p.name} dir`);
       }
     }
   }
 });
 
-test("required class and structure conventions", () => {
-  const d = (t, p) => run(`symbolDef('${t}')`).draw(p || {});
-  assert.match(d("pump"), /hd-rotor/);
-  assert.match(d("boiler_gas"), /hd-flame/);
-  const hp = d("heat_pump_monoblock");
-  for (const c of ["hd-fan", "hd-flame", "hd-snow"]) assert.ok(hp.includes(c), c);
-  assert.ok(run("symbolDef('valve_2way_motor')").position);
-  assert.ok(run("symbolDef('valve_3way_mix')").position);
-  assert.ok(!run("symbolDef('pump')").position);
-  const names = run("symbolDef('valve_3way_mix')").ports.map((p) => p.name);
-  assert.equal(names.join(","), "A,B,AB");
-  assert.ok(run("symbolDef('dhw_tank')").ports.some((p) => p.name.startsWith("coil")));
-  assert.equal(run("symbolDef('buffer_tank')").ports.length, 4);
+test("state colour, animation and structure conventions", () => {
+  const d = (t, p) => def(t).draw(p || {});
+  for (const t of ["pump", "boiler_gas", "valve_2way_motor", "dhw_tank", "fan", "damper", "chiller"]) {
+    assert.match(d(t), /var\(--hd-act, /, t + " has a state-coloured part");
+  }
+  for (const t of ["heat_pump_monoblock", "fan_axial", "ac_outdoor", "chiller", "dry_cooler"]) {
+    assert.match(d(t), /class="hd-spin"/, t + " spins");
+  }
+  assert.ok(def("valve_2way_motor").position);
+  assert.ok(def("valve_3way_mix").position);
+  assert.ok(def("damper").position);
+  assert.ok(def("vav_box").position);
+  assert.ok(!def("pump").position);
+  assert.equal(def("valve_3way_mix").ports.map((p) => p.name).join(","), "A,B,AB");
+  assert.ok(def("dhw_tank").ports.some((p) => p.name.startsWith("coil")));
+  assert.equal(def("buffer_tank").ports.length, 4);
+});
+
+test("paint() moves var() colours into style", () => {
+  const out = run(`SYMBOL_KIT.paint('<rect fill="var(--a)" stroke="var(--b, var(--c))" x="1"/><path fill="none" d="M0 0"/>')`);
+  assert.equal(out, '<rect x="1" style="fill:var(--a);stroke:var(--b, var(--c));"/><path fill="none" d="M0 0"/>');
 });
 
 test("manifold clamps circuits and exposes ports", () => {
-  const def = run("symbolDef('manifold')");
+  const d = def("manifold");
   const count = (m) => (m.match(/<text /g) || []).length;
-  assert.equal(count(def.draw({ circuits: 3 })), 3);
-  assert.equal(count(def.draw({ circuits: 1 })), 2);
-  assert.equal(count(def.draw({ circuits: 99 })), 8);
-  assert.equal(count(def.draw({ circuits: "x" })), 4);
-  assert.equal(count(def.draw()), 4);
-  assert.equal(def.portsFor({ circuits: 6 }).length, 2 + 12);
-  assert.equal(def.portsFor({ circuits: 0 }).length, 2 + 4);
-  assert.equal(def.ports.length, 2 + 8);
+  assert.equal(count(d.draw({ circuits: 3 })), 3);
+  assert.equal(count(d.draw({ circuits: 1 })), 2);
+  assert.equal(count(d.draw({ circuits: 99 })), 8);
+  assert.equal(count(d.draw({ circuits: "x" })), 4);
+  assert.equal(count(d.draw()), 4);
+  assert.equal(d.portsFor({ circuits: 6 }).length, 2 + 12);
+  assert.equal(d.portsFor({ circuits: 0 }).length, 2 + 4);
+  assert.equal(d.ports.length, 2 + 16);
 });

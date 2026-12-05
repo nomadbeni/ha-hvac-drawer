@@ -20,6 +20,26 @@ const CARD_CSS = `
   --hd-c-idle: var(--hd-idle-color, var(--secondary-text-color, #727272));
   --hd-c-off: var(--hd-off-color, var(--disabled-text-color, #9e9e9e));
   --hd-focus: var(--primary-color, #03a9f4);
+  /* symbol palette: light body and dark outline in every theme (SCADA look) */
+  --hd-ink: var(--hd-symbol-ink, #3b4550);
+  --hd-ink2: var(--hd-symbol-text, #1f2937);
+  --hd-body: var(--hd-symbol-body, #eef1f4);
+  --hd-body2: var(--hd-symbol-body2, #d3d9e0);
+  --hd-white: var(--hd-symbol-white, #ffffff);
+  /* default colours of the state-coloured part when no state rule applies */
+  --hd-k-gray: #98a2ad;
+  --hd-k-green: #2bb04a;
+  --hd-k-red: #e0393e;
+  --hd-k-blue: #2f7fe0;
+  --hd-k-yellow: #f2b705;
+  --hd-k-orange: #f2711c;
+  --hd-k-dhw: #d9473f;
+  --hd-k-chw: #2f6fd6;
+  --hd-k-tank: #c3cad2;
+  --hd-k-teal: #1f9e8a;
+  --hd-k-solar: #2d4f86;
+  --hd-k-water: #7fb6f0;
+  --hd-k-lcd: #d4e7cf;
 }
 * { box-sizing: border-box; }
 .card {
@@ -95,16 +115,9 @@ svg.canvas {
 .sym[data-look="cooling"], .sym[data-look="defrost"] { color: var(--hd-c-cooling); }
 .sym[data-look="idle"] { color: var(--hd-c-idle); }
 .sym[data-look="off"] { color: var(--hd-c-off); }
-.sym .hd-line { fill: var(--hd-fill); }
-.sym .hd-open-fill, .sym .hd-line.hd-open-fill { fill: var(--hd-fill); }
-.sym[data-on="1"] .hd-open-fill { fill: currentColor; fill-opacity: 0.5; }
-.sym .hd-txt { fill: currentColor; stroke: none; }
-.sym .hd-flame, .sym .hd-snow { display: none; }
-.sym[data-look="heating"] .hd-flame,
-.sym[data-type="boiler_gas"][data-look="running"] .hd-flame { display: inline; }
-.sym[data-look="cooling"] .hd-snow,
-.sym[data-look="defrost"] .hd-snow { display: inline; }
-.sym .hd-rotor, .sym .hd-fan { transform-box: fill-box; transform-origin: center; }
+/* the state colour fills the active part; without a look the symbol keeps its own colour */
+.sym:not([data-look="none"]) { --hd-act: currentColor; }
+.sym .hd-spin { transform-box: view-box; transform-origin: 0 0; }
 .sym.act, .lbl.act, .txt.act { cursor: pointer; }
 .sym.act, .lbl.act, .txt.act { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .hit { fill: transparent; stroke: none; }
@@ -171,8 +184,7 @@ svg.canvas {
 @keyframes hd-spin { to { transform: rotate(360deg); } }
 @keyframes hd-flow { to { stroke-dashoffset: -32; } }
 @media (prefers-reduced-motion: no-preference) {
-  .card:not(.no-anim) .sym[data-look="running"] .hd-rotor { animation: hd-spin 2.4s linear infinite; }
-  .card:not(.no-anim) .sym[data-on="1"] .hd-fan { animation: hd-spin 1.2s linear infinite; }
+  .card:not(.no-anim) .sym[data-on="1"] .hd-spin { animation: hd-spin 1.2s linear infinite; }
   .card:not(.no-anim) .flow.on { animation: hd-flow 1.2s linear infinite; }
 }
 `;

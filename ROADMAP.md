@@ -50,6 +50,7 @@ Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások sz
 - [x] Hőleadók: `radiator`, `floor_heating`, `manifold`
 - [x] Mérés, szabályozás: `thermostat`, `temp_sensor`, `pressure_sensor`, `flow_switch`, `controller`
 - [x] Szimbólum-galéria oldal (`test/gallery.html`) minden állapottal, képek a `docs/img/symbols/` mappába
+- [x] Lapos szimbólumstílus a tulajdonos ikonjaiból + 2. szimbólumkészlet (37 típus, az M4-ből előrehozva, tulajdonosi kérésre)
 
 **Dokumentáció és kiadás**
 - [x] README: telepítés HACS-ból lépésenként, első kártya YAML példa, képernyőképek (kitalált adatokkal)
@@ -85,9 +86,9 @@ Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások sz
 
 ## M4 – Ikonkészlet bővítés (v0.4.0)
 
-- [ ] Légtechnika készlet (lásd `docs/SYMBOLS.md` 2. készlet)
-- [ ] Hűtés készlet
-- [ ] Egyéb (szolár, hőközpont, mérők)
+- [~] Légtechnika készlet: alapelemek kész (2. készlet, 2026-12-05, M1 ágon a tulajdonos kérésére); hiányzik: légkezelő keret, tűzvédelmi csappantyú, légcsatorna-érzékelők
+- [~] Hűtés készlet: hűtőgép, hűtőtorony, szárazhűtő, fan-coil, klímaegységek kész; hiányzik: kompresszor, VRF beltéri
+- [~] Egyéb: napkollektor, hő- és vízmérő, szennyfogó kész; hiányzik: hőközpont, vízlágyító, gáz- és villanymérő
 - [ ] Saját SVG szimbólum import engedélylistás tisztítással + biztonsági tesztek (rosszindulatú SVG minták)
 - [ ] Független ellenőrzés, kiadás v0.4.0
 

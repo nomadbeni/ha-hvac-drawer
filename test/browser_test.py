@@ -277,21 +277,21 @@ def test_states(browser, base):
 
 def test_motion(browser, base):
     print("animation switches")
-    sel = "window.harness.card.shadowRoot.querySelector('.sym[data-id=\"k1\"] .hd-rotor')"
+    sel = "window.harness.card.shadowRoot.querySelector('.sym[data-id=\"hp\"] .hd-spin')"
     p = Page(browser, base, (1366, 900))
     p.open("harness.html", fixture="hybrid")
     name = p.js("getComputedStyle(%s).animationName" % sel)
-    check(name != "none", "rotor animates by default (got %s)" % name)
+    check(name != "none", "fan animates by default (got %s)" % name)
     p.close()
     p = Page(browser, base, (1366, 900), reduced_motion="reduce")
     p.open("harness.html", fixture="hybrid")
-    check(p.js("getComputedStyle(%s).animationName" % sel) == "none", "reduced motion -> rotor not animated")
+    check(p.js("getComputedStyle(%s).animationName" % sel) == "none", "reduced motion -> fan not animated")
     check(p.js("getComputedStyle(window.harness.card.shadowRoot.querySelector('.flow.on')).animationName") == "none",
           "reduced motion -> flow not animated")
     p.close()
     p = Page(browser, base, (1366, 900))
     p.open("harness.html", fixture="hybrid", anim="0")
-    check(p.js("getComputedStyle(%s).animationName" % sel) == "none", "options.animations=false -> rotor not animated")
+    check(p.js("getComputedStyle(%s).animationName" % sel) == "none", "options.animations=false -> fan not animated")
     p.close()
 
 
@@ -335,9 +335,10 @@ def test_gallery(browser, base):
         p.open("gallery.html", theme=theme)
         p.page.wait_for_timeout(200)
         n_cards = p.js("document.querySelectorAll('hvac-drawer-card').length")
-        check(n_cards == 21, name + ": 21 cards, got %d" % n_cards)
+        n_types = p.js("window.galleryTypes")
+        check(n_cards == n_types == 58, name + ": 58 cards, got %d/%d" % (n_cards, n_types))
         n_sym = p.js("[...document.querySelectorAll('hvac-drawer-card')].reduce((a, c) => a + c.shadowRoot.querySelectorAll('.sym').length, 0)")
-        check(n_sym == 210, name + ": 210 symbols, got %d" % n_sym)
+        check(n_sym == n_cards * 10, name + ": %d symbols, got %d" % (n_cards * 10, n_sym))
         check(not p.js("document.documentElement.scrollWidth > window.innerWidth"), name + ": horizontal overflow")
         check(not p.errors, name + ": errors %s" % p.errors)
         if UPDATE:

@@ -4,14 +4,14 @@
 ![Állapot: fejlesztés alatt (M1)](https://img.shields.io/badge/%C3%A1llapot-fejleszt%C3%A9s%20alatt%20(M1)-yellow)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-> **Állapot: fejlesztés alatt (M1).** A megjelenítő kártya (konfiguráció, szabálymotor, 1. szimbólumkészlet, kattintás) készül; még nincs kiadás, ezért a HACS-es telepítés az első kiadás (v0.1.0) után működik. A grafikus szerkesztő és a riasztás harang későbbi mérföldkő. Hol tart: [ROADMAP.md](ROADMAP.md).
+> **Állapot: fejlesztés alatt (M1).** A megjelenítő kártya (konfiguráció, szabálymotor, 58 szimbólum, kattintás) készül; még nincs kiadás, ezért a HACS-es telepítés az első kiadás (v0.1.0) után működik. A grafikus szerkesztő és a riasztás harang későbbi mérföldkő. Hol tart: [ROADMAP.md](ROADMAP.md).
 
 Egyedi Lovelace kártya, amellyel gépészeti folyamatábrát (fűtés, hűtés, légtechnika) lehet rajzolni és élőben megjeleníteni a Home Assistantban, az épületfelügyeleti SCADA/HMI rendszerek mintájára, kisebb léptékben.
 
 ## Mit tud / mit fog tudni
 
-- **Séma rajzolása:** szimbólumok (kazán, hőszivattyú, szivattyú, szelepek, tárolók, radiátor, padlófűtés, érzékelők…), csővezetékek közegszínekkel, feliratok.
-- **Entitás a szimbólum mögött:** a szivattyú forog, ha jár; a szelep mutatja az állását; a hibás elem piros felkiáltójelet kap; a nem elérhető szaggatott körvonalat.
+- **Séma rajzolása:** 58 szimbólum (kazán, hőszivattyú, szivattyú, szelepek, tárolók, radiátor, padlófűtés, érzékelők, ventilátor, zsalu, kalorifer, hővisszanyerő, hűtőgép, mérők…), csővezetékek közegszínekkel, feliratok.
+- **Entitás a szimbólum mögött:** a szivattyú, szelep, kazán az állapot színét kapja, a ventilátor forog, ha jár; a szelep mutatja az állását; a hibás elem piros felkiáltójelet kap; a nem elérhető szaggatott körvonalat.
 - **Állapotszabályok:** beállítható, hogy melyik entitásértékre hogyan nézzen ki az elem (állapot, határérték, attribútum).
 - **Kezelés úgy, mint bármely HA entitásnál:** kattintásra kapcsolás (toggle), a megszokott részletes ablak (more-info), szolgáltatáshívás vagy navigálás. Megerősítés kérhető.
 - **Riasztáskezelés (M2, tervezett):** kis harang tehető a sémára; jelez, ha a hozzá kötött entitások valamelyike hibában van; kattintásra az aktív riasztások listája.
@@ -95,7 +95,7 @@ A projektet MI-ügynökök fejlesztik egymás után, mérföldkövenként. Minde
 
 A kártya megjelenítő és kezelő felület. Nem helyettesíti a gépészeti rendszer saját védelmeit és szabályozását; a beavatkozások felelőssége a felhasználóé. Gépészeti rendszer tervezése és kivitelezése szakember feladata.
 
-Nem hivatalos termék. Nem áll kapcsolatban a Home Assistant / Open Home Foundation, a Tessera projekt, sem épületautomatizálási gyártók egyikével sem. A szimbólumok saját rajzok.
+Nem hivatalos termék. Nem áll kapcsolatban a Home Assistant / Open Home Foundation, a Tessera projekt, sem épületautomatizálási gyártók egyikével sem. A szimbólumok saját rajzok: a tároló tulajdonosának saját ikonjai alapján készültek.
 
 ## MI-jelölés
 
@@ -117,7 +117,7 @@ A tárolóban minden kódot és leírást teljes egészében mesterséges intell
 
 **Configuration:** see [docs/CONFIG.md](docs/CONFIG.md) (Hungarian, with an English summary at the end) and the example [examples/hybrid-heating.yaml](examples/hybrid-heating.yaml) (fictional heat pump + gas boiler hybrid heating schematic).
 
-**Not affiliated** with Home Assistant / Open Home Foundation, the Tessera project or any building-automation vendor. All symbols are original drawings.
+**Not affiliated** with Home Assistant / Open Home Foundation, the Tessera project or any building-automation vendor. All symbols are original drawings, based on the repository owner's own icon set.
 
 **AI notice:** All code and documentation in this repository are created entirely by AI (Claude, Anthropic); every release is reviewed by another, independent AI before publication.
 

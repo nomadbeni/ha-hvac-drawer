@@ -2,6 +2,14 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
+## [Kiadás előtt]
+
+### Hozzáadva
+- Kezdőknek szóló, kétnyelvű (magyar + angol) használati útmutató ([`docs/GUIDE.md`](docs/GUIDE.md)) képernyőképekkel világos és sötét témában (telepítés, első fűtőkör lépésről lépésre, szerkesztő és billentyűparancsok, entitások és `state_rules`, kattintási műveletek és `confirmation`, riasztások és nyugtázás, gyakori receptek, hibakód-táblázat, hibaelhárítás, GYIK), valamint hivatkozás a `README.md`-ből (#9).
+- Beépített súgópanel a grafikus szerkesztőben (`?` gomb az eszköztáron, `F1` / `?` billentyűparancs, `Escape` bezárás): rövid kezelési tippek, billentyűparancsok listája, kattintásra nyíló GitHub útmutató-link és MI-jelölés (#9).
+- Mezőszintű segítség (`aria-describedby`) a szerkesztő tulajdonságpanelének fontosabb mezőinél, magyarul és angolul (#9).
+- Egység- és böngészős tesztek (390 és 1366 px, világos/sötét téma, HU/EN, billentyűzet, `aria`, hálózati kérés nélkül) a súgópanelhez és mezőszintű súgóhoz (#9).
+
 ## [0.3.0] – 2026-12-05 (M3)
 
 ### Hozzáadva

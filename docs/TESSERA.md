@@ -25,12 +25,16 @@ Ez a dokumentum a **HVAC Drawer** (`ha-hvac-drawer`) és a külön tárolóba ke
    - az esetleges figyelmeztetések (12 entitás feletti kimaradás, saját SVG egyszerűsítése, korlát miatti ritkítás).
 4. A **Másolás vágólapra** a `schema` szöveget másolja, a **Letöltés fájlba** a teljes `hvac-drawer-tessera.json` csomagot menti.
 
-## 3. Entitás-kiosztás (`e1`–`e12`)
+## 3. Entitás-kiosztás (`e1`–`e12`) és támogatott domainek
 
 Egy csempéhez legfeljebb **12 egyedi HA entitás** tartozik (`0`–`11` index, a sémában egyetlen 36-os számrendszerű karakter: `0`–`9`, `a`, `b`; a Tessera opciónevei: `e1`–`e12`).
 
+A Tessera Plugin API `kind: entity` opciói legfeljebb 8 domaint engedélyeznek. A kísérő plugin (`tessera-hvac-drawer`) pontosan ezt a 8 gépészeti domaint fogadja el:
+`switch`, `binary_sensor`, `sensor`, `climate`, `fan`, `valve`, `water_heater`, `input_boolean`.
+Más domainű entitás (pl. `light`, `automation`) nem kerül kiosztásra, és az exportáló `unsupported_domain` figyelmeztetést ad.
+
 Prioritási sorrend deduplikálással:
-1. Interaktív szimbólumok (`toggle` vagy `perform-action` kattintási művelettel, illetve vezérelhető domainnel: `switch`, `fan`, `light`, `input_boolean`).
+1. Interaktív szimbólumok (`toggle` művelettel, illetve alapból kapcsolható domainnel: `switch`, `fan`, `input_boolean`).
 2. Riasztó entitások (`bells[].entities` és `symbols[].alarm.entity`).
 3. Egyéb entitáshoz kötött szimbólumok.
 4. Feliratok (`labels[].entity`).
@@ -42,13 +46,13 @@ A 12 feletti entitások kimaradnak, és az exportáló `entity_limit` figyelmezt
 
 A rekordokat pontosvessző (`;`), a mezőket vessző (`,`) választja el. Minden koordináta **0–100 egész szám** a rajzlap (`canvas.width` × `canvas.height`) arányában, így a Tessera C++ plugin tetszőleges ESP32 kijelzőméretre (2,8″–10,1″) arányosan skálázza.
 
-| Rekord | Alak | Mezők |
+| Rekord | Alak | Mezők és kapacitás |
 |---|---|---|
 | Fejléc | `v1` | Formátumverzió (mindig első rekord) |
-| Cső | `P:<med>,<x1>.<y1>-<x2>.<y2>[-…][,<flowIdx>]` | `<med>`: közegkód; pontok (egymás utáni azonos / egy egyenesbe eső pontok egyszerűsítve); opcionális áramlás entitásindex |
-| Szimbólum | `S:<kind>,<x>,<y>,<rot>[,<eIdx>[,<act>[,<alarmIdx>]]]` | `<kind>`: 2 betűs kategória; `<rot>`: `0`–`3` (90°-os lépés); opcionális entitásindex, művelet (`t`=toggle, `p`=perform-action, `n`=nincs) és riasztás entitásindex |
-| Felirat | `L:<x>,<y>,<eIdx>[,<prec>[,<unit>]]` | Entitásindex (kötelező); opcionális tizedesjegy (`0`–`4`) és szűrt mértékegység (legfeljebb 6 elválasztómentes karakter) |
-| Harang | `B:<x>,<y>,<eIdx1>[+<eIdx2>…]` | Riasztás harang egy vagy több entitásindexszel |
+| Cső | `P:<med>,<x1>.<y1>-<x2>.<y2>[-…][,<flowIdx>]` | Legfeljebb **24 cső**, csövenként legfeljebb **8 pont** (a hosszabb töröttvonalakat az exportáló automatikusan átfedő, ≤ 8 pontos szakaszokra bontja); opcionális áramlás entitásindex |
+| Szimbólum | `S:<kind>,<x>,<y>,<rot>[,<eIdx>[,<act>[,<alarmIdx>]]]` | Legfeljebb **24 szimbólum**; `<kind>`: 2 betűs kategória; `<rot>`: `0`–`3` (90°-os lépés); `<act>`: `t` (`homeassistant.toggle`) vagy `n` (nincs). Egyedi `perform-action`/`call-service` műveleteket a plugin nem futtat, ezek `n`-ként kerülnek ki `unsupported_action` figyelmeztetéssel |
+| Felirat | `L:<x>,<y>,<eIdx>[,<prec>[,<unit>]]` | Legfeljebb **16 felirat**; entitásindex (kötelező), opcionális tizedesjegy (`0`–`4`) és szűrt mértékegység (legfeljebb 6 elválasztómentes karakter) |
+| Harang | `B:<x>,<y>,<eIdx1>[+<eIdx2>…]` | Legfeljebb **6 harang** egy vagy több entitásindexszel |
 
 ### Közegkódok (`<med>`)
 
@@ -81,15 +85,16 @@ A 69 beépített szimbólum 19 kompakt LVGL rajzkategóriába képeződik le, a 
 | `mt` | `heat_meter`, `water_meter`, `gas_meter`, `electricity_meter` |
 | `cu` | Saját SVG (`custom_*`) vagy ismeretlen típus |
 
-## 5. 1280 B korlát és automatikus ritkítás
+## 5. 1280 B korlát, 1023 B sémakorlát és automatikus ritkítás
 
-Az exportáló a teljes Tessera `options` JSON (`{ title, schema, e1, … }`) UTF-8 bájthosszát méri. Ha ez meghaladja az 1280 bájtot, fokozatosan elhagyja az alacsonyabb prioritású részeket:
-1. csövek áramlás-hivatkozásai,
-2. csövek (hátulról),
-3. feliratok (hátulról),
-4. entitás és riasztás nélküli szimbólumok.
+Az exportáló egyszerre ellenőrzi a teljes Tessera `options` JSON (`{ title, schema, e1, … }`) UTF-8 bájthosszát (**≤ 1280 B**), a `schema` szöveg saját UTF-8 hosszát (**≤ 1023 B**), valamint a kísérő C++ plugin fix elemkapacitásait (`24` cső, `24` szimbólum, `16` felirat, `6` harang). Túllépéskor fokozatosan elhagyja az alacsonyabb prioritású részeket:
+1. elemkapacitás feletti rekordok (szimbólumoknál előbb a nem kötött elemek),
+2. csövek áramlás-hivatkozásai,
+3. csövek (hátulról),
+4. feliratok (hátulról),
+5. entitás és riasztás nélküli szimbólumok.
 
-Ha ritkítás történt, a `pruned` figyelmeztetés, ha még ezután is 1280 bájt felett marad, az `over_budget` figyelmeztetés jelzi.
+Ha ritkítás történt, a `pruned` figyelmeztetés, ha még ezután is túllépi a korlátot, az `over_budget` figyelmeztetés jelzi.
 
 ---
 

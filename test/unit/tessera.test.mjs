@@ -51,11 +51,10 @@ test("tessera: basic schematic export and round-trip parse", () => {
   assert.equal(out.format, "hvac-tessera-v1");
   assert.equal(out.title, "Kazánkör");
   assert.equal(out.bytes.fits, true);
-  assert.ok(out.bytes.schemaBytes > 0);
+  assert.ok(out.bytes.schemaBytes > 0 && out.bytes.schemaBytes <= 1023);
   assert.ok(out.bytes.totalOptionBytes <= 1280);
   assert.equal(out.warnings.length, 0);
 
-  // Entity priority: interactive symbol first, then alarms, then other symbols, labels, flow.
   assert.equal(out.entities[0].slot, "e1");
   assert.equal(out.entities[0].entity, "switch.kazan_szivattyu");
   assert.equal(out.options.e1, "switch.kazan_szivattyu");
@@ -64,7 +63,6 @@ test("tessera: basic schematic export and round-trip parse", () => {
   const parsed = M.edParseTessera(out.schema);
   assert.equal(parsed.ok, true);
   assert.equal(parsed.version, 1);
-  // Collinear middle point (300,250) simplified out -> 3 points: 10.50, 50.50, 50.20.
   assert.equal(parsed.pipes.length, 1);
   assert.equal(parsed.pipes[0].med, "s");
   assert.deepStrictEqual(parsed.pipes[0].pts, [[10, 50], [50, 50], [50, 20]]);
@@ -85,6 +83,120 @@ test("tessera: basic schematic export and round-trip parse", () => {
 
   assert.equal(parsed.bells.length, 1);
   assert.equal(parsed.bells[0].eIdxs.length, 2);
+});
+
+test("tessera: pipe with 9+ non-collinear points splits into <=8-point segments (P1)", () => {
+  // 10-point zigzag polyline (no collinear middle points).
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    pts.push([i * 100, (i % 2) * 200 + 100]);
+  }
+  const out = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    pipes: [{ id: "p_zig", medium: "supply", points: pts }],
+  });
+  const parsed = M.edParseTessera(out.schema);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.pipes.length, 2);
+  assert.equal(parsed.pipes[0].pts.length, 8);
+  assert.equal(parsed.pipes[1].pts.length, 3);
+  // Overlapping join point matches seamlessly.
+  assert.deepStrictEqual(parsed.pipes[0].pts[7], parsed.pipes[1].pts[0]);
+
+  // Raw 9-point pipe record is rejected by edParseTessera (matches C++ MAX_PIPE_PTS = 8).
+  assert.equal(
+    M.edParseTessera("v1;P:s,0.10-10.20-20.10-30.20-40.10-50.20-60.10-70.20-80.10").ok,
+    false,
+  );
+});
+
+test("tessera: record count caps enforced with pruned warning (P1)", () => {
+  // Pipes: 24 ok, 26 pruned to 24.
+  const mkPipes = (n) => Array.from({ length: n }, (_, i) => ({ id: "p" + i, medium: "supply", points: [[0, i * 10], [500, i * 10]] }));
+  const pOk = M.edExportTessera({ canvas: { width: 1000, height: 1000 }, pipes: mkPipes(24) });
+  assert.equal(M.edParseTessera(pOk.schema).pipes.length, 24);
+  assert.equal(pOk.warnings.some((w) => w.code === "pruned"), false);
+  const pOver = M.edExportTessera({ canvas: { width: 1000, height: 1000 }, pipes: mkPipes(26) });
+  assert.equal(M.edParseTessera(pOver.schema).pipes.length, 24);
+  assert.ok(pOver.warnings.some((w) => w.code === "pruned" && w.count === 2));
+
+  // Symbols: 24 ok, 26 pruned to 24 (bound symbol at the end preserved over unbound ones).
+  const mkSyms = (n) => Array.from({ length: n }, (_, i) => ({
+    id: "s" + i,
+    type: "pump",
+    x: (i % 10) * 80,
+    y: Math.floor(i / 10) * 100,
+    entity: i === n - 1 ? "switch.important_pump" : undefined,
+  }));
+  const sOk = M.edExportTessera({ canvas: { width: 1000, height: 1000 }, symbols: mkSyms(24) });
+  assert.equal(M.edParseTessera(sOk.schema).symbols.length, 24);
+  assert.equal(sOk.warnings.some((w) => w.code === "pruned"), false);
+  const sOver = M.edExportTessera({ canvas: { width: 1000, height: 1000 }, symbols: mkSyms(26) });
+  const sParsed = M.edParseTessera(sOver.schema);
+  assert.equal(sParsed.symbols.length, 24);
+  assert.ok(sParsed.symbols.some((s) => s.eIdx === 0), "bound symbol kept when pruning unbound symbols");
+  assert.ok(sOver.warnings.some((w) => w.code === "pruned" && w.count === 2));
+
+  // Labels: 16 ok, 18 pruned to 16.
+  const mkLabels = (n) => Array.from({ length: n }, (_, i) => ({ id: "l" + i, x: i * 40, y: 100, entity: "sensor.t1" }));
+  const lOk = M.edExportTessera({ canvas: { width: 1000, height: 500 }, labels: mkLabels(16) });
+  assert.equal(M.edParseTessera(lOk.schema).labels.length, 16);
+  assert.equal(lOk.warnings.some((w) => w.code === "pruned"), false);
+  const lOver = M.edExportTessera({ canvas: { width: 1000, height: 500 }, labels: mkLabels(18) });
+  assert.equal(M.edParseTessera(lOver.schema).labels.length, 16);
+  assert.ok(lOver.warnings.some((w) => w.code === "pruned" && w.count === 2));
+
+  // Bells: 6 ok, 8 pruned to 6.
+  const mkBells = (n) => Array.from({ length: n }, (_, i) => ({ id: "b" + i, x: i * 80, y: 50, entities: ["binary_sensor.err"] }));
+  const bOk = M.edExportTessera({ canvas: { width: 1000, height: 500 }, bells: mkBells(6) });
+  assert.equal(M.edParseTessera(bOk.schema).bells.length, 6);
+  assert.equal(bOk.warnings.some((w) => w.code === "pruned"), false);
+  const bOver = M.edExportTessera({ canvas: { width: 1000, height: 500 }, bells: mkBells(8) });
+  assert.equal(M.edParseTessera(bOver.schema).bells.length, 6);
+  assert.ok(bOver.warnings.some((w) => w.code === "pruned" && w.count === 2));
+});
+
+test("tessera: perform-action emits unsupported_action warning and never emits 'p' (P1)", () => {
+  const out = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    symbols: [
+      {
+        id: "s1",
+        type: "boiler_gas",
+        x: 300,
+        y: 250,
+        entity: "climate.kazan",
+        tap_action: { action: "perform-action", perform_action: "climate.set_hvac_mode", data: { hvac_mode: "heat" } },
+      },
+    ],
+  });
+  assert.ok(out.warnings.some((w) => w.code === "unsupported_action" && w.count === 1));
+  const parsed = M.edParseTessera(out.schema);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.symbols[0].act, "n");
+  assert.equal(M.edParseTessera("v1;S:bo,30,50,0,0,p").ok, false);
+});
+
+test("tessera: unsupported domains (e.g. light) are omitted with warning (P1)", () => {
+  const out = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    symbols: [
+      { id: "s1", type: "controller", x: 200, y: 200, entity: "light.kazanhaz", tap_action: { action: "toggle" } },
+      { id: "s2", type: "pump", x: 500, y: 200, entity: "switch.kazan_szivattyu" },
+    ],
+  });
+  const w = out.warnings.find((x) => x.code === "unsupported_domain");
+  assert.ok(w);
+  assert.equal(w.count, 1);
+  assert.deepStrictEqual(w.entities, ["light.kazanhaz"]);
+  assert.equal(out.entities.length, 1);
+  assert.equal(out.entities[0].entity, "switch.kazan_szivattyu");
+  const parsed = M.edParseTessera(out.schema);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.symbols[0].eIdx, -1);
+  assert.equal(parsed.symbols[0].act, "n");
+  assert.equal(parsed.symbols[1].eIdx, 0);
+  assert.equal(parsed.symbols[1].act, "t");
 });
 
 test("tessera: 12-entity limit omits extras with warning", () => {
@@ -112,29 +224,27 @@ test("tessera: custom symbol simplified warning and delimiter sanitization", () 
   const parsed = M.edParseTessera(out.schema);
   assert.equal(parsed.ok, true);
   assert.equal(parsed.symbols[0].kind, "cu");
-  // Delimiters stripped and truncated to 6 chars, cannot inject a new P: record.
   assert.equal(parsed.pipes.length, 0);
   assert.equal(parsed.labels.length, 1);
   assert.ok(parsed.labels[0].unit.length <= 6);
   assert.ok(!/[;,:.\-+\r\n]/.test(parsed.labels[0].unit));
 });
 
-test("tessera: prunes lower-priority items to stay within 1280 B budget", () => {
+test("tessera: enforces 1023 B schema cap and 1280 B options cap via pruning (P2)", () => {
+  // 24 long 8-point pipes with 0 entities would exceed 1023 B schema while total JSON < 1280 B.
   const pipes = [];
-  for (let i = 0; i < 60; i++) {
-    pipes.push({
-      id: "p" + i,
-      medium: "supply",
-      points: [[10, i * 10], [200, i * 10], [200, i * 10 + 5], [500, i * 10 + 5]],
-    });
+  for (let i = 0; i < 24; i++) {
+    const pts = [];
+    for (let k = 0; k < 8; k++) pts.push([110 + k * 110, 110 + ((k + i) % 2) * 300 + i * 10]);
+    pipes.push({ id: "p" + i, medium: "supply", points: pts });
   }
   const out = M.edExportTessera({
-    title: "Nagy gépészeti séma",
     canvas: { width: 1000, height: 1000 },
     pipes,
     symbols: [{ id: "s1", type: "pump", x: 500, y: 500, entity: "switch.fo_szivattyu" }],
   });
   assert.equal(out.bytes.fits, true);
+  assert.ok(out.bytes.schemaBytes <= 1023, `schemaBytes ${out.bytes.schemaBytes} must be <= 1023`);
   assert.ok(out.bytes.totalOptionBytes <= 1280);
   assert.ok(out.warnings.some((w) => w.code === "pruned" && w.count > 0));
   const parsed = M.edParseTessera(out.schema);
@@ -149,4 +259,5 @@ test("tessera: edParseTessera rejects malformed wire strings", () => {
   assert.equal(M.edParseTessera("v1;P:s,10.20").ok, false);
   assert.equal(M.edParseTessera("v1;S:pu,10,10,0,z").ok, false);
   assert.equal(M.edParseTessera("v1;B:10,10,z").ok, false);
+  assert.equal(M.edParseTessera("v1;" + "S:pu,10,10,0;".repeat(100)).ok, false);
 });

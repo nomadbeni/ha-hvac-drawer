@@ -1,12 +1,30 @@
 // Pure Tessera compact schematic exporter (M5, hvac-tessera-v1).
 // Converts a card configuration into a compact, deterministic wire string and
 // entity slot map (e1..e12) that fits within Tessera's Plugin API 0.31
-// OPTIONS_BYTES (1280 B) limit for native LVGL rendering on ESP32 screens.
+// OPTIONS_BYTES (1280 B) limit and the companion C++ plugin's fixed capacities.
 // Zero DOM access; independently unit-tested under node.
 
 const TESSERA_FORMAT = "hvac-tessera-v1";
 const TESSERA_MAX_ENTITIES = 12;
 const TESSERA_MAX_OPTION_BYTES = 1280;
+const TESSERA_MAX_SCHEMA_BYTES = 1023;
+const TESSERA_MAX_PIPE_PTS = 8;
+const TESSERA_MAX_PIPES = 24;
+const TESSERA_MAX_SYMBOLS = 24;
+const TESSERA_MAX_LABELS = 16;
+const TESSERA_MAX_BELLS = 6;
+
+// Must stay in exact sync with tessera-hvac-drawer/tessera-plugin.yaml (max 8 domains).
+const TESSERA_ALLOWED_DOMAINS = Object.freeze({
+  switch: true,
+  binary_sensor: true,
+  sensor: true,
+  climate: true,
+  fan: true,
+  valve: true,
+  water_heater: true,
+  input_boolean: true,
+});
 
 const TESSERA_MEDIUM_CODE = Object.freeze({
   supply: "s",
@@ -111,6 +129,14 @@ function tesseraUtf8Bytes(s) {
   return bytes;
 }
 
+function tesseraDomainAllowed(entityId) {
+  if (typeof entityId !== "string") return false;
+  const dot = entityId.indexOf(".");
+  if (dot <= 0) return false;
+  const dom = entityId.slice(0, dot);
+  return Object.prototype.hasOwnProperty.call(TESSERA_ALLOWED_DOMAINS, dom);
+}
+
 function tesseraNormCoord(val, span) {
   const s = span > 0 ? span : 100;
   const n = Math.round(((toNumber(val) || 0) / s) * 100);
@@ -129,15 +155,19 @@ function tesseraSanitizeUnit(raw) {
   return cleaned.slice(0, 6);
 }
 
+function tesseraIsUnsupportedAction(sym) {
+  const tap = sym && sym.tap_action && typeof sym.tap_action === "object" ? sym.tap_action.action : null;
+  return tap === "perform-action" || tap === "call-service";
+}
+
 function tesseraActionCode(sym) {
   const tap = sym && sym.tap_action && typeof sym.tap_action === "object" ? sym.tap_action.action : null;
-  if (tap === "toggle") return "t";
-  if (tap === "perform-action" || tap === "call-service") return "p";
-  if (tap === "none") return "n";
-  // Default interactive hint for controllable domains when no explicit action set.
-  if (typeof sym.entity === "string") {
+  if (tap === "toggle") return tesseraDomainAllowed(sym.entity) ? "t" : "n";
+  if (tap === "perform-action" || tap === "call-service" || tap === "none") return "n";
+  // Default interactive hint for toggleable allowed domains when no explicit action set.
+  if (typeof sym.entity === "string" && tesseraDomainAllowed(sym.entity)) {
     const dom = sym.entity.split(".")[0];
-    if (dom === "switch" || dom === "fan" || dom === "light" || dom === "input_boolean") return "t";
+    if (dom === "switch" || dom === "fan" || dom === "input_boolean") return "t";
   }
   return "n";
 }
@@ -169,6 +199,21 @@ function tesseraSimplifyNormPoints(pts) {
   }
   reduced.push(out[out.length - 1]);
   return reduced;
+}
+
+// Split a polyline with > TESSERA_MAX_PIPE_PTS points into consecutive overlapping
+// segments of at most TESSERA_MAX_PIPE_PTS points each so the C++ parser never rejects it.
+function tesseraSplitPipePoints(pts) {
+  if (pts.length <= TESSERA_MAX_PIPE_PTS) return [pts];
+  const segs = [];
+  let start = 0;
+  while (start < pts.length - 1) {
+    const end = Math.min(start + TESSERA_MAX_PIPE_PTS, pts.length);
+    segs.push(pts.slice(start, end));
+    if (end >= pts.length) break;
+    start = end - 1;
+  }
+  return segs;
 }
 
 function tesseraBuildOptionsObj(title, schema, entities) {
@@ -229,9 +274,18 @@ function edExportTessera(rawConfig) {
   const entityMap = Object.create(null);
   const omittedEntities = [];
   const omittedSet = Object.create(null);
+  const unsupportedDomainEntities = [];
+  const unsupportedDomainSet = Object.create(null);
 
   const registerEntity = (entityId, role, name) => {
     if (typeof entityId !== "string" || !entityId) return -1;
+    if (!tesseraDomainAllowed(entityId)) {
+      if (!unsupportedDomainSet[entityId]) {
+        unsupportedDomainSet[entityId] = true;
+        unsupportedDomainEntities.push(entityId);
+      }
+      return -1;
+    }
     if (Object.prototype.hasOwnProperty.call(entityMap, entityId)) return entityMap[entityId];
     if (entities.length >= TESSERA_MAX_ENTITIES) {
       if (!omittedSet[entityId]) {
@@ -252,9 +306,9 @@ function edExportTessera(rawConfig) {
     return idx;
   };
 
-  // Priority 1: interactive symbols (toggle / perform-action).
+  // Priority 1: interactive symbols (toggle on allowed domain).
   for (const s of cfg.symbols) {
-    if (s.entity && tesseraActionCode(s) !== "n") registerEntity(s.entity, "symbol", s.name || s.id);
+    if (s.entity && tesseraActionCode(s) === "t") registerEntity(s.entity, "symbol", s.name || s.id);
   }
   // Priority 2: alarm entities (bells and symbol alarms).
   for (const b of cfg.bells) {
@@ -277,6 +331,7 @@ function edExportTessera(rawConfig) {
   }
 
   let customCount = 0;
+  let unsupportedActionCount = 0;
   const pipes = [];
   for (const p of cfg.pipes) {
     const rawPts = (p.points || []).map((pt) => [tesseraNormCoord(pt[0], W), tesseraNormCoord(pt[1], H)]);
@@ -284,13 +339,16 @@ function edExportTessera(rawConfig) {
     if (pts.length < 2) continue;
     const med = Object.prototype.hasOwnProperty.call(TESSERA_MEDIUM_CODE, p.medium) ? TESSERA_MEDIUM_CODE[p.medium] : "n";
     const flowIdx = p.flow && Object.prototype.hasOwnProperty.call(entityMap, p.flow) ? entityMap[p.flow] : -1;
-    pipes.push({ med, pts, flowIdx });
+    for (const seg of tesseraSplitPipePoints(pts)) {
+      pipes.push({ med, pts: seg, flowIdx });
+    }
   }
 
   const symbols = [];
   for (const s of cfg.symbols) {
     const kind = tesseraSymbolKind(s.type);
     if (kind === "cu") customCount++;
+    if (tesseraIsUnsupportedAction(s)) unsupportedActionCount++;
     const eIdx = s.entity && Object.prototype.hasOwnProperty.call(entityMap, s.entity) ? entityMap[s.entity] : -1;
     const alarmIdx = s.alarm && s.alarm.entity && Object.prototype.hasOwnProperty.call(entityMap, s.alarm.entity) ? entityMap[s.alarm.entity] : -1;
     symbols.push({
@@ -299,7 +357,7 @@ function edExportTessera(rawConfig) {
       y: tesseraNormCoord(s.y, H),
       rot: tesseraRotStep(s.rotation),
       eIdx,
-      act: tesseraActionCode(s),
+      act: eIdx >= 0 ? tesseraActionCode(s) : "n",
       alarmIdx,
     });
   }
@@ -335,53 +393,93 @@ function edExportTessera(rawConfig) {
   }
 
   const warnings = [];
+  if (unsupportedDomainEntities.length) {
+    warnings.push({ code: "unsupported_domain", count: unsupportedDomainEntities.length, entities: unsupportedDomainEntities });
+  }
   if (omittedEntities.length) {
     warnings.push({ code: "entity_limit", max: TESSERA_MAX_ENTITIES, count: omittedEntities.length, entities: omittedEntities });
+  }
+  if (unsupportedActionCount > 0) {
+    warnings.push({ code: "unsupported_action", count: unsupportedActionCount });
   }
   if (customCount > 0) {
     warnings.push({ code: "custom_simplified", count: customCount });
   }
 
-  let curPipes = pipes;
-  let curSymbols = symbols;
-  let curLabels = labels;
-  let includeFlow = true;
   let pruned = 0;
 
+  // Enforce companion C++ plugin fixed record capacities (MAX_PIPES, MAX_SYMBOLS, MAX_LABELS, MAX_BELLS).
+  let curPipes = pipes;
+  if (curPipes.length > TESSERA_MAX_PIPES) {
+    pruned += curPipes.length - TESSERA_MAX_PIPES;
+    curPipes = curPipes.slice(0, TESSERA_MAX_PIPES);
+  }
+  let curSymbols = symbols;
+  if (curSymbols.length > TESSERA_MAX_SYMBOLS) {
+    // Keep interactive/bound/alarm symbols first before unbound decorative symbols.
+    const nextSymbols = curSymbols.slice();
+    while (nextSymbols.length > TESSERA_MAX_SYMBOLS) {
+      let dropAt = -1;
+      for (let i = nextSymbols.length - 1; i >= 0; i--) {
+        if (nextSymbols[i].eIdx < 0 && nextSymbols[i].alarmIdx < 0) {
+          dropAt = i;
+          break;
+        }
+      }
+      if (dropAt < 0) dropAt = nextSymbols.length - 1;
+      nextSymbols.splice(dropAt, 1);
+      pruned++;
+    }
+    curSymbols = nextSymbols;
+  }
+  let curLabels = labels;
+  if (curLabels.length > TESSERA_MAX_LABELS) {
+    pruned += curLabels.length - TESSERA_MAX_LABELS;
+    curLabels = curLabels.slice(0, TESSERA_MAX_LABELS);
+  }
+  let curBells = bells;
+  if (curBells.length > TESSERA_MAX_BELLS) {
+    pruned += curBells.length - TESSERA_MAX_BELLS;
+    curBells = curBells.slice(0, TESSERA_MAX_BELLS);
+  }
+
+  let includeFlow = true;
+
   const measure = () => {
-    const schema = tesseraSerialize(curPipes, curSymbols, curLabels, bells, includeFlow);
+    const schema = tesseraSerialize(curPipes, curSymbols, curLabels, curBells, includeFlow);
     const options = tesseraBuildOptionsObj(title, schema, entities);
+    const schemaBytes = tesseraUtf8Bytes(schema);
     const totalOptionBytes = tesseraUtf8Bytes(JSON.stringify(options));
-    return { schema, options, schemaBytes: tesseraUtf8Bytes(schema), totalOptionBytes };
+    return { schema, options, schemaBytes, totalOptionBytes };
   };
+  const overBudget = (m) => m.totalOptionBytes > TESSERA_MAX_OPTION_BYTES || m.schemaBytes > TESSERA_MAX_SCHEMA_BYTES;
 
   let res = measure();
-  if (res.totalOptionBytes > TESSERA_MAX_OPTION_BYTES && includeFlow) {
+  if (overBudget(res) && includeFlow) {
     includeFlow = false;
     res = measure();
   }
-  if (res.totalOptionBytes > TESSERA_MAX_OPTION_BYTES && curPipes.length) {
-    // Drop decorative (non-flow) pipes from the end until within budget.
+  if (overBudget(res) && curPipes.length) {
     const nextPipes = curPipes.slice();
-    while (nextPipes.length && res.totalOptionBytes > TESSERA_MAX_OPTION_BYTES) {
+    while (nextPipes.length && overBudget(res)) {
       nextPipes.pop();
       pruned++;
       curPipes = nextPipes;
       res = measure();
     }
   }
-  if (res.totalOptionBytes > TESSERA_MAX_OPTION_BYTES && curLabels.length) {
+  if (overBudget(res) && curLabels.length) {
     const nextLabels = curLabels.slice();
-    while (nextLabels.length && res.totalOptionBytes > TESSERA_MAX_OPTION_BYTES) {
+    while (nextLabels.length && overBudget(res)) {
       nextLabels.pop();
       pruned++;
       curLabels = nextLabels;
       res = measure();
     }
   }
-  if (res.totalOptionBytes > TESSERA_MAX_OPTION_BYTES && curSymbols.length) {
+  if (overBudget(res) && curSymbols.length) {
     const nextSymbols = curSymbols.slice();
-    while (nextSymbols.length && res.totalOptionBytes > TESSERA_MAX_OPTION_BYTES) {
+    while (nextSymbols.length && overBudget(res)) {
       const dropAt = nextSymbols.findIndex((s) => s.eIdx < 0 && s.alarmIdx < 0);
       if (dropAt < 0) break;
       nextSymbols.splice(dropAt, 1);
@@ -394,12 +492,12 @@ function edExportTessera(rawConfig) {
   if (pruned > 0) {
     warnings.push({ code: "pruned", count: pruned });
   }
-  const fits = res.totalOptionBytes <= TESSERA_MAX_OPTION_BYTES;
+  const fits = !overBudget(res);
   if (!fits) {
     warnings.push({ code: "over_budget", bytes: res.totalOptionBytes, max: TESSERA_MAX_OPTION_BYTES });
   }
 
-  const payload = {
+  return {
     format: TESSERA_FORMAT,
     title,
     schema: res.schema,
@@ -407,18 +505,19 @@ function edExportTessera(rawConfig) {
     options: res.options,
     bytes: {
       schemaBytes: res.schemaBytes,
+      maxSchemaBytes: TESSERA_MAX_SCHEMA_BYTES,
       totalOptionBytes: res.totalOptionBytes,
       maxOptionBytes: TESSERA_MAX_OPTION_BYTES,
       fits,
     },
     warnings,
   };
-  return payload;
 }
 
-// Parse a hvac-tessera-v1 wire string back into structured records (for tests & verification).
+// Parse a hvac-tessera-v1 wire string back into structured records (mirrors C++ parser limits).
 function edParseTessera(schema) {
   if (typeof schema !== "string" || !schema) return { ok: false, error: "empty" };
+  if (tesseraUtf8Bytes(schema) > TESSERA_MAX_SCHEMA_BYTES) return { ok: false, error: "too_big" };
   const recs = schema.split(";");
   if (recs[0] !== "v1") return { ok: false, error: "bad_version" };
   const pipes = [];
@@ -442,10 +541,13 @@ function edParseTessera(schema) {
         const xy = pair.split(".");
         return [Number(xy[0]), Number(xy[1])];
       });
-      if (pts.length < 2 || pts.some((p) => !Number.isInteger(p[0]) || !Number.isInteger(p[1]))) return { ok: false, error: "bad_pipe_pts" };
+      if (pts.length < 2 || pts.length > TESSERA_MAX_PIPE_PTS || pts.some((p) => !Number.isInteger(p[0]) || !Number.isInteger(p[1]))) {
+        return { ok: false, error: "bad_pipe_pts" };
+      }
       const flowIdx = f.length === 3 ? parseIdx(f[2]) : -1;
       if (flowIdx === -2) return { ok: false, error: "bad_idx" };
       pipes.push({ med: f[0], pts, flowIdx });
+      if (pipes.length > TESSERA_MAX_PIPES) return { ok: false, error: "too_many_pipes" };
     } else if (tag === "S:") {
       const f = body.split(",");
       if (f.length < 4 || f.length > 7) return { ok: false, error: "bad_symbol" };
@@ -455,9 +557,11 @@ function edParseTessera(schema) {
       if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(rot)) return { ok: false, error: "bad_symbol_num" };
       const eIdx = f.length >= 5 ? parseIdx(f[4]) : -1;
       const act = f.length >= 6 && f[5] ? f[5] : "n";
+      if (act !== "t" && act !== "n") return { ok: false, error: "bad_act" };
       const alarmIdx = f.length >= 7 ? parseIdx(f[6]) : -1;
       if (eIdx === -2 || alarmIdx === -2) return { ok: false, error: "bad_idx" };
       symbols.push({ kind: f[0], x, y, rot, eIdx, act, alarmIdx });
+      if (symbols.length > TESSERA_MAX_SYMBOLS) return { ok: false, error: "too_many_symbols" };
     } else if (tag === "L:") {
       const f = body.split(",");
       if (f.length < 3 || f.length > 5) return { ok: false, error: "bad_label" };
@@ -468,6 +572,7 @@ function edParseTessera(schema) {
       const prec = f.length >= 4 && f[3] !== "" ? Number(f[3]) : null;
       const unit = f.length >= 5 ? f[4] : "";
       labels.push({ x, y, eIdx, prec, unit });
+      if (labels.length > TESSERA_MAX_LABELS) return { ok: false, error: "too_many_labels" };
     } else if (tag === "B:") {
       const f = body.split(",");
       if (f.length !== 3) return { ok: false, error: "bad_bell" };
@@ -476,6 +581,7 @@ function edParseTessera(schema) {
       const eIdxs = f[2].split("+").map(parseIdx);
       if (!Number.isInteger(x) || !Number.isInteger(y) || !eIdxs.length || eIdxs.some((k) => k < 0)) return { ok: false, error: "bad_bell_val" };
       bells.push({ x, y, eIdxs });
+      if (bells.length > TESSERA_MAX_BELLS) return { ok: false, error: "too_many_bells" };
     } else {
       return { ok: false, error: "unknown_record" };
     }

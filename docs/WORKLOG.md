@@ -384,3 +384,14 @@ Bejegyzés sablon:
 **Tudnivaló a következőnek:**
 - A `src/version.js` szándékosan `0.4.0` maradt az ellenőrzés lezárásáig (a `CHANGELOG.md`-ben `[0.5.0] – kiadatlan` került a `[0.4.0]` fölé).
 - A `docs/TESSERA.md` tartalmazza a teljes `hvac-tessera-v1` drótformátumot és a 19 szimbólumkódot, amelyre a külön `tessera-hvac-drawer` C++ plugin közvetlenül ráépülhet.
+
+## 2026-12-05 – Gemini (Google) – m5-tessera – Az M5 független ellenőrzés (PR #14) találatainak javítása
+**Állapot:** befejezve (utóellenőrzésre vár)
+
+**Elkészült** (PR #14 független review mind az 5 találata — 4× P1, 1× P2 — javítva):
+1. **P1 (cső > 8 pont):** `tesseraSplitPipePoints()` a 8-nál több nem kollineáris pontot tartalmazó csöveket automatikusan átfedő, legfeljebb 8 pontos szakaszokra bontja (`TESSERA_MAX_PIPE_PTS = 8`); `edParseTessera` is elutasítja a 8-nál több pontos nyers rekordot. Egységteszt mindkét repóban.
+2. **P1 (rekorddarabszám-korlátok):** `TESSERA_MAX_PIPES = 24`, `TESSERA_MAX_SYMBOLS = 24`, `TESSERA_MAX_LABELS = 16`, `TESSERA_MAX_BELLS = 6` érvényesítve az exportálóban (szimbólumoknál az entitással/riasztással bíró elemek megmaradnak a nem kötöttek előtt), túllépéskor `pruned` figyelmeztetéssel. Mind a 4 határérték tesztelve (határ és határ+2).
+3. **P1 (`perform-action`):** az exportáló nem bocsát ki `p` műveletkódot; `perform-action`/`call-service` esetén `n` kerül ki és `unsupported_action` figyelmeztetés jelenik meg (HU/EN). A `edParseTessera` és a C++ `hvac_schema.h` is elutasítja a `p` műveletkódot.
+4. **P1 (`light` és nem támogatott domainek):** `TESSERA_ALLOWED_DOMAINS` pontosan megegyezik a `tessera-plugin.yaml` 8 domainjével (`switch`, `binary_sensor`, `sensor`, `climate`, `fan`, `valve`, `water_heater`, `input_boolean`); más domain (pl. `light`) nem kap `e1`–`e12` helyet és `unsupported_domain` figyelmeztetést ad (HU/EN).
+5. **P2 (1024 B puffer vs 1280 B keret):** az exportáló egyszerre ellenőrzi `totalOptionBytes <= 1280` ÉS `schemaBytes <= 1023` feltételeket; a `tessera-hvac-drawer` C++ puffere `schema_str_[1280]`-ra bővült.
+- `docs/TESSERA.md` és `CHANGELOG.md` frissítve; mindkét repó tesztjei kiegészítve.

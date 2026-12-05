@@ -1,0 +1,557 @@
+// Editor model (pure, no DOM). The editor works on a copy of the user's raw
+// configuration (not the normalized one), so keys the editor does not know
+// survive a round trip. Elements are addressed by { kind, id }; ids are unique
+// per list, so a key is "kind:id".
+
+const ED_LISTS = { pipe: "pipes", symbol: "symbols", label: "labels", text: "texts", bell: "bells" };
+const ED_PREFIX = { pipe: "p", symbol: "s", label: "l", text: "t", bell: "b" };
+const ED_KIND_ORDER = ["pipe", "symbol", "label", "text", "bell"];
+const ED_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const ED_HISTORY_MAX = 100;
+const ED_PORT_EPS = 0.5;
+
+// Palette categories. Types missing here fall into "other" (see edPaletteGroups).
+const ED_CATEGORIES = [
+  ["heat_source", ["boiler_gas", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "solar_collector", "pv_panel"]],
+  ["storage", ["buffer_tank", "dhw_tank", "chilled_water_tank", "expansion_vessel", "hydraulic_separator", "plate_heat_exchanger"]],
+  ["pump_valve", [
+    "pump", "valve_2way", "valve_2way_motor", "valve_3way_mix", "valve_3way", "valve_check", "valve_bypass",
+    "valve_balancing", "valve_thermostatic", "valve_safety", "strainer", "air_vent"
+  ]],
+  ["emitter", ["radiator", "floor_heating", "manifold", "fan_coil"]],
+  ["air", [
+    "fan", "fan_axial", "damper", "filter", "heating_coil", "cooling_coil", "heat_recovery_plate", "heat_recovery_wheel",
+    "runaround_coil", "runaround_system", "humidifier", "silencer", "vav_box", "air_diffuser"
+  ]],
+  ["cooling", ["chiller", "ac_outdoor", "ac_indoor", "cooling_tower", "dry_cooler"]],
+  ["measure", [
+    "thermostat", "temp_sensor", "thermometer", "pressure_sensor", "dp_sensor", "flow_switch", "heat_meter",
+    "water_meter", "controller", "motor", "service_switch"
+  ]]
+];
+
+function edRound(v) {
+  return Math.round(v * 100) / 100;
+}
+
+function edSnap(v, grid) {
+  const g = toNumber(grid);
+  if (g === null || g <= 0) return edRound(v);
+  return edRound(Math.round(v / g) * g);
+}
+
+function edKey(ref) {
+  return ref.kind + ":" + ref.id;
+}
+
+function edParseKey(key) {
+  const i = typeof key === "string" ? key.indexOf(":") : -1;
+  if (i < 0) return null;
+  const kind = key.slice(0, i);
+  return ED_LISTS[kind] ? { kind, id: key.slice(i + 1) } : null;
+}
+
+function edList(doc, kind) {
+  const name = ED_LISTS[kind];
+  if (!name) return [];
+  if (!Array.isArray(doc[name])) doc[name] = [];
+  return doc[name];
+}
+
+function edFind(doc, ref) {
+  if (!ref || !ED_LISTS[ref.kind] || !Array.isArray(doc[ED_LISTS[ref.kind]])) return null;
+  return doc[ED_LISTS[ref.kind]].find((el) => isPlainObject(el) && el.id === ref.id) || null;
+}
+
+function edNewId(doc, kind, preferred) {
+  const list = edList(doc, kind);
+  const used = new Set(list.map((el) => (isPlainObject(el) ? el.id : null)));
+  if (typeof preferred === "string" && ED_ID_RE.test(preferred) && !used.has(preferred)) return preferred;
+  let n = list.length;
+  let id;
+  do id = ED_PREFIX[kind] + ++n; while (used.has(id));
+  return id;
+}
+
+// A safe working copy of the raw config: plain data only, every list an array,
+// every element an object with a unique valid id. Non-object list entries are
+// dropped (the card drops them too). Returns a new object.
+function edPrepare(raw) {
+  const doc = isPlainObject(raw) ? safeClone(raw, 16) : {};
+  if (doc.schema === undefined) doc.schema = SCHEMA_VERSION;
+  for (const kind of ED_KIND_ORDER) {
+    const name = ED_LISTS[kind];
+    if (doc[name] === undefined) continue;
+    const src = Array.isArray(doc[name]) ? doc[name].filter(isPlainObject) : [];
+    doc[name] = [];
+    for (const el of src) {
+      el.id = edNewId(doc, kind, el.id);
+      doc[name].push(el);
+    }
+  }
+  return doc;
+}
+
+// Removes empty element lists so the YAML stays short; returns a copy.
+function edOutput(doc) {
+  const out = safeClone(doc, 16) || {};
+  for (const kind of ED_KIND_ORDER) {
+    const name = ED_LISTS[kind];
+    if (Array.isArray(out[name]) && !out[name].length) delete out[name];
+  }
+  return out;
+}
+
+function edAllRefs(doc) {
+  const out = [];
+  for (const kind of ED_KIND_ORDER) {
+    const list = doc[ED_LISTS[kind]];
+    if (!Array.isArray(list)) continue;
+    for (const el of list) if (isPlainObject(el)) out.push({ kind, id: el.id });
+  }
+  return out;
+}
+
+// ---- symbol geometry ----
+
+function edSymRotation(el) {
+  const r = toNumber(el.rotation);
+  const m = r === null ? 0 : ((r % 360) + 360) % 360;
+  return m === 90 || m === 180 || m === 270 ? m : 0;
+}
+
+function edSymScale(el) {
+  const s = toNumber(el.scale);
+  return s === null ? 1 : clamp(s, 0.1, 10);
+}
+
+// Local point -> world point, the same transform as the card's symbol art:
+// rotate(r) scale(mirror ? -s : s, s), then translate(x, y).
+function edLocalToWorld(el, px, py) {
+  const s = edSymScale(el);
+  const lx = px * (el.mirror === true ? -s : s);
+  const ly = py * s;
+  const r = edSymRotation(el);
+  let wx = lx;
+  let wy = ly;
+  if (r === 90) {
+    wx = -ly;
+    wy = lx;
+  } else if (r === 180) {
+    wx = -lx;
+    wy = -ly;
+  } else if (r === 270) {
+    wx = ly;
+    wy = -lx;
+  }
+  return [edRound((toNumber(el.x) || 0) + wx), edRound((toNumber(el.y) || 0) + wy)];
+}
+
+function edPortsWorld(el) {
+  const def = symbolDef(el && el.type);
+  if (!def) return [];
+  return def.ports.map((p) => {
+    const w = edLocalToWorld(el, p.x, p.y);
+    return { name: p.name, x: w[0], y: w[1] };
+  });
+}
+
+// Axis-aligned bounds { x1, y1, x2, y2 } of an element (labels and texts:
+// an estimate from the font size; the studio uses the real DOM box instead).
+function edBounds(kind, el) {
+  const x = toNumber(el.x) || 0;
+  const y = toNumber(el.y) || 0;
+  if (kind === "symbol") {
+    const def = symbolDef(el.type);
+    const size = def ? def.size : [40, 40];
+    const r = edSymRotation(el);
+    const s = edSymScale(el);
+    const w = ((r === 90 || r === 270 ? size[1] : size[0]) / 2) * s;
+    const h = ((r === 90 || r === 270 ? size[0] : size[1]) / 2) * s;
+    return { x1: x - w, y1: y - h, x2: x + w, y2: y + h };
+  }
+  if (kind === "pipe") {
+    const pts = Array.isArray(el.points) ? el.points.filter(Array.isArray) : [];
+    if (!pts.length) return { x1: 0, y1: 0, x2: 0, y2: 0 };
+    const xs = pts.map((p) => toNumber(p[0]) || 0);
+    const ys = pts.map((p) => toNumber(p[1]) || 0);
+    return { x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
+  }
+  if (kind === "bell") {
+    const s = (toNumber(el.scale) || 1) * 15;
+    return { x1: x - s, y1: y - s, x2: x + s, y2: y + s };
+  }
+  const size = toNumber(el.size) || (kind === "text" ? 16 : 14);
+  const len = kind === "text" ? String(el.text || "").length : 6;
+  const w = Math.max(size, len * size * 0.55);
+  const anchor = el.anchor || (kind === "text" ? "start" : "middle");
+  const x1 = anchor === "start" ? x : anchor === "end" ? x - w : x - w / 2;
+  const y1 = kind === "text" ? y - size : y - size / 2;
+  return { x1, y1, x2: x1 + w, y2: y1 + size };
+}
+
+function edUnion(boxes) {
+  if (!boxes.length) return null;
+  return boxes.reduce((a, b) => ({
+    x1: Math.min(a.x1, b.x1),
+    y1: Math.min(a.y1, b.y1),
+    x2: Math.max(a.x2, b.x2),
+    y2: Math.max(a.y2, b.y2)
+  }));
+}
+
+// ---- snapping and pipe routing ----
+
+// Every port of every symbol (except the excluded keys), in world coordinates.
+function edAllPorts(doc, excludeKeys) {
+  const out = [];
+  for (const el of Array.isArray(doc.symbols) ? doc.symbols : []) {
+    if (!isPlainObject(el) || (excludeKeys && excludeKeys.has("symbol:" + el.id))) continue;
+    for (const p of edPortsWorld(el)) out.push({ id: el.id, name: p.name, x: p.x, y: p.y });
+  }
+  return out;
+}
+
+// Nearest port within `radius`, else the grid point. Returns { x, y, port }.
+function edSnapPoint(doc, x, y, grid, radius, excludeKeys) {
+  let best = null;
+  let bestD = radius > 0 ? radius * radius : -1;
+  for (const p of edAllPorts(doc, excludeKeys)) {
+    const d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
+    if (d <= bestD) {
+      bestD = d;
+      best = p;
+    }
+  }
+  if (best) return { x: best.x, y: best.y, port: best };
+  return { x: edSnap(x, grid), y: edSnap(y, grid), port: null };
+}
+
+// Constrains p to a horizontal or vertical line from prev (the larger delta wins).
+function edOrtho(prev, p) {
+  return Math.abs(p[0] - prev[0]) >= Math.abs(p[1] - prev[1]) ? [p[0], prev[1]] : [prev[0], p[1]];
+}
+
+// Points to append after `prev` to reach `target` with right angles only.
+// horizontalFirst: the elbow goes horizontally first.
+function edRoute(prev, target, horizontalFirst) {
+  if (prev[0] === target[0] || prev[1] === target[1]) return [target.slice()];
+  const elbow = horizontalFirst ? [target[0], prev[1]] : [prev[0], target[1]];
+  return [elbow, target.slice()];
+}
+
+// Removes repeated points and middle points of straight runs.
+function edSimplify(points) {
+  const out = [];
+  for (const p of points) {
+    const last = out[out.length - 1];
+    if (last && last[0] === p[0] && last[1] === p[1]) continue;
+    out.push([p[0], p[1]]);
+    while (out.length >= 3) {
+      const a = out[out.length - 3];
+      const b = out[out.length - 2];
+      const c = out[out.length - 1];
+      if ((a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1])) out.splice(out.length - 2, 1);
+      else break;
+    }
+  }
+  return out;
+}
+
+// ---- editing operations (mutate doc, return the affected refs) ----
+
+function edAdd(doc, kind, props) {
+  const el = Object.assign({}, safeClone(props) || {});
+  el.id = edNewId(doc, kind, el.id);
+  edList(doc, kind).push(el);
+  return { kind, id: el.id };
+}
+
+function edDefaults(kind, x, y, extra) {
+  if (kind === "symbol") return Object.assign({ type: "pump", x, y }, extra);
+  if (kind === "label") return Object.assign({ x, y }, extra);
+  if (kind === "text") return Object.assign({ x, y, text: "Text", size: 16 }, extra);
+  if (kind === "bell") return Object.assign({ x, y, entities: [] }, extra);
+  return Object.assign({ medium: "supply", points: [[x, y], [x + 100, y]] }, extra);
+}
+
+function edDelete(doc, refs) {
+  const keys = new Set(refs.map(edKey));
+  for (const kind of ED_KIND_ORDER) {
+    const name = ED_LISTS[kind];
+    if (Array.isArray(doc[name])) doc[name] = doc[name].filter((el) => !(isPlainObject(el) && keys.has(kind + ":" + el.id)));
+  }
+}
+
+function edMovePoint(p, dx, dy) {
+  return [edRound((toNumber(p[0]) || 0) + dx), edRound((toNumber(p[1]) || 0) + dy)];
+}
+
+// Moves the elements by (dx, dy). With follow, pipe ends sitting on a port of
+// a moved symbol move along (the pipe itself not selected), keeping right angles.
+function edMove(doc, refs, dx, dy, follow) {
+  const keys = new Set(refs.map(edKey));
+  let before = [];
+  if (follow) {
+    for (const r of refs) {
+      if (r.kind !== "symbol") continue;
+      const el = edFind(doc, r);
+      if (el) before = before.concat(edPortsWorld(el));
+    }
+  }
+  for (const r of refs) {
+    const el = edFind(doc, r);
+    if (!el) continue;
+    if (r.kind === "pipe") {
+      if (Array.isArray(el.points)) el.points = el.points.map((p) => (Array.isArray(p) ? edMovePoint(p, dx, dy) : p));
+    } else {
+      el.x = edRound((toNumber(el.x) || 0) + dx);
+      el.y = edRound((toNumber(el.y) || 0) + dy);
+    }
+  }
+  if (!before.length || (!dx && !dy)) return;
+  const onPort = (p) => before.some((q) => Math.abs(q.x - p[0]) <= ED_PORT_EPS && Math.abs(q.y - p[1]) <= ED_PORT_EPS);
+  for (const pipe of Array.isArray(doc.pipes) ? doc.pipes : []) {
+    if (!isPlainObject(pipe) || keys.has("pipe:" + pipe.id) || !Array.isArray(pipe.points)) continue;
+    let pts = pipe.points.filter(Array.isArray).map((p) => [toNumber(p[0]) || 0, toNumber(p[1]) || 0]);
+    if (pts.length < 2) continue;
+    const moveStart = onPort(pts[0]);
+    const moveEnd = onPort(pts[pts.length - 1]);
+    if (!moveStart && !moveEnd) continue;
+    if (moveStart && moveEnd) {
+      // Both ends ride along: the whole pipe moves.
+      pipe.points = pts.map((p) => edMovePoint(p, dx, dy));
+      continue;
+    }
+    if (moveEnd) pts.reverse();
+    pts = edFollowStart(pts, dx, dy);
+    if (moveEnd) pts.reverse();
+    pipe.points = pts;
+  }
+}
+
+// Moves the first point of a polyline, keeping the first segment straight.
+function edFollowStart(pts, dx, dy) {
+  const a = pts[0];
+  const b = pts[1];
+  const horiz = a[1] === b[1];
+  const vert = a[0] === b[0];
+  const na = edMovePoint(a, dx, dy);
+  if (pts.length >= 3 && (horiz || vert)) {
+    const nb = horiz ? [b[0], na[1]] : [na[0], b[1]];
+    return edSimplifyKeepEnds([na, nb].concat(pts.slice(2)));
+  }
+  if ((horiz && dy === 0) || (vert && dx === 0) || (!horiz && !vert)) return [na].concat(pts.slice(1));
+  // Two-point pipe moved off its line: add a dog-leg in the middle.
+  let mid;
+  if (horiz) {
+    const mx = edRound((na[0] + b[0]) / 2);
+    mid = [[mx, na[1]], [mx, b[1]]];
+  } else {
+    const my = edRound((na[1] + b[1]) / 2);
+    mid = [[na[0], my], [b[0], my]];
+  }
+  return edSimplifyKeepEnds([na].concat(mid, pts.slice(1)));
+}
+
+function edSimplifyKeepEnds(pts) {
+  const s = edSimplify(pts);
+  return s.length >= 2 ? s : pts;
+}
+
+// Centre of the selection, snapped to the grid (rotation and mirroring pivot).
+function edPivot(doc, refs, grid) {
+  const box = edUnion(refs.map((r) => {
+    const el = edFind(doc, r);
+    return el ? edBounds(r.kind, el) : null;
+  }).filter(Boolean));
+  if (!box) return [0, 0];
+  return [edSnap((box.x1 + box.x2) / 2, grid), edSnap((box.y1 + box.y2) / 2, grid)];
+}
+
+// Rotates the selection by 90 degrees clockwise around its centre; a single
+// symbol rotates in place.
+function edRotate(doc, refs, grid) {
+  const pivot = refs.length === 1 && refs[0].kind === "symbol" ? null : edPivot(doc, refs, grid);
+  const rot = (p) => [edRound(pivot[0] - (p[1] - pivot[1])), edRound(pivot[1] + (p[0] - pivot[0]))];
+  for (const r of refs) {
+    const el = edFind(doc, r);
+    if (!el) continue;
+    if (r.kind === "symbol") el.rotation = (edSymRotation(el) + 90) % 360;
+    if (!pivot) continue;
+    if (r.kind === "pipe") {
+      if (Array.isArray(el.points)) el.points = el.points.filter(Array.isArray).map((p) => rot([toNumber(p[0]) || 0, toNumber(p[1]) || 0]));
+    } else {
+      const np = rot([toNumber(el.x) || 0, toNumber(el.y) || 0]);
+      el.x = np[0];
+      el.y = np[1];
+    }
+  }
+  edTidy(doc, refs);
+}
+
+// Mirrors the selection horizontally (on screen). A rotated symbol keeps the
+// on-screen meaning: horizontal flip = mirror flag toggled and rotation negated.
+function edMirror(doc, refs, grid) {
+  const pivot = refs.length === 1 && refs[0].kind === "symbol" ? null : edPivot(doc, refs, grid);
+  for (const r of refs) {
+    const el = edFind(doc, r);
+    if (!el) continue;
+    if (r.kind === "symbol") {
+      el.mirror = el.mirror !== true;
+      el.rotation = (360 - edSymRotation(el)) % 360;
+    }
+    if (!pivot) continue;
+    if (r.kind === "pipe") {
+      if (Array.isArray(el.points)) el.points = el.points.filter(Array.isArray).map((p) => [edRound(2 * pivot[0] - (toNumber(p[0]) || 0)), toNumber(p[1]) || 0]);
+    } else {
+      el.x = edRound(2 * pivot[0] - (toNumber(el.x) || 0));
+      if (r.kind === "label" || r.kind === "text") {
+        const a = el.anchor || (r.kind === "text" ? "start" : "middle");
+        if (a === "start") el.anchor = "end";
+        else if (a === "end") el.anchor = "start";
+      }
+    }
+  }
+  edTidy(doc, refs);
+}
+
+// Drops default values the editor itself produced (rotation 0, mirror false).
+function edTidy(doc, refs) {
+  for (const r of refs) {
+    if (r.kind !== "symbol") continue;
+    const el = edFind(doc, r);
+    if (!el) continue;
+    if (el.rotation === 0) delete el.rotation;
+    if (el.mirror === false) delete el.mirror;
+  }
+}
+
+// Multiplies the size: symbols and bells by `scale`, labels and texts by `size`.
+function edResize(doc, refs, factor) {
+  for (const r of refs) {
+    const el = edFind(doc, r);
+    if (!el) continue;
+    if (r.kind === "symbol") el.scale = edRound(clamp(edSymScale(el) * factor, 0.1, 10));
+    else if (r.kind === "bell") el.scale = edRound(clamp((toNumber(el.scale) || 1) * factor, 0.3, 5));
+    else if (r.kind === "label" || r.kind === "text") {
+      el.size = edRound(clamp((toNumber(el.size) || (r.kind === "text" ? 16 : 14)) * factor, 4, 200));
+    } else if (r.kind === "pipe") el.width = edRound(clamp((toNumber(el.width) || 6) * factor, 1, 40));
+    if (el.scale === 1 && (r.kind === "symbol" || r.kind === "bell")) delete el.scale;
+  }
+}
+
+// Sets one field; undefined, null or "" removes it.
+function edSetField(doc, ref, key, value) {
+  const el = edFind(doc, ref);
+  if (!el || typeof key !== "string" || FORBIDDEN_KEYS.has(key) || key === "id") return false;
+  if (value === undefined || value === null || value === "") delete el[key];
+  else el[key] = safeClone(value, 12);
+  return true;
+}
+
+// Renames an element; false if the id is invalid or taken.
+function edRename(doc, ref, id) {
+  const el = edFind(doc, ref);
+  if (!el || typeof id !== "string" || !ED_ID_RE.test(id)) return false;
+  if (id === el.id) return true;
+  if (edFind(doc, { kind: ref.kind, id })) return false;
+  el.id = id;
+  return true;
+}
+
+// ---- clipboard ----
+
+function edCopy(doc, refs) {
+  const items = [];
+  for (const r of refs) {
+    const el = edFind(doc, r);
+    if (el) items.push({ kind: r.kind, data: safeClone(el, 16) });
+  }
+  return items.length ? { items } : null;
+}
+
+// Pastes a clipboard with an offset; returns the new refs. Ids are kept when
+// free, else renamed. Symbol ids named in bells are not rewritten.
+function edPaste(doc, clip, dx, dy) {
+  if (!clip || !Array.isArray(clip.items)) return [];
+  const refs = [];
+  for (const it of clip.items) {
+    if (!ED_LISTS[it.kind] || !isPlainObject(it.data)) continue;
+    const el = safeClone(it.data, 16);
+    el.id = edNewId(doc, it.kind, el.id);
+    edList(doc, it.kind).push(el);
+    refs.push({ kind: it.kind, id: el.id });
+  }
+  edMove(doc, refs, dx, dy, false);
+  return refs;
+}
+
+// ---- history ----
+
+function edHistory() {
+  return { past: [], future: [] };
+}
+
+function edSnapshot(doc) {
+  return JSON.stringify(doc);
+}
+
+// Records the state before a change.
+function edRecord(h, doc) {
+  const snap = edSnapshot(doc);
+  if (h.past.length && h.past[h.past.length - 1] === snap) return;
+  h.past.push(snap);
+  if (h.past.length > ED_HISTORY_MAX) h.past.shift();
+  h.future.length = 0;
+}
+
+// Returns the previous document (or null); `doc` is the current one.
+function edUndo(h, doc) {
+  if (!h.past.length) return null;
+  h.future.push(edSnapshot(doc));
+  return JSON.parse(h.past.pop());
+}
+
+function edRedo(h, doc) {
+  if (!h.future.length) return null;
+  h.past.push(edSnapshot(doc));
+  return JSON.parse(h.future.pop());
+}
+
+// ---- palette ----
+
+function edFold(s) {
+  return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+// [{ cat, types: [type...] }] filtered by the query (type name or localized name).
+function edPaletteGroups(lang, query) {
+  const all = SYMBOL_TYPES();
+  const seen = new Set();
+  const groups = [];
+  const q = edFold(query || "").trim();
+  const match = (type) => !q || edFold(type).indexOf(q) >= 0 || edFold(t(lang, "sym." + type)).indexOf(q) >= 0;
+  for (const [cat, types] of ED_CATEGORIES) {
+    const list = types.filter((ty) => all.indexOf(ty) >= 0);
+    list.forEach((ty) => seen.add(ty));
+    const shown = list.filter(match);
+    if (shown.length) groups.push({ cat, types: shown });
+  }
+  const rest = all.filter((ty) => !seen.has(ty) && match(ty));
+  if (rest.length) groups.push({ cat: "other", types: rest });
+  return groups;
+}
+
+// Elements whose bounds intersect the rectangle (rubber-band selection).
+function edHitRect(doc, rect, boundsOf) {
+  const x1 = Math.min(rect.x1, rect.x2);
+  const x2 = Math.max(rect.x1, rect.x2);
+  const y1 = Math.min(rect.y1, rect.y2);
+  const y2 = Math.max(rect.y1, rect.y2);
+  return edAllRefs(doc).filter((r) => {
+    const el = edFind(doc, r);
+    const b = boundsOf ? boundsOf(r, el) : edBounds(r.kind, el);
+    return b && b.x1 <= x2 && b.x2 >= x1 && b.y1 <= y2 && b.y2 >= y1;
+  });
+}

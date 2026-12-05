@@ -1,0 +1,532 @@
+// Property panel of the drawing studio. Everything is built with
+// createElement / textContent / value; no markup strings.
+// S is the studio: { doc, sel, lang, cfg, problems, setField(ref, key, value, rebuild),
+// apply(fn, rebuild), select(refs), rename(ref, id) }.
+
+const ED_ACTION_KEYS = ["tap_action", "hold_action", "double_tap_action"];
+const ED_COND_KEYS = ["state", "state_not", "above", "below", "unavailable"];
+
+function edNode(tag, cls, text) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text !== undefined && text !== null) el.textContent = String(text);
+  return el;
+}
+
+function edLabelled(text, control, check, key) {
+  const wrap = edNode("label", "fld" + (check ? " chk" : ""));
+  if (key) control.setAttribute("data-f", key);
+  if (check) {
+    wrap.appendChild(control);
+    wrap.appendChild(edNode("span", "", text));
+  } else {
+    wrap.appendChild(edNode("span", "", text));
+    wrap.appendChild(control);
+  }
+  return wrap;
+}
+
+// Text / number / entity input. onCommit(value) returns false to mark it invalid.
+function edTextField(text, value, onCommit, opts) {
+  const o = opts || {};
+  const input = edNode(o.multiline ? "textarea" : "input");
+  if (!o.multiline) input.type = o.type || "text";
+  if (o.list) input.setAttribute("list", o.list);
+  if (o.placeholder) input.placeholder = o.placeholder;
+  if (o.step) input.step = o.step;
+  if (o.multiline) input.rows = o.rows || 3;
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.value = value === undefined || value === null ? "" : String(value);
+  input.addEventListener("change", () => {
+    const ok = onCommit(input.value);
+    input.setAttribute("aria-invalid", ok === false ? "true" : "false");
+  });
+  return edLabelled(text, input, false, o.key || text);
+}
+
+function edCheckField(text, checked, onChange, key) {
+  const input = edNode("input");
+  input.type = "checkbox";
+  input.checked = !!checked;
+  input.addEventListener("change", () => onChange(input.checked));
+  return edLabelled(text, input, true, key || text);
+}
+
+function edSelectField(text, value, options, onChange, key) {
+  const sel = edNode("select");
+  for (const [v, label] of options) {
+    const o = edNode("option", "", label);
+    o.value = v;
+    sel.appendChild(o);
+  }
+  sel.value = value;
+  sel.addEventListener("change", () => onChange(sel.value));
+  return edLabelled(text, sel, false, key || text);
+}
+
+function edNumOrNull(v) {
+  return String(v).trim() === "" ? null : toNumber(v);
+}
+
+// Entity field: valid entity id or empty (removes the key).
+function edEntityField(S, text, value, onValue, key) {
+  return edTextField(text, value, (v) => {
+    const s = v.trim();
+    if (s && !isEntityId(s)) return false;
+    onValue(s || null);
+    return true;
+  }, { list: "ed-entities", placeholder: "domain.object_id", key });
+}
+
+function edNumField(S, ref, key, text, el, step) {
+  return edTextField(text, el[key], (v) => {
+    const n = edNumOrNull(v);
+    if (String(v).trim() !== "" && n === null) return false;
+    S.setField(ref, key, n, false);
+    return true;
+  }, { type: "number", step: step || "any", key });
+}
+
+function edStrField(S, ref, key, text, el, multiline) {
+  return edTextField(text, el[key], (v) => {
+    S.setField(ref, key, v, false);
+    return true;
+  }, { multiline, key });
+}
+
+function edIdField(S, ref) {
+  return edTextField(t(S.lang, "ed.f.id"), ref.id, (v) => S.rename(ref, v.trim()), { key: "id" });
+}
+
+function edXY(S, ref, el) {
+  const pair = edNode("div", "pair");
+  pair.appendChild(edNumField(S, ref, "x", t(S.lang, "ed.f.x"), el));
+  pair.appendChild(edNumField(S, ref, "y", t(S.lang, "ed.f.y"), el));
+  return pair;
+}
+
+// ---- actions ----
+
+function edActionBox(S, ref, el, key, kind) {
+  const L = S.lang;
+  const box = edNode("div", "box");
+  const cur = isPlainObject(el[key]) ? el[key] : null;
+  // alarm-list is valid on every element (CONFIG.md 15): a bell opens its own list, others the whole card's.
+  const names = ["none", "more-info", "toggle", "perform-action", "navigate", "url", "alarm-list"];
+  const opts = [["", t(L, "ed.act.default")]].concat(names.map((n) => [n, t(L, "ed.act." + n)]));
+  let value = cur && typeof cur.action === "string" ? (cur.action === "call-service" ? "perform-action" : cur.action) : "";
+  if (value && names.indexOf(value) < 0) opts.push([value, value]);
+  box.appendChild(edSelectField(t(L, "ed.f." + key), value, opts, (v) => {
+    if (!v) S.setField(ref, key, null, true);
+    else {
+      const next = { action: v };
+      if (cur && cur.confirmation) next.confirmation = cur.confirmation;
+      S.setField(ref, key, next, true);
+    }
+  }, key));
+  if (!cur || !value || value === "none") return box;
+  const setSub = (sub, v) => {
+    S.apply(() => {
+      const a = edFind(S.doc, ref)[key];
+      if (v === null || v === "") delete a[sub];
+      else a[sub] = v;
+    }, false);
+  };
+  if (value === "perform-action") {
+    box.appendChild(edTextField(t(L, "ed.f.perform_action"), cur.perform_action || cur.service || "", (v) => {
+      const s = v.trim();
+      if (s && !/^[a-z_]+\.[a-z0-9_]+$/.test(s)) return false;
+      S.apply(() => {
+        const a = edFind(S.doc, ref)[key];
+        delete a.service;
+        if (cur.action === "call-service") a.action = "perform-action";
+        if (s) a.perform_action = s;
+        else delete a.perform_action;
+      }, false);
+      return true;
+    }, { key: key + ".perform_action", placeholder: "light.turn_on" }));
+    const data = cur.data !== undefined ? cur.data : cur.service_data;
+    box.appendChild(edTextField(t(L, "ed.f.data"), data === undefined ? "" : JSON.stringify(data), (v) => {
+      const s = v.trim();
+      let obj = null;
+      if (s) {
+        try {
+          obj = JSON.parse(s);
+        } catch (e) {
+          return false;
+        }
+        if (!isPlainObject(obj)) return false;
+      }
+      S.apply(() => {
+        const a = edFind(S.doc, ref)[key];
+        delete a.service_data;
+        if (obj) a.data = safeClone(obj);
+        else delete a.data;
+      }, false);
+      return true;
+    }, { key: key + ".data", placeholder: '{"brightness_pct": 50}' }));
+  } else if (value === "navigate") {
+    box.appendChild(edTextField(t(L, "ed.f.navigation_path"), cur.navigation_path || "", (v) => {
+      const s = v.trim();
+      if (s && (s[0] !== "/" || s[1] === "/")) return false;
+      setSub("navigation_path", s);
+      return true;
+    }, { key: key + ".navigation_path" }));
+  } else if (value === "url") {
+    box.appendChild(edTextField(t(L, "ed.f.url_path"), cur.url_path || "", (v) => {
+      const s = v.trim();
+      if (s && !/^https?:\/\/[^\s]+$/i.test(s)) return false;
+      setSub("url_path", s);
+      return true;
+    }, { key: key + ".url_path" }));
+  }
+  if (value !== "alarm-list") {
+    box.appendChild(edCheckField(t(L, "ed.f.confirmation"), !!cur.confirmation, (on) => {
+      setSub("confirmation", on ? (isPlainObject(cur.confirmation) ? cur.confirmation : true) : null);
+    }, key + ".confirmation"));
+  }
+  return box;
+}
+
+// ---- state rules ----
+
+function edRulePrimary(when) {
+  if (!isPlainObject(when)) return "always";
+  for (const k of ED_COND_KEYS) if (when[k] !== undefined) return k;
+  return "always";
+}
+
+function edRuleValueText(when, k) {
+  if (!isPlainObject(when) || when[k] === undefined) return "";
+  return Array.isArray(when[k]) ? when[k].join(", ") : String(when[k]);
+}
+
+function edRuleValue(k, text) {
+  if (k === "unavailable") return true;
+  if (k === "above" || k === "below") return toNumber(text);
+  const list = String(text).split(",").map((s) => s.trim()).filter((s) => s !== "");
+  if (!list.length) return null;
+  return list.length === 1 ? list[0] : list;
+}
+
+function edRulesBox(S, ref, el) {
+  const L = S.lang;
+  const box = edNode("div", "box");
+  box.appendChild(edNode("div", "cap", t(L, "ed.rules")));
+  const rules = Array.isArray(el.state_rules) ? el.state_rules : [];
+  if (!rules.length) box.appendChild(edNode("div", "ed-muted", t(L, "ed.rule_auto")));
+  const edit = (fn) => S.apply(() => {
+    const e = edFind(S.doc, ref);
+    if (!Array.isArray(e.state_rules)) e.state_rules = [];
+    fn(e.state_rules);
+    if (!e.state_rules.length) delete e.state_rules;
+  }, true);
+  rules.forEach((r, i) => {
+    if (!isPlainObject(r)) return;
+    const row = edNode("div", "rule");
+    const prim = edRulePrimary(r.when);
+    const condOpts = ED_COND_KEYS.concat(["always"]).map((k) => [k, t(L, "ed.cond." + k)]);
+    const cond = edSelectField("#" + (i + 1), prim, condOpts, (k) => {
+      edit((list) => {
+        const w = isPlainObject(list[i].when) ? list[i].when : {};
+        const old = edRuleValueText(w, prim);
+        if (prim !== "always") delete w[prim];
+        if (k !== "always") {
+          const v = edRuleValue(k, k === "above" || k === "below" ? (toNumber(old) === null ? "0" : old) : old || "on");
+          w[k] = v === null ? (k === "above" || k === "below" ? 0 : "on") : v;
+        }
+        list[i].when = w;
+      });
+    }, "rule" + i + ".cond");
+    row.appendChild(cond);
+    if (prim !== "always" && prim !== "unavailable") {
+      row.appendChild(edTextField(t(L, "ed.rule_value"), edRuleValueText(r.when, prim), (v) => {
+        const val = edRuleValue(prim, v);
+        if (val === null) return false;
+        S.apply(() => {
+          edFind(S.doc, ref).state_rules[i].when[prim] = val;
+        }, false);
+        return true;
+      }, { key: "rule" + i + ".value", type: prim === "above" || prim === "below" ? "number" : "text" }));
+    } else {
+      row.appendChild(edNode("span"));
+    }
+    const looks = LOOKS.map((l) => [l, t(L, "look." + l)]);
+    row.appendChild(edSelectField(t(L, "ed.rule_look"), typeof r.look === "string" ? r.look : "running", looks, (v) => {
+      S.apply(() => {
+        edFind(S.doc, ref).state_rules[i].look = v;
+      }, false);
+    }, "rule" + i + ".look"));
+    const extra = isPlainObject(r.when) ? Object.keys(r.when).filter((k) => k !== prim) : [];
+    if (extra.length) row.appendChild(edNode("div", "more", t(L, "ed.rule_more") + ": " + extra.join(", ")));
+    const btns = edNode("div", "btns");
+    const mk = (label, txt, fn, disabled) => {
+      const b = edNode("button", "ed-btn", txt);
+      b.type = "button";
+      b.title = label;
+      b.setAttribute("aria-label", label + " #" + (i + 1));
+      b.disabled = !!disabled;
+      b.addEventListener("click", fn);
+      btns.appendChild(b);
+    };
+    mk(t(L, "ed.rule_up"), "↑", () => edit((list) => list.splice(i - 1, 0, list.splice(i, 1)[0])), i === 0);
+    mk(t(L, "ed.rule_down"), "↓", () => edit((list) => list.splice(i + 1, 0, list.splice(i, 1)[0])), i === rules.length - 1);
+    mk(t(L, "ed.rule_del"), "✕", () => edit((list) => list.splice(i, 1)));
+    row.appendChild(btns);
+    box.appendChild(row);
+  });
+  const add = edNode("button", "ed-btn", "+ " + t(L, "ed.rule_add"));
+  add.type = "button";
+  add.setAttribute("data-f", "rule_add");
+  add.addEventListener("click", () => edit((list) => list.push({ when: { state: "on" }, look: "running" })));
+  box.appendChild(add);
+  return box;
+}
+
+// ---- per kind ----
+
+function edSymbolProps(S, ref, el, out) {
+  const L = S.lang;
+  const types = SYMBOL_TYPES().map((ty) => [ty, t(L, "sym." + ty)]).sort((a, b) => a[1].localeCompare(b[1]));
+  if (types.every((o) => o[0] !== el.type)) types.unshift([String(el.type), String(el.type)]);
+  out.appendChild(edSelectField(t(L, "ed.f.type"), String(el.type), types, (v) => S.setField(ref, "type", v, true), "type"));
+  out.appendChild(edStrField(S, ref, "name", t(L, "ed.f.name"), el));
+  out.appendChild(edEntityField(S, t(L, "ed.f.entity"), el.entity, (v) => S.setField(ref, "entity", v, false), "entity"));
+  out.appendChild(edStrField(S, ref, "attribute", t(L, "ed.f.attribute"), el));
+  out.appendChild(edXY(S, ref, el));
+  const pair = edNode("div", "pair");
+  pair.appendChild(edSelectField(t(L, "ed.f.rotation"), String(edSymRotation(el)), [["0", "0"], ["90", "90"], ["180", "180"], ["270", "270"]], (v) => {
+    S.setField(ref, "rotation", v === "0" ? null : Number(v), false);
+  }, "rotation"));
+  pair.appendChild(edNumField(S, ref, "scale", t(L, "ed.f.scale"), el, "0.1"));
+  out.appendChild(pair);
+  out.appendChild(edCheckField(t(L, "ed.f.mirror"), el.mirror === true, (on) => S.setField(ref, "mirror", on ? true : null, false), "mirror"));
+  const alarmEntity = typeof el.alarm === "string" ? el.alarm : isPlainObject(el.alarm) ? el.alarm.entity : "";
+  out.appendChild(edEntityField(S, t(L, "ed.f.alarm"), alarmEntity, (v) => {
+    S.apply(() => {
+      const e = edFind(S.doc, ref);
+      if (!v) delete e.alarm;
+      else if (isPlainObject(e.alarm)) e.alarm.entity = v;
+      else e.alarm = v;
+    }, false);
+  }, "alarm"));
+  out.appendChild(edEntityField(S, t(L, "ed.f.manual"), isPlainObject(el.manual) ? el.manual.entity : "", (v) => {
+    S.setField(ref, "manual", v ? Object.assign({}, isPlainObject(el.manual) ? el.manual : {}, { entity: v }) : null, false);
+  }, "manual"));
+  const def = symbolDef(el.type);
+  if ((def && def.position) || el.position) {
+    const box = edNode("div", "box");
+    const pos = isPlainObject(el.position) ? el.position : null;
+    box.appendChild(edCheckField(t(L, "ed.f.position"), !!pos, (on) => S.setField(ref, "position", on ? { min: 0, max: 100 } : null, true), "position"));
+    if (pos) {
+      const pp = edNode("div", "pair");
+      const setPos = (k) => (v) => {
+        const n = edNumOrNull(v);
+        if (String(v).trim() !== "" && n === null) return false;
+        S.apply(() => {
+          const p = edFind(S.doc, ref).position;
+          if (n === null) delete p[k];
+          else p[k] = n;
+        }, false);
+        return true;
+      };
+      pp.appendChild(edTextField(t(L, "ed.f.pos_min"), pos.min, setPos("min"), { type: "number", key: "position.min" }));
+      pp.appendChild(edTextField(t(L, "ed.f.pos_max"), pos.max, setPos("max"), { type: "number", key: "position.max" }));
+      box.appendChild(pp);
+    }
+    out.appendChild(box);
+  }
+  for (const k of ED_ACTION_KEYS) out.appendChild(edActionBox(S, ref, el, k, "symbol"));
+  out.appendChild(edRulesBox(S, ref, el));
+}
+
+function edPipeProps(S, ref, el, out) {
+  const L = S.lang;
+  const media = SVG_MEDIA.map((m) => [m, t(L, "ed.medium." + m) + " (" + m + ")"]);
+  out.appendChild(edSelectField(t(L, "ed.f.medium"), SVG_MEDIA.indexOf(el.medium) >= 0 ? el.medium : "generic", media, (v) => {
+    S.setField(ref, "medium", v, false);
+    S.lastMedium = v;
+  }, "medium"));
+  out.appendChild(edNumField(S, ref, "width", t(L, "ed.f.width"), el));
+  out.appendChild(edTextField(t(L, "ed.f.color"), el.color, (v) => {
+    const s = v.trim();
+    if (s) {
+      const errs = [];
+      if (cfgColor(errs, "", s) === null) return false;
+    }
+    S.setField(ref, "color", s || null, false);
+    return true;
+  }, { key: "color", placeholder: "#e53935" }));
+  out.appendChild(edEntityField(S, t(L, "ed.f.flow"), el.flow, (v) => S.setField(ref, "flow", v, false), "flow"));
+  out.appendChild(edCheckField(t(L, "ed.f.dashed"), el.dashed === true, (on) => S.setField(ref, "dashed", on ? true : null, false), "dashed"));
+  out.appendChild(edNode("div", "ed-muted", t(L, "ed.f.points", { n: Array.isArray(el.points) ? el.points.length : 0 })));
+}
+
+function edAnchorField(S, ref, el, def) {
+  const L = S.lang;
+  const opts = ["start", "middle", "end"].map((a) => [a, t(L, "ed.anchor." + a)]);
+  return edSelectField(t(L, "ed.f.anchor"), el.anchor || def, opts, (v) => S.setField(ref, "anchor", v === def ? null : v, false), "anchor");
+}
+
+function edLabelProps(S, ref, el, out) {
+  const L = S.lang;
+  out.appendChild(edEntityField(S, t(L, "ed.f.entity"), el.entity, (v) => S.setField(ref, "entity", v, false), "entity"));
+  out.appendChild(edStrField(S, ref, "attribute", t(L, "ed.f.attribute"), el));
+  out.appendChild(edXY(S, ref, el));
+  const pair = edNode("div", "pair");
+  pair.appendChild(edStrField(S, ref, "prefix", t(L, "ed.f.prefix"), el));
+  pair.appendChild(edStrField(S, ref, "suffix", t(L, "ed.f.suffix"), el));
+  out.appendChild(pair);
+  const pair2 = edNode("div", "pair");
+  pair2.appendChild(edNumField(S, ref, "precision", t(L, "ed.f.precision"), el, "1"));
+  pair2.appendChild(edNumField(S, ref, "size", t(L, "ed.f.size"), el));
+  out.appendChild(pair2);
+  out.appendChild(edAnchorField(S, ref, el, "middle"));
+  for (const k of ED_ACTION_KEYS) out.appendChild(edActionBox(S, ref, el, k, "label"));
+  out.appendChild(edRulesBox(S, ref, el));
+}
+
+function edTextProps(S, ref, el, out) {
+  const L = S.lang;
+  out.appendChild(edStrField(S, ref, "text", t(L, "ed.f.text"), el, true));
+  out.appendChild(edXY(S, ref, el));
+  out.appendChild(edNumField(S, ref, "size", t(L, "ed.f.size"), el));
+  out.appendChild(edAnchorField(S, ref, el, "start"));
+  out.appendChild(edCheckField(t(L, "ed.f.bold"), el.weight === "bold", (on) => S.setField(ref, "weight", on ? "bold" : null, false), "weight"));
+  for (const k of ED_ACTION_KEYS) out.appendChild(edActionBox(S, ref, el, k, "text"));
+}
+
+function edBellProps(S, ref, el, out) {
+  const L = S.lang;
+  out.appendChild(edStrField(S, ref, "name", t(L, "ed.f.name"), el));
+  const list = Array.isArray(el.entities) ? el.entities : el.entity ? [el.entity] : [];
+  out.appendChild(edTextField(t(L, "ed.f.entities"), list.join("\n"), (v) => {
+    const ents = v.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
+    if (ents.some((e) => !isEntityId(e))) return false;
+    S.apply(() => {
+      const e = edFind(S.doc, ref);
+      delete e.entity;
+      e.entities = ents;
+    }, false);
+    return true;
+  }, { multiline: true, rows: 4, key: "entities", list: "ed-entities" }));
+  out.appendChild(edXY(S, ref, el));
+  out.appendChild(edNumField(S, ref, "scale", t(L, "ed.f.scale"), el, "0.1"));
+  out.appendChild(edCheckField(t(L, "ed.f.alarm_unavailable"), el.alarm_unavailable === true, (on) => S.setField(ref, "alarm_unavailable", on ? true : null, false), "alarm_unavailable"));
+  for (const k of ED_ACTION_KEYS) out.appendChild(edActionBox(S, ref, el, k, "bell"));
+}
+
+// ---- panel ----
+
+function edCanvasProps(S, out) {
+  const L = S.lang;
+  const doc = S.doc;
+  const box = edNode("div", "box");
+  box.appendChild(edNode("div", "cap", t(L, "ed.canvas")));
+  const setRoot = (fn) => S.apply(() => fn(S.doc), false);
+  box.appendChild(edTextField(t(L, "ed.f.title"), doc.title, (v) => {
+    setRoot((d) => {
+      if (v.trim()) d.title = v;
+      else delete d.title;
+    });
+    return true;
+  }, { key: "title" }));
+  const cv = isPlainObject(doc.canvas) ? doc.canvas : {};
+  const setCv = (k, min, max) => (v) => {
+    const n = edNumOrNull(v);
+    if (String(v).trim() !== "" && (n === null || n < min || n > max)) return false;
+    setRoot((d) => {
+      if (!isPlainObject(d.canvas)) d.canvas = {};
+      if (n === null) delete d.canvas[k];
+      else d.canvas[k] = n;
+    });
+    S.fitSoon();
+    return true;
+  };
+  const pair = edNode("div", "pair");
+  pair.appendChild(edTextField(t(L, "ed.f.cv_width"), cv.width, setCv("width", 10, 10000), { type: "number", key: "canvas.width", placeholder: "800" }));
+  pair.appendChild(edTextField(t(L, "ed.f.cv_height"), cv.height, setCv("height", 10, 10000), { type: "number", key: "canvas.height", placeholder: "450" }));
+  box.appendChild(pair);
+  const pair2 = edNode("div", "pair");
+  pair2.appendChild(edTextField(t(L, "ed.f.grid"), cv.grid, setCv("grid", 1, 200), { type: "number", key: "canvas.grid", placeholder: "10" }));
+  pair2.appendChild(edSelectField(t(L, "ed.f.background"), cv.background === "card" ? "card" : "none", [["none", t(L, "ed.bg.none")], ["card", t(L, "ed.bg.card")]], (v) => {
+    setRoot((d) => {
+      if (!isPlainObject(d.canvas)) d.canvas = {};
+      if (v === "none") delete d.canvas.background;
+      else d.canvas.background = v;
+    });
+  }, "canvas.background"));
+  box.appendChild(pair2);
+  const op = isPlainObject(doc.options) ? doc.options : {};
+  const defs = { animations: true, show_unavailable: true, alarm_blink: true, alarm_summary: false };
+  for (const k of Object.keys(defs)) {
+    const cur = typeof op[k] === "boolean" ? op[k] : defs[k];
+    box.appendChild(edCheckField(t(L, "ed.opt." + k), cur, (on) => {
+      setRoot((d) => {
+        if (!isPlainObject(d.options)) d.options = {};
+        if (on === defs[k]) delete d.options[k];
+        else d.options[k] = on;
+        if (!Object.keys(d.options).length) delete d.options;
+      });
+    }, "options." + k));
+  }
+  out.appendChild(box);
+}
+
+function edElementName(S, r) {
+  const el = edFind(S.doc, r);
+  if (!el) return r.id;
+  if (r.kind === "symbol") return el.name || t(S.lang, "sym." + el.type);
+  if (r.kind === "text") return String(el.text || "").slice(0, 40);
+  if (r.kind === "label" || r.kind === "pipe") return el.entity || el.flow || el.medium || "";
+  if (r.kind === "bell") return el.name || "";
+  return "";
+}
+
+function edElementList(S, refs, out) {
+  const list = edNode("div", "el-list");
+  for (const r of refs.slice(0, 500)) {
+    const b = edNode("button", "el-item");
+    b.type = "button";
+    b.appendChild(document.createTextNode(t(S.lang, "ed.kind." + r.kind) + " · " + r.id + " "));
+    b.appendChild(edNode("small", "", edElementName(S, r)));
+    b.addEventListener("click", () => S.select([r], true));
+    list.appendChild(b);
+  }
+  out.appendChild(list);
+}
+
+function edBuildProps(S, out) {
+  while (out.firstChild) out.removeChild(out.firstChild);
+  const L = S.lang;
+  out.appendChild(edNode("h3", "", t(L, "ed.props")));
+  const sel = S.sel.filter((r) => edFind(S.doc, r));
+  if (S.problems.length) {
+    out.appendChild(edNode("div", "cap", t(L, "ed.problems", { n: S.problems.length })));
+    const ul = edNode("ul", "probs");
+    for (const e of S.problems.slice(0, 30)) ul.appendChild(edNode("li", "", (e.path || "(root)") + ": " + t(L, "err." + e.code, e.params)));
+    out.appendChild(ul);
+  }
+  if (!sel.length) {
+    edCanvasProps(S, out);
+    const all = edAllRefs(S.doc);
+    out.appendChild(edNode("h3", "", t(L, "ed.elements", { n: all.length })));
+    edElementList(S, all, out);
+    return;
+  }
+  if (sel.length > 1) {
+    out.appendChild(edNode("div", "cap", t(L, "ed.multi_selected", { n: sel.length })));
+    edElementList(S, sel, out);
+    return;
+  }
+  const ref = sel[0];
+  const el = edFind(S.doc, ref);
+  out.appendChild(edNode("div", "cap", t(L, "ed.kind." + ref.kind)));
+  out.appendChild(edIdField(S, ref));
+  if (ref.kind === "symbol") edSymbolProps(S, ref, el, out);
+  else if (ref.kind === "pipe") edPipeProps(S, ref, el, out);
+  else if (ref.kind === "label") edLabelProps(S, ref, el, out);
+  else if (ref.kind === "text") edTextProps(S, ref, el, out);
+  else if (ref.kind === "bell") edBellProps(S, ref, el, out);
+}

@@ -327,3 +327,21 @@ function svgApplyRoles(item, lang) {
     node.setAttribute("role", "img");
   }
 }
+
+// Palette thumbnail of a built-in symbol (editor). Returns an <svg> or null.
+function svgSymbolPreview(type) {
+  const def = symbolDef(type);
+  if (!def) return null;
+  const w = def.size[0];
+  const h = def.size[1];
+  const m = 3;
+  const svg = svgEl("svg", "", {
+    viewBox: svgNum(-w / 2 - m) + " " + svgNum(-h / 2 - m) + " " + svgNum(w + 2 * m) + " " + svgNum(h + 2 * m),
+    "aria-hidden": "true",
+    focusable: "false",
+  });
+  const g = svgEl("g");
+  g.innerHTML = def.draw({}); // static-markup: built-in symbol drawing, no user text
+  svg.appendChild(g);
+  return svg;
+}

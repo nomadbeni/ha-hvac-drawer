@@ -553,6 +553,312 @@ def test_alarms(browser, base):
     p.close()
 
 
+# ---- M3 editor ----
+
+STUDIO = "window.harness.editor._studio"
+
+
+def ed_doc(p):
+    return p.js("JSON.parse(JSON.stringify(%s.doc))" % STUDIO)
+
+
+def ed_count(p, key):
+    return p.js("(%s.doc.%s || []).length" % (STUDIO, key))
+
+
+def ed_open(p):
+    p.page.locator("hvac-drawer-card-editor .open-studio").click()
+    p.page.wait_for_selector("hvac-drawer-card-editor dialog.studio svg.st-canvas .ed-scene g.symbols")
+
+
+def ed_node_center(p, kind_layer, eid):
+    box = p.page.locator('hvac-drawer-card-editor .ed-scene g.%s [data-id="%s"]' % (kind_layer, eid)).first.bounding_box()
+    return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+
+def ed_canvas_point(p, x, y):
+    """Client coordinates of a drawing point (canvas units)."""
+    return p.js("""([x, y]) => { const s = %s; const r = s.svg.getBoundingClientRect();
+      return [r.left + x * s.zoom, r.top + y * s.zoom]; }""" % STUDIO, [x, y])
+
+
+def test_editor(browser, base):
+    for vw, vh in [(390, 800), (1366, 900)]:
+        for theme in THEMES:
+            name = "editor %dpx %s" % (vw, theme)
+            print(name)
+            p = Page(browser, base, (vw, vh))
+            p.open("harness.html", fixture="hybrid", theme=theme, editor="1", lang="hu")
+            check(p.js("typeof customElements.get('hvac-drawer-card').getConfigElement") == "function", name + ": getConfigElement")
+            check(p.page.locator("hvac-drawer-card-editor .ed-ai").count() == 1, name + ": AI notice in the editor")
+            n_req = len(p.requests)
+            ed_open(p)
+            check(p.js("%s.shell.open === true" % STUDIO), name + ": studio dialog open (modal)")
+            exp = hybrid_counts(p)
+            check(p.page.locator("hvac-drawer-card-editor .ed-scene .sym").count() == exp["symbols"], name + ": symbols drawn in the studio")
+            overflow = p.js("document.documentElement.scrollWidth > window.innerWidth")
+            check(not overflow, name + ": horizontal overflow")
+            pal = p.page.locator("hvac-drawer-card-editor .pal-item").count()
+            check(pal == p.js("document.querySelector('hvac-drawer-card-editor').shadowRoot.querySelectorAll('.pal-item').length") and pal >= 58, name + ": palette has every symbol (%d)" % pal)
+            if vw < 900:
+                check(not p.page.locator("hvac-drawer-card-editor .st-pal").is_visible(), name + ": palette folded on phone")
+                p.page.locator("hvac-drawer-card-editor .st-toggle").first.click()
+                check(p.page.locator("hvac-drawer-card-editor .st-pal").is_visible(), name + ": palette opens")
+            search = p.page.locator("hvac-drawer-card-editor .pal-search")
+            search.fill("szivattyu")
+            hits = p.page.locator("hvac-drawer-card-editor .pal-item").count()
+            check(0 < hits < 10, name + ": palette search (%d hits)" % hits)
+            before = ed_count(p, "symbols")
+            p.page.locator('hvac-drawer-card-editor .pal-item[data-type="pump"]').click()
+            check(ed_count(p, "symbols") == before + 1, name + ": palette click adds a symbol")
+            added = p.js("%s.sel[0]" % STUDIO)
+            check(added and added["kind"] == "symbol", name + ": new symbol selected")
+            p.page.keyboard.press("Control+z")
+            check(ed_count(p, "symbols") == before, name + ": undo")
+            p.page.keyboard.press("Control+y")
+            check(ed_count(p, "symbols") == before + 1, name + ": redo")
+            check(not p.errors, name + ": console errors: %s" % p.errors)
+            check(len(p.requests) == n_req, name + ": no network requests in the editor")
+            p.close()
+
+    name = "editor interactions"
+    print(name)
+    p = Page(browser, base, (1366, 900))
+    p.dialog_accept = True
+    p.open("harness.html", fixture="hybrid", editor="1")
+    ed_open(p)
+    p.clear_log()
+    # select + drag with grid snap; the connected pipe end follows
+    doc = ed_doc(p)
+    k1 = [s for s in doc["symbols"] if s["id"] == "k1"][0]
+    cx, cy = ed_node_center(p, "symbols", "k1")
+    p.page.mouse.move(cx, cy)
+    p.page.mouse.down()
+    p.page.mouse.move(cx + 20, cy + 33, steps=5)
+    p.page.mouse.up()
+    doc = ed_doc(p)
+    k1b = [s for s in doc["symbols"] if s["id"] == "k1"][0]
+    check(k1b["x"] != k1["x"] or k1b["y"] != k1["y"], name + ": drag moves the symbol")
+    check(k1b["x"] % 10 == 0 and k1b["y"] % 10 == 0, name + ": drag snaps to the grid (%s, %s)" % (k1b["x"], k1b["y"]))
+    check(p.js("%s.sel.length" % STUDIO) == 1, name + ": dragged symbol selected")
+    # rotate, mirror, copy/paste, delete with the keyboard
+    p.page.keyboard.press("r")
+    check([s for s in ed_doc(p)["symbols"] if s["id"] == "k1"][0].get("rotation") == 90, name + ": R rotates")
+    p.page.keyboard.press("m")
+    check([s for s in ed_doc(p)["symbols"] if s["id"] == "k1"][0].get("mirror") is True, name + ": M mirrors")
+    n = ed_count(p, "symbols")
+    p.page.keyboard.press("Control+c")
+    p.page.keyboard.press("Control+v")
+    check(ed_count(p, "symbols") == n + 1, name + ": copy / paste")
+    p.page.keyboard.press("Delete")
+    check(ed_count(p, "symbols") == n, name + ": Delete removes the pasted copy")
+    p.page.keyboard.press("ArrowRight")
+    # rubber band selection on empty space
+    x1, y1 = ed_canvas_point(p, 5, 5)
+    x2, y2 = ed_canvas_point(p, 300, 300)
+    p.page.mouse.move(x1, y1)
+    p.page.mouse.down()
+    p.page.mouse.move(x2, y2, steps=5)
+    p.page.mouse.up()
+    check(p.js("%s.sel.length" % STUDIO) >= 3, name + ": selection box selects several elements")
+    p.page.keyboard.press("Escape")
+    check(p.js("%s.sel.length" % STUDIO) == 0, name + ": Escape clears the selection")
+    # pipe tool: right angles, snaps to a port and finishes there
+    n_pipes = ed_count(p, "pipes")
+    p.page.keyboard.press("p")
+    a = ed_canvas_point(p, 1000, 560)
+    b = ed_canvas_point(p, 1063, 497)
+    p.page.mouse.click(*a)
+    p.page.mouse.click(*b)
+    p.page.mouse.dblclick(*b)
+    doc = ed_doc(p)
+    check(len(doc["pipes"]) == n_pipes + 1, name + ": pipe tool adds a pipe")
+    pts = doc["pipes"][-1]["points"]
+    ortho = all(pts[i][0] == pts[i + 1][0] or pts[i][1] == pts[i + 1][1] for i in range(len(pts) - 1))
+    check(ortho and len(pts) >= 2, name + ": pipe has right angles only: %s" % pts)
+    # property panel: entity field
+    p.page.keyboard.press("Escape")
+    cx, cy = ed_node_center(p, "symbols", "k1")
+    p.page.mouse.click(cx, cy)
+    ent = p.page.locator('hvac-drawer-card-editor .st-props input[data-f="entity"]')
+    ent.fill("switch.uj_szivattyu")
+    ent.press("Tab")
+    check([s for s in ed_doc(p)["symbols"] if s["id"] == "k1"][0].get("entity") == "switch.uj_szivattyu", name + ": entity field")
+    ent.fill("not an entity")
+    ent.press("Tab")
+    check(ent.get_attribute("aria-invalid") == "true", name + ": invalid entity marked")
+    check([s for s in ed_doc(p)["symbols"] if s["id"] == "k1"][0].get("entity") == "switch.uj_szivattyu", name + ": invalid entity not stored")
+    # actions and state rules
+    p.page.locator('hvac-drawer-card-editor .st-props select[data-f="tap_action"]').select_option("navigate")
+    nav = p.page.locator('hvac-drawer-card-editor .st-props input[data-f="tap_action.navigation_path"]')
+    nav.fill("/lovelace/kazan")
+    nav.press("Tab")
+    k1c = [s for s in ed_doc(p)["symbols"] if s["id"] == "k1"][0]
+    check(k1c.get("tap_action") == {"action": "navigate", "navigation_path": "/lovelace/kazan"}, name + ": tap action: %s" % k1c.get("tap_action"))
+    p.page.locator('hvac-drawer-card-editor .st-props button[data-f="rule_add"]').click()
+    k1c = [s for s in ed_doc(p)["symbols"] if s["id"] == "k1"][0]
+    check(k1c.get("state_rules", [])[-1:] == [{"when": {"state": "on"}, "look": "running"}], name + ": add state rule")
+    # id rename: duplicate refused
+    idf = p.page.locator('hvac-drawer-card-editor .st-props input[data-f="id"]')
+    idf.fill("k2")
+    idf.press("Tab")
+    check(idf.get_attribute("aria-invalid") == "true", name + ": duplicate id refused")
+    # import / export
+    p.page.locator('hvac-drawer-card-editor button[aria-label="Import / export"]').click()
+    ta = p.page.locator("hvac-drawer-card-editor .io textarea")
+    check("symbols:" in ta.input_value(), name + ": YAML export")
+    ta.fill("a: &x [1]\nb: *x\n")
+    p.page.locator("hvac-drawer-card-editor .io button.primary").click()
+    check("line 1" in p.page.locator("hvac-drawer-card-editor .io .msg").text_content(), name + ": alias rejected with line number")
+    ta.fill("type: custom:hvac-drawer-card\nsymbols:\n  - id: only\n    type: pump\n    x: 100\n    y: 100\n")
+    p.page.locator("hvac-drawer-card-editor .io button.primary").click()
+    doc = ed_doc(p)
+    check([s["id"] for s in doc.get("symbols", [])] == ["only"], name + ": YAML import replaces the drawing")
+    check(any("Importing replaces" in d for d in p.dialogs), name + ": import asks for confirmation")
+    p.page.keyboard.press("Escape")
+    check(p.page.locator("hvac-drawer-card-editor .io").count() == 0, name + ": Escape closes import / export")
+    p.page.keyboard.press("Control+z")
+    check(ed_count(p, "symbols") > 1, name + ": import can be undone")
+    # no service calls or actions while editing
+    acts = [e for e in p.log() if e["type"] in ("callService", "hass-action", "hass-more-info")]
+    check(not acts, name + ": no actions while editing: %s" % acts)
+    # Done -> config-changed -> card re-renders
+    p.page.locator("hvac-drawer-card-editor .st-bar .ed-btn.primary").click()
+    changed = [e for e in p.log() if e["type"] == "config-changed"]
+    check(len(changed) == 1, name + ": Done fires config-changed once")
+    cfg = p.js("window.harness.lastConfig")
+    check(cfg and cfg.get("type") == "custom:hvac-drawer-card", name + ": type kept")
+    k1d = [s for s in cfg["symbols"] if s["id"] == "k1"][0]
+    check(k1d.get("entity") == "switch.uj_szivattyu", name + ": change reaches the card config")
+    check(p.page.locator('hvac-drawer-card .sym[data-id="k1"]').count() == 1, name + ": card re-rendered")
+    check(p.js("!window.harness.editor._studio"), name + ": studio closed")
+    # Cancel with changes asks first
+    ed_open(p)
+    p.dialogs.clear()
+    p.page.keyboard.press("Delete")  # nothing selected: no change
+    p.page.locator('hvac-drawer-card-editor .pal-item[data-type="pump"]').click()
+    p.dialog_accept = False
+    p.page.locator("hvac-drawer-card-editor .st-bar .ed-btn:not(.primary)").click()
+    check(p.dialogs and p.js("!!window.harness.editor._studio"), name + ": Cancel asks, dismiss keeps the studio")
+    p.dialog_accept = True
+    p.page.locator("hvac-drawer-card-editor .st-bar .ed-btn:not(.primary)").click()
+    check(p.js("!window.harness.editor._studio"), name + ": Cancel closes")
+    check(len([e for e in p.log() if e["type"] == "config-changed"]) == 1, name + ": Cancel does not change the config")
+    check(not p.errors, name + ": console errors: %s" % p.errors)
+    p.close()
+
+    # Pipe snapping to a port (fresh page)
+    name = "editor pipe to port"
+    print(name)
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", editor="1")
+    ed_open(p)
+    p.page.keyboard.press("p")
+    check(p.page.locator("hvac-drawer-card-editor .ed-port").count() > 20, name + ": ports shown in the pipe tool")
+    # k1 is a pump at its configured place: find its out port from the drawn port markers near it
+    target = p.js("""() => { const st = %s; const s = st.doc.symbols.find(x => x.id === 'k1');
+        const rot = s.rotation || 0; return { x: s.x, y: s.y, rot }; }""" % STUDIO)
+    start = ed_canvas_point(p, target["x"] - 100, target["y"] + 100)
+    near = ed_canvas_point(p, target["x"] - 19, target["y"] + 2)  # close to the "in" port (-20, 0)
+    n_pipes = ed_count(p, "pipes")
+    p.page.mouse.click(*start)
+    p.page.mouse.move(*near)
+    check(p.page.locator("hvac-drawer-card-editor .ed-port.hot").count() == 1, name + ": port highlighted")
+    p.page.mouse.click(*near)
+    doc = ed_doc(p)
+    check(len(doc["pipes"]) == n_pipes + 1, name + ": clicking a port finishes the pipe")
+    pts = doc["pipes"][-1]["points"]
+    check(pts[-1] == [target["x"] - 20, target["y"]], name + ": pipe ends exactly on the port: %s" % pts)
+    ortho = all(pts[i][0] == pts[i + 1][0] or pts[i][1] == pts[i + 1][1] for i in range(len(pts) - 1))
+    check(ortho, name + ": right angles to the port: %s" % pts)
+    check(not p.errors, name + ": console errors: %s" % p.errors)
+    p.close()
+
+
+def test_editor_touch(browser, base):
+    # Touch (tablet): tap selects, one finger on empty space pans, multi-select toggle
+    name = "editor touch"
+    print(name)
+    p = Page(browser, base, (768, 1024), has_touch=True, is_mobile=True)
+    p.open("harness.html", fixture="hybrid", editor="1")
+    ed_open(p)
+    cx, cy = ed_node_center(p, "symbols", "k1")
+    p.page.touchscreen.tap(cx, cy)
+    check(p.js("%s.sel.map(r => r.id).join()" % STUDIO) == "k1", name + ": tap selects")
+    for _ in range(4):
+        p.page.locator('hvac-drawer-card-editor button[aria-label="Zoom in"]').click()
+    sl = p.js("%s.view.scrollLeft" % STUDIO)
+    ex, ey = ed_canvas_point(p, 600, 40)
+    p.js("""([x, y]) => { const svg = %s.svg; const o = { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, composed: true, button: 0 };
+        svg.dispatchEvent(new PointerEvent('pointerdown', Object.assign({ clientX: x, clientY: y }, o)));
+        svg.dispatchEvent(new PointerEvent('pointermove', Object.assign({ clientX: x - 120, clientY: y }, o)));
+        svg.dispatchEvent(new PointerEvent('pointerup', Object.assign({ clientX: x - 120, clientY: y }, o))); }""" % STUDIO, [ex, ey])
+    check(p.js("%s.view.scrollLeft" % STUDIO) > sl, name + ": one-finger drag on empty space pans")
+    check(p.js("%s.sel.length" % STUDIO) == 1, name + ": panning keeps the selection")
+    p.page.locator('hvac-drawer-card-editor button[aria-label="Multi-select"]').click()
+    p.page.locator('hvac-drawer-card-editor button[aria-label="Fit drawing"]').click()
+    cx, cy = ed_node_center(p, "symbols", "k2")
+    p.page.touchscreen.tap(cx, cy)
+    check(p.js("%s.sel.length" % STUDIO) == 2, name + ": multi-select adds with a tap")
+    check(not p.errors, name + ": console errors: %s" % p.errors)
+    p.close()
+
+
+def test_editor_review_fixes(browser, base):
+    # Regression checks for docs/reviews/0.3.0-2026-12-05.md findings 1-3.
+    name = "editor review fixes"
+    print(name)
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", editor="1")
+    p.js("""() => { const c = JSON.parse(JSON.stringify(window.harness.config));
+        c.symbols.push({ id: "ghost", type: "no_such_type", x: 10, y: 10 });
+        window.harness.editor.setConfig(c); }""")
+    ed_open(p)
+    probs = lambda: p.js("%s.problems.map(e => e.code)" % STUDIO)
+    check("unknown_type" in probs(), name + ": unknown_type listed on open")
+    p.page.locator('hvac-drawer-card-editor .pal-item[data-type="pump"]').click()
+    check("unknown_type" in probs(), name + ": unknown_type kept after an edit (finding 1)")
+    p.page.keyboard.press("Control+z")
+    check("unknown_type" in probs(), name + ": unknown_type kept after undo")
+    # finding 2: alarm-list selectable on a symbol
+    cx, cy = ed_node_center(p, "symbols", "k1")
+    p.page.mouse.click(cx, cy)
+    opts = p.page.locator('hvac-drawer-card-editor .st-props select[data-f="tap_action"] option').evaluate_all("o => o.map(x => x.value)")
+    check("alarm-list" in opts, name + ": alarm-list offered on a symbol (finding 2)")
+    # finding 3a: manual entity change re-renders the live preview
+    p.js("%s.items.get('symbol:k1').node.setAttribute('data-test-mark', '1')" % STUDIO)
+    p.js("window.harness.setState('input_boolean.kazan_kor1_kezi', 'on')")
+    p.page.wait_for_timeout(100)
+    check(p.js("!%s.items.get('symbol:k1').node.hasAttribute('data-test-mark')" % STUDIO), name + ": manual entity change redraws (finding 3a)")
+    check(p.js("%s.items.get('symbol:k1').node.getAttribute('data-manual')" % STUDIO) == "1", name + ": manual mark shown live")
+    # finding 3b: pointercancel during a palette drag removes the ghost and adds nothing
+    n = ed_count(p, "symbols")
+    item = p.page.locator('hvac-drawer-card-editor .pal-item[data-type="pump"]')
+    item.scroll_into_view_if_needed()
+    box = item.bounding_box()
+    x, y = box["x"] + 10, box["y"] + 10
+    p.page.mouse.move(x, y)
+    p.page.mouse.down()
+    p.page.mouse.move(x + 300, y, steps=4)
+    check(p.page.locator("hvac-drawer-card-editor .pal-ghost").count() == 1, name + ": ghost shown while dragging")
+    p.js("window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, clientX: 600, clientY: 300 }))")
+    check(p.page.locator("hvac-drawer-card-editor .pal-ghost").count() == 0, name + ": pointercancel removes the ghost (finding 3b)")
+    p.page.mouse.up()
+    check(ed_count(p, "symbols") == n, name + ": cancelled drag adds nothing")
+    # successful drag from the palette onto the canvas
+    tx, ty = ed_canvas_point(p, 700, 560)
+    p.page.mouse.move(x, y)
+    p.page.mouse.down()
+    p.page.mouse.move(tx, ty, steps=6)
+    p.page.mouse.up()
+    new = p.js("%s.doc.symbols[%s.doc.symbols.length - 1]" % (STUDIO, STUDIO))
+    check(ed_count(p, "symbols") == n + 1 and new["type"] == "pump" and new["x"] == 700 and new["y"] == 560,
+          name + ": drag from the palette drops on the snapped point: %s" % new)
+    check(p.page.locator("hvac-drawer-card-editor .pal-ghost").count() == 0, name + ": ghost removed after drop")
+    check(not p.errors, name + ": console errors: %s" % p.errors)
+    p.close()
+
+
 def screenshots(browser, base):
     for theme in THEMES:
         p = Page(browser, base, (1200, 900))
@@ -560,6 +866,16 @@ def screenshots(browser, base):
         out = os.path.join(ROOT, "docs", "img", "example-hybrid-%s.png" % theme)
         os.makedirs(os.path.dirname(out), exist_ok=True)
         p.page.locator("hvac-drawer-card").screenshot(path=out)
+        print("wrote " + os.path.relpath(out, ROOT))
+        p.close()
+    for theme in THEMES:
+        p = Page(browser, base, (1366, 800))
+        p.open("harness.html", fixture="hybrid", theme=theme, editor="1", lang="hu")
+        ed_open(p)
+        cx, cy = ed_node_center(p, "symbols", "k1")
+        p.page.mouse.click(cx, cy)
+        out = os.path.join(ROOT, "docs", "img", "editor-%s.png" % theme)
+        p.page.screenshot(path=out)
         print("wrote " + os.path.relpath(out, ROOT))
         p.close()
 
@@ -580,6 +896,9 @@ def main():
             test_double_tap(browser, base)
             test_gallery(browser, base)
             test_alarms(browser, base)
+            test_editor(browser, base)
+            test_editor_touch(browser, base)
+            test_editor_review_fixes(browser, base)
             if UPDATE:
                 screenshots(browser, base)
         finally:

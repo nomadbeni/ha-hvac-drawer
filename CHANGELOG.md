@@ -2,6 +2,24 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
+## [0.3.0] – 2026-12-05 (M3)
+
+### Hozzáadva
+- Grafikus szerkesztő (`getConfigElement`): a kártya szerkesztőablakából teljes képernyős rajzfelület nyílik (natív modális `<dialog>`), a **Kész** a szabványos `config-changed` eseménnyel adja vissza a rajzot, a **Mégse** elveti (kérdez, ha volt módosítás).
+- Szimbólumpaletta kategóriákkal és keresővel (magyar/angol név, típusnév), húzással vagy kattintással.
+- Kijelölés (egyes, Shift/Ctrl, többes kijelölés kapcsoló, kijelölő keret), mozgatás rácsra illesztéssel, forgatás 90°, tükrözés, méretezés, törlés, másolás/beillesztés/kettőzés/kivágás, visszavonás/újra (100 lépés), nagyítás.
+- Csőrajzolás derékszögű szakaszokkal, rácsra és csatlakozási pontra illesztéssel; töréspontok húzása, törlése, beszúrása; mozgatott szimbólum portjain végződő csővégek követik a szimbólumot.
+- Tulajdonságpanel: entitás (javaslatok a HA entitásaiból), műveletek, állapotszabályok, riasztás és kézi üzem entitás, szelepállás, rajzlap- és kártyabeállítások, elemlista, konfigurációs hibák.
+- Import / export YAML-ban és JSON-ban (512 KiB korlát, saját, korlátozott YAML-olvasó: horgony, alias, tag, több dokumentum tiltva; `__proto__` kulcsok eldobva; ellenőrzés a kártya szabályaival; visszavonható).
+- Érintéses használat (koppintás, egyujjas görgetés üres helyen, többes kijelölés kapcsoló) és billentyűparancsok gépen.
+- `canvas.grid`: a szerkesztő rácsosztása (alap 10).
+- Új egységtesztek (`test/unit/editor.test.mjs`) és böngészős tesztek (szerkesztő 390 és 1366 px, világos/sötét, érintés, import, `config-changed`).
+
+### Javítva (a független ellenőrzés nyomán, `docs/reviews/0.3.0-2026-12-05.md`)
+- A szerkesztő problémalistája szerkesztés és visszavonás után is mutatja az ismeretlen szimbólumtípust (`unknown_type`).
+- Az `alarm-list` művelet minden elemen választható a tulajdonságpanelen, nem csak harangon.
+- Az élő előnézet a kártya teljes entitáslistáját figyeli (kézi üzem, szabály- és `alarm_when`-entitások is); megszakított palettás húzás (`pointercancel`) nem hagy kint előnézeti képet.
+
 ## [0.2.0] – 2026-12-05 (M2)
 
 ### Hozzáadva

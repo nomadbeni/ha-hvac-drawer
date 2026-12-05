@@ -61,7 +61,7 @@
       { id: "l_out", x: 110, y: 205, entity: "sensor.kulso_homerseklet", precision: 1, size: 13 },
       { id: "l_buf_top", x: 400, y: 168, entity: "sensor.puffer_felso_homerseklet", precision: 1, size: 12 },
       { id: "l_buf_bot", x: 400, y: 236, entity: "sensor.puffer_also_homerseklet", precision: 1, size: 12 },
-      { id: "l_dhw", x: 400, y: 510, entity: "sensor.hmv_homerseklet", precision: 1, size: 12 },
+      { id: "l_dhw", x: 400, y: 440, entity: "sensor.hmv_homerseklet", precision: 1, size: 12 },
       { id: "l_flow", x: 520, y: 128, entity: "sensor.kor1_elore_homerseklet", precision: 1, size: 12,
         state_rules: [{ when: { above: 60 }, look: "warning" }] },
       { id: "l_press", x: 290, y: 262, entity: "sensor.futes_nyomas", precision: 1, size: 12 },
@@ -116,8 +116,8 @@
       pipes: [{ id: "p1", medium: "supply", points: [[20, 100], [380, 100]] }],
       symbols: [
         { id: "good", type: "pump", x: 100, y: 100, entity: "switch.kazan_kor1_szivattyu" },
-        { id: "bad_type", type: "pump_xyz", x: 200, y: 100 },
-        { id: "bad_pos", type: "pump", entity: "switch.kazan_kor1_szivattyu" }
+        { id: "bad_pos", type: "pump", entity: "switch.kazan_kor1_szivattyu" },
+        { id: "bad_type", type: "pump_xyz", x: 200, y: 100 }
       ],
       labels: [{ id: "l_bad", x: 100, y: 40, entity: "Switch.BAD ID" }],
       texts: [{ id: "t1", x: 20, y: 180, text: "Still rendered", size: 14 }]

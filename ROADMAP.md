@@ -18,7 +18,7 @@ Cél: a tároló úgy álljon, hogy bármely ügynök beszélgetés nélkül el 
 - [x] HACS validáló munkafolyamat (egyelőre csak kézi indítással, lásd M1)
 - [x] GitHub beállítások: leírás, témák (topics), issues bekapcsolva (2026-12-05, tulajdonosi jóváhagyással)
 
-## M1 – Megjelenítő kártya (v0.1.0) — `[~]` ág: `m1-megjelenito`, független ellenőrzésre vár
+## M1 – Megjelenítő kártya (v0.1.0) — `[~]` ág: `m1-megjelenito`, ellenőrizve, beolvasztásra és kiadásra vár
 
 Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások szerint változnak, kattintásra a HA standard művelete fut. HACS-ból telepíthető.
 
@@ -50,13 +50,14 @@ Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások sz
 - [x] Hőleadók: `radiator`, `floor_heating`, `manifold`
 - [x] Mérés, szabályozás: `thermostat`, `temp_sensor`, `pressure_sensor`, `flow_switch`, `controller`
 - [x] Szimbólum-galéria oldal (`test/gallery.html`) minden állapottal, képek a `docs/img/symbols/` mappába
+- [x] Lapos szimbólumstílus a tulajdonos ikonjaiból + 2. szimbólumkészlet (37 típus, az M4-ből előrehozva, tulajdonosi kérésre)
 
 **Dokumentáció és kiadás**
 - [x] README: telepítés HACS-ból lépésenként, első kártya YAML példa, képernyőképek (kitalált adatokkal)
 - [x] `docs/CONFIG.md`: teljes konfigurációs leírás példákkal (HU, EN összefoglaló)
 - [x] Példa: „Hibrid fűtés” mintaséma (`examples/hybrid-heating.yaml`), kitalált entitásokkal
 - [x] HACS validáció: indítás push/PR-re is, zöld (PR #1)
-- [ ] Független ellenőrzés → `docs/reviews/0.1.0-*.md`
+- [x] Független ellenőrzés → `docs/reviews/0.1.0-2026-12-05.md` (GLM), `-2.md` (Gemini, teljes kód), `-3.md` (Gemini, utóellenőrzés: elfogadva)
 - [ ] Kiadás v0.1.0 (tulajdonosi jóváhagyás után)
 
 ## M2 – Riasztáskezelés (v0.2.0)
@@ -85,9 +86,9 @@ Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások sz
 
 ## M4 – Ikonkészlet bővítés (v0.4.0)
 
-- [ ] Légtechnika készlet (lásd `docs/SYMBOLS.md` 2. készlet)
-- [ ] Hűtés készlet
-- [ ] Egyéb (szolár, hőközpont, mérők)
+- [~] Légtechnika készlet: alapelemek kész (2. készlet, 2026-12-05, M1 ágon a tulajdonos kérésére); hiányzik: légkezelő keret, tűzvédelmi csappantyú, légcsatorna-érzékelők
+- [~] Hűtés készlet: hűtőgép, hűtőtorony, szárazhűtő, fan-coil, klímaegységek kész; hiányzik: kompresszor, VRF beltéri
+- [~] Egyéb: napkollektor, hő- és vízmérő, szennyfogó kész; hiányzik: hőközpont, vízlágyító, gáz- és villanymérő
 - [ ] Saját SVG szimbólum import engedélylistás tisztítással + biztonsági tesztek (rosszindulatú SVG minták)
 - [ ] Független ellenőrzés, kiadás v0.4.0
 

@@ -1,17 +1,17 @@
 # HVAC Drawer – gépészeti folyamatábra kártya Home Assistanthoz
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
-![Állapot: fejlesztés alatt (M1)](https://img.shields.io/badge/%C3%A1llapot-fejleszt%C3%A9s%20alatt%20(M1)-yellow)
+![Állapot: v0.1.0 (M1)](https://img.shields.io/badge/%C3%A1llapot-v0.1.0%20(M1)-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-> **Állapot: fejlesztés alatt (M1).** A megjelenítő kártya (konfiguráció, szabálymotor, 1. szimbólumkészlet, kattintás) készül; még nincs kiadás, ezért a HACS-es telepítés az első kiadás (v0.1.0) után működik. A grafikus szerkesztő és a riasztás harang későbbi mérföldkő. Hol tart: [ROADMAP.md](ROADMAP.md).
+> **Állapot: v0.1.0, az első kiadás (M1).** A megjelenítő kártya (konfiguráció, szabálymotor, 58 szimbólum, kattintás) elkészült, független MI-ellenőrzésen átment; valós Home Assistant példányban még kevés tapasztalat van vele. A grafikus szerkesztő és a riasztás harang későbbi mérföldkő. Hol tart: [ROADMAP.md](ROADMAP.md).
 
 Egyedi Lovelace kártya, amellyel gépészeti folyamatábrát (fűtés, hűtés, légtechnika) lehet rajzolni és élőben megjeleníteni a Home Assistantban, az épületfelügyeleti SCADA/HMI rendszerek mintájára, kisebb léptékben.
 
 ## Mit tud / mit fog tudni
 
-- **Séma rajzolása:** szimbólumok (kazán, hőszivattyú, szivattyú, szelepek, tárolók, radiátor, padlófűtés, érzékelők…), csővezetékek közegszínekkel, feliratok.
-- **Entitás a szimbólum mögött:** a szivattyú forog, ha jár; a szelep mutatja az állását; a hibás elem piros felkiáltójelet kap; a nem elérhető szaggatott körvonalat.
+- **Séma rajzolása:** 58 szimbólum (kazán, hőszivattyú, szivattyú, szelepek, tárolók, radiátor, padlófűtés, érzékelők, ventilátor, zsalu, kalorifer, hővisszanyerő, hűtőgép, mérők…), csővezetékek közegszínekkel, feliratok.
+- **Entitás a szimbólum mögött:** a szivattyú, szelep, kazán az állapot színét kapja, a ventilátor forog, ha jár; a szelep mutatja az állását; a hibás elem piros felkiáltójelet kap; a nem elérhető szaggatott körvonalat.
 - **Állapotszabályok:** beállítható, hogy melyik entitásértékre hogyan nézzen ki az elem (állapot, határérték, attribútum).
 - **Kezelés úgy, mint bármely HA entitásnál:** kattintásra kapcsolás (toggle), a megszokott részletes ablak (more-info), szolgáltatáshívás vagy navigálás. Megerősítés kérhető.
 - **Riasztáskezelés (M2, tervezett):** kis harang tehető a sémára; jelez, ha a hozzá kötött entitások valamelyike hibában van; kattintásra az aktív riasztások listája.
@@ -21,7 +21,7 @@ Egyedi Lovelace kártya, amellyel gépészeti folyamatábrát (fűtés, hűtés,
 
 ## Telepítés
 
-Az első kiadásig (v0.1.0) a HACS nem tud érdemben telepíteni, mert a HACS a legutóbbi GitHub Release-t tölti le. Addig a kézi telepítés a járható út.
+A HACS a legutóbbi GitHub Release-t (első: v0.1.0) tölti le. Kézi telepítéshez ugyanez a `dist/ha-hvac-drawer.js` fájl kell.
 
 ### HACS (egyéni tárolóként)
 
@@ -95,11 +95,11 @@ A projektet MI-ügynökök fejlesztik egymás után, mérföldkövenként. Minde
 
 A kártya megjelenítő és kezelő felület. Nem helyettesíti a gépészeti rendszer saját védelmeit és szabályozását; a beavatkozások felelőssége a felhasználóé. Gépészeti rendszer tervezése és kivitelezése szakember feladata.
 
-Nem hivatalos termék. Nem áll kapcsolatban a Home Assistant / Open Home Foundation, a Tessera projekt, sem épületautomatizálási gyártók egyikével sem. A szimbólumok saját rajzok.
+Nem hivatalos termék. Nem áll kapcsolatban a Home Assistant / Open Home Foundation, a Tessera projekt, sem épületautomatizálási gyártók egyikével sem. A szimbólumok saját rajzok: a tároló tulajdonosának saját ikonjai alapján készültek.
 
 ## MI-jelölés
 
-A tárolóban minden kódot és leírást teljes egészében mesterséges intelligencia (Claude, Anthropic) készít; minden kiadás előtt egy másik, független MI ellenőrzi.
+A tárolóban minden kódot és leírást teljes egészében mesterséges intelligencia (Claude, Anthropic) készítette, az ellenőrzést egy másik MI végezte (GLM, Z.ai; Gemini, Google; jelentések: [docs/reviews/](docs/reviews/)). Minden további kiadás előtt is független MI-ellenőrzés lesz.
 
 ## Licenc
 
@@ -111,14 +111,14 @@ A tárolóban minden kódot és leírást teljes egészében mesterséges intell
 
 **HVAC Drawer** is a custom Home Assistant Lovelace card (installable through HACS as a custom repository, category *Dashboard*) for drawing and displaying live mechanical schematics (heating, cooling, ventilation), similar to a small SCADA/HMI. Symbols are bound to entities and change appearance according to configurable state rules; tapping a symbol behaves like any HA entity (toggle, more-info, perform action, navigate). An alarm bell shows when bound entities are in a fault state. A graphical editor and support for Tessera ESP32 touch displays are planned.
 
-**Status:** under development (M1): the display card is being built; there is no release yet. See [ROADMAP.md](ROADMAP.md).
+**Status:** v0.1.0, the first release (M1): the display card is done and passed an independent AI review; little real-world Home Assistant experience so far. See [ROADMAP.md](ROADMAP.md).
 
-**Install:** HACS → Custom repositories → `https://github.com/nomadbeni/ha-hvac-drawer`, category *Dashboard* (works after the first release, v0.1.0); or manually copy `dist/ha-hvac-drawer.js` to `config/www/` and add `/local/ha-hvac-drawer.js` as a JavaScript module resource. Then use `type: custom:hvac-drawer-card`.
+**Install:** HACS → Custom repositories → `https://github.com/nomadbeni/ha-hvac-drawer`, category *Dashboard* (HACS downloads the latest GitHub release, first: v0.1.0); or manually copy `dist/ha-hvac-drawer.js` to `config/www/` and add `/local/ha-hvac-drawer.js` as a JavaScript module resource. Then use `type: custom:hvac-drawer-card`.
 
 **Configuration:** see [docs/CONFIG.md](docs/CONFIG.md) (Hungarian, with an English summary at the end) and the example [examples/hybrid-heating.yaml](examples/hybrid-heating.yaml) (fictional heat pump + gas boiler hybrid heating schematic).
 
-**Not affiliated** with Home Assistant / Open Home Foundation, the Tessera project or any building-automation vendor. All symbols are original drawings.
+**Not affiliated** with Home Assistant / Open Home Foundation, the Tessera project or any building-automation vendor. All symbols are original drawings, based on the repository owner's own icon set.
 
-**AI notice:** All code and documentation in this repository are created entirely by AI (Claude, Anthropic); every release is reviewed by another, independent AI before publication.
+**AI notice:** All code and documentation in this repository were created entirely by AI (Claude, Anthropic); the review was done by another AI (GLM, Z.ai; Gemini, Google; reports in [docs/reviews/](docs/reviews/)). Every further release will also be reviewed by an independent AI.
 
 License: MIT.

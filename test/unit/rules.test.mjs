@@ -171,6 +171,12 @@ test("computePipeView", () => {
   assert.deepEqual(U.computePipeView({ flow: "sensor.g" }, st), { flowing: true, unavailable: false });
   assert.deepEqual(U.computePipeView({ flow: "sensor.u" }, st), { flowing: false, unavailable: true });
   assert.deepEqual(U.computePipeView({ flow: "sensor.nope" }, st), { flowing: false, unavailable: true });
+  // valve entities report open / opening / closed / closing
+  const vs = states(S("valve.a", "open"), S("valve.b", "opening"), S("valve.c", "closed"), S("valve.d", "closing"));
+  assert.equal(U.computePipeView({ flow: "valve.a" }, vs).flowing, true);
+  assert.equal(U.computePipeView({ flow: "valve.b" }, vs).flowing, true);
+  assert.equal(U.computePipeView({ flow: "valve.c" }, vs).flowing, false);
+  assert.equal(U.computePipeView({ flow: "valve.d" }, vs).flowing, false);
 });
 
 test("trackedEntities", () => {

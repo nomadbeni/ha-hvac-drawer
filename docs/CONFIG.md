@@ -1,6 +1,6 @@
 # Konfigurációs referencia
 
-Ez a dokumentum a **HVAC Drawer** kártya (`custom:hvac-drawer-card`) konfigurációját írja le, a séma 1. változatában (`schema: 1`). A forrása a kód (`src/config.js`, `src/rules.js`, `src/format.js`, `src/symbols/heating.js`); ha eltérést találsz, a kód az erősebb, és az eltérést jelezd. A tervezési háttér az [ARCHITECTURE.md](ARCHITECTURE.md) 4. pontjában van.
+Ez a dokumentum a **HVAC Drawer** kártya (`custom:hvac-drawer-card`) konfigurációját írja le, a séma 1. változatában (`schema: 1`). A forrása a kód (`src/config.js`, `src/rules.js`, `src/format.js`, `src/symbols/kit.js`, `src/symbols/heating.js`, `src/symbols/library.js`); ha eltérést találsz, a kód az erősebb, és az eltérést jelezd. A tervezési háttér az [ARCHITECTURE.md](ARCHITECTURE.md) 4. pontjában van.
 
 A teljes, kipróbálható példa: [examples/hybrid-heating.yaml](../examples/hybrid-heating.yaml). Minden példában szereplő entitás kitalált.
 
@@ -57,8 +57,8 @@ texts: []
 | `canvas.height` | szám | `450` | 10 … 10000, mint fent. |
 | `canvas.background` | `none` \| `card` | `none` | `card`: a vászon a kártya háttérszínével kitöltött; `none`: átlátszó. |
 | `options` | objektum | lásd lent | Kártyaszintű beállítások. Nem objektum: `bad_value`. |
-| `options.animations` | igaz/hamis | `true` | Animációk (forgó szivattyú, ventilátor, folyás). Ha `false`, nincs animáció. A böngésző `prefers-reduced-motion` beállítása ettől függetlenül is leállítja. Nem logikai érték: `bad_value`, alapérték. |
-| `options.show_unavailable` | igaz/hamis | `true` | Ha `false`, a nem elérhető entitás nem kap külön „nem elérhető” megjelenést. |
+| `options.animations` | igaz/hamis | `true` | Animációk (forgó ventilátorlapát, folyás a csőben). Ha `false`, nincs animáció. A böngésző `prefers-reduced-motion` beállítása ettől függetlenül is leállítja. Nem logikai érték: `bad_value`, alapérték. |
+| `options.show_unavailable` | igaz/hamis | `true` | Ha `false`, a nem elérhető entitás nem kap külön „nem elérhető” megjelenést: sem a szimbólum (jel, szaggatott körvonal), sem a felirat, sem a cső (halványítás). |
 | `options.action_handler` | `auto` \| `hass` \| `internal` | `auto` | Ki hajtsa végre a kattintás műveletét, lásd a [10. pontot](#10-műveletek). |
 | `pipes`, `symbols`, `labels`, `texts` | lista | üres | Lásd a következő pontokat. Nem lista: `bad_list`. Legfeljebb 500 elem listánként (`too_many`, a többi kimarad). |
 | `bells` | – | – | M2, most figyelmen kívül marad. |
@@ -109,7 +109,7 @@ pipes:
 | `medium` | szöveg | `generic` | A közeg neve: kisbetű és `_`, 1–32 karakter. Meghatározza a színt, lásd a [13. pontot](#13-csőközegek-és-színek). Érvénytelen név: `bad_value`, `generic`. |
 | `width` | szám | `6` | Vonalvastagság, 1 … 40. |
 | `color` | szín | nincs | Felülírja a közeg színét (szabályok a 3. pontban). |
-| `flow` | entitás | nincs | Az áramlást jelző entitás. A cső „folyik”, ha az állapota `on`, vagy 0-nál nagyobb szám. Ha az entitás nem elérhető, a cső „nem elérhető” megjelenést kap. |
+| `flow` | entitás | nincs | Az áramlást jelző entitás. A cső „folyik”, ha az állapota `on`, `open` vagy `opening` (szelep entitás), vagy 0-nál nagyobb szám. Ha az entitás nem elérhető, a cső „nem elérhető” megjelenést kap. |
 | `dashed` | igaz/hamis | `false` | Szaggatott vonal. A `dhw_circ` közeg mindig szaggatott. A nem logikai érték csendben `false`. |
 
 A csövek nem kapcsolódnak automatikusan a szimbólumokhoz: a végpontot a szimbólum csatlakozási pontjára kell tenni (pont = `x + port.x`, `y + port.y`, lásd a [12. pontot](#12-szimbólumtípusok)).
@@ -153,7 +153,7 @@ symbols:
 
 Megjegyzések:
 
-- A `valve_2way_motor` és a `valve_3way_mix` típus a `position` megadása nélkül is mutatja az állást (0–100, `min: 0`, `max: 100`). Más típusnál a sáv csak akkor jelenik meg, ha `position` meg van adva.
+- A `valve_2way_motor`, `valve_3way_mix`, `damper` és `vav_box` típus a `position` megadása nélkül is mutatja az állást (0–100, `min: 0`, `max: 100`). Más típusnál a sáv csak akkor jelenik meg, ha `position` meg van adva.
 - Ha az `entity` megadott, de nem található vagy nem elérhető (`unavailable`, `unknown`), a szimbólum „nem elérhető” megjelenést kap (szaggatott körvonal és jel), az állapotszabályok ilyenkor nem futnak. Entitás nélküli szimbólum nem kap állapot szerinti megjelenést (kivéve ha a szabályai `when.entity`-vel másik entitásra hivatkoznak).
 - A szimbólum állapota nem csak színnel látszik (alak, jel, felirat), és billentyűzettel is kezelhető (`Enter` / `Space`).
 
@@ -240,7 +240,7 @@ Közös, szimbólumtól független nevek; a szimbólum dönti el, hogyan jelení
 
 | `look` | Magyar név | Jelentés |
 |---|---|---|
-| `running` | jár | jár / be van kapcsolva (pl. a szivattyú forog) |
+| `running` | jár | jár / be van kapcsolva (pl. a szivattyú aktív része színes, a ventilátor forog) |
 | `stopped` | áll | áll / ki van kapcsolva |
 | `fault` | hiba | hiba (piros jel és felkiáltójel) |
 | `warning` | figyelmeztetés | figyelmeztetés (pl. határérték fölött) |
@@ -332,7 +332,7 @@ A tizedesjel és az ezres elválasztó a HA felhasználói beállítását köve
 
 ## 12. Szimbólumtípusok
 
-Minden szimbólum a (0, 0) középpont körül van rajzolva; az alapkeret 40 × 40, a nagyobbaké 80 × 40, 80 × 80, 120 × 80 vagy 80 × 120 egység (a táblázat „méret” oszlopa).
+Minden szimbólum a (0, 0) középpont körül van rajzolva; a keret mérete a táblázat „méret” oszlopában van (az 1. készletnél 40 × 40 … 120 × 80, a 2. készletnél 20 × 30 … 120 × 60 egység). A tükrözött vagy elforgatott változat (pl. balra fújó ventilátor, felfelé szállító szivattyú) a `mirror` és `rotation` beállítással készül, külön típus nincs rá.
 
 **A csatlakozási pont helye a vásznon** (forgatás és nagyítás nélkül): `(x + port.x, y + port.y)`. Forgatással, tükrözéssel és nagyítással: a pont `(px, py)` = `(port.x · scale · (mirror ? −1 : 1), port.y · scale)`, majd elforgatva `rotation` fokkal az óramutató járásával megegyezően (`x' = px·cos − py·sin`, `y' = px·sin + py·cos`), és hozzáadva `(x, y)`-t.
 
@@ -362,6 +362,48 @@ A „pozíció” oszlop: igen = alapból mutat 0–100 % állást.
 | `flow_switch` | Áramláskapcsoló | 40 × 40 | nem | `tap`: 0, 16, dél |
 | `controller` | Vezérlő | 40 × 40 | nem | nincs |
 
+**2. készlet** (légtechnika, hűtés, hőcserélők, szerelvények, mérők):
+
+| Típus | Magyar név | Méret | Pozíció | Csatlakozási pontok (név: x, y, irány) |
+|---|---|---|---|---|
+| `fan` | Ventilátor | 60 × 60 | nem | `in`: −30, 0, nyugat; `out`: 30, 0, kelet |
+| `fan_axial` | Axiálventilátor | 60 × 60 | nem | `in`: −30, 0, nyugat; `out`: 30, 0, kelet |
+| `damper` | Zsalu | 30 × 80 | igen | `in`: −15, 0, nyugat; `out`: 15, 0, kelet |
+| `filter` | Szűrő | 30 × 80 | nem | `in`: −15, 0, nyugat; `out`: 15, 0, kelet |
+| `heating_coil` | Fűtő kalorifer | 40 × 80 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
+| `cooling_coil` | Hűtő kalorifer | 40 × 80 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
+| `heat_recovery_plate` | Keresztlemezes hővisszanyerő | 80 × 80 | nem | `a_in`: −40, 0, nyugat; `a_out`: 40, 0, kelet; `b_in`: 0, −40, észak; `b_out`: 0, 40, dél |
+| `heat_recovery_wheel` | Forgódobos hővisszanyerő | 40 × 80 | nem | `a_in`: −20, −20, nyugat; `a_out`: 20, −20, kelet; `b_in`: 20, 20, kelet; `b_out`: −20, 20, nyugat |
+| `runaround_coil` | Vízkörös hővisszanyerő kalorifer | 40 × 80 | nem | `flow`: −13.6, 40, dél; `return`: −6.4, 40, dél |
+| `runaround_system` | Vízkörös hővisszanyerő (2 kalorifer, szivattyú) | 40 × 140 | nem | nincs |
+| `humidifier` | Nedvesítő | 40 × 80 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
+| `silencer` | Hangcsillapító | 40 × 80 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
+| `vav_box` | VAV doboz | 60 × 40 | igen | `in`: −30, 0, nyugat; `out`: 30, 0, kelet |
+| `air_diffuser` | Anemosztát | 40 × 30 | nem | `in`: 0, −15, észak |
+| `ac_indoor` | Klíma beltéri egység (fali) | 80 × 30 | nem | nincs |
+| `ac_outdoor` | Klíma kültéri egység | 80 × 60 | nem | nincs |
+| `chiller` | Hűtőgép (folyadékhűtő) | 120 × 60 | nem | `supply`: 60, −12, kelet; `return`: 60, 12, kelet |
+| `heat_pump_indoor` | Hőszivattyú beltéri egység | 50 × 80 | nem | `a`: −12.5, 40, dél; `b`: 0, 40, dél; `c`: 12.5, 40, dél |
+| `plate_heat_exchanger` | Lemezes hőcserélő | 40 × 70 | nem | `hot_in`: −20, −25, nyugat; `hot_out`: −20, 25, nyugat; `cold_in`: 20, 25, kelet; `cold_out`: 20, −25, kelet |
+| `solar_collector` | Napkollektor | 80 × 50 | nem | nincs |
+| `cooling_tower` | Hűtőtorony | 60 × 80 | nem | nincs |
+| `dry_cooler` | Szárazhűtő / kondenzátor | 120 × 50 | nem | nincs |
+| `fan_coil` | Fan-coil | 80 × 40 | nem | nincs |
+| `chilled_water_tank` | Hűtöttvíz-tároló | 80 × 120 | nem | `gen_flow`: −40, −30, nyugat; `gen_return`: −40, 30, nyugat; `load_flow`: 40, −30, kelet; `load_return`: 40, 30, kelet |
+| `hydraulic_separator` | Hidraulikus váltó | 40 × 100 | nem | `gen_flow`: −20, −28, nyugat; `gen_return`: −20, 28, nyugat; `load_flow`: 20, −28, kelet; `load_return`: 20, 28, kelet |
+| `air_vent` | Automata légtelenítő | 20 × 30 | nem | `conn`: 0, 15, dél |
+| `valve_3way` | Háromutú szelep | 40 × 40 | nem | `a`: 5.6, −20, észak; `b`: 5.6, 20, dél; `c`: −20, 0, nyugat |
+| `valve_balancing` | Beszabályozó szelep | 40 × 30 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
+| `valve_thermostatic` | Termosztatikus szelep | 30 × 40 | nem | `in`: −15, 8.8, nyugat; `out`: 15, 8.8, kelet |
+| `valve_safety` | Biztonsági szelep | 30 × 40 | nem | `in`: −2.4, 20, dél; `out`: 15, 4.8, kelet |
+| `strainer` | Szennyfogó (Y-szűrő) | 40 × 40 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
+| `heat_meter` | Hőmennyiségmérő | 50 × 36 | nem | `in`: −25, 7.9, nyugat; `out`: 25, 7.9, kelet |
+| `water_meter` | Vízmérő / átfolyásmérő | 30 × 30 | nem | `in`: −15, 4.2, nyugat; `out`: 15, 4.2, kelet |
+| `thermometer` | Hőmérő | 24 × 34 | nem | `tap`: 0, 17, dél |
+| `motor` | Motor | 24 × 24 | nem | nincs |
+| `dp_sensor` | Nyomáskülönbség-mérő (dP) | 50 × 40 | nem | `plus`: −23.6, 20, dél; `minus`: 23.6, 20, dél |
+| `service_switch` | Szervizkapcsoló | 24 × 24 | nem | nincs |
+
 Az `a`/`b`, `in`/`out` megnevezés csak jelölés, az áramlás irányát nem rögzíti. A harang (`bell`) M2-ben külön elemtípusként jön.
 
 ### `manifold`: osztó-gyűjtő
@@ -374,7 +416,7 @@ A körök számát a `params.circuits` adja (egész, 2 … 8, alapérték 4; a t
 
 ### Szimbólum állapotmegjelenés
 
-A `look` értékek hatása a szimbólumokra (a rajz a szimbólumtól függ): `running` és `open` kitöltött jel/forgás; `heating` láng; `cooling` és `defrost` hópehely; `fault` piros felkiáltójel; `unavailable` szaggatott körvonal és kérdőjel; `manual` kéz jel; `position` sáv és százalék. A pontos kinézetet a [SYMBOLS.md](SYMBOLS.md) írja le.
+A szimbólumok világos testűek, sötét körvonalúak; az aktív részük (szivattyú háromszöge, szeleptest, láng, ventilátorlapát, tároló teste stb.) a `look` színét kapja, szabály nélkül a szimbólum saját alapszínét. A `look` értékek hatása: `running`, `open`, `heating`, `cooling`, `defrost` az állapot színe, és a ventilátorlapátok forognak; `fault` piros felkiáltójel; `unavailable` szaggatott körvonal és kérdőjel; `manual` kéz jel; `position` sáv és százalék. A pontos kinézetet a [SYMBOLS.md](SYMBOLS.md) írja le.
 
 ## 13. Csőközegek és színek
 
@@ -428,15 +470,15 @@ A hibalista elemei `útvonal` (pl. `symbols[2].tap_action`) és `kód` párok; a
 | `bad_action` | Érvénytelen vagy nem engedélyezett művelet; az alapművelet lép életbe. |
 | `bad_color` | Érvénytelen szín; az alapszín lép életbe. |
 
-A hibalista legfeljebb 200 elemű.
+A hibalista legfeljebb 200 elemű; a kártya ebből az első 50-et sorolja fel, a többiről egy „…és további N hiba” sor szól. Az útvonalban az index mindig a felhasználó konfigurációjában lévő sorszám (akkor is, ha egy korábbi elem hiba miatt kimaradt).
 
 ## 15. English summary
 
-**Overview.** The card `custom:hvac-drawer-card` draws a schematic from four lists in its own YAML config: `pipes`, `symbols`, `labels`, `texts` (schema `1`). Coordinates are in canvas units (`canvas.width` x `canvas.height`, default 800 x 450, range 10..10000; `canvas.background`: `none` | `card`). Options: `animations` (default true), `show_unavailable` (default true), `action_handler` (`auto` | `hass` | `internal`). The `bells` key is reserved for milestone M2 and ignored for now. Unknown keys are ignored. Invalid required fields drop the element, invalid optional fields fall back to defaults, and the card shows an error list (path + code, see section 14) while still rendering everything else. Limits: 500 elements per list, 500 points per pipe, 50 rules per `state_rules`.
+**Overview.** The card `custom:hvac-drawer-card` draws a schematic from four lists in its own YAML config: `pipes`, `symbols`, `labels`, `texts` (schema `1`). Coordinates are in canvas units (`canvas.width` x `canvas.height`, default 800 x 450, range 10..10000; `canvas.background`: `none` | `card`). Options: `animations` (default true), `show_unavailable` (default true), `action_handler` (`auto` | `hass` | `internal`). The `bells` key is reserved for milestone M2 and ignored for now. Unknown keys are ignored. Invalid required fields drop the element, invalid optional fields fall back to defaults, and the card shows an error list (path + code, see section 14; up to 200 entries, the first 50 are listed followed by an "and N more" line; the index in a path is the position in your own config) while still rendering everything else. Limits: 500 elements per list, 500 points per pipe, 50 rules per `state_rules`.
 
-**Pipes.** `points` (>= 2 `[x, y]` pairs, required), `medium` (default `generic`; colours from `--hd-medium-<medium>` CSS variables, section 13), `width` 1..40 (6), `color` (safe CSS colour only), `flow` (entity; flowing when `on` or numeric > 0), `dashed`.
+**Pipes.** `points` (>= 2 `[x, y]` pairs, required), `medium` (default `generic`; colours from `--hd-medium-<medium>` CSS variables, section 13), `width` 1..40 (6), `color` (safe CSS colour only), `flow` (entity; flowing when `on`, `open`, `opening` or numeric > 0), `dashed`.
 
-**Symbols.** `type` (see the table in section 12 with sizes and port names), `x`, `y` (centre), `rotation` (0/90/180/270), `scale` 0.1..10, `mirror`, `entity`, `name`, `state_rules`, `manual.entity`, `position {attribute, min, max}`, `params` (only `manifold.circuits` 2..8), `tap_action`, `hold_action`, `double_tap_action`. A port is at `(x + port.x, y + port.y)` for rotation 0, scale 1; for other values rotate/scale/mirror the port offset around the centre (see section 12). `attribute` is accepted but unused in schema 1.
+**Symbols.** `type` (see the table in section 12 with sizes and port names), `x`, `y` (centre), `rotation` (0/90/180/270), `scale` 0.1..10, `mirror`, `entity`, `name`, `state_rules`, `manual.entity`, `position {attribute, min, max}`, `params` (only `manifold.circuits` 2..8). Set 2 adds 37 air handling, cooling, heat exchanger, fitting and meter types (table in section 12); mirrored or rotated variants use `mirror` / `rotation`. Also: `tap_action`, `hold_action`, `double_tap_action`. A port is at `(x + port.x, y + port.y)` for rotation 0, scale 1; for other values rotate/scale/mirror the port offset around the centre (see section 12). `attribute` is accepted but unused in schema 1.
 
 **Labels / texts.** Labels show an entity value (`attribute`, `precision` 0..6, `prefix`, `suffix`, `size`, `anchor`, `state_rules`); texts are static (`text`, `size`, `anchor`, `weight`).
 

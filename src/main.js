@@ -10,8 +10,8 @@ if (!window.customCards.some((c) => c && c.type === "hvac-drawer-card")) {
     type: "hvac-drawer-card",
     name: "HVAC Drawer",
     description:
-      "HVAC flow diagrams with live entity states. Code and docs created entirely by AI. / " +
-      "Gépészeti folyamatábra élő állapotokkal. A kódot és a leírást teljes egészében MI készíti.",
+      "HVAC flow diagrams with live entity states. Code and docs created entirely by AI, reviewed by another AI. / " +
+      "Gépészeti folyamatábra élő állapotokkal. A kódot és a leírást teljes egészében MI készítette, az ellenőrzést egy másik MI végezte.",
     preview: false,
   });
 }

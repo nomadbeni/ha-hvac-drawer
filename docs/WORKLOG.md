@@ -73,3 +73,74 @@ Bejegyzés sablon:
 - GitHub tároló leírás és témák beállítva a tulajdonos jóváhagyásával (M0 „Döntésre vár” 1. pont lezárva). A HACS validáció és a `checks` job zöld a PR #1-en.
 
 **Nyitva maradt:** független ellenőrzés és kiadás v0.1.0.
+
+## 2026-12-05 – Claude (Anthropic) – m1-megjelenito – Szimbólumok a tulajdonos ikonjaiból
+**Állapot:** befejezve (commitolva és pusholva a tulajdonos jóváhagyásával, PR #1)
+
+**Elkészült:**
+- A tulajdonos kérésére a kártya szimbólumai az ő saját „Gépészeti séma” szerkesztőjének ikonjait használják (a tulajdonos saját rajzai, engedélyével, MIT alatt). A rajzfüggvények átírva: `src/symbols/kit.js` (közös rajzkészlet, `paint()` a `var()` színeket `style`-ba teszi), `src/symbols/heating.js` (1. készlet, 21 típus: név, méret, csatlakozási pont változatlan), új `src/symbols/library.js` (2. készlet, 37 típus: légtechnika, hűtés, hőcserélők, szerelvények, mérők).
+- Stílus: világos test, sötét körvonal, aktív rész `var(--hd-act, alapszín)`; szabály / alapértelmezett megjelenés esetén az állapot színe. Paletta CSS-változókban (`--hd-symbol-*` felülírható, `--hd-k-*` alapszínek). A tulajdonos döntése: sötét témában is világos test marad.
+- Animáció: a pumpa már nem forog (az aktív háromszög színe jelzi a járást), a ventilátorlapátok (`hd-spin`) forognak; a régi `hd-rotor`, `hd-fan`, `hd-flame`, `hd-snow`, `hd-open-fill` CSS-szabályok törölve.
+- `RULE_POSITION_TYPES` bővült: `damper`, `vav_box`.
+- HU/EN nevek, `CONFIG.md` 12. pont (2. készlet táblázat a csatlakozási pontokkal), `SYMBOLS.md` (eredet, stílus, paletta, 2. készlet), README, CHANGELOG, ROADMAP (M4 elemek részben előrehozva).
+- Tesztek: egységtesztek (szimbólumok: minden típus, nincs beégetett szín, nincs `var()` megjelenítési attribútumban, csatlakozási pontok a kereten belül), böngészős tesztek (galéria 58 kártya, animáció a hőszivattyú ventilátorán). Képek frissítve (`docs/img/`).
+
+**Nyitva maradt:**
+- Valós HA példányban nem volt kipróbálva.
+- A tulajdonos szerkesztőjének néhány eleme nem lett külön típus (lista: `SYMBOLS.md` 2. készlet vége).
+- A `test/gallery.html` típuslistája továbbra is kézzel vezetett.
+
+**Tudnivaló a következőnek / az ellenőrzőnek:**
+- A 2. készlet az M4-ből lett előrehozva az M1 ágon, a tulajdonos kifejezett kérésére; a független ellenőrzésnek ezt is át kell néznie.
+- A `paint()` csak `fill`/`stroke` attribútum `var(...)` értékét mozgatja; új rajznál más attribútumba ne kerüljön `var()`.
+
+## 2026-12-05 – Claude (Anthropic) – m1-megjelenito – CI javítás az ellenőrzési jelentés után
+**Állapot:** befejezve
+
+**Elkészült:**
+- A CI az ellenőrzési jelentés (`5ab25ba`) óta piros volt: a `tools/check.py` tiltott mintának vette, hogy a `docs/reviews/0.1.0-2026-12-05.md` A3 sora szó szerint megnevezi a tiltott commit-sort. A tulajdonos jóváhagyásával a sor átfogalmazva („nincs társszerző-sor”), a jelentés tartalma és eredménye nem változott; ugyanott négy elírás javítva („static-markup”, „ügynök”, „higiénia”, „jelzés”). A szabály nem lett lazítva.
+- Helyben lefutott: `build.py --check`, `check.py`, `test.py` (az ellenőrző környezetében nem futottak).
+
+**Tudnivaló a következőnek / az ellenőrzőnek:**
+- Az ellenőrzés az `ea0829d` fejre vonatkozik; a `def4821` (2. szimbólumkészlet) kiegészítő független ellenőrzést igényel beolvasztás és kiadás előtt.
+- A jelentés 3. találata (`heating.js` `text()` segéd) a `def4821` óta tárgytalan, a rajz a `kit.js`-be került; az 1., 2. és 4. találat a jelenlegi kódban is fennáll.
+- Ellenőrzőknek: a jelentésben a tiltott minták nevét ne írják le szó szerint, mert a `check.py` a `docs/reviews/`-t is vizsgálja.
+
+## 2026-12-05 – Claude (Anthropic) – m1-megjelenito – A két független ellenőrzés találatainak javítása
+**Állapot:** befejezve (a tulajdonos kérésére)
+
+**Elkészült** (`docs/reviews/0.1.0-2026-12-05.md` és `0.1.0-2026-12-05-2.md` nyitott pontjai):
+- Cső `flow`: `open` és `opening` állapot is „folyik” (`PIPE_FLOW_STATES`, `src/rules.js`); a mintaséma HMV töltőcsövei `valve.*` entitással most animálnak. Egységteszt a négy szelepállapotra.
+- `options.show_unavailable: false` a feliratokra és a csövekre is hat (`svgUpdateLabel`, `svgUpdatePipe` megkapja az `options`-t). Böngészős teszt (`test_show_unavailable`, a tesztoldal `unavail=0` paramétere).
+- `unknown_type` útvonala az eredeti sorszámot mutatja: a `cfgList` egy `WeakMap`-be (`CFG_SOURCE_PATH`) jegyzi az elem nyers útvonalát, a normalizált elem alakja nem változott. A `broken` tesztkészletben a sorrend úgy módosult, hogy a kimaradó elem az ismeretlen típus előtt álljon (a régi kód itt rossz indexet adna).
+- Hibapanel: 50 tétel után „…és további N hiba” sor (`err.more`, HU/EN), böngészős teszt 60 hibával.
+- `double_tap_action` böngészős teszt: dupla koppintás → egy `hass-action(double_tap)`; egyszeri koppintás csak a 250 ms-os ablak után fut.
+- Sötét téma: a csatlakozócsonkok külön színt kapnak (`--hd-stub`, alapból `#7a8794`, kb. 3,7:1 fehéren és 4,6:1 `#1c1c1c`-n; felülírható: `--hd-symbol-stub`). A test és a körvonal (tulajdonosi döntés) nem változott.
+- Tesztkészlet/mintakép: a HMV-felirat a tárolón belülre került (`y: 440`). Képek frissítve (`docs/img/`).
+- `docs/CONFIG.md`: forráslista, animáció leírása (szivattyú nem forog), `damper`/`vav_box` állássáv, `running` jelentése, `flow` állapotok, `show_unavailable` hatóköre, hibapanel és index (HU és EN összefoglaló). `SYMBOLS.md` paletta, CHANGELOG „Javítva” rész.
+- Lefutott: `build.py`, `check.py`, `test.py` (egységtesztek + 144 böngészős ellenőrzés, 0 hiba).
+
+**Nyitva maradt:**
+- Ezek a javítások az ellenőrzések után készültek; kiadás előtt egy rövid független utóellenőrzés javasolt (csak ez a commit).
+- Valós HA példányban továbbra sem volt kipróbálva.
+
+**Döntésre vár (tulajdonos):** a csonkszín (`--hd-stub`) megfelel-e a saját ikonstílusodnak; ha nem, a téma `--hd-symbol-stub` változójával vagy itt az alapértékkel állítható.
+
+## 2026-12-05 – Claude (Anthropic) – m1-megjelenito – Tulajdonosi döntés: csonkszín
+**Állapot:** befejezve
+
+- A tulajdonos jóváhagyta a csatlakozócsonkok színét (`--hd-stub`, alapból `#7a8794`); az előző bejegyzés „Döntésre vár” pontja lezárva, a szín marad.
+- Nyitva: rövid független utóellenőrzés az `1f14168` commitra, utána tulajdonosi jóváhagyás, beolvasztás és v0.1.0 kiadás.
+
+## 2026-12-05 – Claude (Anthropic) – m1-megjelenito – v0.1.0 kiadás előkészítése
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- Az utóellenőrzés (`docs/reviews/0.1.0-2026-12-05-3.md`, Gemini) „elfogadva”, nyitott találat nincs; a ROADMAP ellenőrzési pontja `[x]`.
+- MI-jelölés az AGENTS.md szerint átírva (az első lezárt ellenőrzés után megengedett): README HU/EN, kártya `ai_notice` (HU/EN), `customCards` leírás, dist fejléc: „…MI készítette, az ellenőrzést egy másik MI végezte.” A README megnevezi az ellenőrző modelleket.
+- README állapot és telepítés: v0.1.0 az első kiadás; CHANGELOG `[0.1.0] – 2026-12-05`.
+
+**Nyitva maradt / következő lépés:**
+1. A tulajdonos beolvasztja a PR #1-et a `main`-be (saját PR-t ügynök nem olvaszt be).
+2. Utána: GitHub Release `v0.1.0` címkével a `main`-ről, a `dist/ha-hvac-drawer.js` csatolva; a ROADMAP „Kiadás v0.1.0” pontja és az M1 fejléc `[x]`.
+- Ez a commit csak szöveget és jelölést módosít (a kód logikája nem változott); a tulajdonos döntése, hogy ehhez kell-e újabb ellenőrzés.

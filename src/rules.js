@@ -6,7 +6,7 @@ const LOOKS = [
 ];
 
 const RULE_PROBLEM_CLASSES = ["problem", "safety", "smoke", "gas", "moisture"];
-const RULE_POSITION_TYPES = ["valve_2way_motor", "valve_3way_mix"];
+const RULE_POSITION_TYPES = ["valve_2way_motor", "valve_3way_mix", "damper", "vav_box"];
 
 function ruleState(states, entityId) {
   if (!states || typeof entityId !== "string") return undefined;
@@ -132,13 +132,18 @@ function computeLabelView(label, states) {
   return { look, unavailable, missing, raw, stateObj: stateObj || null };
 }
 
+// States that mean "medium is flowing": switch/binary_sensor/fan "on", valve "open"/"opening".
+const PIPE_FLOW_STATES = ["on", "open", "opening"];
+
 function computePipeView(pipe, states) {
   const entity = pipe && pipe.flow ? pipe.flow : null;
   if (!entity) return { flowing: false, unavailable: false };
   const stateObj = ruleState(states, entity);
   if (isUnavailable(stateObj)) return { flowing: false, unavailable: true };
   const n = toNumber(stateObj.state);
-  return { flowing: stateObj.state === "on" || (n !== null && n > 0), unavailable: false };
+  const st = stateObj.state;
+  const flowing = PIPE_FLOW_STATES.indexOf(st) >= 0 || (n !== null && n > 0);
+  return { flowing, unavailable: false };
 }
 
 function trackedEntities(config) {

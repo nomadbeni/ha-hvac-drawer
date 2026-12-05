@@ -227,6 +227,10 @@ function cfgRules(errors, path, raw) {
 // ---- elements ----
 
 // Runs `build(item, path, id)` over a list, handling caps, ids and dropping.
+// Normalized element -> its path in the user's raw config ("symbols[3]").
+// Kept outside the element so the normalized shape stays unchanged.
+const CFG_SOURCE_PATH = new WeakMap();
+
 function cfgList(errors, raw, key, prefix, build) {
   if (raw === undefined || raw === null) return [];
   if (!Array.isArray(raw)) {
@@ -254,6 +258,7 @@ function cfgList(errors, raw, key, prefix, build) {
     const el = build(item, path, id);
     if (el) {
       used.add(id);
+      CFG_SOURCE_PATH.set(el, path);
       out.push(el);
     }
   });

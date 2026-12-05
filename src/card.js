@@ -1,5 +1,8 @@
 // The hvac-drawer-card custom element.
 
+// The error panel lists at most this many entries, then a "+N more" line.
+const CARD_MAX_SHOWN_ERRORS = 50;
+
 class HvacDrawerCard extends HTMLElement {
   constructor() {
     super();
@@ -41,7 +44,8 @@ class HvacDrawerCard extends HTMLElement {
     if (!res.fatal) {
       config.symbols = config.symbols.filter((s, i) => {
         if (symbolDef(s.type)) return true;
-        errors.push({ path: "symbols[" + i + "].type", code: "unknown_type", params: { type: s.type } });
+        const src = CFG_SOURCE_PATH.get(s) || "symbols[" + i + "]";
+        errors.push({ path: src + ".type", code: "unknown_type", params: { type: s.type } });
         return false;
       });
     }
@@ -157,12 +161,19 @@ class HvacDrawerCard extends HTMLElement {
     title.textContent = t(lang, "err.title") + (this._fatal ? ": " + t(lang, "err.invalid_config") : "");
     panel.appendChild(title);
     const ul = document.createElement("ul");
-    for (const e of this._errors.slice(0, 50)) {
+    for (const e of this._errors.slice(0, CARD_MAX_SHOWN_ERRORS)) {
       const li = document.createElement("li");
       const code = document.createElement("code");
       code.textContent = e.path || "(root)";
       li.appendChild(code);
       li.appendChild(document.createTextNode(": " + t(lang, "err." + e.code, e.params)));
+      ul.appendChild(li);
+    }
+    const hidden = this._errors.length - CARD_MAX_SHOWN_ERRORS;
+    if (hidden > 0) {
+      const li = document.createElement("li");
+      li.className = "err-more";
+      li.textContent = t(lang, "err.more", { n: hidden });
       ul.appendChild(li);
     }
     panel.appendChild(ul);

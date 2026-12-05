@@ -909,6 +909,10 @@ def test_custom_symbols(browser, base):
     p.page.wait_for_selector('hvac-drawer-card-editor .pal-item[data-type="custom_sajat_kazan"]')
     doc = ed_doc(p)
     check(len(doc.get("custom_symbols", [])) == 1 and doc["custom_symbols"][0]["id"] == "sajat_kazan", name + ": editor stored the symbol: %s" % doc.get("custom_symbols"))
+    stored_svg = doc["custom_symbols"][0]["svg"]
+    check("script" not in stored_svg.lower() and "foreignObject" not in stored_svg and "onclick" not in stored_svg
+          and "onload" not in stored_svg and "evil.invalid" not in stored_svg and "url(" not in stored_svg,
+          name + ": stored SVG in config is already cleaned (H1): %r" % stored_svg)
     check(p.page.locator("hvac-drawer-card-editor .pal-item").count() == pal0 + 1, name + ": palette shows the new symbol")
     msg = p.page.locator("hvac-drawer-card-editor .pal-import .ed-muted").first.text_content()
     check("script" in msg, name + ": import message lists removed parts: %r" % msg)

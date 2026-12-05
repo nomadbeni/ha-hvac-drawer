@@ -60,13 +60,13 @@ function customPaint(v) {
   return null;
 }
 
-// Validates one attribute; returns { style: "fill:..." } | { attr: [name, value] } | null.
+// Validates one attribute; returns { style: "fill:...", paint: [name, val] } | { attr: [name, value] } | null.
 function customAttr(el, name, raw) {
   const v = String(raw);
   if (v.length > 4000) return null;
   if (name === "fill" || name === "stroke") {
     const c = customPaint(v);
-    return c === null ? null : { style: name + ":" + c };
+    return c === null ? null : { style: name + ":" + c, paint: [name, c] };
   }
   if (CUSTOM_NUM_ATTRS.indexOf(name) >= 0) {
     const n = customNum(v);
@@ -109,11 +109,26 @@ function customEsc(s) {
   return String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 }
 
+function customByteLength(s) {
+  if (typeof TextEncoder === "function") return new TextEncoder().encode(s).length;
+  let n = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 0x80) n += 1;
+    else if (c < 0x800) n += 2;
+    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
+      n += 4;
+      i++;
+    } else n += 3;
+  }
+  return n;
+}
+
 // Tokenises and builds { name, attrs, children } (text nodes: strings).
 // Returns { error } or { root, removed }.
 function customParse(text) {
   let s = String(text);
-  if (s.length > CUSTOM_MAX_BYTES) return { error: "too_big" };
+  if (customByteLength(s) > CUSTOM_MAX_BYTES) return { error: "too_big" };
   s = s.replace(/^\uFEFF/, "");
   if (/<!DOCTYPE|<!ENTITY|<!\[CDATA\[/i.test(s)) return { error: "forbidden_construct" };
   s = s.replace(/^\s*<\?xml[^>]*\?>/, "").replace(/<!--[\s\S]*?-->/g, "");
@@ -181,31 +196,37 @@ function customParse(text) {
   return { root, removed };
 }
 
-function customSerialize(el, removed) {
+function customSerialize(el, removed, svgRootAttrs) {
+  const asSvg = !!svgRootAttrs;
   const style = [];
-  const attrs = [];
+  const attrs = svgRootAttrs && el.name === "svg" ? svgRootAttrs.slice() : [];
   for (const [n, v] of el.attrs) {
     if (el.name === "svg" && (n === "viewBox" || n === "width" || n === "height" || n === "xmlns")) continue;
     const r = customAttr(el, n, v);
     if (!r) {
       const harmless = n === "version" || n === "id" || n === "xml:space" || n.indexOf("xmlns") === 0;
-      if (!(el.name === "svg" && harmless) && removed.indexOf("@" + n) < 0 && removed.length < 20) removed.push("@" + n);
+      if (removed && !(el.name === "svg" && harmless) && removed.indexOf("@" + n) < 0 && removed.length < 20) removed.push("@" + n);
       continue;
     }
-    if (r.style) style.push(r.style);
-    else attrs.push(r.attr[0] + '="' + customEsc(r.attr[1]) + '"');
+    if (r.style) {
+      if (asSvg) {
+        const pv = r.paint[1] === CUSTOM_KEYWORDS.active ? "active" : r.paint[1];
+        attrs.push(r.paint[0] + '="' + customEsc(pv) + '"');
+      } else style.push(r.style);
+    } else attrs.push(r.attr[0] + '="' + customEsc(r.attr[1]) + '"');
   }
-  const tag = el.name === "svg" ? "g" : el.name;
+  const tag = el.name === "svg" ? (asSvg ? "svg" : "g") : el.name;
   const open = "<" + tag + (attrs.length ? " " + attrs.join(" ") : "") + (style.length ? ' style="' + style.join(";") + '"' : "");
   const inner = el.children
-    .map((c) => (typeof c === "string" ? customEsc(c.trim().replace(/\s+/g, " ").slice(0, CUSTOM_MAX_TEXT)) : customSerialize(c, removed)))
+    .map((c) => (typeof c === "string" ? customEsc(c.trim().replace(/\s+/g, " ").slice(0, CUSTOM_MAX_TEXT)) : customSerialize(c, removed, asSvg ? [] : null)))
     .join("");
   return inner ? open + ">" + inner + "</" + tag + ">" : open + "/>";
 }
 
 // Sanitises SVG text. Options: { width, height } override the size.
-// Returns { ok:true, size:[w,h], markup, removed:[...] } or { ok:false, code }.
-// `markup` is centred on (0,0) like every built-in symbol drawing.
+// Returns { ok:true, size:[w,h], markup, cleanSvg, removed:[...] } or { ok:false, code }.
+// `markup` is centred on (0,0) like every built-in symbol drawing;
+// `cleanSvg` is a canonical standalone <svg> built only from checked values.
 function sanitizeSvg(text, opts) {
   if (typeof text !== "string" || !text.trim()) return { ok: false, code: "empty" };
   const p = customParse(text);
@@ -231,13 +252,22 @@ function sanitizeSvg(text, opts) {
   if (!(w >= 4 && w <= 400 && h >= 4 && h <= 400)) return { ok: false, code: "bad_size" };
   if (vb[2] === 0) vb = [0, 0, w, h];
   const removed = p.removed.slice();
-  const body = customSerialize(root, removed);
+  const body = customSerialize(root, removed, null);
   const fx = (n) => String(Math.round(n * 1000) / 1000);
+  const sw = Math.round(w * 100) / 100;
+  const sh = Math.round(h * 100) / 100;
+  const cleanSvg = customSerialize(root, null, [
+    'xmlns="http://www.w3.org/2000/svg"',
+    'viewBox="' + vb.map(fx).join(" ") + '"',
+    'width="' + fx(sw) + '"',
+    'height="' + fx(sh) + '"',
+  ]);
+  if (customByteLength(cleanSvg) > CUSTOM_MAX_BYTES) return { ok: false, code: "too_big" };
   const tf =
     "translate(" + fx(-w / 2) + " " + fx(-h / 2) + ") scale(" + fx(w / vb[2]) + " " + fx(h / vb[3]) + ") translate(" + fx(-vb[0]) + " " + fx(-vb[1]) + ")";
   // Default fill follows the card ink so drawings stay visible on dark themes.
   const markup = '<g transform="' + tf + '" style="fill:var(--hd-ink)"><g' + body.slice(2);
-  return { ok: true, size: [Math.round(w * 100) / 100, Math.round(h * 100) / 100], markup: markup + "</g>", removed };
+  return { ok: true, size: [sw, sh], markup: markup + "</g>", cleanSvg, removed };
 }
 
 function customPorts(errors, path, raw) {

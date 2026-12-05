@@ -9,6 +9,11 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 - Saját SVG szimbólum: `custom_symbols` lista a konfigurációban és **SVG szimbólum importálása…** gomb a szerkesztő palettáján. Engedélylistás tisztítás (`src/symbols/custom.js`): az SVG-t a kártya újraépíti, script, kép, külső hivatkozás, stílus, eseménykezelő, `url()`, DOCTYPE/ENTITY/CDATA nem juthat át; korlátok: 32 KB, 400 elem, 12 szint, 30 szimbólum. Új hibakódok: `bad_custom_id`, `bad_svg`, `svg_removed`.
 - Egységtesztek rosszindulatú SVG mintákra és zajvizsgálat (`test/unit/custom.test.mjs`), böngészős teszt (importálás, törlés, visszavonás, két kártya azonos azonosítóval, nincs külső kérés, nem fut beinjektált kód).
 
+### Javítva (a független ellenőrzés nyomán, `docs/reviews/0.4.0-2026-12-05.md`)
+- A szerkesztő SVG-importja a megtisztított, kanonikus SVG-t menti a `custom_symbols` listába (`sanitizeSvg().cleanSvg`), így a kiszűrt tartalom a konfigurációba/exportba sem kerül bele (H1).
+- A 32 KiB-os SVG-méretkorlát (`CUSTOM_MAX_BYTES`) a sanitizerben UTF-8 bájthosszt mér (`TextEncoder` + tartalék), nem UTF-16 kódegység-számot (H2).
+- `docs/CONFIG.md` forráslistája kiegészítve a `src/symbols/library3.js` és `src/symbols/custom.js` fájlokkal (H3).
+
 ### Hozzáadva (#9)
 - Kezdőknek szóló, kétnyelvű (magyar + angol) használati útmutató ([`docs/GUIDE.md`](docs/GUIDE.md)) képernyőképekkel világos és sötét témában (telepítés, első fűtőkör lépésről lépésre, szerkesztő és billentyűparancsok, entitások és `state_rules`, kattintási műveletek és `confirmation`, riasztások és nyugtázás, gyakori receptek, hibakód-táblázat, hibaelhárítás, GYIK), valamint hivatkozás a `README.md`-ből (#9).
 - Beépített súgópanel a grafikus szerkesztőben (`?` gomb az eszköztáron, `F1` / `?` billentyűparancs, `Escape` bezárás): rövid kezelési tippek, billentyűparancsok listája, kattintásra nyíló GitHub útmutató-link és MI-jelölés (#9).

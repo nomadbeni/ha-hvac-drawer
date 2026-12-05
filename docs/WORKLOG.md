@@ -337,3 +337,15 @@ Bejegyzés sablon:
 - Valós HA-ban nem próbáltam: importálás fájlválasztóval a kártyaablakban, nagyobb saját SVG a konfigurációs mentésnél.
 
 **Döntésre vár (tulajdonos):** nincs.
+
+## 2026-12-05 – Gemini (Google) – m4-ikonok – Az M4 ellenőrzés megjegyzéseinek javítása (H1–H3)
+**Állapot:** befejezve
+
+**Elkészült** (`docs/reviews/0.4.0-2026-12-05.md`, elfogadva megjegyzésekkel; mindhárom találat javítva):
+1. **H1 (`src/symbols/custom.js`, `src/editor/studio.js`):** a `sanitizeSvg()` most kanonikus, megtisztított `<svg>` szöveget is visszaad (`cleanSvg`), amely csak az ellenőrzött elemekből és attribútumokból épül fel (`active` és `var(--hd-…)` színértékekkel, így újra-szanitizáláskor változtatás nélkül átmegy). Az `_importSvg()` ezt a `cleanSvg` értéket menti a `custom_symbols` listába az eredeti nyers bemenet helyett, így tiltott tartalom (`<script>`, `onload`, külső URL) a konfigurációba/exportba sem kerül be.
+2. **H2 (`src/symbols/custom.js`):** a `CUSTOM_MAX_BYTES` (32 KiB) korlátot a `customByteLength()` UTF-8 bájthosszal ellenőrzi (`TextEncoder`, tartalékként kézi UTF-8 számítás), nem `s.length` UTF-16 kódegység-számmal; a visszaadott `cleanSvg` bájthosszát is ellenőrzi.
+3. **H3 (`docs/CONFIG.md`):** a dokumentum forráslistája kiegészítve a `src/symbols/library3.js` és `src/symbols/custom.js` fájlokkal.
+- Új tesztek: `test/unit/custom.test.mjs` (`cleanSvg` tisztítás + round-trip, több-bájtos UTF-8 bájthossz-határ) és `test/browser_test.py` (`test_custom_symbols` ellenőrzi, hogy a szerkesztő által tárolt SVG mentes a tiltott részektől). `CHANGELOG.md` kiegészítve.
+- Lefutott: `build.py`, `check.py`, `test.py` (105 egységteszt, 559 böngészős ellenőrzés, 0 hiba).
+
+**Nyitva maradt:** rövid független utóellenőrzés erre a javításra, valós HA-próba (tulajdonos), majd beolvasztás és `v0.4.0` kiadás.

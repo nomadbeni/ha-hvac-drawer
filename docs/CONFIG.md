@@ -1,6 +1,6 @@
 # Konfigurációs referencia
 
-Ez a dokumentum a **HVAC Drawer** kártya (`custom:hvac-drawer-card`) konfigurációját írja le, a séma 1. változatában (`schema: 1`). A forrása a kód (`src/config.js`, `src/rules.js`, `src/alarms.js`, `src/format.js`, `src/symbols/kit.js`, `src/symbols/heating.js`, `src/symbols/library.js`); ha eltérést találsz, a kód az erősebb, és az eltérést jelezd. A tervezési háttér az [ARCHITECTURE.md](ARCHITECTURE.md) 4. pontjában van.
+Ez a dokumentum a **HVAC Drawer** kártya (`custom:hvac-drawer-card`) konfigurációját írja le, a séma 1. változatában (`schema: 1`). A forrása a kód (`src/config.js`, `src/rules.js`, `src/alarms.js`, `src/format.js`, `src/symbols/kit.js`, `src/symbols/heating.js`, `src/symbols/library.js`, `src/symbols/library3.js`, `src/symbols/custom.js`); ha eltérést találsz, a kód az erősebb, és az eltérést jelezd. A tervezési háttér az [ARCHITECTURE.md](ARCHITECTURE.md) 4. pontjában van.
 
 A teljes, kipróbálható példa: [examples/hybrid-heating.yaml](../examples/hybrid-heating.yaml). Minden példában szereplő entitás kitalált.
 

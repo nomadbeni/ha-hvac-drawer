@@ -377,7 +377,7 @@ class EdStudio {
     for (let n = 2; list.some((c) => c && c.id === id); n++) id = stem + "_" + n;
     this._apply(() => {
       if (!Array.isArray(this.doc.custom_symbols)) this.doc.custom_symbols = [];
-      this.doc.custom_symbols.push({ id, name: base.slice(0, 60), svg: text });
+      this.doc.custom_symbols.push({ id, name: base.slice(0, 60), svg: r.cleanSvg });
     });
     this._render(true);
     return t(L, "ed.custom.imported", { name: base }) + (r.removed.length ? " " + t(L, "ed.custom.removed", { items: r.removed.join(", ") }) : "");

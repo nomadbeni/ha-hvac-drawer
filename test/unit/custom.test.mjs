@@ -173,3 +173,37 @@ test("normalizeConfig carries custom symbols and never throws", () => {
   const proto = U.normalizeConfig({ custom_symbols: [{ id: "__proto__", svg: GOOD }, { id: "constructor", svg: GOOD }] });
   assert.equal(Object.getPrototypeOf(proto.config.customDefs), null);
 });
+
+test("cleanSvg strips hostile parts and round-trips cleanly (H1)", () => {
+  const dirty = '<svg viewBox="0 0 60 80" onload="x()"><script>alert(1)</script><foreignObject><div>x</div></foreignObject>' +
+    '<rect x="2" y="2" width="56" height="76" fill="active" stroke="ink" onclick="x()" style="fill:url(http://evil.invalid)"/>' +
+    '<text x="10" y="20">A &amp; B</text></svg>';
+  const r1 = san(dirty);
+  assert.equal(r1.ok, true);
+  assert.ok(r1.removed.length >= 4);
+  assert.equal(typeof r1.cleanSvg, "string");
+  assert.ok(!/script|foreignObject|onload|onclick|evil\.invalid|url\(|style=/i.test(r1.cleanSvg), r1.cleanSvg);
+  const r2 = san(r1.cleanSvg);
+  assert.equal(r2.ok, true);
+  assert.deepEqual([...r2.removed], []);
+  assert.deepEqual([...r2.size], [...r1.size]);
+  assert.equal(r2.markup, r1.markup);
+  assert.equal(r2.cleanSvg, r1.cleanSvg);
+  // Also check GOOD round-trips identically
+  const g1 = san(GOOD);
+  const g2 = san(g1.cleanSvg);
+  assert.equal(g2.ok, true);
+  assert.deepEqual([...g2.removed], []);
+  assert.equal(g2.markup, g1.markup);
+});
+
+test("CUSTOM_MAX_BYTES measures UTF-8 byte length, not JS string length (H2)", () => {
+  // 3-byte UTF-8 character ('€'): 12000 chars = 36000 bytes (> 32768), but length 12000 (< 32768)
+  const overBytes = '<svg viewBox="0 0 40 40"><!-- ' + "€".repeat(12000) + ' --><rect width="10" height="10"/></svg>';
+  assert.ok(overBytes.length < 32768);
+  assert.equal(san(overBytes).ok, false);
+  assert.equal(san(overBytes).code, "too_big");
+  // Under 32768 UTF-8 bytes: 10000 * 3 = 30000 bytes + small wrapper < 32768
+  const underBytes = '<svg viewBox="0 0 40 40"><!-- ' + "€".repeat(10000) + ' --><rect width="10" height="10"/></svg>';
+  assert.equal(san(underBytes).ok, true);
+});

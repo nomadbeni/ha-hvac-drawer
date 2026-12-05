@@ -506,7 +506,50 @@ Object.assign(I18N.hu, {
   "ed.err.yaml_too_big": "Túl mély vagy túl nagy szerkezet ({line}. sor).",
   "ed.err.bad_json": "Érvénytelen JSON objektum.",
   "ed.err.bad_id": "Érvénytelen vagy már használt azonosító.",
-  "ed.err.file": "A fájl nem olvasható."
+  "ed.err.file": "A fájl nem olvasható.",
+  "ed.help.btn": "Súgó (?, F1)",
+  "ed.help.title": "Rajzszerkesztő súgó",
+  "ed.help.close": "Súgó bezárása",
+  "ed.help.tips_title": "Gyors tippek",
+  "ed.help.tip_palette": "Szimbólumok: húzd a bal oldali palettáról a rajzlapra, vagy kattints rá (Enter) a középre helyezéshez.",
+  "ed.help.tip_pipe": "Csövek (P): kattints a töréspontokra; a cső derékszögben fut és a csatlakozási pontokra illeszkedik. Befejezés: dupla kattintás, Enter vagy egy csatlakozási pont.",
+  "ed.help.tip_props": "Tulajdonságok: kijelölt elemnél itt állíthatod az entitást, állapotszabályokat és műveleteket. Üres kijelölésnél a rajzlap és az opciók látszanak.",
+  "ed.help.tip_touch": "Érintőkijelző: koppintás a kijelöléshez, üres területen egy ujjal húzva mozgatható a nézet, a „Többes kijelölés” gombbal több elem választható ki.",
+  "ed.help.tip_save": "Mentés: a „Kész” gomb visszaküldi a módosított rajzot a kártyának; a „Mégse” elveti a változtatásokat.",
+  "ed.help.keys_title": "Billentyűparancsok",
+  "ed.help.k_tools": "Eszközök: Kijelölés, Cső, Felirat, Szöveg, Harang",
+  "ed.help.k_rotate": "Kijelölt elem forgatása 90°-kal",
+  "ed.help.k_mirror": "Kijelölt elem tükrözése",
+  "ed.help.k_resize": "Nagyítás / kicsinyítés (méretarány)",
+  "ed.help.k_nudge": "Mozgatás rácsosztással / Shift: 1 px-szel",
+  "ed.help.k_undo": "Visszavonás / Újra",
+  "ed.help.k_clip": "Másolás, kivágás, beillesztés, kettőzés, mind kijelölése",
+  "ed.help.k_del": "Kijelölt elemek törlése",
+  "ed.help.k_enter": "Cső rajzolásának befejezése",
+  "ed.help.k_alt": "Húzás közben rácsra illesztés ideiglenes kikapcsolása",
+  "ed.help.k_zoom": "Nagyítás / kicsinyítés (Ctrl + görgő)",
+  "ed.help.k_esc": "Művelet megszakítása, kijelölés törlése vagy panel bezárása",
+  "ed.help.k_help": "Súgó megnyitása / bezárása",
+  "ed.help.guide_title": "Részletes dokumentáció",
+  "ed.help.guide_link": "Felhasználói útmutató megnyitása (GitHub)",
+  "ed.help.guide_note": "A hivatkozás csak kattintásra nyílik meg új lapon; a kártya nem küld hálózati kéréseket.",
+  "ed.fhelp.sym_entity": "HA entitás (pl. switch.kazan_szivattyu), amely a szimbólum élő állapotát vezérli.",
+  "ed.fhelp.lbl_entity": "HA entitás (pl. sensor.puffer_homerseklet), amelynek értékét a felirat mutatja.",
+  "ed.fhelp.attribute": "Opcionális entitás-attribútum az állapot helyett (pl. current_position).",
+  "ed.fhelp.alarm": "Hibajelző entitás: aktív állapotban hibajelzést és harangot aktivál.",
+  "ed.fhelp.manual": "Kézi üzemmódot jelző entitás: aktív állapotban kéz ikont mutat.",
+  "ed.fhelp.position": "Szelep- vagy zsaluállás kijelzése sávval; a min/max határok százalékra skáláznak.",
+  "ed.fhelp.tap_action": "Kattintás művelete. Kritikus vezérlésnél (pl. kapcsolás) kapcsold be a megerősítést.",
+  "ed.fhelp.state_rules": "Egyedi állapot→megjelenés szabályok; az első illeszkedő szabály dönt.",
+  "ed.fhelp.medium": "Meghatározza a cső alapértelmezett színét és stílusát.",
+  "ed.fhelp.flow": "Áramlást jelző entitás: aktív állapotban animált áramlás jelenik meg a csövön.",
+  "ed.fhelp.precision": "Tizedesjegyek száma numerikus értékek kerekítéséhez.",
+  "ed.fhelp.suffix": "Mértékegység vagy szöveg az érték után; üresen az entitás egységét használja.",
+  "ed.fhelp.bell_entities": "Soronként egy entitás, amelynek hibája esetén a harang riaszt.",
+  "ed.fhelp.alarm_unavailable": "Akkor is riaszt, ha egy figyelt entitás nem elérhető.",
+  "ed.fhelp.grid": "Rácsosztás rajzegységben a könnyebb igazításhoz (alapérték: 10).",
+  "ed.fhelp.animations": "Forgó szivattyúk és csőáramlás animálása (tiszteli a csökkentett mozgás beállítást).",
+  "ed.fhelp.alarm_summary": "Összesítő riasztásharang megjelenítése a kártya fejlécében."
 });
 
 Object.assign(I18N.en, {
@@ -674,7 +717,50 @@ Object.assign(I18N.en, {
   "ed.err.yaml_too_big": "Structure too deep or too large (line {line}).",
   "ed.err.bad_json": "Invalid JSON object.",
   "ed.err.bad_id": "Invalid or already used ID.",
-  "ed.err.file": "The file cannot be read."
+  "ed.err.file": "The file cannot be read.",
+  "ed.help.btn": "Help (?, F1)",
+  "ed.help.title": "Drawing editor help",
+  "ed.help.close": "Close help",
+  "ed.help.tips_title": "Quick tips",
+  "ed.help.tip_palette": "Symbols: drag from the left palette onto the canvas, or click (Enter) to place at the centre.",
+  "ed.help.tip_pipe": "Pipes (P): click corner points; pipes route at right angles and snap to connection ports. Finish with double-click, Enter, or clicking a port.",
+  "ed.help.tip_props": "Properties: select an element to edit its entity, state rules, and actions. With nothing selected, canvas settings and options are shown.",
+  "ed.help.tip_touch": "Touch screens: tap to select, drag empty space with one finger to pan, and toggle “Multi-select” to select multiple elements.",
+  "ed.help.tip_save": "Saving: click “Done” to apply changes back to the card; “Cancel” discards your edits.",
+  "ed.help.keys_title": "Keyboard shortcuts",
+  "ed.help.k_tools": "Tools: Select, Pipe, Label, Text, Bell",
+  "ed.help.k_rotate": "Rotate selection 90°",
+  "ed.help.k_mirror": "Mirror selection",
+  "ed.help.k_resize": "Scale larger / smaller",
+  "ed.help.k_nudge": "Move by grid step / Shift: 1 px",
+  "ed.help.k_undo": "Undo / Redo",
+  "ed.help.k_clip": "Copy, cut, paste, duplicate, select all",
+  "ed.help.k_del": "Delete selected elements",
+  "ed.help.k_enter": "Finish drawing pipe",
+  "ed.help.k_alt": "Temporarily disable snap while dragging",
+  "ed.help.k_zoom": "Zoom in / out (Ctrl + wheel)",
+  "ed.help.k_esc": "Cancel action, clear selection, or close panel",
+  "ed.help.k_help": "Open / close help",
+  "ed.help.guide_title": "Full documentation",
+  "ed.help.guide_link": "Open full user guide (GitHub)",
+  "ed.help.guide_note": "This link opens in a new tab only when clicked; the card makes no network requests.",
+  "ed.fhelp.sym_entity": "HA entity (e.g. switch.boiler_pump) driving this symbol's live state.",
+  "ed.fhelp.lbl_entity": "HA entity (e.g. sensor.buffer_temp) whose value is displayed.",
+  "ed.fhelp.attribute": "Optional entity attribute to read instead of state (e.g. current_position).",
+  "ed.fhelp.alarm": "Fault entity: shows an alarm badge and triggers fault state when active.",
+  "ed.fhelp.manual": "Manual override entity: displays a hand badge when active.",
+  "ed.fhelp.position": "Show valve or damper position bar; min/max map the numeric value to 0–100%.",
+  "ed.fhelp.tap_action": "Action on tap. Enable confirmation below for critical controls (e.g. toggle).",
+  "ed.fhelp.state_rules": "Custom state-to-look rules; the first matching rule wins.",
+  "ed.fhelp.medium": "Sets the default pipe colour and line style.",
+  "ed.fhelp.flow": "Flow entity: animates medium flow along the pipe when active.",
+  "ed.fhelp.precision": "Number of decimal places for rounding numeric values.",
+  "ed.fhelp.suffix": "Unit or text after the value; leave empty to use the entity's unit.",
+  "ed.fhelp.bell_entities": "One entity per line; the bell alerts when any of them is in alarm.",
+  "ed.fhelp.alarm_unavailable": "Also raise an alarm when a monitored entity becomes unavailable.",
+  "ed.fhelp.grid": "Snap grid spacing in canvas units (default: 10).",
+  "ed.fhelp.animations": "Animate spinning pumps/fans and pipe flow (respects reduced motion).",
+  "ed.fhelp.alarm_summary": "Show a summary alarm bell in the card header."
 });
 
 // ---- src/config.js ----
@@ -4501,7 +4587,7 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 }
 .ed-ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ed-ico:hover { background: rgba(127, 127, 127, 0.14); }
-.ed-ico[aria-pressed="true"] { background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
+.ed-ico[aria-pressed="true"], .ed-ico[aria-expanded="true"] { background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
 .ed-ico:disabled { opacity: 0.35; cursor: default; }
 .st-main { display: grid; grid-template-columns: 220px 1fr 300px; min-height: 0; position: relative; }
 .st-side { overflow: auto; min-height: 0; background: var(--card-background-color, #fff); padding: 8px; }
@@ -4539,7 +4625,7 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 }
 .st-foot .hint { flex: 1 1 300px; }
 .fld { display: flex; flex-direction: column; gap: 2px; margin: 0 0 8px; font-size: 12px; color: var(--secondary-text-color, #727272); }
-.fld.chk { flex-direction: row; align-items: center; gap: 6px; color: var(--primary-text-color, #212121); font-size: 13px; }
+.fld.chk { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--primary-text-color, #212121); font-size: 13px; }
 .fld input:not([type="checkbox"]), .fld select, .fld textarea, .pal-search, .rule select, .rule input, .io textarea, .io select {
   font: inherit; font-size: 14px; min-height: 34px; padding: 4px 6px; border-radius: 6px; width: 100%;
   border: 1px solid var(--divider-color, #c8c8c8); background: var(--card-background-color, #fff); color: var(--primary-text-color, #212121);
@@ -4547,6 +4633,8 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 .fld input[aria-invalid="true"], .fld textarea[aria-invalid="true"] { border-color: var(--error-color, #db4437); }
 .fld input[type="checkbox"] { width: 18px; height: 18px; }
 .fld-err { color: var(--error-color, #db4437); font-size: 12px; }
+.fld-help { font-size: 11px; line-height: 1.35; color: var(--secondary-text-color, #727272); margin-top: 2px; }
+.fld.chk .fld-help { flex: 1 0 100%; padding-left: 24px; margin-top: 0; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .box { border: 1px solid var(--divider-color, #e0e0e0); border-radius: 8px; padding: 6px 8px; margin: 0 0 8px; }
 .box > .cap { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
@@ -4562,6 +4650,28 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 .io textarea { flex: 1 1 auto; min-height: 200px; font-family: monospace; font-size: 13px; white-space: pre; }
 .io .msg { font-size: 13px; }
 .io .msg.err { color: var(--error-color, #db4437); }
+.help { position: absolute; inset: 0; z-index: 5; background: var(--card-background-color, #fff); color: var(--primary-text-color, #212121); padding: 12px 16px; overflow: auto; box-sizing: border-box; }
+.help-inner { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.help-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--divider-color, #e0e0e0); padding-bottom: 6px; }
+.help-head h3 { margin: 0; font-size: 16px; }
+.help-close { font-size: 20px; line-height: 1; }
+.help-tips { margin: 4px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.45; }
+.help-tips li { margin: 4px 0; }
+.help-keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 6px 0 0; font-size: 13px; align-items: baseline; }
+.help-keys dt { margin: 0; min-width: 0; }
+.help-keys dd { margin: 0; color: var(--secondary-text-color, #727272); min-width: 0; overflow-wrap: anywhere; }
+.help kbd {
+  display: inline-block; padding: 1px 5px; font-family: monospace; font-size: 12px; border-radius: 4px;
+  border: 1px solid var(--divider-color, #c8c8c8); background: var(--lovelace-background, rgba(127, 127, 127, 0.14)); color: var(--primary-text-color, #212121);
+}
+.help-link { display: inline-block; color: var(--primary-color, #03a9f4); font-size: 14px; font-weight: 500; text-decoration: underline; margin: 4px 0; overflow-wrap: anywhere; }
+.help-link:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; border-radius: 4px; }
+.help-ai { padding-top: 8px; border-top: 1px solid var(--divider-color, #e0e0e0); }
+@media (max-width: 520px) {
+  .help { padding: 10px 12px; }
+  .help-keys { grid-template-columns: 1fr; gap: 2px; }
+  .help-keys dd { margin-bottom: 6px; }
+}
 .st-toggle { display: none; }
 @media (max-width: 900px) {
   .st-main { grid-template-columns: 1fr; }
@@ -4593,7 +4703,7 @@ function edNode(tag, cls, text) {
   return el;
 }
 
-function edLabelled(text, control, check, key) {
+function edLabelled(text, control, check, key, hint) {
   const wrap = edNode("label", "fld" + (check ? " chk" : ""));
   if (key) control.setAttribute("data-f", key);
   if (check) {
@@ -4602,6 +4712,13 @@ function edLabelled(text, control, check, key) {
   } else {
     wrap.appendChild(edNode("span", "", text));
     wrap.appendChild(control);
+  }
+  if (hint) {
+    const hid = "ed-fh-" + String(key || "field").replace(/[^a-zA-Z0-9_-]/g, "_");
+    const h = edNode("div", "fld-help", hint);
+    h.id = hid;
+    control.setAttribute("aria-describedby", hid);
+    wrap.appendChild(h);
   }
   return wrap;
 }
@@ -4622,18 +4739,18 @@ function edTextField(text, value, onCommit, opts) {
     const ok = onCommit(input.value);
     input.setAttribute("aria-invalid", ok === false ? "true" : "false");
   });
-  return edLabelled(text, input, false, o.key || text);
+  return edLabelled(text, input, false, o.key || text, o.hint);
 }
 
-function edCheckField(text, checked, onChange, key) {
+function edCheckField(text, checked, onChange, key, hint) {
   const input = edNode("input");
   input.type = "checkbox";
   input.checked = !!checked;
   input.addEventListener("change", () => onChange(input.checked));
-  return edLabelled(text, input, true, key || text);
+  return edLabelled(text, input, true, key || text, hint);
 }
 
-function edSelectField(text, value, options, onChange, key) {
+function edSelectField(text, value, options, onChange, key, hint) {
   const sel = edNode("select");
   for (const [v, label] of options) {
     const o = edNode("option", "", label);
@@ -4642,7 +4759,7 @@ function edSelectField(text, value, options, onChange, key) {
   }
   sel.value = value;
   sel.addEventListener("change", () => onChange(sel.value));
-  return edLabelled(text, sel, false, key || text);
+  return edLabelled(text, sel, false, key || text, hint);
 }
 
 function edNumOrNull(v) {
@@ -4650,29 +4767,29 @@ function edNumOrNull(v) {
 }
 
 // Entity field: valid entity id or empty (removes the key).
-function edEntityField(S, text, value, onValue, key) {
+function edEntityField(S, text, value, onValue, key, hint) {
   return edTextField(text, value, (v) => {
     const s = v.trim();
     if (s && !isEntityId(s)) return false;
     onValue(s || null);
     return true;
-  }, { list: "ed-entities", placeholder: "domain.object_id", key });
+  }, { list: "ed-entities", placeholder: "domain.object_id", key, hint });
 }
 
-function edNumField(S, ref, key, text, el, step) {
+function edNumField(S, ref, key, text, el, step, hint) {
   return edTextField(text, el[key], (v) => {
     const n = edNumOrNull(v);
     if (String(v).trim() !== "" && n === null) return false;
     S.setField(ref, key, n, false);
     return true;
-  }, { type: "number", step: step || "any", key });
+  }, { type: "number", step: step || "any", key, hint });
 }
 
-function edStrField(S, ref, key, text, el, multiline) {
+function edStrField(S, ref, key, text, el, multiline, hint) {
   return edTextField(text, el[key], (v) => {
     S.setField(ref, key, v, false);
     return true;
-  }, { multiline, key });
+  }, { multiline, key, hint });
 }
 
 function edIdField(S, ref) {
@@ -4704,7 +4821,7 @@ function edActionBox(S, ref, el, key, kind) {
       if (cur && cur.confirmation) next.confirmation = cur.confirmation;
       S.setField(ref, key, next, true);
     }
-  }, key));
+  }, key, key === "tap_action" ? t(L, "ed.fhelp.tap_action") : null));
   if (!cur || !value || value === "none") return box;
   const setSub = (sub, v) => {
     S.apply(() => {
@@ -4794,6 +4911,9 @@ function edRulesBox(S, ref, el) {
   const L = S.lang;
   const box = edNode("div", "box");
   box.appendChild(edNode("div", "cap", t(L, "ed.rules")));
+  const rHelp = edNode("div", "fld-help", t(L, "ed.fhelp.state_rules"));
+  rHelp.id = "ed-fh-state_rules";
+  box.appendChild(rHelp);
   const rules = Array.isArray(el.state_rules) ? el.state_rules : [];
   if (!rules.length) box.appendChild(edNode("div", "ed-muted", t(L, "ed.rule_auto")));
   const edit = (fn) => S.apply(() => {
@@ -4859,6 +4979,7 @@ function edRulesBox(S, ref, el) {
   const add = edNode("button", "ed-btn", "+ " + t(L, "ed.rule_add"));
   add.type = "button";
   add.setAttribute("data-f", "rule_add");
+  add.setAttribute("aria-describedby", "ed-fh-state_rules");
   add.addEventListener("click", () => edit((list) => list.push({ when: { state: "on" }, look: "running" })));
   box.appendChild(add);
   return box;
@@ -4872,8 +4993,8 @@ function edSymbolProps(S, ref, el, out) {
   if (types.every((o) => o[0] !== el.type)) types.unshift([String(el.type), String(el.type)]);
   out.appendChild(edSelectField(t(L, "ed.f.type"), String(el.type), types, (v) => S.setField(ref, "type", v, true), "type"));
   out.appendChild(edStrField(S, ref, "name", t(L, "ed.f.name"), el));
-  out.appendChild(edEntityField(S, t(L, "ed.f.entity"), el.entity, (v) => S.setField(ref, "entity", v, false), "entity"));
-  out.appendChild(edStrField(S, ref, "attribute", t(L, "ed.f.attribute"), el));
+  out.appendChild(edEntityField(S, t(L, "ed.f.entity"), el.entity, (v) => S.setField(ref, "entity", v, false), "entity", t(L, "ed.fhelp.sym_entity")));
+  out.appendChild(edStrField(S, ref, "attribute", t(L, "ed.f.attribute"), el, false, t(L, "ed.fhelp.attribute")));
   out.appendChild(edXY(S, ref, el));
   const pair = edNode("div", "pair");
   pair.appendChild(edSelectField(t(L, "ed.f.rotation"), String(edSymRotation(el)), [["0", "0"], ["90", "90"], ["180", "180"], ["270", "270"]], (v) => {
@@ -4890,15 +5011,15 @@ function edSymbolProps(S, ref, el, out) {
       else if (isPlainObject(e.alarm)) e.alarm.entity = v;
       else e.alarm = v;
     }, false);
-  }, "alarm"));
+  }, "alarm", t(L, "ed.fhelp.alarm")));
   out.appendChild(edEntityField(S, t(L, "ed.f.manual"), isPlainObject(el.manual) ? el.manual.entity : "", (v) => {
     S.setField(ref, "manual", v ? Object.assign({}, isPlainObject(el.manual) ? el.manual : {}, { entity: v }) : null, false);
-  }, "manual"));
+  }, "manual", t(L, "ed.fhelp.manual")));
   const def = symbolDef(el.type);
   if ((def && def.position) || el.position) {
     const box = edNode("div", "box");
     const pos = isPlainObject(el.position) ? el.position : null;
-    box.appendChild(edCheckField(t(L, "ed.f.position"), !!pos, (on) => S.setField(ref, "position", on ? { min: 0, max: 100 } : null, true), "position"));
+    box.appendChild(edCheckField(t(L, "ed.f.position"), !!pos, (on) => S.setField(ref, "position", on ? { min: 0, max: 100 } : null, true), "position", t(L, "ed.fhelp.position")));
     if (pos) {
       const pp = edNode("div", "pair");
       const setPos = (k) => (v) => {
@@ -4927,7 +5048,7 @@ function edPipeProps(S, ref, el, out) {
   out.appendChild(edSelectField(t(L, "ed.f.medium"), SVG_MEDIA.indexOf(el.medium) >= 0 ? el.medium : "generic", media, (v) => {
     S.setField(ref, "medium", v, false);
     S.lastMedium = v;
-  }, "medium"));
+  }, "medium", t(L, "ed.fhelp.medium")));
   out.appendChild(edNumField(S, ref, "width", t(L, "ed.f.width"), el));
   out.appendChild(edTextField(t(L, "ed.f.color"), el.color, (v) => {
     const s = v.trim();
@@ -4938,7 +5059,7 @@ function edPipeProps(S, ref, el, out) {
     S.setField(ref, "color", s || null, false);
     return true;
   }, { key: "color", placeholder: "#e53935" }));
-  out.appendChild(edEntityField(S, t(L, "ed.f.flow"), el.flow, (v) => S.setField(ref, "flow", v, false), "flow"));
+  out.appendChild(edEntityField(S, t(L, "ed.f.flow"), el.flow, (v) => S.setField(ref, "flow", v, false), "flow", t(L, "ed.fhelp.flow")));
   out.appendChild(edCheckField(t(L, "ed.f.dashed"), el.dashed === true, (on) => S.setField(ref, "dashed", on ? true : null, false), "dashed"));
   out.appendChild(edNode("div", "ed-muted", t(L, "ed.f.points", { n: Array.isArray(el.points) ? el.points.length : 0 })));
 }
@@ -4951,15 +5072,15 @@ function edAnchorField(S, ref, el, def) {
 
 function edLabelProps(S, ref, el, out) {
   const L = S.lang;
-  out.appendChild(edEntityField(S, t(L, "ed.f.entity"), el.entity, (v) => S.setField(ref, "entity", v, false), "entity"));
-  out.appendChild(edStrField(S, ref, "attribute", t(L, "ed.f.attribute"), el));
+  out.appendChild(edEntityField(S, t(L, "ed.f.entity"), el.entity, (v) => S.setField(ref, "entity", v, false), "entity", t(L, "ed.fhelp.lbl_entity")));
+  out.appendChild(edStrField(S, ref, "attribute", t(L, "ed.f.attribute"), el, false, t(L, "ed.fhelp.attribute")));
   out.appendChild(edXY(S, ref, el));
   const pair = edNode("div", "pair");
   pair.appendChild(edStrField(S, ref, "prefix", t(L, "ed.f.prefix"), el));
-  pair.appendChild(edStrField(S, ref, "suffix", t(L, "ed.f.suffix"), el));
+  pair.appendChild(edStrField(S, ref, "suffix", t(L, "ed.f.suffix"), el, false, t(L, "ed.fhelp.suffix")));
   out.appendChild(pair);
   const pair2 = edNode("div", "pair");
-  pair2.appendChild(edNumField(S, ref, "precision", t(L, "ed.f.precision"), el, "1"));
+  pair2.appendChild(edNumField(S, ref, "precision", t(L, "ed.f.precision"), el, "1", t(L, "ed.fhelp.precision")));
   pair2.appendChild(edNumField(S, ref, "size", t(L, "ed.f.size"), el));
   out.appendChild(pair2);
   out.appendChild(edAnchorField(S, ref, el, "middle"));
@@ -4990,10 +5111,10 @@ function edBellProps(S, ref, el, out) {
       e.entities = ents;
     }, false);
     return true;
-  }, { multiline: true, rows: 4, key: "entities", list: "ed-entities" }));
+  }, { multiline: true, rows: 4, key: "entities", list: "ed-entities", hint: t(L, "ed.fhelp.bell_entities") }));
   out.appendChild(edXY(S, ref, el));
   out.appendChild(edNumField(S, ref, "scale", t(L, "ed.f.scale"), el, "0.1"));
-  out.appendChild(edCheckField(t(L, "ed.f.alarm_unavailable"), el.alarm_unavailable === true, (on) => S.setField(ref, "alarm_unavailable", on ? true : null, false), "alarm_unavailable"));
+  out.appendChild(edCheckField(t(L, "ed.f.alarm_unavailable"), el.alarm_unavailable === true, (on) => S.setField(ref, "alarm_unavailable", on ? true : null, false), "alarm_unavailable", t(L, "ed.fhelp.alarm_unavailable")));
   for (const k of ED_ACTION_KEYS) out.appendChild(edActionBox(S, ref, el, k, "bell"));
 }
 
@@ -5029,7 +5150,7 @@ function edCanvasProps(S, out) {
   pair.appendChild(edTextField(t(L, "ed.f.cv_height"), cv.height, setCv("height", 10, 10000), { type: "number", key: "canvas.height", placeholder: "450" }));
   box.appendChild(pair);
   const pair2 = edNode("div", "pair");
-  pair2.appendChild(edTextField(t(L, "ed.f.grid"), cv.grid, setCv("grid", 1, 200), { type: "number", key: "canvas.grid", placeholder: "10" }));
+  pair2.appendChild(edTextField(t(L, "ed.f.grid"), cv.grid, setCv("grid", 1, 200), { type: "number", key: "canvas.grid", placeholder: "10", hint: t(L, "ed.fhelp.grid") }));
   pair2.appendChild(edSelectField(t(L, "ed.f.background"), cv.background === "card" ? "card" : "none", [["none", t(L, "ed.bg.none")], ["card", t(L, "ed.bg.card")]], (v) => {
     setRoot((d) => {
       if (!isPlainObject(d.canvas)) d.canvas = {};
@@ -5040,6 +5161,7 @@ function edCanvasProps(S, out) {
   box.appendChild(pair2);
   const op = isPlainObject(doc.options) ? doc.options : {};
   const defs = { animations: true, show_unavailable: true, alarm_blink: true, alarm_summary: false };
+  const optHints = { animations: "ed.fhelp.animations", alarm_summary: "ed.fhelp.alarm_summary" };
   for (const k of Object.keys(defs)) {
     const cur = typeof op[k] === "boolean" ? op[k] : defs[k];
     box.appendChild(edCheckField(t(L, "ed.opt." + k), cur, (on) => {
@@ -5049,7 +5171,7 @@ function edCanvasProps(S, out) {
         else d.options[k] = on;
         if (!Object.keys(d.options).length) delete d.options;
       });
-    }, "options." + k));
+    }, "options." + k, optHints[k] ? t(L, optHints[k]) : null));
   }
   out.appendChild(box);
 }
@@ -5141,6 +5263,7 @@ const ED_ICONS = {
   fit: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
   pal: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   props: "M4 6h16M4 12h16M4 18h10",
+  help: "M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01M12 22a10 10 0 110-20 10 10 0 010 20z",
   io: "M12 3v12M7 10l5 5 5-5M4 21h16"
 };
 
@@ -5174,6 +5297,8 @@ class EdStudio {
     this.problems = [];
     this.items = new Map();
     this.cursor = [0, 0];
+    this.io = null;
+    this.help = null;
     this._raf = 0;
     this._onWinMove = (ev) => this._palMove(ev);
     this._onWinUp = (ev) => this._palUp(ev);
@@ -5261,6 +5386,8 @@ class EdStudio {
       if (typeof this.shell.close === "function" && this.shell.open) this.shell.close();
       if (this.shell.parentNode) this.shell.parentNode.removeChild(this.shell);
     }
+    this.io = null;
+    this.help = null;
     this.shell = null;
     this.host.studioClosed();
   }
@@ -5353,6 +5480,11 @@ class EdStudio {
     g4.appendChild(this._btn("props", t(L, "ed.props"), () => this._togglePanel(this.propsEl), { cls: "st-toggle", toggle: true }));
     bar.appendChild(edNode("span", "spacer"));
     const g5 = edNode("div", "grp");
+    this.b.help = this._btn("help", t(L, "ed.help.btn"), () => this._toggleHelp());
+    this.b.help.setAttribute("data-act", "help");
+    this.b.help.setAttribute("aria-expanded", "false");
+    this.b.help.setAttribute("aria-controls", "ed-help-panel");
+    g5.appendChild(this.b.help);
     g5.appendChild(this._btn("io", t(L, "ed.io"), () => this._openIo()));
     const cancel = edNode("button", "ed-btn", t(L, "ed.cancel"));
     cancel.type = "button";
@@ -6154,6 +6286,7 @@ class EdStudio {
   // ---- keyboard ----
 
   _escape() {
+    if (this.help) return this._closeHelp();
     if (this.io) return this._closeIo();
     if (this.draft) {
       this.draft = null;
@@ -6176,6 +6309,13 @@ class EdStudio {
       return;
     }
     if (typing || this.io) return;
+    if (k === "F1" || (k === "?" && !mod)) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this._toggleHelp();
+      return;
+    }
+    if (this.help) return;
     const lower = typeof k === "string" ? k.toLowerCase() : "";
     let handled = true;
     if (mod && lower === "z" && !ev.shiftKey) this._undo();
@@ -6211,10 +6351,105 @@ class EdStudio {
     }
   }
 
+  // ---- help ----
+
+  _toggleHelp() {
+    if (this.help) this._closeHelp();
+    else this._openHelp();
+  }
+
+  _openHelp() {
+    if (this.help) return;
+    if (this.io) this._closeIo();
+    const L = this.lang;
+    const help = edNode("div", "help");
+    help.id = "ed-help-panel";
+    help.setAttribute("role", "region");
+    help.setAttribute("aria-labelledby", "ed-help-title");
+    const inner = edNode("div", "help-inner");
+    const head = edNode("div", "help-head");
+    const title = edNode("h3", "", t(L, "ed.help.title"));
+    title.id = "ed-help-title";
+    head.appendChild(title);
+    const closeBtn = edNode("button", "ed-ico help-close", "×");
+    closeBtn.type = "button";
+    closeBtn.title = t(L, "ed.help.close");
+    closeBtn.setAttribute("aria-label", t(L, "ed.help.close"));
+    closeBtn.setAttribute("data-act", "help_close");
+    closeBtn.addEventListener("click", () => this._closeHelp());
+    head.appendChild(closeBtn);
+    inner.appendChild(head);
+
+    const tipsBox = edNode("div", "box");
+    tipsBox.appendChild(edNode("div", "cap", t(L, "ed.help.tips_title")));
+    const ul = edNode("ul", "help-tips");
+    for (const k of ["tip_palette", "tip_pipe", "tip_props", "tip_touch", "tip_save"]) {
+      ul.appendChild(edNode("li", "", t(L, "ed.help." + k)));
+    }
+    tipsBox.appendChild(ul);
+    inner.appendChild(tipsBox);
+
+    const keysBox = edNode("div", "box");
+    keysBox.appendChild(edNode("div", "cap", t(L, "ed.help.keys_title")));
+    const dl = edNode("dl", "help-keys");
+    const addKey = (parts, descKey) => {
+      const dt = edNode("dt");
+      for (const p of parts) {
+        if (p.kbd) dt.appendChild(edNode("kbd", "", p.kbd));
+        else dt.appendChild(document.createTextNode(p.txt));
+      }
+      dl.appendChild(dt);
+      dl.appendChild(edNode("dd", "", t(L, "ed.help." + descKey)));
+    };
+    addKey([{ kbd: "V" }, { txt: " / " }, { kbd: "P" }, { txt: " / " }, { kbd: "L" }, { txt: " / " }, { kbd: "T" }, { txt: " / " }, { kbd: "B" }], "k_tools");
+    addKey([{ kbd: "R" }], "k_rotate");
+    addKey([{ kbd: "M" }], "k_mirror");
+    addKey([{ kbd: "+" }, { txt: " / " }, { kbd: "-" }], "k_resize");
+    addKey([{ kbd: "↑↓←→" }, { txt: " / " }, { kbd: "Shift" }, { txt: "+" }, { kbd: "↑↓←→" }], "k_nudge");
+    addKey([{ kbd: "Ctrl+Z" }, { txt: " / " }, { kbd: "Ctrl+Y" }], "k_undo");
+    addKey([{ kbd: "Ctrl+C" }, { txt: " / " }, { kbd: "X" }, { txt: " / " }, { kbd: "V" }, { txt: " / " }, { kbd: "D" }, { txt: " / " }, { kbd: "A" }], "k_clip");
+    addKey([{ kbd: "Delete" }], "k_del");
+    addKey([{ kbd: "Enter" }], "k_enter");
+    addKey([{ kbd: "Alt" }], "k_alt");
+    addKey([{ kbd: "Ctrl" }, { txt: " + wheel" }], "k_zoom");
+    addKey([{ kbd: "Escape" }], "k_esc");
+    addKey([{ kbd: "?" }, { txt: " / " }, { kbd: "F1" }], "k_help");
+    keysBox.appendChild(dl);
+    inner.appendChild(keysBox);
+
+    const guideBox = edNode("div", "box");
+    guideBox.appendChild(edNode("div", "cap", t(L, "ed.help.guide_title")));
+    const link = edNode("a", "help-link", t(L, "ed.help.guide_link"));
+    link.href = "https://github.com/nomadbeni/ha-hvac-drawer/blob/main/docs/GUIDE.md";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    guideBox.appendChild(link);
+    guideBox.appendChild(edNode("div", "ed-muted", t(L, "ed.help.guide_note")));
+    inner.appendChild(guideBox);
+
+    inner.appendChild(edNode("div", "ed-ai help-ai", t(L, "ai_notice")));
+    help.appendChild(inner);
+    this.main.appendChild(help);
+    this.help = help;
+    if (this.b && this.b.help) this.b.help.setAttribute("aria-expanded", "true");
+    closeBtn.focus();
+  }
+
+  _closeHelp(restoreFocus) {
+    if (!this.help) return;
+    if (this.help.parentNode) this.help.parentNode.removeChild(this.help);
+    this.help = null;
+    if (this.b && this.b.help) {
+      this.b.help.setAttribute("aria-expanded", "false");
+      if (restoreFocus !== false) this.b.help.focus();
+    }
+  }
+
   // ---- import / export ----
 
   _openIo() {
     if (this.io) return;
+    if (this.help) this._closeHelp(false);
     const L = this.lang;
     const io = edNode("div", "io");
     io.setAttribute("role", "region");

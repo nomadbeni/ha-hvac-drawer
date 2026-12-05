@@ -859,6 +859,122 @@ def test_editor_review_fixes(browser, base):
     p.close()
 
 
+def test_editor_help(browser, base):
+    guide_url = "https://github.com/nomadbeni/ha-hvac-drawer/blob/main/docs/GUIDE.md"
+    for vw, vh in [(390, 800), (1366, 900)]:
+        for theme in THEMES:
+            lang = "hu" if theme == "light" else "en"
+            name = "editor help %dpx %s %s" % (vw, theme, lang)
+            print(name)
+            p = Page(browser, base, (vw, vh))
+            p.open("harness.html", fixture="hybrid", theme=theme, editor="1", lang=lang)
+            n_req = len(p.requests)
+            ed_open(p)
+            btn = p.page.locator('hvac-drawer-card-editor button[data-act="help"]')
+            check(btn.count() == 1, name + ": help button present")
+            lbl = btn.get_attribute("aria-label") or ""
+            check(("Súgó" if lang == "hu" else "Help") in lbl, name + ": help button aria-label: %r" % lbl)
+            check(btn.get_attribute("aria-expanded") == "false", name + ": aria-expanded starts false")
+            check(btn.get_attribute("aria-controls") == "ed-help-panel", name + ": aria-controls")
+            # Click opens help
+            btn.click()
+            panel = p.page.locator("hvac-drawer-card-editor #ed-help-panel.help")
+            check(panel.count() == 1 and panel.is_visible(), name + ": help panel opens on click")
+            check(btn.get_attribute("aria-expanded") == "true", name + ": aria-expanded true when open")
+            check(p.js("window.harness.editor.shadowRoot.activeElement && window.harness.editor.shadowRoot.activeElement.getAttribute('data-act') === 'help_close'"),
+                  name + ": focus moves to close button")
+            # Content checks: shortcuts, external link, AI notice
+            check(panel.locator("kbd").count() >= 10, name + ": shortcuts with kbd tags")
+            link = panel.locator("a.help-link")
+            check(link.count() == 1, name + ": guide link present")
+            check(link.get_attribute("href") == guide_url, name + ": guide link href")
+            check(link.get_attribute("target") == "_blank", name + ": guide link target=_blank")
+            check(link.get_attribute("rel") == "noopener noreferrer", name + ": guide link rel")
+            ai_txt = panel.locator(".ed-ai").text_content() or ""
+            check(("MI" if lang == "hu" else "AI") in ai_txt, name + ": AI notice in help panel")
+            # No horizontal overflow in document or help panel
+            check(not p.js("document.documentElement.scrollWidth > window.innerWidth"), name + ": no document horizontal overflow")
+            check(not p.js("(() => { const h = window.harness.editor.shadowRoot.querySelector('#ed-help-panel'); return h.scrollWidth > h.clientWidth + 1; })()"),
+                  name + ": no help panel horizontal overflow")
+            # Canvas shortcuts blocked while help is open
+            p.page.keyboard.press("p")
+            check(p.js("%s.tool === 'select'" % STUDIO), name + ": canvas shortcut blocked while help open")
+            # Close via close button restores focus to ? button
+            panel.locator('button[data-act="help_close"]').click()
+            check(panel.count() == 0, name + ": close button closes help")
+            check(btn.get_attribute("aria-expanded") == "false", name + ": aria-expanded false after close")
+            check(p.js("window.harness.editor.shadowRoot.activeElement && window.harness.editor.shadowRoot.activeElement.getAttribute('data-act') === 'help'"),
+                  name + ": focus restored to help button")
+            # Keyboard on ? button: Enter opens, Escape closes
+            p.page.keyboard.press("Enter")
+            check(panel.count() == 1, name + ": Enter on help button opens help")
+            p.page.keyboard.press("Escape")
+            check(panel.count() == 0, name + ": Escape closes help")
+            check(p.js("window.harness.editor.shadowRoot.activeElement && window.harness.editor.shadowRoot.activeElement.getAttribute('data-act') === 'help'"),
+                  name + ": Escape restores focus to help button")
+            # Space on ? button opens, F1 closes, ? opens and closes
+            p.page.keyboard.press(" ")
+            check(panel.count() == 1, name + ": Space on help button opens help")
+            p.page.keyboard.press("F1")
+            check(panel.count() == 0, name + ": F1 closes help")
+            p.page.keyboard.press("?")
+            check(panel.count() == 1, name + ": ? opens help")
+            p.page.keyboard.press("?")
+            check(panel.count() == 0, name + ": ? closes help")
+            # Interaction with io overlay
+            p.page.keyboard.press("F1")
+            check(panel.count() == 1, name + ": F1 opens help")
+            p.page.locator('hvac-drawer-card-editor .st-bar button[aria-label="%s"]' % ("Import / export")).click()
+            check(panel.count() == 0 and p.page.locator("hvac-drawer-card-editor .io").count() == 1, name + ": opening io closes help")
+            btn.click()
+            check(panel.count() == 1 and p.page.locator("hvac-drawer-card-editor .io").count() == 0, name + ": opening help closes io")
+            p.page.keyboard.press("Escape")
+            check(len(p.requests) == n_req, name + ": no network requests")
+            check(not p.errors, name + ": console errors: %s" % p.errors)
+            p.close()
+
+    # Field-level help checks across canvas, symbol, pipe, label, bell
+    name = "editor field-level help"
+    print(name)
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", editor="1", lang="en")
+    ed_open(p)
+
+    def check_fhelp(data_f, desc):
+        ok = p.js("""(f) => {
+          const r = window.harness.editor.shadowRoot;
+          const ctl = r.querySelector('.st-props [data-f="' + f + '"]');
+          if (!ctl) return false;
+          const id = ctl.getAttribute('aria-describedby');
+          if (!id) return false;
+          const h = r.getElementById(id);
+          return !!h && h.classList.contains('fld-help') && h.textContent.trim().length > 0;
+        }""", data_f)
+        check(ok, "%s: %s (%s) has .fld-help linked via aria-describedby" % (name, desc, data_f))
+
+    # Canvas / options (nothing selected)
+    for f in ("canvas.grid", "options.animations", "options.alarm_summary"):
+        check_fhelp(f, "canvas")
+    # Symbol (mix has position support)
+    p.js("%s.select([{kind: 'symbol', id: 'mix'}], false)" % STUDIO)
+    for f in ("entity", "attribute", "alarm", "manual", "position", "tap_action", "rule_add"):
+        check_fhelp(f, "symbol")
+    # Pipe
+    p.js("%s.select([{kind: 'pipe', id: %s.doc.pipes[0].id}], false)" % (STUDIO, STUDIO))
+    for f in ("medium", "flow"):
+        check_fhelp(f, "pipe")
+    # Label
+    p.js("%s.select([{kind: 'label', id: %s.doc.labels[0].id}], false)" % (STUDIO, STUDIO))
+    for f in ("entity", "attribute", "precision", "suffix"):
+        check_fhelp(f, "label")
+    # Bell (add one via model)
+    p.js("(() => { const st = %s; const ref = st._apply(() => {}); const b = { id: 'b_test', x: 50, y: 50, entities: ['binary_sensor.kazan_hiba'] }; st.doc.bells = [b]; st.select([{kind: 'bell', id: 'b_test'}], false); })()" % STUDIO)
+    for f in ("entities", "alarm_unavailable"):
+        check_fhelp(f, "bell")
+    check(not p.errors, name + ": console errors: %s" % p.errors)
+    p.close()
+
+
 def screenshots(browser, base):
     for theme in THEMES:
         p = Page(browser, base, (1200, 900))
@@ -899,6 +1015,7 @@ def main():
             test_editor(browser, base)
             test_editor_touch(browser, base)
             test_editor_review_fixes(browser, base)
+            test_editor_help(browser, base)
             if UPDATE:
                 screenshots(browser, base)
         finally:

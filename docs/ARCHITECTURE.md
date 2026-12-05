@@ -174,7 +174,7 @@ Ha nincs `state_rules`, a kártya **alapértelmezett szabályokat** ad a domain 
   - (beállítható) `unavailable`.
 - Harang állapotok: nincs riasztás (halvány, áthúzás nélkül), aktív (piros, szám jelvény, villog, ha engedélyezett), nyugtázott (piros, nem villog).
 - Kattintás alapértelmezés szerint az aktív riasztások listáját nyitja (a kártyán belüli egyszerű lista, nem külön ablakrendszer); a listaelemre kattintva a standard `more-info`.
-- Nyugtázás: első körben csak böngészőben, munkamenetre. Tartós nyugtázás (pl. `input_boolean` vagy saját helper) M2 döntési pont.
+- Nyugtázás: első körben csak böngészőben, munkamenetre. Tartós nyugtázás (pl. `input_boolean` vagy saját helper) M2 döntési pont volt; döntés (2026-12-05): a v0.2.0-ban nincs, marad a böngészőlapos nyugtázás.
 - Megvalósítás (M2, 2026-12-05): az `alarm_when` **helyettesíti** az alapfeltételt (nem „vagy” kapcsolat), mert így egy `binary_sensor` riasztási iránya (pl. `connectivity` `off`) egyértelműen megadható. A nyugtázás `sessionStorage`-ban, előfordulásonként (állapot + `last_changed`), az egy lapon lévő kártyák közös ablakeseménnyel (`hvac-drawer-ack-changed`) szinkronizálnak. A villogást az `options.alarm_blink` és a `prefers-reduced-motion` szabályozza, az `options.animations` nem. Részletek: `docs/CONFIG.md` 15. pont.
 - Összesítő: a kártya fejlécében opcionálisan egy közös harang az összes riasztással.
 
@@ -232,3 +232,4 @@ Javasolt sorrend: B (gyors, natív), utána A, ha a kép-renderelés megoldható
 | 2026-12-05 | M2 az M3 előtt (tulajdonosi döntés) | A ROADMAP sorrendje marad |
 | 2026-12-05 | `alarm_when` helyettesíti az alapértelmezett riasztási feltételt | Egyértelmű, előre látható viselkedés; a „vagy” kapcsolatot nem lehetne kikapcsolni |
 | 2026-12-05 | Nyugtázás: `sessionStorage`, előfordulásonként; `alarm-list` a kártya saját művelete | Nincs szerveroldali tárolás és szolgáltatáshívás; a tartós nyugtázás tulajdonosi döntés |
+| 2026-12-05 | Tartós nyugtázás és riasztásnapló nincs a v0.2.0-ban (tulajdonosi döntés) | Nem kell helper entitás és szolgáltatáshívás; a HA logbook rögzíti az állapotváltásokat |

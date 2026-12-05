@@ -189,3 +189,9 @@ Bejegyzés sablon:
 **Döntésre vár (tulajdonos):**
 1. Tartós nyugtázás és riasztásnapló (ROADMAP M2 `[?]`): helper entitással (pl. `input_text`/`input_boolean`, ehhez a nyugtázás szolgáltatást hívna) vagy maradjon a böngészőlapos nyugtázás? Javaslat: maradjon így a v0.2.0-ban, a HA saját naplója (logbook) úgyis rögzíti az entitások állapotváltásait.
 
+## 2026-12-05 – Claude (Anthropic) – m2-riasztas – Tulajdonosi döntés: nyugtázás
+**Állapot:** befejezve
+
+- A tulajdonos döntése: a v0.2.0-ban marad a böngészőlapos nyugtázás; tartós nyugtázás és saját riasztásnapló nincs. Az előző bejegyzés „Döntésre vár” pontja lezárva; ROADMAP M2 `[?]` → `[x]`, az ötlet az „Ötletek” közé került. ARCHITECTURE döntési napló és `docs/CONFIG.md` 15. pont frissítve.
+- Nyitva: független ellenőrzés (`docs/reviews/0.2.0-*.md`), utána tulajdonosi jóváhagyás, beolvasztás és v0.2.0 kiadás.
+

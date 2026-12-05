@@ -553,7 +553,7 @@ Riasztásban a szimbólum a `fault` megjelenést kapja (piros) és „!” jelet
 - Bezárás: `×` gomb vagy `Esc`; a fókusz visszakerül a harangra. Nyitva tartott lista élőben frissül.
 - **A nyugtázás csak a böngészőlapra érvényes** (`sessionStorage`, a lap bezárásával elvész), és csak a jelzést (villogás) állítja le, a hibát nem szünteti meg, szolgáltatást nem hív. Ugyanazon a lapon a kártyák közösen látják a nyugtázást.
 - Egy nyugtázás a riasztás **adott előfordulására** vonatkozik (állapot + `last_changed`). Ha a riasztás megszűnik, majd újra fellép, ismét nyugtázatlan.
-- Tartós, több eszközön is látszó nyugtázás (pl. helper entitással) még nincs; ez tulajdonosi döntésre vár (ROADMAP M2).
+- Tartós, több eszközön is látszó nyugtázás (pl. helper entitással) nincs (tulajdonosi döntés, 2026-12-05); később ötletként újra felvehető.
 
 ## 16. English summary
 

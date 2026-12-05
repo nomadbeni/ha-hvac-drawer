@@ -71,7 +71,7 @@ Megjegyzés: az `[x]` itt „elkészült, tesztelve, független ellenőrzésre v
 - [x] Aktív riasztások listája a kártyán belül (`action: alarm-list`), listaelem → `more-info`
 - [x] Összesítő harang a kártya fejlécében (opcionális: `options.alarm_summary`)
 - [x] Nyugtázás böngésző-munkamenetre (`sessionStorage`, előfordulásonként)
-- [?] Tartós nyugtázás és riasztásnapló: helper entitás vagy semmi? — **tulajdonosi döntés**
+- [x] Tartós nyugtázás és riasztásnapló: tulajdonosi döntés (2026-12-05): a v0.2.0-ban marad a böngészőlapos nyugtázás, tartós nyugtázás és saját napló nincs (a HA logbook rögzíti az állapotváltásokat). Később újra felvehető (Ötletek).
 - [ ] Független ellenőrzés, kiadás v0.2.0
 
 ## M3 – Grafikus szerkesztő (v0.3.0)
@@ -121,3 +121,4 @@ Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont. **Indulás csak a tu
 - Több oldal / navigáció sémák között egy kártyán belül
 - Német nyelv
 - Sablon-sémák (kazánkör, hőszivattyús kör, légkezelő) egy kattintással
+- Tartós, eszközök között közös riasztás-nyugtázás (pl. helper entitással)

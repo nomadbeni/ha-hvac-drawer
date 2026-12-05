@@ -3,7 +3,8 @@
 const CFG_MAX_ELEMENTS = 500;
 const CFG_MAX_POINTS = 500;
 const CFG_MAX_ERRORS = 200;
-const CFG_ACTIONS = ["none", "more-info", "toggle", "perform-action", "call-service", "navigate", "url", "fire-dom-event"];
+// "alarm-list" is the card's own action (opens the in-card alarm list); the rest are standard Lovelace actions.
+const CFG_ACTIONS = ["none", "more-info", "toggle", "perform-action", "call-service", "navigate", "url", "fire-dom-event", "alarm-list"];
 
 function cfgErr(errors, path, code, params) {
   if (errors.length >= CFG_MAX_ERRORS) return;
@@ -142,7 +143,10 @@ function normalizeAction(raw, defaultAction, onError) {
 function cfgActions(errors, path, raw, hasEntity, kind) {
   const noneDef = { action: "none" };
   const moreInfo = hasEntity ? { action: "more-info" } : noneDef;
-  const defs = { tap_action: moreInfo, hold_action: moreInfo, double_tap_action: noneDef };
+  const defs =
+    kind === "bell"
+      ? { tap_action: { action: "alarm-list" }, hold_action: noneDef, double_tap_action: noneDef }
+      : { tap_action: moreInfo, hold_action: moreInfo, double_tap_action: noneDef };
   const out = {};
   for (const key of Object.keys(defs)) {
     const d = kind === "text" ? noneDef : defs[key];
@@ -222,6 +226,53 @@ function cfgRules(errors, path, raw) {
     out.push({ when, look: r.look });
   });
   return out;
+}
+
+// ---- alarm conditions ----
+
+// alarm_when: one condition or a list; any match = alarm. Empty conditions are
+// rejected, they would put the entity in alarm permanently.
+function cfgAlarmWhen(errors, path, raw) {
+  if (raw === undefined || raw === null) return [];
+  const isList = Array.isArray(raw);
+  const list = isList ? raw : [raw];
+  if (list.length > ALARM_MAX_CONDITIONS) cfgErr(errors, path, "too_many", { max: ALARM_MAX_CONDITIONS });
+  const out = [];
+  list.slice(0, ALARM_MAX_CONDITIONS).forEach((w, i) => {
+    const p = isList ? path + "[" + i + "]" : path;
+    if (!isPlainObject(w)) return cfgErr(errors, p, "bad_when");
+    const c = cfgWhen(errors, p, w);
+    if (c === null) return;
+    if (!Object.keys(c).length) return cfgErr(errors, p, "bad_when");
+    out.push(c);
+  });
+  return out;
+}
+
+function cfgAlarmCond(errors, path, raw) {
+  if (raw.alarm_unavailable !== undefined && typeof raw.alarm_unavailable !== "boolean") {
+    cfgErr(errors, path + ".alarm_unavailable", "bad_value", { field: "alarm_unavailable" });
+  }
+  return {
+    alarm_when: cfgAlarmWhen(errors, path + ".alarm_when", raw.alarm_when),
+    alarm_unavailable: cfgBool(raw.alarm_unavailable, false)
+  };
+}
+
+// Symbol alarm: "binary_sensor.x" or { entity, alarm_when, alarm_unavailable }.
+function cfgSymbolAlarm(errors, path, raw) {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw === "string") raw = { entity: raw };
+  if (!isPlainObject(raw)) {
+    cfgErr(errors, path, "bad_value", { field: "alarm" });
+    return null;
+  }
+  const entity = cfgEntity(errors, path + ".entity", "alarm.entity", raw.entity);
+  if (!entity) {
+    if (raw.entity === undefined || raw.entity === null) cfgErr(errors, path + ".entity", "bad_entity", { field: "alarm.entity" });
+    return null;
+  }
+  return Object.assign({ entity }, cfgAlarmCond(errors, path, raw));
 }
 
 // ---- elements ----
@@ -322,6 +373,7 @@ function cfgSymbol(errors, item, path, id) {
       state_rules: cfgRules(errors, path + ".state_rules", item.state_rules),
       manual,
       position,
+      alarm: cfgSymbolAlarm(errors, path + ".alarm", item.alarm),
       params
     },
     cfgActions(errors, path, item, !!entity, "symbol")
@@ -425,6 +477,43 @@ function cfgText(errors, item, path, id) {
   );
 }
 
+function cfgBell(errors, item, path, id) {
+  const x = cfgCoord(item.x);
+  const y = cfgCoord(item.y);
+  if (x === null || y === null) {
+    cfgErr(errors, path, "bad_coord");
+    return null;
+  }
+  let raw = item.entities;
+  if (raw === undefined && item.entity !== undefined) raw = [item.entity];
+  if (!Array.isArray(raw)) {
+    cfgErr(errors, path + ".entities", "no_entities");
+    return null;
+  }
+  if (raw.length > ALARM_MAX_ENTITIES) cfgErr(errors, path + ".entities", "too_many", { max: ALARM_MAX_ENTITIES });
+  const entities = [];
+  raw.slice(0, ALARM_MAX_ENTITIES).forEach((e, i) => {
+    const v = cfgEntity(errors, path + ".entities[" + i + "]", "entities", e === undefined ? null : e);
+    if (v && entities.indexOf(v) < 0) entities.push(v);
+  });
+  if (!entities.length) {
+    cfgErr(errors, path + ".entities", "no_entities");
+    return null;
+  }
+  return Object.assign(
+    {
+      id,
+      x,
+      y,
+      name: cfgStr(item.name, 100),
+      entities,
+      scale: cfgNum(errors, path + ".scale", "scale", item.scale, 1, 0.3, 5)
+    },
+    cfgAlarmCond(errors, path, item),
+    cfgActions(errors, path, item, false, "bell")
+  );
+}
+
 // Hook for future schema versions; identity for schema 1.
 function migrateConfig(raw) {
   return raw;
@@ -435,11 +524,12 @@ function defaultConfig() {
     schema: SCHEMA_VERSION,
     title: null,
     canvas: { width: 800, height: 450, background: "none" },
-    options: { animations: true, show_unavailable: true, action_handler: "auto" },
+    options: { animations: true, show_unavailable: true, action_handler: "auto", alarm_blink: true, alarm_summary: false },
     pipes: [],
     symbols: [],
     labels: [],
-    texts: []
+    texts: [],
+    bells: []
   };
 }
 
@@ -469,9 +559,9 @@ function normalizeConfig(raw) {
     if (src.options !== undefined && src.options !== null && !isPlainObject(src.options)) {
       cfgErr(errors, "options", "bad_value", { field: "options" });
     }
-    for (const k of ["animations", "show_unavailable"]) {
+    for (const k of ["animations", "show_unavailable", "alarm_blink", "alarm_summary"]) {
       if (op[k] !== undefined && typeof op[k] !== "boolean") cfgErr(errors, "options." + k, "bad_value", { field: k });
-      cfg.options[k] = cfgBool(op[k], true);
+      cfg.options[k] = cfgBool(op[k], cfg.options[k]);
     }
     cfg.options.action_handler = cfgEnum(errors, "options.action_handler", "action_handler", op.action_handler, ["auto", "hass", "internal"], "auto");
 
@@ -479,6 +569,7 @@ function normalizeConfig(raw) {
     cfg.symbols = cfgList(errors, src.symbols, "symbols", "s", (it, p, id) => cfgSymbol(errors, it, p, id));
     cfg.labels = cfgList(errors, src.labels, "labels", "l", (it, p, id) => cfgLabel(errors, it, p, id));
     cfg.texts = cfgList(errors, src.texts, "texts", "t", (it, p, id) => cfgText(errors, it, p, id));
+    cfg.bells = cfgList(errors, src.bells, "bells", "b", (it, p, id) => cfgBell(errors, it, p, id));
     return { config: cfg, errors };
   } catch (e) {
     return { config: defaultConfig(), errors: [{ path: "", code: "internal" }], fatal: true };

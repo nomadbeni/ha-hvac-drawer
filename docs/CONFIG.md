@@ -1,6 +1,6 @@
 # Konfigurációs referencia
 
-Ez a dokumentum a **HVAC Drawer** kártya (`custom:hvac-drawer-card`) konfigurációját írja le, a séma 1. változatában (`schema: 1`). A forrása a kód (`src/config.js`, `src/rules.js`, `src/format.js`, `src/symbols/kit.js`, `src/symbols/heating.js`, `src/symbols/library.js`); ha eltérést találsz, a kód az erősebb, és az eltérést jelezd. A tervezési háttér az [ARCHITECTURE.md](ARCHITECTURE.md) 4. pontjában van.
+Ez a dokumentum a **HVAC Drawer** kártya (`custom:hvac-drawer-card`) konfigurációját írja le, a séma 1. változatában (`schema: 1`). A forrása a kód (`src/config.js`, `src/rules.js`, `src/alarms.js`, `src/format.js`, `src/symbols/kit.js`, `src/symbols/heating.js`, `src/symbols/library.js`); ha eltérést találsz, a kód az erősebb, és az eltérést jelezd. A tervezési háttér az [ARCHITECTURE.md](ARCHITECTURE.md) 4. pontjában van.
 
 A teljes, kipróbálható példa: [examples/hybrid-heating.yaml](../examples/hybrid-heating.yaml). Minden példában szereplő entitás kitalált.
 
@@ -20,17 +20,17 @@ Tartalom:
 12. [Szimbólumtípusok](#12-szimbólumtípusok)
 13. [Csőközegek és színek](#13-csőközegek-és-színek)
 14. [Hibakódok](#14-hibakódok)
-15. [English summary](#15-english-summary)
+15. [Riasztások: `bells`, szimbólum `alarm`, nyugtázás](#15-riasztások)
+16. [English summary](#16-english-summary)
 
 ## 1. Alapelvek
 
-- A rajz a kártya saját konfigurációjában tárolódik (YAML). Négy lista adja: `pipes`, `symbols`, `labels`, `texts`. A rétegek sorrendje alulról felfelé: csövek, szimbólumok, feliratok, szövegek.
+- A rajz a kártya saját konfigurációjában tárolódik (YAML). Öt lista adja: `pipes`, `symbols`, `labels`, `texts`, `bells`. A rétegek sorrendje alulról felfelé: csövek, szimbólumok, feliratok, szövegek, harangok.
 - A koordináták a **rajzvászon egységeiben** vannak (`canvas.width` × `canvas.height`), a bal felső sarok a (0, 0). A vászon a kártya szélességéhez igazodik, az arány megmarad.
 - A konfiguráció feldolgozása **soha nem dob hibát**. Ami hibás, arról a kártya hibalistát mutat (melyik elem, melyik mező, mi a baj), a többi elemet kirajzolja:
   - kötelező mező hibája (pl. hiányzó `x`) esetén az **elem kimarad**;
   - választható mező hibája esetén az **alapértéket** használja.
 - Ismeretlen kulcsot a kártya figyelmen kívül hagy. A `__proto__`, `constructor`, `prototype` kulcsot soha nem másolja.
-- A `bells` kulcs (riasztás harang) az **M2** mérföldkőben jön; most csendben figyelmen kívül marad, hiba nélkül.
 - Szöveg (feliratok, nevek) csak szövegként kerül a rajzba, HTML-ként soha.
 
 ## 2. Legfelső szint
@@ -40,11 +40,12 @@ type: custom:hvac-drawer-card
 schema: 1
 title: Hibrid fűtés
 canvas: { width: 1200, height: 700, background: card }
-options: { animations: true, show_unavailable: true, action_handler: auto }
+options: { animations: true, show_unavailable: true, action_handler: auto, alarm_blink: true, alarm_summary: false }
 pipes: []
 symbols: []
 labels: []
 texts: []
+bells: []
 ```
 
 | Kulcs | Típus | Alapérték | Leírás |
@@ -60,8 +61,9 @@ texts: []
 | `options.animations` | igaz/hamis | `true` | Animációk (forgó ventilátorlapát, folyás a csőben). Ha `false`, nincs animáció. A böngésző `prefers-reduced-motion` beállítása ettől függetlenül is leállítja. Nem logikai érték: `bad_value`, alapérték. |
 | `options.show_unavailable` | igaz/hamis | `true` | Ha `false`, a nem elérhető entitás nem kap külön „nem elérhető” megjelenést: sem a szimbólum (jel, szaggatott körvonal), sem a felirat, sem a cső (halványítás). |
 | `options.action_handler` | `auto` \| `hass` \| `internal` | `auto` | Ki hajtsa végre a kattintás műveletét, lásd a [10. pontot](#10-műveletek). |
-| `pipes`, `symbols`, `labels`, `texts` | lista | üres | Lásd a következő pontokat. Nem lista: `bad_list`. Legfeljebb 500 elem listánként (`too_many`, a többi kimarad). |
-| `bells` | – | – | M2, most figyelmen kívül marad. |
+| `options.alarm_blink` | igaz/hamis | `true` | A nyugtázatlan riasztás villog (harang, szimbólum „!” jele, összesítő harang). A `prefers-reduced-motion` ettől függetlenül leállítja; az `animations` nem hat rá. Lásd a [15. pontot](#15-riasztások). |
+| `options.alarm_summary` | igaz/hamis | `false` | Összesítő harang a kártya fejlécében: a kártya összes riasztását számolja (harangok és szimbólumok `alarm` kulcsa), kattintásra a teljes lista. Cím nélkül is megjelenik egy fejlécsor. |
+| `pipes`, `symbols`, `labels`, `texts`, `bells` | lista | üres | Lásd a következő pontokat. Nem lista: `bad_list`. Legfeljebb 500 elem listánként (`too_many`, a többi kimarad). |
 
 ## 3. Közös szabályok
 
@@ -141,6 +143,7 @@ symbols:
 | `name` | szöveg | nincs | Megjelenített név (súgószöveg, képernyőolvasó). Legfeljebb 100 karakter. Ha nincs, az entitás `friendly_name`-je, ennek híján a szimbólum típusneve. |
 | `attribute` | attribútumnév | nincs | Elfogadott és tárolt, de az 1. változatban a megjelenítés **nem használja** (fenntartott). Attribútum alapú megjelenéshez használd a `state_rules[].when.attribute` és a `position.attribute` mezőt. |
 | `state_rules` | lista | üres | Állapotszabályok, lásd a 8. pontot. |
+| `alarm` | entitás vagy objektum | nincs | A szimbólum saját riasztása (piros + „!” jel), lásd a [15. pontot](#15-riasztások). Rövid alak: `alarm: binary_sensor.kazan_hiba`. Hosszú alak: `{ entity, alarm_when, alarm_unavailable }`. |
 | `manual` | `{ entity }` | nincs | Kézi üzem jelzése: ha a megadott entitás állapota `on`, a szimbólum kézi jelet kap. Az `entity` kötelező és érvényes entitás legyen; hibás: `bad_entity`. Nem objektum: `bad_value`. |
 | `position` | objektum | nincs | Folyamatos érték (pl. szelepállás) megjelenítése sávként és százalékként. |
 | `position.attribute` | attribútumnév | nincs | Melyik attribútum adja az értéket. Ha nincs megadva: `valve`/`cover` entitásnál a `current_position`, másnál az entitás állapota (számként). |
@@ -287,6 +290,7 @@ A `tap_action`, `hold_action` és `double_tap_action` a szokásos Lovelace műve
 | `navigate` | `navigation_path` | Navigálás a HA-n belül; az útvonal `/`-jellel kezdődik (`//` és `\` tilos), legfeljebb 500 karakter. |
 | `url` | `url_path` | Új lap megnyitása; csak `http://` vagy `https://` cím, legfeljebb 2000 karakter. |
 | `fire-dom-event` | – | `ll-custom` esemény küldése (a többi kulcs változatlanul megy az eseménnyel). |
+| `alarm-list` | – | A kártya **saját** művelete: megnyitja a kártyán belüli riasztáslistát. Harangon a harang saját riasztásai, más elemen a kártya összes riasztása. Mindig a kártya kezeli (a Home Assistant nem ismeri), `action_handler`-től függetlenül. A harang alapértelmezett `tap_action`-je. |
 
 Közös, opcionális mezők: `entity` (érvényes entitásazonosító), `confirmation`.
 
@@ -456,9 +460,9 @@ A hibalista elemei `útvonal` (pl. `symbols[2].tap_action`) és `kód` párok; a
 | `internal` | Belső hiba a feldolgozáskor (a kártya üres rajzot mutat). |
 | `unsupported_schema` | A `schema` újabb, mint amit a kártya ismer; a kártya a tőle telhetőt jeleníti meg. |
 | `bad_value` | Érvénytelen érték egy mezőben (`field` megnevezi); az alapérték lép életbe. |
-| `bad_list` | A mezőnek listának kell lennie (`pipes`, `symbols`, `labels`, `texts`, `state_rules`). |
+| `bad_list` | A mezőnek listának kell lennie (`pipes`, `symbols`, `labels`, `texts`, `bells`, `state_rules`). |
 | `bad_element` | A lista eleme nem objektum; kihagyva. |
-| `too_many` | Legfeljebb 500 elem (vagy cső pont) engedélyezett; a többi kimaradt. |
+| `too_many` | Legfeljebb 500 elem (vagy cső pont, harangonként 100 entitás, 20 `alarm_when` feltétel) engedélyezett; a többi kimaradt. |
 | `dup_id` | Ismétlődő azonosító; az elem automatikus azonosítót kapott. |
 | `bad_type` | Hiányzó vagy érvénytelen szimbólumtípus-név; az elem kimaradt. |
 | `unknown_type` | Ismeretlen szimbólumtípus (a kártya jelzi kirajzoláskor); az elem kimarad. |
@@ -469,12 +473,92 @@ A hibalista elemei `útvonal` (pl. `symbols[2].tap_action`) és `kód` párok; a
 | `bad_look` | Ismeretlen `look` a szabályban; a szabály kimaradt. |
 | `bad_action` | Érvénytelen vagy nem engedélyezett művelet; az alapművelet lép életbe. |
 | `bad_color` | Érvénytelen szín; az alapszín lép életbe. |
+| `no_entities` | A harangnak nincs egyetlen érvényes entitása sem (`entities`); a harang kimaradt. |
 
 A hibalista legfeljebb 200 elemű; a kártya ebből az első 50-et sorolja fel, a többiről egy „…és további N hiba” sor szól. Az útvonalban az index mindig a felhasználó konfigurációjában lévő sorszám (akkor is, ha egy korábbi elem hiba miatt kimaradt).
 
-## 15. English summary
+## 15. Riasztások
 
-**Overview.** The card `custom:hvac-drawer-card` draws a schematic from four lists in its own YAML config: `pipes`, `symbols`, `labels`, `texts` (schema `1`). Coordinates are in canvas units (`canvas.width` x `canvas.height`, default 800 x 450, range 10..10000; `canvas.background`: `none` | `card`). Options: `animations` (default true), `show_unavailable` (default true), `action_handler` (`auto` | `hass` | `internal`). The `bells` key is reserved for milestone M2 and ignored for now. Unknown keys are ignored. Invalid required fields drop the element, invalid optional fields fall back to defaults, and the card shows an error list (path + code, see section 14; up to 200 entries, the first 50 are listed followed by an "and N more" line; the index in a path is the position in your own config) while still rendering everything else. Limits: 500 elements per list, 500 points per pipe, 50 rules per `state_rules`.
+### Mikor van egy entitás riasztásban
+
+| Eset | Riasztás |
+|---|---|
+| Nincs `alarm_when` (alapértelmezés) | `binary_sensor`, amelynek `device_class`-a `problem`, `safety`, `smoke`, `gas` vagy `moisture`, és állapota `on`. |
+| Van `alarm_when` | Ha **bármelyik** feltétele teljesül (a `when` feltételek nyelve, 8. pont). Az `alarm_when` **helyettesíti** az alapértelmezést, nem bővíti. Üres feltétel (`{}`) nem megengedett (`bad_when`), mert állandó riasztást adna. Legfeljebb 20 feltétel. |
+| `alarm_unavailable: true` | A nem elérhető, ismeretlen vagy hiányzó entitás is riasztás. Alapból (`false`) nem az. |
+| Nem elérhető entitás, `alarm_unavailable: false` | Csak az `alarm_when` olyan feltétele számít, amelyben `unavailable: true` szerepel (pl. `alarm_when: [{ unavailable: true }]`). A többi feltétel ilyenkor nem riaszt (egy `state_not: "on"` különben minden kiesésre riasztana). |
+
+### `bells`: riasztás harang
+
+```yaml
+bells:
+  - id: kazan_harang
+    x: 1150
+    y: 30
+    name: Kazánkör riasztás
+    entities:
+      - binary_sensor.kazan_hiba
+      - binary_sensor.gaz_szivargas
+  - id: vezerlo_kapcsolat
+    x: 1150
+    y: 80
+    name: Vezérlő kapcsolat
+    entities: [binary_sensor.vezerlo_online]
+    alarm_when: [{ state: "off" }]   # connectivity: "off" = nincs kapcsolat
+    alarm_unavailable: true
+```
+
+| Kulcs | Típus | Alapérték | Leírás |
+|---|---|---|---|
+| `id` | szöveg | automatikus (`b1`, `b2`, …) | Lásd a 3. pontot. |
+| `x`, `y` | szám | – (kötelező) | A harang középpontja. Hiányzik: `bad_coord`, a harang kimarad. |
+| `entities` | entitáslista | – (kötelező) | A figyelt entitások, legfeljebb 100 (`too_many`); az ismétlődőt egyszer veszi. Egyetlen entitáshoz `entity: …` is írható. Hibás tétel: `bad_entity` (kimarad); ha egy érvényes sem marad: `no_entities`, a harang kimarad. |
+| `name` | szöveg | „Riasztás” | A lista címe és a képernyőolvasó felirata, legfeljebb 100 karakter. |
+| `scale` | szám | `1` | Nagyítás, 0,3 … 5. Az alapméret 28 × 28 egység. |
+| `alarm_when` | feltétel vagy lista | nincs | Lásd fent. A feltétel a harang minden entitására külön vonatkozik (a `when.entity` itt is megadható). |
+| `alarm_unavailable` | igaz/hamis | `false` | Lásd fent. |
+| `tap_action` | művelet | `alarm-list` | Alapból a harang riasztáslistáját nyitja. Bármely más művelet is megadható (10. pont). |
+| `hold_action`, `double_tap_action` | művelet | `none` | |
+
+A harang állapotai (nem csak színnel, alakkal is):
+
+| Állapot | Megjelenés |
+|---|---|
+| nincs riasztás | halvány, üres körvonalas harang, szám nélkül |
+| aktív (van nyugtázatlan) | piros, kitöltött harang, piros jelvény a riasztások számával; villog, ha az `alarm_blink` engedi |
+| nyugtázott (minden riasztás nyugtázva, de még fennáll) | piros, kitöltött harang a számmal és egy pipa jellel; nem villog |
+
+### Szimbólum saját riasztása (`symbols[].alarm`)
+
+```yaml
+symbols:
+  - id: k1
+    type: pump
+    x: 250
+    y: 440
+    entity: switch.kazan_kor1_szivattyu
+    alarm: binary_sensor.kazan_kor1_szivattyu_hiba        # rövid alak
+  - id: nyomas
+    type: pressure_sensor
+    x: 300
+    y: 200
+    entity: sensor.futes_nyomas
+    alarm: { entity: sensor.futes_nyomas, alarm_when: [{ below: 0.8 }, { above: 2.5 }] }
+```
+
+Riasztásban a szimbólum a `fault` megjelenést kapja (piros) és „!” jelet; ez **minden más** megjelenésnél erősebb (az állapotszabályoknál és a „nem elérhető” jelnél is). A nyugtázatlan riasztás „!” jele villog. A képernyőolvasó felirata „riasztás” / „riasztás (nyugtázva)”. Hibás `alarm.entity`: `bad_entity`; nem szöveg és nem objektum: `bad_value`; ilyenkor a szimbólum riasztás nélkül rajzolódik ki.
+
+### Riasztáslista és nyugtázás
+
+- A lista a kártyán belül, a rajz alatt nyílik meg (nem külön ablak). Soronként: név (`friendly_name`, ennek híján az entitásazonosító), állapot, „aktív” / „nyugtázva”, valamint egy **Nyugtáz** gomb; ha legalább két nyugtázatlan riasztás van, **Mind nyugtáz** gomb is. A névre kattintva a szokásos `more-info` ablak nyílik.
+- Bezárás: `×` gomb vagy `Esc`; a fókusz visszakerül a harangra. Az azonosítók csak listán belül egyediek: egy harang `alarm-list` művelete a harang saját listáját nyitja, minden más elemé (akkor is, ha egy harangéval azonos az `id`-je) a kártya teljes listáját. Nyitva tartott lista élőben frissül.
+- **A nyugtázás csak a böngészőlapra érvényes** (`sessionStorage`, a lap bezárásával elvész), és csak a jelzést (villogás) állítja le, a hibát nem szünteti meg, szolgáltatást nem hív. Ugyanazon a lapon a kártyák közösen látják a nyugtázást.
+- Egy nyugtázás a riasztás **adott előfordulására** vonatkozik (állapot + `last_changed`). Ha a riasztás megszűnik, majd újra fellép, ismét nyugtázatlan.
+- Tartós, több eszközön is látszó nyugtázás (pl. helper entitással) nincs (tulajdonosi döntés, 2026-12-05); később ötletként újra felvehető.
+
+## 16. English summary
+
+**Overview.** The card `custom:hvac-drawer-card` draws a schematic from four lists in its own YAML config: `pipes`, `symbols`, `labels`, `texts` (schema `1`). Coordinates are in canvas units (`canvas.width` x `canvas.height`, default 800 x 450, range 10..10000; `canvas.background`: `none` | `card`). A fifth list, `bells`, holds alarm bells. Options: `animations` (default true), `show_unavailable` (default true), `action_handler` (`auto` | `hass` | `internal`), `alarm_blink` (default true), `alarm_summary` (default false). Unknown keys are ignored. Invalid required fields drop the element, invalid optional fields fall back to defaults, and the card shows an error list (path + code, see section 14; up to 200 entries, the first 50 are listed followed by an "and N more" line; the index in a path is the position in your own config) while still rendering everything else. Limits: 500 elements per list, 500 points per pipe, 50 rules per `state_rules`.
 
 **Pipes.** `points` (>= 2 `[x, y]` pairs, required), `medium` (default `generic`; colours from `--hd-medium-<medium>` CSS variables, section 13), `width` 1..40 (6), `color` (safe CSS colour only), `flow` (entity; flowing when `on`, `open`, `opening` or numeric > 0), `dashed`.
 
@@ -484,4 +568,6 @@ A hibalista legfeljebb 200 elemű; a kártya ebből az első 50-et sorolja fel, 
 
 **State rules.** First matching `{ when, look }` wins. `when` keys: `state`, `state_not`, `above`, `below`, `attribute`, `entity`, `unavailable` (all must match). Looks: `running`, `stopped`, `fault`, `warning`, `manual`, `unavailable`, `open`, `closed`, `heating`, `cooling`, `defrost`, `idle`, `off`. Without a matching rule the default look is chosen by domain / device class (section 9).
 
-**Actions.** `none`, `more-info`, `toggle`, `perform-action` (`call-service` is converted), `navigate` (path starts with `/`), `url` (`http(s)` only), `fire-dom-event`; optional `confirmation: true` or `{ text, exemptions: [{ user }] }`. Defaults: tap and hold `more-info` when an entity is set, double tap `none`. With `action_handler: auto` the card fires the standard `hass-action` event on Home Assistant 2023.7 or newer and otherwise uses its own implementation (`hass-more-info`, `hass.callService`, ...). Services are only ever called on a user gesture.
+**Actions.** `none`, `more-info`, `toggle`, `perform-action` (`call-service` is converted), `navigate` (path starts with `/`), `url` (`http(s)` only), `fire-dom-event`, and the card's own `alarm-list` (opens the in-card alarm list; always handled by the card); optional `confirmation: true` or `{ text, exemptions: [{ user }] }`. Defaults: tap and hold `more-info` when an entity is set, double tap `none`. With `action_handler: auto` the card fires the standard `hass-action` event on Home Assistant 2023.7 or newer and otherwise uses its own implementation (`hass-more-info`, `hass.callService`, ...). Services are only ever called on a user gesture.
+
+**Alarms (section 15).** An entity is in alarm when (default) it is a `binary_sensor` with device class `problem`, `safety`, `smoke`, `gas` or `moisture` and state `on`; `alarm_when` (one condition or a list of up to 20, any match) replaces the default; `alarm_unavailable: true` also treats unavailable / unknown / missing entities as alarms; without it, an unavailable entity only raises an alarm through an `alarm_when` condition that contains `unavailable: true`. `bells[]`: `x`, `y`, `entities` (required, up to 100; or `entity`), `name`, `scale` 0.3..5, `alarm_when`, `alarm_unavailable`, actions (tap default `alarm-list`, hold and double tap `none`). States: none (dim outline), active (red, count badge, blinks), acknowledged (red, count, check mark, no blink). `symbols[].alarm`: an entity id or `{ entity, alarm_when, alarm_unavailable }`; in alarm the symbol shows the `fault` look and a "!" badge, overriding every other look. The alarm list opens inside the card below the drawing (name -> `more-info`, Acknowledge / Acknowledge all, close with the button or Esc). Acknowledging only silences the indication, calls no service, is kept per browser tab (`sessionStorage`) and applies to one occurrence (state + `last_changed`). `options.alarm_blink: false` stops blinking (reduced motion always does); `options.alarm_summary: true` adds a header bell counting every alarm of the card. New error code: `no_entities`.

@@ -127,6 +127,7 @@
     while (host.firstChild) host.removeChild(host.firstChild);
     const config = JSON.parse(JSON.stringify(fx.config));
     if (params.get("anim") === "0") config.options = Object.assign({}, config.options, { animations: false });
+    if (params.get("blink") === "0") config.options = Object.assign({}, config.options, { alarm_blink: false });
     if (params.get("unavail") === "0") config.options = Object.assign({}, config.options, { show_unavailable: false });
     if (params.get("handler")) config.options = Object.assign({}, config.options, { action_handler: params.get("handler") });
     H.config = config;

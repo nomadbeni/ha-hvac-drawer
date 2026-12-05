@@ -2,6 +2,21 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
+## [0.2.0] – 2026-12-05 (M2)
+
+### Hozzáadva
+- Riasztás harang (`bells`): figyelt entitások listája, három állapot (nincs riasztás: halvány körvonal; aktív: piros, szám jelvény, villog; nyugtázott: piros, szám és pipa jel, nem villog).
+- Riasztási feltétel: alapból a `problem`, `safety`, `smoke`, `gas`, `moisture` osztályú `binary_sensor` `on` állapota; `alarm_when` (a `when` feltételek nyelvén, bármelyik egyezés) felülírja; `alarm_unavailable: true` a nem elérhető entitást is riasztásnak veszi.
+- Szimbólum saját riasztása (`symbols[].alarm`, rövid és hosszú alak): `fault` megjelenés és „!” jel, minden más megjelenésnél erősebb.
+- Aktív riasztások listája a kártyán belül (`alarm-list` művelet, a harang alapművelete): név → `more-info`, nyugtázás egyenként és együtt, bezárás `Esc`-kel, élő frissítés.
+- Nyugtázás böngészőlapra (`sessionStorage`), előfordulásonként (állapot + `last_changed`); szolgáltatást nem hív.
+- Összesítő harang a kártya fejlécében (`options.alarm_summary`), villogás kikapcsolása (`options.alarm_blink`), a `prefers-reduced-motion` mindig leállítja.
+- Új hibakód: `no_entities`. Új egység- és böngészős tesztek a riasztásokra.
+
+### Javítva (a független ellenőrzés nyomán, `docs/reviews/0.2.0-2026-12-05.md`)
+- Nem elérhető entitásnál az `alarm_when` `unavailable: true` feltétele `alarm_unavailable` nélkül is riaszt.
+- A riasztáslista a harangot objektum-azonossággal választja ki; egy haranggal azonos `id`-jű szimbólum a kártya teljes listáját nyitja.
+
 ## [0.1.0] – 2026-12-05 (M1)
 
 ### Hozzáadva

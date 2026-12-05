@@ -60,17 +60,20 @@ Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások sz
 - [x] Független ellenőrzés → `docs/reviews/0.1.0-2026-12-05.md` (GLM), `-2.md` (Gemini, teljes kód), `-3.md` (Gemini, utóellenőrzés: elfogadva)
 - [x] Kiadás v0.1.0 (tulajdonosi jóváhagyás után; GitHub Release `v0.1.0`, 2026-12-05)
 
-## M2 – Riasztáskezelés (v0.2.0)
+## M2 – Riasztáskezelés (v0.2.0) — `[~]` `m2-riasztas`: ellenőrizve, beolvasztásra és kiadásra vár
 
-- [ ] `bells` elem: nincs / aktív / nyugtázott állapot, szám jelvény
-- [ ] Hibafeltétel: alapértelmezés (`device_class` problem, safety, smoke, gas, moisture `on`), `alarm_when`, opcionálisan `unavailable`
-- [ ] Szimbólum saját riasztás jelzése (`alarm` kulcs): piros + felkiáltójel
-- [ ] Villogás (kikapcsolható, `prefers-reduced-motion`)
-- [ ] Aktív riasztások listája a kártyán belül (`action: alarm-list`), listaelem → `more-info`
-- [ ] Összesítő harang a kártya fejlécében (opcionális)
-- [ ] Nyugtázás böngésző-munkamenetre
-- [?] Tartós nyugtázás és riasztásnapló: helper entitás vagy semmi? — **tulajdonosi döntés**
-- [ ] Független ellenőrzés, kiadás v0.2.0
+Megjegyzés: az `[x]` itt „elkészült, tesztelve, független ellenőrzésen átment” (`m2-riasztas` ág).
+
+- [x] `bells` elem: nincs / aktív / nyugtázott állapot, szám jelvény
+- [x] Hibafeltétel: alapértelmezés (`device_class` problem, safety, smoke, gas, moisture `on`), `alarm_when`, opcionálisan `unavailable` (`alarm_unavailable`)
+- [x] Szimbólum saját riasztás jelzése (`alarm` kulcs): piros + felkiáltójel
+- [x] Villogás (kikapcsolható: `options.alarm_blink`, `prefers-reduced-motion`)
+- [x] Aktív riasztások listája a kártyán belül (`action: alarm-list`), listaelem → `more-info`
+- [x] Összesítő harang a kártya fejlécében (opcionális: `options.alarm_summary`)
+- [x] Nyugtázás böngésző-munkamenetre (`sessionStorage`, előfordulásonként)
+- [x] Tartós nyugtázás és riasztásnapló: tulajdonosi döntés (2026-12-05): a v0.2.0-ban marad a böngészőlapos nyugtázás, tartós nyugtázás és saját napló nincs (a HA logbook rögzíti az állapotváltásokat). Később újra felvehető (Ötletek).
+- [x] Független ellenőrzés → `docs/reviews/0.2.0-2026-12-05.md` (Gemini: elfogadva megjegyzésekkel), `-2.md` (Gemini, utóellenőrzés: elfogadva)
+- [ ] Kiadás v0.2.0 (tulajdonosi jóváhagyás és beolvasztás után)
 
 ## M3 – Grafikus szerkesztő (v0.3.0)
 
@@ -119,3 +122,4 @@ Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont. **Indulás csak a tu
 - Több oldal / navigáció sémák között egy kártyán belül
 - Német nyelv
 - Sablon-sémák (kazánkör, hőszivattyús kör, légkezelő) egy kattintással
+- Tartós, eszközök között közös riasztás-nyugtázás (pl. helper entitással)

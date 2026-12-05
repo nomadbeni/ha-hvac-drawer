@@ -93,13 +93,16 @@ function defaultLook(stateObj, entityId) {
   }
 }
 
-function computeSymbolView(sym, states) {
+function computeSymbolView(sym, states, acks) {
   const entity = sym && sym.entity ? sym.entity : null;
   const stateObj = entity ? ruleState(states, entity) : undefined;
   const missing = !!entity && !stateObj;
   const unavailable = entity ? isUnavailable(stateObj) : false;
+  // The symbol's own alarm wins over every other look (computeSymbolAlarm: src/alarms.js).
+  const alarm = computeSymbolAlarm(sym, states, acks);
   let look = null;
-  if (unavailable) look = "unavailable";
+  if (alarm !== "none") look = "fault";
+  else if (unavailable) look = "unavailable";
   else look = resolveLook(sym && sym.state_rules, entity, states) || (stateObj ? defaultLook(stateObj, entity) : null);
   const manualObj = sym && sym.manual && sym.manual.entity ? ruleState(states, sym.manual.entity) : undefined;
   const manual = !!manualObj && manualObj.state === "on";
@@ -113,7 +116,7 @@ function computeSymbolView(sym, states) {
     const max = toNumber(cfg.max) === null ? 100 : cfg.max;
     if (n !== null && max !== min) position = clamp((n - min) / (max - min), 0, 1);
   }
-  return { look, unavailable, missing, manual, position, state: stateObj ? String(stateObj.state) : null };
+  return { look, unavailable, missing, manual, position, alarm, state: stateObj ? String(stateObj.state) : null };
 }
 
 function computeLabelView(label, states) {
@@ -164,6 +167,14 @@ function trackedEntities(config) {
     add(s.entity, s.id);
     if (s.manual) add(s.manual.entity, s.id);
     addRules(s.state_rules, s.id);
+    if (s.alarm) {
+      add(s.alarm.entity, s.id);
+      addRules((s.alarm.alarm_when || []).map((w) => ({ when: w })), s.id);
+    }
+  }
+  for (const b of config.bells || []) {
+    for (const e of b.entities || []) add(e, b.id);
+    addRules((b.alarm_when || []).map((w) => ({ when: w })), b.id);
   }
   for (const l of config.labels || []) {
     add(l.entity, l.id);

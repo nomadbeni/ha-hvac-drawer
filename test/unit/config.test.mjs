@@ -14,8 +14,8 @@ test("empty and default config", () => {
     schema: 1,
     title: null,
     canvas: { width: 800, height: 450, background: "none" },
-    options: { animations: true, show_unavailable: true, action_handler: "auto" },
-    pipes: [], symbols: [], labels: [], texts: []
+    options: { animations: true, show_unavailable: true, action_handler: "auto", alarm_blink: true, alarm_summary: false },
+    pipes: [], symbols: [], labels: [], texts: [], bells: []
   });
 });
 
@@ -91,17 +91,17 @@ test("schema versions", () => {
   assert.equal(U.migrateConfig(5), 5);
 });
 
-test("bells key and unknown keys are ignored silently", () => {
-  const r = U.normalizeConfig({ bells: [{ id: "b1" }], foo: 1, type: "custom:hvac-drawer-card" });
+test("unknown keys are ignored silently", () => {
+  const r = U.normalizeConfig({ foo: 1, type: "custom:hvac-drawer-card" });
   assert.deepEqual(r.errors, []);
-  assert.equal("bells" in r.config, false);
+  assert.equal("foo" in r.config, false);
 });
 
 test("canvas, options, title", () => {
   const r = U.normalizeConfig({ title: "Kazánkör", canvas: { width: 1200, height: 5, background: "card" }, options: { animations: false, show_unavailable: false, action_handler: "hass" } });
   assert.equal(r.config.title, "Kazánkör");
   assert.deepEqual(r.config.canvas, { width: 1200, height: 10, background: "card" });
-  assert.deepEqual(r.config.options, { animations: false, show_unavailable: false, action_handler: "hass" });
+  assert.deepEqual(r.config.options, { animations: false, show_unavailable: false, action_handler: "hass", alarm_blink: true, alarm_summary: false });
   assert.deepEqual(r.errors, []);
   assert.equal(U.normalizeConfig({ canvas: { width: 99999 } }).config.canvas.width, 10000);
   const bad = U.normalizeConfig({ canvas: { width: "abc", background: "red" }, options: { animations: "yes", action_handler: "x" } });
@@ -153,7 +153,7 @@ test("symbol defaults", () => {
     { ...s, tap_action: s.tap_action, hold_action: s.hold_action, double_tap_action: s.double_tap_action },
     {
       id: "s1", type: "pump", x: 10, y: 20, rotation: 0, scale: 1, mirror: false, entity: null, name: null,
-      attribute: null, state_rules: [], manual: null, position: null, params: {},
+      attribute: null, state_rules: [], manual: null, position: null, alarm: null, params: {},
       tap_action: { action: "none" }, hold_action: { action: "none" }, double_tap_action: { action: "none" }
     }
   );
@@ -356,7 +356,6 @@ test("normalizeAction: dangerous or invalid actions rejected", () => {
     { action: "navigate", navigation_path: "lovelace/x" },
     { action: "navigate" },
     { action: "eval" },
-    { action: "alarm-list" },
     { action: 5 },
     {},
     "toggle",
@@ -365,7 +364,7 @@ test("normalizeAction: dangerous or invalid actions rejected", () => {
   ]) {
     assert.deepEqual(U.normalizeAction(a, def, cb), def, JSON.stringify(a));
   }
-  assert.equal(seen.length, 17);
+  assert.equal(seen.length, 16);
   assert.ok(seen.every((s) => s[0] === "bad_action"));
   const r = U.normalizeConfig({ symbols: [{ type: "pump", x: 1, y: 1, entity: "switch.a", tap_action: { action: "url", url_path: "javascript:alert(1)" }, hold_action: { action: "nope" } }] });
   assert.equal(r.config.symbols[0].tap_action.action, "more-info");

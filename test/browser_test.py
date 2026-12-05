@@ -1085,6 +1085,314 @@ def test_editor_help(browser, base):
     p.close()
 
 
+def test_performance_stress(browser, base):
+    name = "performance 142 elements (768px, 4x CPU throttle)"
+    print(name)
+    p = Page(browser, base, (768, 1024))
+    p.open("harness.html", fixture="stress", theme="light", lang="hu")
+    cdp = p.ctx.new_cdp_session(p.page)
+    cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+    try:
+        # Verify all 142 elements rendered
+        counts = p.js("""() => ({
+          pipes: document.querySelector('hvac-drawer-card').shadowRoot.querySelectorAll('.pipe').length,
+          symbols: document.querySelector('hvac-drawer-card').shadowRoot.querySelectorAll('.sym').length,
+          labels: document.querySelector('hvac-drawer-card').shadowRoot.querySelectorAll('.lbl').length,
+          texts: document.querySelector('hvac-drawer-card').shadowRoot.querySelectorAll('.txt').length,
+          bells: document.querySelector('hvac-drawer-card').shadowRoot.querySelectorAll('.bell').length
+        })""")
+        total = sum(counts.values())
+        check(total == 142, name + ": total elements == 142, got %d (%s)" % (total, counts))
+        overflow = p.js("document.documentElement.scrollWidth > window.innerWidth")
+        check(not overflow, name + ": horizontal overflow")
+
+        # Measure fresh initial render of 142 elements under 4x CPU throttle
+        init_ms = p.js("""() => {
+          const H = window.harness;
+          const host = document.getElementById('host');
+          const t0 = performance.now();
+          const card = document.createElement('hvac-drawer-card');
+          host.replaceChildren(card);
+          card.setConfig(H.config);
+          card.hass = H.hass;
+          // Force layout/style flush to measure real render cost
+          card.getBoundingClientRect();
+          const dt = performance.now() - t0;
+          H.card = card;
+          return dt;
+        }""")
+
+        # 30 unrelated entity updates: must trigger 0 full and 0 partial updates
+        unrelated = p.js("""() => {
+          const H = window.harness;
+          const times = [];
+          for (let i = 0; i < 30; i++) {
+            const t0 = performance.now();
+            H.setState('sensor.unrelated_' + i, String(100 + i));
+            times.push(performance.now() - t0);
+          }
+          const s = H.card._stats;
+          return { full: s.full, partial: s.partial, mean: times.reduce((a, b) => a + b, 0) / times.length };
+        }""")
+        check(unrelated["full"] == 1, name + ": unrelated updates caused no full render (%d)" % unrelated["full"])
+        check(unrelated["partial"] == 0, name + ": unrelated updates caused 0 partial renders (%d)" % unrelated["partial"])
+
+        # 60 simulated 1s ticks, each mutating 5 tracked entities (and an alarm every 10th tick)
+        req_before = len(p.requests)
+        ticks = p.js("""() => {
+          const H = window.harness;
+          const times = [];
+          let maxUpdated = 0;
+          for (let tick = 0; tick < 60; tick++) {
+            const states = Object.assign({}, H.hass.states);
+            const now = '2026-01-01T00:01:' + String(tick).padStart(2, '0') + 'Z';
+            const l1 = 'sensor.stress_homerseklet_' + (tick % 36);
+            const l2 = 'sensor.stress_homerseklet_' + ((tick + 18) % 36);
+            const sw = 'switch.stress_eszkoz_' + ((tick * 3) % 50);
+            const fl = 'binary_sensor.stress_aramlas_' + (tick % 12);
+            const vl = 'valve.stress_szelep_' + ((tick % 15) * 3 + 1);
+            states[l1] = Object.assign({}, states[l1], { state: (25 + (tick % 35) + 0.3).toFixed(1), last_changed: now });
+            states[l2] = Object.assign({}, states[l2], { state: (40 + (tick % 20) + 0.7).toFixed(1), last_changed: now });
+            if (states[sw]) states[sw] = Object.assign({}, states[sw], { state: states[sw].state === 'on' ? 'off' : 'on', last_changed: now });
+            states[fl] = Object.assign({}, states[fl], { state: states[fl].state === 'on' ? 'off' : 'on', last_changed: now });
+            if (states[vl]) states[vl] = Object.assign({}, states[vl], {
+              state: tick % 2 ? 'open' : 'closed',
+              attributes: Object.assign({}, states[vl].attributes, { current_position: (tick * 13) % 101 }),
+              last_changed: now
+            });
+            if (tick % 10 === 0) {
+              const al = 'binary_sensor.stress_riasztas_' + ((tick / 10) % 6);
+              states[al] = Object.assign({}, states[al], { state: states[al].state === 'on' ? 'off' : 'on', last_changed: now });
+            }
+            H.hass = Object.assign({}, H.hass, { states: states });
+            const t0 = performance.now();
+            H.card.hass = H.hass;
+            times.push(performance.now() - t0);
+            if (H.card._stats.lastUpdated.length > maxUpdated) maxUpdated = H.card._stats.lastUpdated.length;
+          }
+          times.sort((a, b) => a - b);
+          const mean = times.reduce((a, b) => a + b, 0) / times.length;
+          const p95 = times[Math.min(times.length - 1, Math.floor(times.length * 0.95))];
+          const max = times[times.length - 1];
+          const s = H.card._stats;
+          return { full: s.full, partial: s.partial, maxUpdated, mean, p95, max };
+        }""")
+        print("  perf (4x throttle, 142 el): init=%.1fms, unrelated_mean=%.3fms, tick_mean=%.2fms, p95=%.2fms, max=%.2fms, max_updated=%d" % (
+            init_ms, unrelated["mean"], ticks["mean"], ticks["p95"], ticks["max"], ticks["maxUpdated"]
+        ))
+        check(ticks["full"] == 1, name + ": 60 ticks caused 0 extra full renders (%d)" % ticks["full"])
+        check(ticks["partial"] == 60, name + ": 60 ticks caused 60 partial renders (%d)" % ticks["partial"])
+        check(ticks["maxUpdated"] <= 8, name + ": diff only touched changed elements (max %d <= 8)" % ticks["maxUpdated"])
+        check(init_ms < 500.0, name + ": initial 142-element render < 500ms under 4x throttle (got %.1fms)" % init_ms)
+        check(ticks["mean"] < 16.0, name + ": mean 1s tick < 16ms frame budget under 4x throttle (got %.2fms)" % ticks["mean"])
+        check(ticks["p95"] < 32.0, name + ": p95 1s tick < 32ms under 4x throttle (got %.2fms)" % ticks["p95"])
+        check(len(p.requests) == req_before, name + ": 0 network requests during ticks")
+        check(not p.errors, name + ": console errors: %s" % p.errors)
+    finally:
+        cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
+        p.close()
+
+
+def test_accessibility(browser, base):
+    name = "accessibility audit (card, alarms, editor)"
+    print(name)
+    # 1. Card + alarms fixture
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="alarms", theme="light", lang="hu")
+    a11y_card = p.js("""() => {
+      const r = window.harness.card.shadowRoot;
+      const title = r.querySelector('.title');
+      const pipes = r.querySelector('g.pipes');
+      const btns = Array.from(r.querySelectorAll('svg [role="button"]'));
+      const badBtns = btns.filter((el) => el.getAttribute('tabindex') !== '0' || !(el.getAttribute('aria-label') || '').trim());
+      const symArtHidden = Array.from(r.querySelectorAll('.sym .art, .sym .ovl, .bell .bell-art')).every((el) => el.getAttribute('aria-hidden') === 'true');
+      const sum = r.querySelector('.sum-bell');
+      const sumCountHidden = sum && sum.querySelector('.sum-count') && sum.querySelector('.sum-count').getAttribute('aria-hidden') === 'true';
+      return {
+        titleRole: title ? title.getAttribute('role') : null,
+        titleLevel: title ? title.getAttribute('aria-level') : null,
+        pipesHidden: pipes ? pipes.getAttribute('aria-hidden') : null,
+        btnCount: btns.length,
+        badBtns: badBtns.length,
+        symArtHidden,
+        sumControls: sum ? sum.getAttribute('aria-controls') : null,
+        sumExpandedInit: sum ? sum.getAttribute('aria-expanded') : null,
+        sumCountHidden: !!sumCountHidden,
+        panelId: r.querySelector('#hd-alarm-list') ? 'hd-alarm-list' : null,
+      };
+    }""")
+    check(a11y_card["titleRole"] == "heading" and a11y_card["titleLevel"] == "2", name + ": card title has heading role level 2")
+    check(a11y_card["pipesHidden"] == "true", name + ": pipes layer aria-hidden=true")
+    check(a11y_card["btnCount"] >= 4 and a11y_card["badBtns"] == 0, name + ": all interactive SVG buttons have tabindex=0 & aria-label")
+    check(a11y_card["symArtHidden"], name + ": decorative symbol/bell sublayers have aria-hidden=true")
+    check(a11y_card["sumControls"] == "hd-alarm-list" and a11y_card["panelId"] == "hd-alarm-list", name + ": summary bell aria-controls matches alarm panel id")
+    check(a11y_card["sumExpandedInit"] == "false" and a11y_card["sumCountHidden"], name + ": summary bell aria-expanded=false and count aria-hidden=true")
+
+    # Open alarm list via summary bell -> aria-expanded=true, Escape -> aria-expanded=false & focus returns
+    p.page.locator("hvac-drawer-card .sum-bell").click()
+    check(p.js("window.harness.card.shadowRoot.querySelector('.sum-bell').getAttribute('aria-expanded')") == "true", name + ": summary bell aria-expanded=true when open")
+    p.page.keyboard.press("Escape")
+    check(p.js("window.harness.card.shadowRoot.querySelector('.sum-bell').getAttribute('aria-expanded')") == "false", name + ": summary bell aria-expanded=false after Escape")
+    check(p.js("window.harness.card.shadowRoot.activeElement === window.harness.card.shadowRoot.querySelector('.sum-bell')"), name + ": focus returns to summary bell after Escape")
+    check(not p.errors, name + ": card console errors: %s" % p.errors)
+    p.close()
+
+    # 2. Editor studio accessibility
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", theme="dark", lang="en", editor="1")
+    ed_open(p)
+    a11y_ed = p.js("""() => {
+      const r = window.harness.editor.shadowRoot;
+      const bar = r.querySelector('.st-bar');
+      const view = r.querySelector('.st-view');
+      const status = r.querySelector('.status');
+      const icos = Array.from(r.querySelectorAll('.st-bar .ed-ico'));
+      const missingLabel = icos.filter((b) => !(b.getAttribute('aria-label') || '').trim()).length;
+      const ioBtn = window.harness.editor._studio.b.io;
+      return {
+        barRole: bar ? bar.getAttribute('role') : null,
+        barLabel: bar ? !!(bar.getAttribute('aria-label') || '').trim() : false,
+        viewRole: view ? view.getAttribute('role') : null,
+        viewLabel: view ? !!(view.getAttribute('aria-label') || '').trim() : false,
+        statusLive: status ? status.getAttribute('aria-live') : null,
+        icoCount: icos.length,
+        missingLabel,
+        ioExpandedInit: ioBtn ? ioBtn.getAttribute('aria-expanded') : null,
+        ioControls: ioBtn ? ioBtn.getAttribute('aria-controls') : null,
+      };
+    }""")
+    check(a11y_ed["barRole"] == "toolbar" and a11y_ed["barLabel"], name + ": editor toolbar role and aria-label")
+    check(a11y_ed["viewRole"] == "region" and a11y_ed["viewLabel"], name + ": editor canvas view role=region and aria-label")
+    check(a11y_ed["statusLive"] == "polite", name + ": editor status aria-live=polite")
+    check(a11y_ed["icoCount"] >= 15 and a11y_ed["missingLabel"] == 0, name + ": every editor icon button has aria-label")
+    check(a11y_ed["ioExpandedInit"] == "false" and a11y_ed["ioControls"] == "ed-io-panel", name + ": editor IO button aria-expanded and aria-controls")
+    # Toggle IO panel and verify aria-expanded
+    p.js("window.harness.editor._studio._openIo()")
+    check(p.js("window.harness.editor._studio.b.io.getAttribute('aria-expanded')") == "true", name + ": IO button aria-expanded=true when open")
+    p.js("window.harness.editor._studio._closeIo()")
+    check(p.js("window.harness.editor._studio.b.io.getAttribute('aria-expanded')") == "false", name + ": IO button aria-expanded=false when closed")
+    check(not p.errors, name + ": editor console errors: %s" % p.errors)
+    p.close()
+
+    # 3. Fallback modal dialog (no HTMLDialogElement.showModal): focus trap & focus restore
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", theme="light", lang="hu", editor="1")
+    p.js("""() => {
+      const orig = HTMLDialogElement.prototype.showModal;
+      window.__origShowModal = orig;
+      HTMLDialogElement.prototype.showModal = undefined;
+      const ext = document.createElement('button');
+      ext.id = 'ext-opener';
+      ext.textContent = 'External opener';
+      ext.addEventListener('click', () => window.harness.editor.openStudio());
+      document.body.appendChild(ext);
+    }""")
+    # Open via external button so we can test both focus trap and exact opener restoration
+    p.page.locator("#ext-opener").focus()
+    p.page.locator("#ext-opener").click()
+    fb = p.js("""() => {
+      const st = window.harness.editor._studio;
+      const sh = st && st.shell;
+      return {
+        isFallback: !!(sh && sh.tagName === 'DIV' && sh.classList.contains('studio-fallback')),
+        role: sh ? sh.getAttribute('role') : null,
+        modal: sh ? sh.getAttribute('aria-modal') : null,
+        focusInside: !!(sh && sh.contains(st._activeEl())),
+      };
+    }""")
+    check(fb["isFallback"] and fb["role"] == "dialog" and fb["modal"] == "true", name + ": fallback dialog rendered with role=dialog aria-modal=true")
+    check(fb["focusInside"], name + ": fallback dialog moves initial focus inside")
+    # Focus last focusable -> Tab must wrap to first focusable inside fallback dialog
+    p.js("""() => {
+      const st = window.harness.editor._studio;
+      const list = st._focusables();
+      list[list.length - 1].focus();
+    }""")
+    p.page.keyboard.press("Tab")
+    check(p.js("(() => { const st = window.harness.editor._studio; const list = st._focusables(); return st._activeEl() === list[0]; })()"),
+          name + ": fallback dialog Tab wraps from last to first focusable")
+    # Shift+Tab from first -> must wrap to last focusable inside fallback dialog
+    p.page.keyboard.press("Shift+Tab")
+    check(p.js("(() => { const st = window.harness.editor._studio; const list = st._focusables(); return st._activeEl() === list[list.length - 1]; })()"),
+          name + ": fallback dialog Shift+Tab wraps from first to last focusable")
+    # External focus attempt while open -> pulled back inside fallback dialog
+    p.js("document.getElementById('ext-opener').focus()")
+    check(p.js("(() => { const st = window.harness.editor._studio; return st.shell.contains(st._activeEl()); })()"),
+          name + ": fallback dialog guards against focus escaping outside")
+    # Close fallback dialog -> focus returns to external opener
+    p.js("window.harness.editor._studio.close()")
+    check(p.js("document.activeElement === document.getElementById('ext-opener')"),
+          name + ": fallback dialog restores focus to external opener on close")
+    # Open via editor's own button and close -> focus returns to .open-studio
+    p.page.locator("hvac-drawer-card-editor .open-studio").click()
+    check(p.js("!!(window.harness.editor._studio && !window.harness.editor._studio._native)"),
+          name + ": fallback dialog opens from editor button")
+    p.js("window.harness.editor._studio.close()")
+    check(p.js("window.harness.editor.shadowRoot.activeElement === window.harness.editor.shadowRoot.querySelector('.open-studio')"),
+          name + ": fallback dialog restores focus to editor button on close")
+    check(not p.errors, name + ": fallback dialog console errors: %s" % p.errors)
+    p.close()
+
+
+def test_symbol_style(browser, base):
+    # 1. Gallery in modern style: all 69 symbols render without errors and pump spins.
+    p = Page(browser, base, (1366, 900))
+    p.open("gallery.html", theme="dark", style="modern")
+    p.page.wait_for_function("window.galleryReady === true", timeout=15000)
+    info = p.page.evaluate(
+        """() => {
+        const cards = Array.from(document.querySelectorAll('hvac-drawer-card'));
+        const pumpCard = cards.find((c) => c.shadowRoot.querySelector('[data-type="pump"]'));
+        const pumpSpin = pumpCard ? !!pumpCard.shadowRoot.querySelector('[data-type="pump"] .hd-spin') : false;
+        return { count: cards.length, pumpSpin };
+    }"""
+    )
+    check(info["count"] == 69, "modern gallery renders all 69 symbols")
+    check(info["pumpSpin"], "modern pump includes spinning impeller (.hd-spin)")
+    check(not p.errors, "gallery-modern-dark: no console/page errors: %s" % (p.errors,))
+    ext = [u for u in p.requests if not u.startswith(base)]
+    check(not ext, "gallery-modern-dark: no external requests: %s" % (ext,))
+    p.close()
+
+    # 2. Editor quick panel + studio style switcher updates card and palette live.
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", theme="light", editor="1", lang="hu")
+    quick_sel = p.page.evaluate(
+        """() => {
+        const ed = document.querySelector('hvac-drawer-card-editor');
+        const s = ed.shadowRoot.querySelector('select[data-f="options.symbol_style"]');
+        if (!s) return null;
+        s.value = 'modern';
+        s.dispatchEvent(new Event('change', { bubbles: true }));
+        return { val: s.value };
+    }"""
+    )
+    check(quick_sel is not None and quick_sel["val"] == "modern", "editor panel has symbol_style select")
+    ed_open(p)
+    st_info = p.page.evaluate(
+        """() => {
+        const ed = document.querySelector('hvac-drawer-card-editor');
+        const sel = ed.shadowRoot.querySelector('.st-props select[data-f="options.symbol_style"]');
+        const palPumpModern = !!ed.shadowRoot.querySelector('.pal-item[data-type="pump"] .hd-spin');
+        const canvasPumpModern = !!ed.shadowRoot.querySelector('.ed-scene [data-type="pump"] .hd-spin');
+        if (sel) {
+          sel.value = 'flat';
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        const palPumpFlat = !ed.shadowRoot.querySelector('.pal-item[data-type="pump"] .hd-spin');
+        const canvasPumpFlat = !ed.shadowRoot.querySelector('.ed-scene [data-type="pump"] .hd-spin');
+        return { hasSel: !!sel, palPumpModern, canvasPumpModern, palPumpFlat, canvasPumpFlat };
+    }"""
+    )
+    check(st_info["hasSel"], "studio card props has options.symbol_style select")
+    check(st_info["palPumpModern"] and st_info["canvasPumpModern"], "studio palette and canvas render modern style")
+    check(st_info["palPumpFlat"] and st_info["canvasPumpFlat"], "switching back to flat updates palette and canvas")
+    check(not p.errors, "editor-symbol-style: no console/page errors: %s" % (p.errors,))
+    ext = [u for u in p.requests if not u.startswith(base)]
+    check(not ext, "editor-symbol-style: no external requests: %s" % (ext,))
+    p.close()
+
+
 def screenshots(browser, base):
     for theme in THEMES:
         p = Page(browser, base, (1200, 900))
@@ -1128,6 +1436,9 @@ def main():
             test_editor_help(browser, base)
             test_custom_symbols(browser, base)
             test_editor_tessera_export(browser, base)
+            test_performance_stress(browser, base)
+            test_accessibility(browser, base)
+            test_symbol_style(browser, base)
             if UPDATE:
                 screenshots(browser, base)
         finally:

@@ -16,7 +16,7 @@ test("empty and default config", () => {
     schema: 1,
     title: null,
     canvas: { width: 800, height: 450, background: "none", grid: 10 },
-    options: { animations: true, show_unavailable: true, action_handler: "auto", alarm_blink: true, alarm_summary: false },
+    options: { animations: true, show_unavailable: true, action_handler: "auto", alarm_blink: true, alarm_summary: false, symbol_style: "flat" },
     pipes: [], symbols: [], labels: [], texts: [], bells: []
   });
 });
@@ -99,11 +99,21 @@ test("unknown keys are ignored silently", () => {
   assert.equal("foo" in r.config, false);
 });
 
+test("options.symbol_style validates flat and modern", () => {
+  assert.equal(U.normalizeConfig({}).config.options.symbol_style, "flat");
+  const m = U.normalizeConfig({ options: { symbol_style: "modern" } });
+  assert.deepEqual(m.errors, []);
+  assert.equal(m.config.options.symbol_style, "modern");
+  const bad = U.normalizeConfig({ options: { symbol_style: "neon" } });
+  assert.deepEqual(codes(bad), ["bad_value"]);
+  assert.equal(bad.config.options.symbol_style, "flat");
+});
+
 test("canvas, options, title", () => {
   const r = U.normalizeConfig({ title: "Kazánkör", canvas: { width: 1200, height: 5, background: "card" }, options: { animations: false, show_unavailable: false, action_handler: "hass" } });
   assert.equal(r.config.title, "Kazánkör");
   assert.deepEqual(r.config.canvas, { width: 1200, height: 10, background: "card", grid: 10 });
-  assert.deepEqual(r.config.options, { animations: false, show_unavailable: false, action_handler: "hass", alarm_blink: true, alarm_summary: false });
+  assert.deepEqual(r.config.options, { animations: false, show_unavailable: false, action_handler: "hass", alarm_blink: true, alarm_summary: false, symbol_style: "flat" });
   assert.deepEqual(r.errors, []);
   assert.equal(U.normalizeConfig({ canvas: { width: 99999 } }).config.canvas.width, 10000);
   assert.equal(U.normalizeConfig({ canvas: { grid: 5 } }).config.canvas.grid, 5);

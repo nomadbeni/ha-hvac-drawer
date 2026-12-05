@@ -470,6 +470,15 @@ function edCanvasProps(S, out) {
   }, "canvas.background"));
   box.appendChild(pair2);
   const op = isPlainObject(doc.options) ? doc.options : {};
+  const curStyle = op.symbol_style === "modern" ? "modern" : "flat";
+  box.appendChild(edSelectField(t(L, "ed.opt.symbol_style"), curStyle, [["flat", t(L, "ed.style.flat")], ["modern", t(L, "ed.style.modern")]], (v) => {
+    setRoot((d) => {
+      if (!isPlainObject(d.options)) d.options = {};
+      if (v === "flat") delete d.options.symbol_style;
+      else d.options.symbol_style = v;
+      if (!Object.keys(d.options).length) delete d.options;
+    });
+  }, "options.symbol_style", t(L, "ed.fhelp.symbol_style")));
   const defs = { animations: true, show_unavailable: true, alarm_blink: true, alarm_summary: false };
   const optHints = { animations: "ed.fhelp.animations", alarm_summary: "ed.fhelp.alarm_summary" };
   for (const k of Object.keys(defs)) {

@@ -107,13 +107,13 @@ Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont, formátum: `docs/TES
 - [ ] Próba legalább egy valós Tessera kijelzőn (tulajdonos végzi, eredmény a WORKLOG-ba)
 - [x] Független ellenőrzés (PR #14 review + utóellenőrzés, minden P1/P2 javítva), kiadás v0.5.0 (tulajdonosi jóváhagyással, GitHub Release `v0.5.0`, 2026-12-05)
 
-## M6 – 1.0 (stabil)
+## M6 – 1.0 (stabil) — `[~]` (`m6-stabil`)
 
-- [ ] Teljesítménymérés 100+ elemmel falitableten
-- [ ] Akadálymentességi átnézés
-- [ ] Séma rögzítése, migrációs tesztek
-- [ ] Teljes HU/EN dokumentáció, GYIK
-- [?] Beküldés a HACS alapértelmezett tárolói közé — **tulajdonosi döntés**
+- [x] Teljesítménymérés 100+ elemmel falitableten
+- [x] Akadálymentességi átnézés
+- [x] Séma rögzítése, migrációs tesztek
+- [x] Teljes HU/EN dokumentáció, GYIK
+- [x] Beküldés a HACS alapértelmezett tárolói közé — **tulajdonosi döntés (2026-12-05): nem kerül beküldésre**, marad HACS egyéni tárolóként (custom repository) telepíthető
 - [ ] Független ellenőrzés, kiadás v1.0.0
 
 ---

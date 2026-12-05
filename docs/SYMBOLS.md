@@ -113,6 +113,15 @@ Saját rajz, a flat kit (`src/symbols/kit.js`) elemeivel, a `src/symbols/library
 
 A légkezelő keretet a rajzban előbb vegyük fel, mint a benne lévő elemeket (a későbbi elem van felül). A „szűrő szennyezettség-jelzéssel” a meglévő `filter` + `state_rules` (pl. dP-érzékelő `above`) kombinációjával oldható meg, külön típus nem készült.
 
+## Szimbólumstílusok (`options.symbol_style`)
+
+A kártya két beépített stílust támogat mind a 69 szimbólumra (a méretek, csatlakozási pontok és szabályok változatlanok maradnak):
+
+- **`flat` (alapértelmezett):** klasszikus lapos műszaki séma (`src/symbols/kit.js`, `heating.js`, `library.js`, `library3.js`).
+- **`modern`:** 2.5D rétegzett ipari HMI stílus (`src/symbols/modern.js`) — fémes hatású házak, karimás csőcsatlakozások, sötét süllyesztett kamrák, állapot-LED sávok, rétegzett tárolók és forgó szivattyú-járókerék (`hd-spin`). Kizárólag CSS-változókkal (`--hd-m-*`, felülírható: `--hd-symbol-m-*`) rajzol, `url()` és beégetett színek nélkül.
+
+A stílus a kártya `options.symbol_style` mezőjében vagy a szerkesztő (gyorspanel és rajzfelület Kártya beállításai) stílusváltójában állítható.
+
 ## Saját szimbólum import (M4)
 
 Felhasználói SVG a `custom_symbols` konfigurációs kulccsal vagy a szerkesztő importálás gombjával kerül be (leírás és engedélylista: [CONFIG.md](CONFIG.md), „Saját SVG szimbólumok”). A megvalósítás (`src/symbols/custom.js`) nem használ DOM-ot: kis XML-olvasó fát épít, minden elemet és attribútumot az engedélylista szerint ellenőriz, és a jelölést csak az ellenőrzött értékekből írja újra, ezért a bemenet szövege sehol nem kerül változatlanul a DOM-ba. Tesztek: `test/unit/custom.test.mjs` (rosszindulatú minták, zajvizsgálat), `test_custom_symbols` a böngészős tesztben.

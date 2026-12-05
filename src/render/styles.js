@@ -10,7 +10,7 @@ const CARD_CSS = `
   --hd-c-running: var(--hd-running-color, var(--success-color, #2e7d32));
   --hd-c-stopped: var(--hd-stopped-color, var(--secondary-text-color, #727272));
   --hd-c-fault: var(--hd-fault-color, var(--error-color, #db4437));
-  --hd-c-warning: var(--hd-warning-color, var(--warning-color, #e68a00));
+  --hd-c-warning: var(--hd-warning-color, var(--warning-color, #c76b00));
   --hd-c-manual: var(--hd-manual-color, var(--info-color, #039be5));
   --hd-c-unavailable: var(--hd-unavailable-color, var(--disabled-text-color, #9e9e9e));
   --hd-c-open: var(--hd-open-color, var(--success-color, #2e7d32));
@@ -43,6 +43,18 @@ const CARD_CSS = `
   --hd-k-solar: #2d4f86;
   --hd-k-water: #7fb6f0;
   --hd-k-lcd: #d4e7cf;
+  /* modern 2.5D HMI symbol palette (overridable by HA theme) */
+  --hd-m-hi: var(--hd-symbol-m-hi, #eef3f8);
+  --hd-m-mid: var(--hd-symbol-m-mid, #c7d0da);
+  --hd-m-lo: var(--hd-symbol-m-lo, #94a1b0);
+  --hd-m-rim: var(--hd-symbol-m-rim, #525f6d);
+  --hd-m-dark: var(--hd-symbol-m-dark, #252d38);
+  --hd-m-dark2: var(--hd-symbol-m-dark2, #161b22);
+  --hd-m-hot: #ef4444;
+  --hd-m-warm: #f97316;
+  --hd-m-amber: #fbbf24;
+  --hd-m-cool: #3b82f6;
+  --hd-m-cyan: #06b6d4;
 }
 * { box-sizing: border-box; }
 .card {

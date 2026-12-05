@@ -419,3 +419,60 @@ Bejegyzés sablon:
 **Tudnivaló a következőnek:**
 - Következő mérföldkő: **M6 – 1.0 (stabil)** (100+ elemes teljesítménymérés, akadálymentességi átnézés, séma rögzítése és migrációs tesztek, teljes HU/EN dokumentáció, HACS alapértelmezett tároló döntés).
 - Nyitva maradt tulajdonosi próbák: valós Home Assistant próba (M3/M4) és valós Tessera ESP32 kijelzős próba (`nomadbeni/tessera-hvac-drawer`, M5).
+
+## 2026-12-05 – Gemini (Google) – m6-stabil – M6 1.0 (stabil)
+**Állapot:** elkezdve
+
+**Terv:** a tulajdonos kérésére („jöhet az m6. Ne küld be az alapértelmezett hacs tárolókhoz”) indul az M6 mérföldkő a `m6-stabil` ágon:
+1. HACS alapértelmezett tárolókhoz való beküldés elvetése (tulajdonosi döntés: marad egyéni tárolóként, `ROADMAP.md` és `ARCHITECTURE.md` rögzíti).
+2. Teljesítménymérés 100+ elemmel (120+ elemes valósághű gépészeti tesztséma, 1 mp-es frissítés, falitablet 768 px + CPU lassítás Playwright mérés, esetleges szűk keresztmetszetek javítása, automatikus teljesítményteszt).
+3. Akadálymentességi átnézés (kártya, SVG, riasztáslista, grafikus szerkesztő: ARIA, billentyűzet, fókuszkezelés, kontraszt, `prefers-reduced-motion`, nem csak színbeli jelzés), talált hiányosságok javítása és automatikus tesztek.
+4. Séma (`schema: 1`) rögzítése és migrációs / visszafelé kompatibilitási tesztek (`migrateConfig`, hiányzó / régi / jövőbeli sémaverzió, v0.1–v0.5 konfigurációk, ismeretlen kulcsok, prototípus-szennyezés).
+5. Teljes HU/EN dokumentáció és GYIK átnézése és kiegészítése (`README.md`, `docs/GUIDE.md`, `docs/CONFIG.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md`).
+6. Független ellenőrzésre előkészített PR a `main`-be (`src/version.js` a független ellenőrzés lezárásáig `0.5.0` marad, a `CHANGELOG.md`-ben `[1.0.0] – kiadatlan`).
+
+## 2026-12-05 – Gemini (Google) – m6-stabil – M6 1.0 (stabil)
+**Állapot:** befejezve (független ellenőrzésre vár)
+
+**Elkészült:**
+- **HACS alapértelmezett lista döntés:** a tulajdonos döntése alapján a tároló nem kerül beküldésre a HACS alapértelmezett tárolói közé, marad egyéni tárolóként (Custom repository, kategória: Dashboard) telepíthető (`ROADMAP.md`, `docs/ARCHITECTURE.md` döntési napló, `docs/GUIDE.md` GYIK).
+- **Teljesítménymérés 100+ elemmel (`test/fixtures/hybrid.js` `stress`, `test/browser_test.py` `test_performance_stress`):** 142 elemes valósághű séma (40 cső, 50 szimbólum, 36 felirat, 10 szöveg, 6 harang + 30 független entitás), 768×1024 px falitablet nézet, 4× CPU lassítás (CDP `Emulation.setCPUThrottlingRate`). Két kisebb optimalizálás: `Intl.NumberFormat` gyorsítótár (`src/format.js`, max. 32 bejegyzés) és diff alapú attribútumírás a csöveken (`svgSetAttr`, `src/render/svg.js`). Mért eredmények: kezdeti felépítés ~116 ms, 30 nem érintett entitás frissítése ~0,57 ms (0 teljes és 0 részleges újrarajzolás), 60 db 1 mp-es frissítés (5 entitás + periodikus riasztás) átlag ~0,48 ms, p95 ~1,5 ms, max ~3,2 ms (60 fps kereten belül, legfeljebb 6 érintett elem).
+- **Akadálymentességi átnézés és javítások (`src/render/svg.js`, `src/card.js`, `src/render/alarm_ui.js`, `src/render/styles.js`, `src/editor/studio.js`, `test_accessibility`):** díszítő SVG rétegek (`g.pipes`, `.sym .art/.ovl`, `.bell .bell-art`) és az összesítő harang számlálója `aria-hidden="true"`, kártyacím `role="heading" aria-level="2"`, `aria-expanded` + `aria-controls="hd-alarm-list"` az összesítő harangon, `aria-expanded` + `aria-controls="ed-io-panel"` a szerkesztő IO gombján, tartalék dialógus `aria-modal="true"`, rajzlap `role="region"`, kontrasztosabb figyelmeztetés tartalékszín (`#c76b00`).
+- **Séma rögzítése és migrációs tesztek (`src/config.js`, `test/unit/migration.test.mjs`, `docs/ARCHITECTURE.md`, `docs/CONFIG.md`):** `schema: 1` rögzítve az 1.x verziókhoz; táblavezérelt, nem mutáló és prototípus-biztos `migrateConfig()` futtató (`CFG_MIGRATIONS`); 6 új migrációs és visszafelé kompatibilitási egységteszt (v0.1–v0.5 konfigurációk, többlépcsős migráció, jövőbeli/hibás sémaverzió).
+- **Teljes HU/EN dokumentáció és GYIK (`docs/GUIDE.md`, `docs/CONFIG.md`, `CHANGELOG.md`):** `GUIDE.md` frissítve az 1.0 szintre (minden hibakód a 3 saját SVG kóddal együtt, saját SVG import, Tessera export, teljesítmény, akadálymentesség, `schema: 1` kompatibilitás, teljes HU GYIK és EN FAQ); `CONFIG.md` angol összefoglaló kiegészítve; `CHANGELOG.md` `[1.0.0] – kiadatlan (M6 – stabil)` szakasszal bővítve.
+
+**Nyitva maradt:**
+- Független MI-ellenőrzés (`docs/reviews/1.0.0-*.md`), majd tulajdonosi jóváhagyással verzióemelés `1.0.0`-ra (`src/version.js`, `dist/ha-hvac-drawer.js`, `README.md`, `CHANGELOG.md` dátum), PR beolvasztása és `v1.0.0` GitHub Release.
+- Valós Home Assistant és valós Tessera ESP32 kijelzős próbák (tulajdonos).
+
+**Tudnivaló a következőnek / az ellenőrzőnek:**
+- A `src/version.js` szándékosan `0.5.0` maradt a független ellenőrzés lezárásáig (a `CHANGELOG.md`-ben `[1.0.0] – kiadatlan (M6 – stabil)` áll a `[0.5.0]` fölött).
+- A teljesítménymérés headless Chromiumban 4× CPU-lassítással futott (valós falitablet hardveren a tulajdonos próbája egészíti ki).
+
+**Döntésre vár (tulajdonos):** nincs (a HACS alapértelmezett lista elvetése rögzítve).
+
+## 2026-12-05 – Gemini (Google) – feat-modern-symbols – Modern (2.5D HMI) szimbólumstílus és szerkesztői stílusváltó
+**Állapot:** elkezdve
+
+**Terv:** a tulajdonos kérésére választható szimbólumstílus (`options.symbol_style: "flat" | "modern"`, alapértelmezett `"flat"` a visszafelé kompatibilitásért) bevezetése. Mind a 69 beépített szimbólum megkapja a modern 2.5D rétegzett HMI rajzot (`src/symbols/modern.js`, tiszta SVG, CSS-változókkal, külső kép és `url()` nélkül, a meglévő méretekkel és csatlakozási pontokkal), és a szerkesztő kártyabeállításaihoz (+ gyorspanelhez) bekerül a stílusváltó mező, amely élőben frissíti a rajzlapot és a szimbólumpalettát is.
+
+## 2026-12-05 – Gemini (Google) – feat-modern-symbols – Modern (2.5D HMI) szimbólumstílus és szerkesztői stílusváltó
+**Állapot:** befejezve (független ellenőrzésre vár)
+
+**Elkészült:**
+- **Konfiguráció és stílus-nyilvántartás (`src/config.js`, `src/symbols/index.js`, `src/render/svg.js`, `src/render/styles.js`, `tools/build.py`):**
+  - Új opcionális mező: `options.symbol_style: "flat" | "modern"` (alapértelmezett `"flat"`, visszafelé kompatibilis, érvénytelen értéknél `bad_value`).
+  - `registerSymbolStyle(style, type, drawFn)` és `symbolDraw(type, params, style)` az alapértelmezett `flat` rajzra való automatikus visszaeséssel (a saját `custom_symbols` ikonok érintetlenek maradnak).
+  - Modern 2.5D HMI CSS-változó paletta (`--hd-m-*`, HA témából `--hd-symbol-m-*` néven felülírható).
+- **Teljes modern ikonkészlet (`src/symbols/modern.js`, 69/69 szimbólum):**
+  - Mind a 3 készlet összes beépített szimbóluma (1. készlet: 21, 2. készlet: 37, 3. készlet: 11) megkapta a 2.5D rétegzett HMI rajzot a meglévő méretek és csatlakozási pontok megtartásával, kizárólag CSS-változókkal (`url()` és beégetett színek nélkül). A `pump` járókereke `hd-spin` osztállyal járáskor forog.
+- **Szerkesztői stílusváltó (`src/editor/props.js`, `src/editor/editor.js`, `src/editor/studio.js`, `src/i18n.js`):**
+  - „Szimbólumstílus” (`Klasszikus (lapos)` / `Modern (2.5D HMI)`) választómező a Lovelace kártyaszerkesztő gyorspanelén és a teljes képernyős rajzfelület Kártya beállításai panelén is; váltáskor a rajzlap és a teljes szimbólumpaletta (valamint a húzás előnézete) azonnal frissül. Teljes HU/EN fordítás.
+- **Tesztek és dokumentáció:**
+  - `test/unit/symbols.test.mjs` (mind a 69 modern szimbólum biztonsági, CSS-változó, `hd-spin` és `manifold` tesztje), `test/unit/config.test.mjs`, `test/unit/alarms.test.mjs`, `test/unit/migration.test.mjs`.
+  - `test/gallery.html` (`?style=modern` paraméter) és `test/browser_test.py` (`test_symbol_style`: 69 modern szimbólum galériateszt + gyorspanel és stúdió élő stílusváltás).
+  - Dokumentáció frissítve: `docs/SYMBOLS.md`, `docs/CONFIG.md`, `CHANGELOG.md`.
+  - Lefutott: `python3 tools/build.py`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (**123 egységteszt, 626 böngészős ellenőrzés, 0 hiba**).
+
+**Nyitva maradt:**
+- Független ellenőrzés és PR a `main`-be tulajdonosi jóváhagyással.

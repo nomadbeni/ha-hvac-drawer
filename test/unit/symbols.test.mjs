@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const src = ["src/symbols/index.js", "src/symbols/kit.js", "src/symbols/heating.js", "src/symbols/library.js", "src/symbols/library3.js"]
+const src = ["src/symbols/index.js", "src/symbols/kit.js", "src/symbols/heating.js", "src/symbols/library.js", "src/symbols/library3.js", "src/symbols/modern.js"]
   .map((f) => fs.readFileSync(path.join(root, f), "utf8"))
   .join("\n");
 const ctx = vm.createContext({});
@@ -114,4 +114,28 @@ test("manifold clamps circuits and exposes ports", () => {
   assert.equal(d.portsFor({ circuits: 6 }).length, 2 + 12);
   assert.equal(d.portsFor({ circuits: 0 }).length, 2 + 4);
   assert.equal(d.ports.length, 2 + 16);
+});
+
+test("modern style covers all 69 types and obeys safety and colour rules", () => {
+  const drawM = (t, p) => run(`symbolDraw(${JSON.stringify(t)}, ${JSON.stringify(p || {})}, "modern")`);
+  for (const type of ALL) {
+    const flat = def(type).draw({});
+    const m = drawM(type);
+    assert.equal(typeof m, "string");
+    assert.ok(m.length > 20, type + " modern markup");
+    assert.notEqual(m, flat, type + " modern differs from flat");
+    assert.ok(!/<script/i.test(m), type);
+    assert.ok(!/\son[a-z]+\s*=/i.test(m), type);
+    assert.ok(!/href/i.test(m), type);
+    assert.ok(!/foreignObject/i.test(m), type);
+    assert.ok(!/url\(/i.test(m), type + " no url()");
+    assert.ok(!/#[0-9a-f]{3,6}\b/i.test(m), type + " hard-coded colour");
+    assert.ok(!/\s(fill|stroke)="var\(/.test(m), type + " var() left in presentation attribute");
+    assert.ok(!/NaN|undefined/.test(m), type + " bad number");
+  }
+  assert.match(drawM("pump"), /class="hd-spin"/, "modern pump impeller spins");
+  assert.match(drawM("heat_pump_monoblock"), /class="hd-spin"/, "modern heat pump spins");
+  assert.equal((drawM("manifold", { circuits: 6 }).match(/<text /g) || []).length, 6);
+  assert.equal(run(`symbolDraw("pump", {}, "flat")`), def("pump").draw({}));
+  assert.equal(run(`symbolDraw("pump", {}, "unknown")`), def("pump").draw({}));
 });

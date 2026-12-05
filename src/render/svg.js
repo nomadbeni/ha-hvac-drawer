@@ -47,7 +47,7 @@ function svgBadge(cls, label) {
   return g;
 }
 
-function svgBuildSymbol(cfg, def) {
+function svgBuildSymbol(cfg, def, symbolStyle) {
   const { ex, ey } = svgExtents(def, cfg);
   const g = svgEl("g", "sym", {
     "data-id": cfg.id,
@@ -60,11 +60,12 @@ function svgBuildSymbol(cfg, def) {
   g.appendChild(item.title);
   g.appendChild(svgEl("rect", "hit", { x: -ex, y: -ey, width: ex * 2, height: ey * 2, rx: 4 }));
   const art = svgEl("g", "art", {
+    "aria-hidden": "true",
     transform: "rotate(" + svgNum(cfg.rotation) + ") scale(" + svgNum(cfg.mirror ? -cfg.scale : cfg.scale, 1) + " " + svgNum(cfg.scale, 1) + ")",
   });
-  art.innerHTML = def.draw(cfg.params || {}); // static-markup: built-in symbol drawing, no user text
+  art.innerHTML = symbolDraw(cfg.type, cfg.params || {}, symbolStyle); // static-markup: built-in symbol drawing, no user text
   g.appendChild(art);
-  const ovl = svgEl("g", "ovl");
+  const ovl = svgEl("g", "ovl", { "aria-hidden": "true" });
   ovl.appendChild(svgEl("rect", "ov-outline", { x: -ex, y: -ey, width: ex * 2, height: ey * 2, rx: 4 }));
   const fault = svgBadge("ov-badge-fault", "!");
   fault.setAttribute("transform", "translate(" + svgNum(ex - 2) + " " + svgNum(-ey + 2) + ")");
@@ -137,7 +138,9 @@ function svgBuildTextItem(cfg) {
     "font-weight": cfg.weight === "bold" ? "bold" : "normal",
   });
   node.appendChild(svgText("tspan", "", cfg.text));
-  return { kind: "text", cfg, node, interactive: svgIsInteractive(cfg) };
+  const interactive = svgIsInteractive(cfg);
+  if (interactive) node.setAttribute("aria-label", cfg.text);
+  return { kind: "text", cfg, node, interactive };
 }
 
 // Alarm bell: glyph drawn from constant path data, count badge (textContent)
@@ -152,7 +155,7 @@ function svgBuildBell(cfg) {
   const item = { kind: "bell", cfg, node: g, interactive: svgIsInteractive(cfg) };
   item.title = svgEl("title");
   g.appendChild(item.title);
-  const art = svgEl("g", "bell-art", { transform: "scale(" + sc + ")" });
+  const art = svgEl("g", "bell-art", { "aria-hidden": "true", transform: "scale(" + sc + ")" });
   art.appendChild(svgEl("rect", "hit", { x: -15, y: -15, width: 30, height: 30, rx: 6 }));
   art.appendChild(svgEl("path", "bell-glyph", {
     d: "M0 -11 C1.2 -11 2 -10.3 2 -9.3 C5.3 -8.4 7.2 -5.6 7.2 -1.8 V3 L9.6 6.2 V7.6 H-9.6 V6.2 L-7.2 3 V-1.8 C-7.2 -5.6 -5.3 -8.4 -2 -9.3 C-2 -10.3 -1.2 -11 0 -11 Z",
@@ -184,18 +187,19 @@ function svgBuildScene(config) {
   const items = [];
   if (cv.background === "card") svg.appendChild(svgEl("rect", "bg", { x: 0, y: 0, width: svgNum(cv.width), height: svgNum(cv.height) }));
   const layers = {
-    pipes: svgEl("g", "pipes"),
+    pipes: svgEl("g", "pipes", { "aria-hidden": "true" }),
     symbols: svgEl("g", "symbols"),
     labels: svgEl("g", "labels"),
     texts: svgEl("g", "texts"),
     bells: svgEl("g", "bells"),
   };
   for (const p of config.pipes) items.push(svgBuildPipe(p));
+  const symbolStyle = (config.options && config.options.symbol_style) || "flat";
   const prevScope = useCustomSymbols(config.customDefs);
   try {
     for (const s of config.symbols) {
       const def = symbolDef(s.type);
-      if (def) items.push(svgBuildSymbol(s, def));
+      if (def) items.push(svgBuildSymbol(s, def, symbolStyle));
     }
   } finally {
     useCustomSymbols(prevScope);
@@ -297,8 +301,8 @@ function svgUpdateLabel(item, hass, lang, options) {
 function svgUpdatePipe(item, hass, options) {
   const view = computePipeView(item.cfg, hass && hass.states ? hass.states : {});
   const unavail = view.unavailable && options.show_unavailable !== false;
-  item.flow.setAttribute("class", "flow" + (view.flowing ? " on" : ""));
-  item.path.setAttribute("class", "pipe" + (item.cfg.dashed || item.path.getAttribute("data-medium") === "dhw_circ" ? " dashed" : "") + (unavail ? " unavail" : ""));
+  svgSetAttr(item.flow, "class", "flow" + (view.flowing ? " on" : ""));
+  svgSetAttr(item.path, "class", "pipe" + (item.cfg.dashed || item.path.getAttribute("data-medium") === "dhw_circ" ? " dashed" : "") + (unavail ? " unavail" : ""));
 }
 
 function svgUpdateBell(item, hass, lang, acks) {
@@ -334,7 +338,7 @@ function svgApplyRoles(item, lang) {
 }
 
 // Palette thumbnail of a built-in symbol (editor). Returns an <svg> or null.
-function svgSymbolPreview(type) {
+function svgSymbolPreview(type, symbolStyle) {
   const def = symbolDef(type);
   if (!def) return null;
   const w = def.size[0];
@@ -346,7 +350,7 @@ function svgSymbolPreview(type) {
     focusable: "false",
   });
   const g = svgEl("g");
-  g.innerHTML = def.draw({}); // static-markup: built-in symbol drawing, no user text
+  g.innerHTML = symbolDraw(type, {}, symbolStyle); // static-markup: built-in symbol drawing, no user text
   svg.appendChild(g);
   return svg;
 }

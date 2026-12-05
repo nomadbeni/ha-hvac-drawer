@@ -64,20 +64,73 @@ class EdStudio {
     this.io = null;
     this.help = null;
     this._raf = 0;
+    this._native = true;
+    this._opener = null;
     this._onWinMove = (ev) => this._palMove(ev);
     this._onWinUp = (ev) => this._palUp(ev);
+    this._onDocFocus = () => this._guardFocus();
   }
 
   // ---- lifecycle ----
 
+  _activeEl() {
+    let el = document.activeElement;
+    while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+    return el;
+  }
+
+  _focusables() {
+    if (!this.shell) return [];
+    const sel = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    return Array.from(this.shell.querySelectorAll(sel)).filter((el) => {
+      if (el.getClientRects().length === 0) return false;
+      const cs = getComputedStyle(el);
+      return cs.display !== "none" && cs.visibility !== "hidden";
+    });
+  }
+
+  _guardFocus() {
+    if (this._native || !this.shell) return;
+    const active = this._activeEl();
+    if (active && this.shell.contains(active)) return;
+    const list = this._focusables();
+    const target = list[0] || this.view;
+    if (target && typeof target.focus === "function") target.focus();
+  }
+
+  _trapFocus(ev) {
+    const list = this._focusables();
+    if (!list.length) {
+      ev.preventDefault();
+      return;
+    }
+    const cur = this.root.activeElement || this._activeEl();
+    const first = list[0];
+    const last = list[list.length - 1];
+    if (ev.shiftKey) {
+      if (!cur || !this.shell.contains(cur) || cur === first) {
+        ev.preventDefault();
+        last.focus();
+      }
+    } else if (!cur || !this.shell.contains(cur) || cur === last) {
+      ev.preventDefault();
+      first.focus();
+    }
+  }
+
   open() {
     const L = this.lang;
+    this._opener = this._activeEl();
     const dlg = document.createElement("dialog");
     const native = typeof dlg.showModal === "function";
+    this._native = native;
     const shell = native ? dlg : document.createElement("div");
     shell.className = native ? "studio" : "studio studio-fallback";
     shell.setAttribute("aria-label", t(L, "ed.title"));
-    if (!native) shell.setAttribute("role", "dialog");
+    if (!native) {
+      shell.setAttribute("role", "dialog");
+      shell.setAttribute("aria-modal", "true");
+    }
     this.shell = shell;
     const st = edNode("div", "st");
     shell.appendChild(st);
@@ -91,6 +144,7 @@ class EdStudio {
     this._buildPalette();
     this.view = edNode("div", "st-view");
     this.view.tabIndex = 0;
+    this.view.setAttribute("role", "region");
     this.view.setAttribute("aria-label", t(L, "ed.title"));
     this._buildCanvas();
     this.propsEl = edNode("aside", "st-side st-props");
@@ -121,6 +175,7 @@ class EdStudio {
     }
     this.root.appendChild(shell);
     if (native) dlg.showModal();
+    else document.addEventListener("focusin", this._onDocFocus);
     this._render(true);
     this._fit();
     this._setTool("select");
@@ -146,16 +201,21 @@ class EdStudio {
     window.removeEventListener("pointermove", this._onWinMove);
     window.removeEventListener("pointerup", this._onWinUp);
     window.removeEventListener("pointercancel", this._onWinUp);
+    document.removeEventListener("focusin", this._onDocFocus);
     if (this._raf) cancelAnimationFrame(this._raf);
     if (this.shell) {
       if (typeof this.shell.close === "function" && this.shell.open) this.shell.close();
       if (this.shell.parentNode) this.shell.parentNode.removeChild(this.shell);
     }
+    const wasNative = this._native;
+    const opener = this._opener;
     this.io = null;
     this.help = null;
     this.shell = null;
+    this._opener = null;
     useCustomSymbols(this._prevScope || null);
     this.host.studioClosed();
+    if (!wasNative && opener && opener.isConnected && typeof opener.focus === "function") opener.focus();
   }
 
   _dirty() {
@@ -251,7 +311,10 @@ class EdStudio {
     this.b.help.setAttribute("aria-expanded", "false");
     this.b.help.setAttribute("aria-controls", "ed-help-panel");
     g5.appendChild(this.b.help);
-    g5.appendChild(this._btn("io", t(L, "ed.io"), () => this._openIo()));
+    this.b.io = this._btn("io", t(L, "ed.io"), () => this._openIo());
+    this.b.io.setAttribute("aria-expanded", "false");
+    this.b.io.setAttribute("aria-controls", "ed-io-panel");
+    g5.appendChild(this.b.io);
     const cancel = edNode("button", "ed-btn", t(L, "ed.cancel"));
     cancel.type = "button";
     cancel.addEventListener("click", () => this._cancel());
@@ -405,7 +468,8 @@ class EdStudio {
     b.title = name;
     b.setAttribute("aria-label", name);
     b.setAttribute("data-type", type);
-    const pv = svgSymbolPreview(type);
+    const symStyle = (this.cfg && this.cfg.options && this.cfg.options.symbol_style) || (isPlainObject(this.doc.options) && this.doc.options.symbol_style) || "flat";
+    const pv = svgSymbolPreview(type, symStyle);
     if (pv) b.appendChild(pv);
     b.appendChild(edNode("span", "", name));
     b.addEventListener("click", () => {
@@ -444,7 +508,8 @@ class EdStudio {
     if (!d) return;
     if (!d.ghost) {
       if (Math.abs(ev.clientX - d.x) + Math.abs(ev.clientY - d.y) < 6) return;
-      d.ghost = svgSymbolPreview(d.type);
+      const symStyle = (this.cfg && this.cfg.options && this.cfg.options.symbol_style) || (isPlainObject(this.doc.options) && this.doc.options.symbol_style) || "flat";
+      d.ghost = svgSymbolPreview(d.type, symStyle);
       d.ghost.setAttribute("class", "pal-ghost");
       this.shell.appendChild(d.ghost);
       if (this._narrow()) {
@@ -567,13 +632,14 @@ class EdStudio {
     const res = normalizeConfig(this._displayDoc());
     const cfg = res.config;
     useCustomSymbols(cfg.customDefs);
-    const sig = CUSTOM_TYPES().join(",");
+    cfg.symbols = cfg.symbols.filter((s) => symbolDef(s.type));
+    this.cfg = cfg;
+    const symStyle = (cfg.options && cfg.options.symbol_style) || "flat";
+    const sig = symStyle + "|" + CUSTOM_TYPES().join(",");
     if (sig !== this._customSig) {
       this._customSig = sig;
       if (this._palFill) this._palFill();
     }
-    cfg.symbols = cfg.symbols.filter((s) => symbolDef(s.type));
-    this.cfg = cfg;
     if (full !== false) this.problems = this._collectProblems();
     const W = cfg.canvas.width;
     const H = cfg.canvas.height;
@@ -1155,6 +1221,10 @@ class EdStudio {
     const typing = tag === "input" || tag === "textarea" || tag === "select";
     const mod = ev.ctrlKey || ev.metaKey;
     const k = ev.key;
+    if (!this._native && k === "Tab") {
+      this._trapFocus(ev);
+      return;
+    }
     if (k === "Escape") {
       ev.preventDefault();
       if (typing && ev.target.blur) ev.target.blur();
@@ -1305,6 +1375,7 @@ class EdStudio {
     if (this.help) this._closeHelp(false);
     const L = this.lang;
     const io = edNode("div", "io");
+    io.id = "ed-io-panel";
     io.setAttribute("role", "region");
     io.setAttribute("aria-label", t(L, "ed.io"));
     io.appendChild(edNode("h3", "", t(L, "ed.io")));
@@ -1457,6 +1528,7 @@ class EdStudio {
     io.appendChild(noteEl);
     this.main.appendChild(io);
     this.io = io;
+    if (this.b && this.b.io) this.b.io.setAttribute("aria-expanded", "true");
     exportNow();
     ta.focus();
   }
@@ -1465,6 +1537,7 @@ class EdStudio {
     if (!this.io) return;
     this.io.parentNode.removeChild(this.io);
     this.io = null;
+    if (this.b && this.b.io) this.b.io.setAttribute("aria-expanded", "false");
     this.view.focus();
   }
 }

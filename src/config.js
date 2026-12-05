@@ -514,9 +514,29 @@ function cfgBell(errors, item, path, id) {
   );
 }
 
-// Hook for future schema versions; identity for schema 1.
-function migrateConfig(raw) {
-  return raw;
+// Schema migration registry: maps version N -> function(doc) returning version N+1.
+// Schema 1 is frozen for 1.x; future breaking schema versions register a step here.
+const CFG_MIGRATIONS = Object.create(null);
+
+function migrateConfig(raw, migrations) {
+  if (!isPlainObject(raw)) return raw;
+  const reg = migrations || CFG_MIGRATIONS;
+  const rawVer = raw.schema === undefined || raw.schema === null ? 1 : toNumber(raw.schema);
+  if (rawVer === null || rawVer < 0) return raw;
+  let ver = Math.floor(rawVer);
+  if (typeof reg[ver] !== "function") return raw;
+  let cur = safeClone(raw, 16);
+  let steps = 0;
+  while (typeof reg[ver] === "function" && steps < 20) {
+    const next = reg[ver](cur);
+    if (!isPlainObject(next)) break;
+    cur = safeClone(next, 16);
+    const nextVer = toNumber(cur.schema);
+    ver = nextVer !== null && nextVer > ver ? Math.floor(nextVer) : ver + 1;
+    cur.schema = ver;
+    steps++;
+  }
+  return cur;
 }
 
 function defaultConfig() {
@@ -524,7 +544,7 @@ function defaultConfig() {
     schema: SCHEMA_VERSION,
     title: null,
     canvas: { width: 800, height: 450, background: "none", grid: 10 },
-    options: { animations: true, show_unavailable: true, action_handler: "auto", alarm_blink: true, alarm_summary: false },
+    options: { animations: true, show_unavailable: true, action_handler: "auto", alarm_blink: true, alarm_summary: false, symbol_style: "flat" },
     pipes: [],
     symbols: [],
     labels: [],
@@ -567,6 +587,7 @@ function normalizeConfig(raw) {
       cfg.options[k] = cfgBool(op[k], cfg.options[k]);
     }
     cfg.options.action_handler = cfgEnum(errors, "options.action_handler", "action_handler", op.action_handler, ["auto", "hass", "internal"], "auto");
+    cfg.options.symbol_style = cfgEnum(errors, "options.symbol_style", "symbol_style", op.symbol_style, ["flat", "modern"], "flat");
 
     cfg.pipes = cfgList(errors, src.pipes, "pipes", "p", (it, p, id) => cfgPipe(errors, it, p, id));
     cfg.symbols = cfgList(errors, src.symbols, "symbols", "s", (it, p, id) => cfgSymbol(errors, it, p, id));

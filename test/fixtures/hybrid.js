@@ -160,4 +160,98 @@
       "binary_sensor.vezerlo_online": st("on", { device_class: "connectivity", friendly_name: "Controller online" })
     }
   };
+
+  // Performance stress fixture (M6): 142 elements (40 pipes, 50 symbols, 36 labels,
+  // 10 texts, 6 bells) + 30 unrelated HA entities, fictional data only.
+  (function buildStress() {
+    const pipes = [];
+    const symbols = [];
+    const labels = [];
+    const texts = [];
+    const bells = [];
+    const sStates = {};
+    const media = ["supply", "return", "dhw", "cold", "air_supply", "air_extract"];
+    const symTypes = [
+      "pump", "valve_2way_motor", "valve_3way_mix", "boiler_gas", "heat_pump_monoblock",
+      "fan", "damper", "radiator", "floor_heating", "temp_sensor"
+    ];
+    for (let i = 0; i < 40; i++) {
+      const row = Math.floor(i / 5);
+      const col = i % 5;
+      const x = 40 + col * 220;
+      const y = 70 + row * 95;
+      const p = { id: "sp" + i, medium: media[i % media.length], points: [[x, y], [x + 180, y]], width: 6 };
+      if (i < 12) {
+        const fid = "binary_sensor.stress_aramlas_" + i;
+        p.flow = fid;
+        sStates[fid] = st(i % 2 === 0 ? "on" : "off", { friendly_name: "Stress flow " + i });
+      }
+      pipes.push(p);
+    }
+    for (let i = 0; i < 50; i++) {
+      const row = Math.floor(i / 10);
+      const col = i % 10;
+      const type = symTypes[i % symTypes.length];
+      const x = 60 + col * 110;
+      const y = 70 + row * 150;
+      const s = { id: "ss" + i, type: type, x: x, y: y, name: "Zone " + i };
+      if (type === "valve_2way_motor" || type === "valve_3way_mix" || type === "damper") {
+        const eid = "valve.stress_szelep_" + i;
+        s.entity = eid;
+        s.position = { attribute: "current_position", min: 0, max: 100 };
+        sStates[eid] = st("open", { current_position: (i * 17) % 101, friendly_name: "Stress valve " + i });
+      } else {
+        const eid = "switch.stress_eszkoz_" + i;
+        s.entity = eid;
+        s.tap_action = { action: "toggle" };
+        sStates[eid] = st(i % 3 === 0 ? "on" : "off", { friendly_name: "Stress device " + i });
+      }
+      if (i < 6) {
+        const aid = "binary_sensor.stress_hiba_" + i;
+        s.alarm = { entity: aid };
+        sStates[aid] = st("off", { device_class: "problem", friendly_name: "Stress fault " + i });
+      }
+      symbols.push(s);
+    }
+    for (let i = 0; i < 36; i++) {
+      const row = Math.floor(i / 9);
+      const col = i % 9;
+      const eid = "sensor.stress_homerseklet_" + i;
+      sStates[eid] = st((20 + (i % 40) + 0.5).toFixed(1), { unit_of_measurement: "°C", device_class: "temperature", friendly_name: "Stress temp " + i });
+      labels.push({
+        id: "sl" + i, x: 75 + col * 120, y: 115 + row * 185, entity: eid, precision: 1,
+        state_rules: [{ when: { above: 55 }, look: "warning" }]
+      });
+    }
+    for (let i = 0; i < 10; i++) {
+      texts.push({ id: "st" + i, x: 30 + (i % 5) * 220, y: 30 + Math.floor(i / 5) * 410, text: "Circuit " + (i + 1), size: 15, weight: "bold" });
+    }
+    for (let i = 0; i < 6; i++) {
+      const ents = [];
+      for (let j = 0; j < 3; j++) {
+        const aid = "binary_sensor.stress_riasztas_" + (i * 3 + j);
+        ents.push(aid);
+        sStates[aid] = st("off", { device_class: "problem", friendly_name: "Stress alarm " + (i * 3 + j) });
+      }
+      bells.push({ id: "sb" + i, x: 1140, y: 60 + i * 110, name: "Bell " + (i + 1), entities: ents });
+    }
+    for (let i = 0; i < 30; i++) {
+      sStates["sensor.unrelated_" + i] = st(String(i), { friendly_name: "Unrelated " + i });
+    }
+    fx.stress = {
+      config: {
+        type: "custom:hvac-drawer-card",
+        schema: 1,
+        title: "Large plant (142 elements)",
+        canvas: { width: 1200, height: 820 },
+        options: { animations: true, alarm_summary: true },
+        pipes: pipes,
+        symbols: symbols,
+        labels: labels,
+        texts: texts,
+        bells: bells
+      },
+      states: sStates
+    };
+  })();
 })();

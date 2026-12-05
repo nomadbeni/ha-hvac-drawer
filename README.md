@@ -107,7 +107,7 @@ Nem hivatalos termék. Nem áll kapcsolatban a Home Assistant / Open Home Founda
 
 ## MI-jelölés
 
-A tárolóban minden kódot és leírást teljes egészében mesterséges intelligencia (Claude, Anthropic) készítette, az ellenőrzést egy másik MI végezte (GLM, Z.ai; Gemini, Google; jelentések: [docs/reviews/](docs/reviews/)). Minden további kiadás előtt is független MI-ellenőrzés lesz.
+A tárolóban minden kódot és leírást teljes egészében mesterséges intelligencia (Claude, Anthropic; Gemini, Google) készítette, az ellenőrzést független MI végezte (GLM, Z.ai; Gemini, Google; GPT, OpenAI; jelentések: [docs/reviews/](docs/reviews/)). Minden további kiadás előtt is független MI-ellenőrzés lesz.
 
 ## Licenc
 
@@ -127,6 +127,6 @@ A tárolóban minden kódot és leírást teljes egészében mesterséges intell
 
 **Not affiliated** with Home Assistant / Open Home Foundation, the Tessera project or any building-automation vendor. All symbols are original drawings, based on the repository owner's own icon set.
 
-**AI notice:** All code and documentation in this repository were created entirely by AI (Claude, Anthropic); the review was done by another AI (GLM, Z.ai; Gemini, Google; reports in [docs/reviews/](docs/reviews/)). Every further release will also be reviewed by an independent AI.
+**AI notice:** All code and documentation in this repository were created entirely by AI (Claude, Anthropic; Gemini, Google); independent reviews were done by other AIs (GLM, Z.ai; Gemini, Google; GPT, OpenAI; reports in [docs/reviews/](docs/reviews/)). Every further release will also be reviewed by an independent AI.
 
 License: MIT.

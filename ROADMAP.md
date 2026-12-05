@@ -73,7 +73,7 @@ Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások sz
 - [x] Független ellenőrzés → `docs/reviews/0.2.0-2026-12-05.md` (Gemini: elfogadva megjegyzésekkel), `-2.md` (Gemini, utóellenőrzés: elfogadva)
 - [x] Kiadás v0.2.0 (tulajdonosi jóváhagyás után; GitHub Release `v0.2.0`, 2026-12-05)
 
-## M3 – Grafikus szerkesztő (v0.3.0) — `[~]` ág: `m3-szerkeszto` (független ellenőrzésre vár)
+## M3 – Grafikus szerkesztő (v0.3.0) — `[~]` ág: `m3-szerkeszto` (ellenőrizve, beolvasztásra és kiadásra vár)
 
 - [x] Szerkesztő a kártya szerkesztőablakában (`getConfigElement`) + teljes képernyős rajzfelület (natív modális `<dialog>`)
 - [x] Szimbólumpaletta kategóriákkal, keresővel, húzással (és kattintással)
@@ -84,7 +84,8 @@ Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások sz
 - [x] Export / import JSON és YAML (ellenőrzéssel, 512 KiB méretkorláttal, horgony/alias/tag tiltva)
 - [x] Érintéses használat (tablet), billentyűparancsok gépen — érintés csak böngésző-emulációval tesztelve, valós tableten még nem
 - [ ] Valós Home Assistant példányban kipróbálni (kártyaablak, `config-changed`, mentés, Companion app) — tulajdonos
-- [ ] Független ellenőrzés, kiadás v0.3.0
+- [x] Független ellenőrzés → `docs/reviews/0.3.0-2026-12-05.md` (Gemini: elfogadva megjegyzésekkel), `-2.md` (Gemini, utóellenőrzés: elfogadva)
+- [ ] Kiadás v0.3.0 (tulajdonosi jóváhagyás után)
 
 ## M4 – Ikonkészlet bővítés (v0.4.0)
 

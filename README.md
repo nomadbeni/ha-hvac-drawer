@@ -1,10 +1,10 @@
 # HVAC Drawer – gépészeti folyamatábra kártya Home Assistanthoz
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
-![Állapot: v0.2.0 (M2)](https://img.shields.io/badge/%C3%A1llapot-v0.2.0%20(M2)-blue)
+![Állapot: v0.3.0 (M3)](https://img.shields.io/badge/%C3%A1llapot-v0.3.0%20(M3)-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-> **Állapot: v0.2.0 (M2).** A megjelenítő kártya (konfiguráció, szabálymotor, 58 szimbólum, kattintás) és a riasztáskezelés (harang, riasztáslista, nyugtázás) elkészült, független MI-ellenőrzésen átment; valós Home Assistant példányban még kevés tapasztalat van vele. A grafikus szerkesztő (M3) a következő mérföldkő. Hol tart: [ROADMAP.md](ROADMAP.md).
+> **Állapot: v0.3.0 (M3).** A megjelenítő kártya (konfiguráció, szabálymotor, 58 szimbólum, kattintás), a riasztáskezelés (harang, riasztáslista, nyugtázás) és a grafikus szerkesztő (teljes képernyős rajzfelület) elkészült, független MI-ellenőrzésen átment; valós Home Assistant példányban még kevés tapasztalat van vele. A következő mérföldkő az ikonkészlet bővítése és a saját SVG szimbólum import (M4). Hol tart: [ROADMAP.md](ROADMAP.md).
 
 Egyedi Lovelace kártya, amellyel gépészeti folyamatábrát (fűtés, hűtés, légtechnika) lehet rajzolni és élőben megjeleníteni a Home Assistantban, az épületfelügyeleti SCADA/HMI rendszerek mintájára, kisebb léptékben.
 
@@ -17,7 +17,7 @@ Egyedi Lovelace kártya, amellyel gépészeti folyamatábrát (fűtés, hűtés,
 - **Riasztáskezelés (M2, v0.2.0):** kis harang tehető a sémára; jelez (piros, darabszám, villogás), ha a hozzá kötött entitások valamelyike hibában van; a szimbólum maga is jelezheti a saját hibáját; kattintásra az aktív riasztások listája, nyugtázással (böngészőlapra). Leírás: [docs/CONFIG.md 15.](docs/CONFIG.md#15-riasztások).
 
 ![Riasztás harang és riasztáslista (kitalált adatok)](docs/img/example-alarms-light.png)
-- **Grafikus szerkesztő (M3, v0.3.0, független ellenőrzésre vár):** teljes képernyős rajzfelület a kártya szerkesztőablakából: szimbólumpaletta, húzd-és-ejtsd, derékszögű csőrajzolás rács- és csatlakozásipont-illesztéssel, tulajdonságpanel entitásválasztóval, visszavonás, YAML/JSON import–export, érintéssel és billentyűzettel is. Leírás: [docs/CONFIG.md 16.](docs/CONFIG.md#16-grafikus-szerkesztő).
+- **Grafikus szerkesztő (M3, v0.3.0):** teljes képernyős rajzfelület a kártya szerkesztőablakából: szimbólumpaletta, húzd-és-ejtsd, derékszögű csőrajzolás rács- és csatlakozásipont-illesztéssel, tulajdonságpanel entitásválasztóval, visszavonás, YAML/JSON import–export, érintéssel és billentyűzettel is. Leírás: [docs/CONFIG.md 16.](docs/CONFIG.md#16-grafikus-szerkesztő).
 
 ![A rajzszerkesztő (kitalált adatok)](docs/img/editor-light.png)
 - **Tessera kijelzők:** megjelenítés olcsó ESP32 érintőkijelzőkön (tervezett, lásd [ARCHITECTURE.md 7.](docs/ARCHITECTURE.md#7-tessera-kijelzők-m5--nyitott-kérdés)).
@@ -113,9 +113,9 @@ A tárolóban minden kódot és leírást teljes egészében mesterséges intell
 
 ## English summary
 
-**HVAC Drawer** is a custom Home Assistant Lovelace card (installable through HACS as a custom repository, category *Dashboard*) for drawing and displaying live mechanical schematics (heating, cooling, ventilation), similar to a small SCADA/HMI. Symbols are bound to entities and change appearance according to configurable state rules; tapping a symbol behaves like any HA entity (toggle, more-info, perform action, navigate). An alarm bell shows when bound entities are in a fault state, with an in-card list of active alarms and per-tab acknowledgement (v0.2.0). A full-screen graphical editor (palette, drag and drop, right-angled pipes snapping to ports, property panel, undo, YAML/JSON import/export) is in v0.3.0, awaiting its independent review. Support for Tessera ESP32 touch displays is planned.
+**HVAC Drawer** is a custom Home Assistant Lovelace card (installable through HACS as a custom repository, category *Dashboard*) for drawing and displaying live mechanical schematics (heating, cooling, ventilation), similar to a small SCADA/HMI. Symbols are bound to entities and change appearance according to configurable state rules; tapping a symbol behaves like any HA entity (toggle, more-info, perform action, navigate). An alarm bell shows when bound entities are in a fault state, with an in-card list of active alarms and per-tab acknowledgement (v0.2.0). A full-screen graphical editor (palette, drag and drop, right-angled pipes snapping to ports, property panel, undo, YAML/JSON import/export) came with v0.3.0. Support for Tessera ESP32 touch displays is planned.
 
-**Status:** v0.2.0 (M2): the display card and alarm handling are done and passed an independent AI review; little real-world Home Assistant experience so far. See [ROADMAP.md](ROADMAP.md).
+**Status:** v0.3.0 (M3): the display card, alarm handling and the graphical editor are done and passed an independent AI review; little real-world Home Assistant experience so far. See [ROADMAP.md](ROADMAP.md).
 
 **Install:** HACS → Custom repositories → `https://github.com/nomadbeni/ha-hvac-drawer`, category *Dashboard* (HACS downloads the latest GitHub release, first: v0.1.0); or manually copy `dist/ha-hvac-drawer.js` to `config/www/` and add `/local/ha-hvac-drawer.js` as a JavaScript module resource. Then use `type: custom:hvac-drawer-card`.
 

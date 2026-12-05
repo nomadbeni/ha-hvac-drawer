@@ -2,7 +2,7 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
-## [0.3.0] – kiadatlan (M3)
+## [0.3.0] – 2026-12-05 (M3)
 
 ### Hozzáadva
 - Grafikus szerkesztő (`getConfigElement`): a kártya szerkesztőablakából teljes képernyős rajzfelület nyílik (natív modális `<dialog>`), a **Kész** a szabványos `config-changed` eseménnyel adja vissza a rajzot, a **Mégse** elveti (kérdez, ha volt módosítás).

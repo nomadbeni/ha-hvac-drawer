@@ -275,3 +275,15 @@ Bejegyzés sablon:
 - Új böngészős teszt: `test_editor_review_fixes` (a három találat + a palettáról a rajzlapra húzás sikeres esete, ami eddig nem volt automatikusan tesztelve). CHANGELOG „Javítva”. Lefutott: `build.py`, `check.py`, `test.py` (92 egységteszt, 392 böngészős ellenőrzés, 0 hiba).
 
 **Nyitva maradt:** rövid független utóellenőrzés erre a commitra (az M1/M2 gyakorlata szerint), valós HA-próba (tulajdonos), beolvasztás, kiadás v0.3.0.
+
+## 2026-12-05 – Claude (Anthropic) – m3-szerkeszto – v0.3.0 kiadás előkészítése
+**Állapot:** befejezve
+
+**Elkészült:**
+- Az utóellenőrzés (`docs/reviews/0.3.0-2026-12-05-2.md`, Gemini, `48e811a`) „elfogadva”, nyitott találat nincs; a PR #7 CI-je (build, szabályok, egységtesztek, HACS) zöld.
+- ROADMAP: M3 ellenőrzési pont `[x]`, a kiadás pont nyitva. CHANGELOG `[0.3.0] – 2026-12-05 (M3)`. README állapot és jelvény v0.3.0 (HU, EN). Az MI-jelölés szövege igaz (a v0.3.0-t is független MI ellenőrizte).
+- Ez a commit csak szöveget módosít; a kód és a dist nem változott.
+
+**Következő lépés:**
+1. A tulajdonos lehetőleg kipróbálja valós Home Assistantban (szerkesztő a kártyaablakból, Kész, mentés; Companion app / tablet), majd beolvasztja a PR #7-et a `main`-be (saját PR-t ügynök nem olvaszt be).
+2. Utána: GitHub Release `v0.3.0` a `main`-ről, `dist/ha-hvac-drawer.js` csatolva; ROADMAP „Kiadás v0.3.0” és az M3 fejléc `[x]`. Majd M4 új ágon.

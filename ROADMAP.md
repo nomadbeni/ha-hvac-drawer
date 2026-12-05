@@ -1,0 +1,120 @@
+# Ütemterv (roadmap)
+
+Jelölés: `[ ]` nyitott, `[~]` folyamatban (ág neve mellette), `[x]` kész és ellenőrzött, `[?]` döntésre vár.
+
+Minden mérföldkő végén **független ellenőrzés** ([`docs/REVIEW.md`](docs/REVIEW.md)), csak utána beolvasztás és kiadás. A feladatok sorrendje kötelező, ha nincs más jelölve; a mérföldkövön belül a sorrendtől el lehet térni, ha indokolt (WORKLOG-ba írd).
+
+---
+
+## M0 – Alapok és szabályok ✅
+
+Cél: a tároló úgy álljon, hogy bármely ügynök beszélgetés nélkül el tudjon indulni.
+
+- [x] Ügynökszabályok (`AGENTS.md`, `CLAUDE.md`)
+- [x] Architektúra és sématerv (`docs/ARCHITECTURE.md`)
+- [x] Szimbólumkönyvtár terve (`docs/SYMBOLS.md`)
+- [x] Ellenőrzési rend (`docs/REVIEW.md`), munkanapló (`docs/WORKLOG.md`)
+- [x] README (HU/EN), CONTRIBUTING, CHANGELOG, LICENSE (MIT), `hacs.json`
+- [x] HACS validáló munkafolyamat (egyelőre csak kézi indítással, lásd M1)
+- [ ] GitHub beállítások a tulajdonostól: leírás, témák (topics), issues bekapcsolva — lásd WORKLOG „Döntésre vár”
+
+## M1 – Megjelenítő kártya (v0.1.0)
+
+Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások szerint változnak, kattintásra a HA standard művelete fut. HACS-ból telepíthető.
+
+**Eszközök**
+- [ ] `tools/build.py`: `src/` → `dist/ha-hvac-drawer.js` (sorrendhelyes összefűzés, verziófejléc, `--check` mód: a dist naprakész-e)
+- [ ] `tools/check.py`: szabályellenőrzés (AGENTS.md „Kötelező ellenőrzés” 2. pont), nem nulla kilépési kód hibánál
+- [ ] `tools/test.py`: egységtesztek (`node` alatt a tiszta függvényekre) + Playwright próba a `test/harness.html` oldalon álhass-objektummal
+- [ ] `test/harness.html`: kártya betöltése HA nélkül, állapotváltás gombokkal, eseménynapló (`hass-action`, `hass-more-info`, `callService`)
+
+**Kártya**
+- [ ] Váz: `hvac-drawer-card` elem, `setConfig`, `hass` setter, `getCardSize`, `getGridOptions`, `getStubConfig`, `window.customCards`
+- [ ] Konfiguráció-ellenőrzés és alapértékek, `schema: 1`, hibalista elemenként (a hibás elem kimarad, a többi kirajzolódik)
+- [ ] Szabálymotor (`rules.js`): `when` feltételek, `look` kiválasztás, alapértelmezett szabályok domain/`device_class` szerint — egységtesztekkel
+- [ ] SVG megjelenítés arányos méretezéssel, diff alapú frissítés (csak a változott entitás elemei)
+- [ ] Csővezetékek közegszínekkel, áramlás-animáció (`flow` entitás), animáció kikapcsolható
+- [ ] Feliratok: érték, mértékegység, kerekítés, HA szerinti számformátum
+- [ ] Szöveg elemek (`texts`)
+- [ ] Kattintás: `tap_action`, `hold_action`, `double_tap_action`, `confirmation` — a HA `hass-action` eseményével; a támogatott HA verzió ellenőrzése, tartalék
+- [ ] Billentyűzet és képernyőolvasó (role, tabindex, aria-label, Enter/Space)
+- [ ] HA téma színek, világos/sötét, `prefers-reduced-motion`
+- [ ] Nem elérhető entitás jelölése (szaggatott körvonal + „?”)
+- [ ] Kézi üzem jelzés (`manual` entitás → kéz jel)
+- [ ] HU/EN szótár
+
+**Szimbólumok – 1. készlet** (lista: `docs/SYMBOLS.md`)
+- [ ] Hőtermelők: `boiler_gas`, `heat_pump_monoblock`, `electric_heater`, `pv_panel`
+- [ ] Tárolók: `dhw_tank`, `buffer_tank`, `expansion_vessel`
+- [ ] Szivattyú, szelepek: `pump`, `valve_2way`, `valve_2way_motor`, `valve_3way_mix`, `valve_check`, `valve_bypass`
+- [ ] Hőleadók: `radiator`, `floor_heating`, `manifold`
+- [ ] Mérés, szabályozás: `thermostat`, `temp_sensor`, `pressure_sensor`, `flow_switch`, `controller`
+- [ ] Szimbólum-galéria oldal (`test/gallery.html`) minden állapottal, képek a `docs/img/symbols/` mappába
+
+**Dokumentáció és kiadás**
+- [ ] README: telepítés HACS-ból lépésenként, első kártya YAML példa, képernyőképek (kitalált adatokkal)
+- [ ] `docs/CONFIG.md`: teljes konfigurációs leírás példákkal (HU, EN összefoglaló)
+- [ ] Példa: „Hibrid fűtés” mintaséma (`examples/hybrid-heating.yaml`), kitalált entitásokkal
+- [ ] HACS validáció: indítás push/PR-re is, legyen zöld
+- [ ] Független ellenőrzés → `docs/reviews/0.1.0-*.md`
+- [ ] Kiadás v0.1.0 (tulajdonosi jóváhagyás után)
+
+## M2 – Riasztáskezelés (v0.2.0)
+
+- [ ] `bells` elem: nincs / aktív / nyugtázott állapot, szám jelvény
+- [ ] Hibafeltétel: alapértelmezés (`device_class` problem, safety, smoke, gas, moisture `on`), `alarm_when`, opcionálisan `unavailable`
+- [ ] Szimbólum saját riasztás jelzése (`alarm` kulcs): piros + felkiáltójel
+- [ ] Villogás (kikapcsolható, `prefers-reduced-motion`)
+- [ ] Aktív riasztások listája a kártyán belül (`action: alarm-list`), listaelem → `more-info`
+- [ ] Összesítő harang a kártya fejlécében (opcionális)
+- [ ] Nyugtázás böngésző-munkamenetre
+- [?] Tartós nyugtázás és riasztásnapló: helper entitás vagy semmi? — **tulajdonosi döntés**
+- [ ] Független ellenőrzés, kiadás v0.2.0
+
+## M3 – Grafikus szerkesztő (v0.3.0)
+
+- [ ] Szerkesztő a kártya szerkesztőablakában (`getConfigElement`) + teljes képernyős rajzfelület
+- [ ] Szimbólumpaletta kategóriákkal, keresővel, húzással
+- [ ] Mozgatás, forgatás (90°), tükrözés, méretezés, törlés, többes kijelölés, másolás/beillesztés
+- [ ] Csőrajzolás derékszögű vonalakkal, rácsra illesztés, csatlakozási pontokra illesztés
+- [ ] Tulajdonságpanel: entitás választó (`ha-entity-picker`), műveletek, állapotszabályok szerkesztése
+- [ ] Visszavonás / újra
+- [ ] Export / import JSON és YAML (ellenőrzéssel, méretkorláttal)
+- [ ] Érintéses használat (tablet), billentyűparancsok gépen
+- [ ] Független ellenőrzés, kiadás v0.3.0
+
+## M4 – Ikonkészlet bővítés (v0.4.0)
+
+- [ ] Légtechnika készlet (lásd `docs/SYMBOLS.md` 2. készlet)
+- [ ] Hűtés készlet
+- [ ] Egyéb (szolár, hőközpont, mérők)
+- [ ] Saját SVG szimbólum import engedélylistás tisztítással + biztonsági tesztek (rosszindulatú SVG minták)
+- [ ] Független ellenőrzés, kiadás v0.4.0
+
+## M5 – Tessera kijelzők (v0.5.0)
+
+Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont. **Indulás csak a tulajdonos döntése után.**
+
+- [?] Út kiválasztása (A: kép-entitás, B: Tessera oldal export, C: mindkettő, D: Tessera-fejlesztési javaslat)
+- [ ] Tessera aktuális képességeinek újraellenőrzése (csempetípusok, kamera/kép csempe, elrendezés importálhatósága)
+- [ ] Megvalósítás a választott út szerint (szerveroldali rész külön tárolóban)
+- [ ] Próba legalább egy valós Tessera kijelzőn (tulajdonos végzi, eredmény a WORKLOG-ba)
+- [ ] Független ellenőrzés, kiadás v0.5.0
+
+## M6 – 1.0 (stabil)
+
+- [ ] Teljesítménymérés 100+ elemmel falitableten
+- [ ] Akadálymentességi átnézés
+- [ ] Séma rögzítése, migrációs tesztek
+- [ ] Teljes HU/EN dokumentáció, GYIK
+- [?] Beküldés a HACS alapértelmezett tárolói közé — **tulajdonosi döntés**
+- [ ] Független ellenőrzés, kiadás v1.0.0
+
+---
+
+## Ötletek (nem ütemezett)
+
+- Trend mini-grafikon felirat mellett (HA előzményekből)
+- Több oldal / navigáció sémák között egy kártyán belül
+- Német nyelv
+- Sablon-sémák (kazánkör, hőszivattyús kör, légkezelő) egy kattintással

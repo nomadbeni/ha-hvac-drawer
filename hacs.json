@@ -1,0 +1,6 @@
+{
+  "name": "HVAC Drawer",
+  "filename": "ha-hvac-drawer.js",
+  "homeassistant": "2025.1.0",
+  "render_readme": true
+}

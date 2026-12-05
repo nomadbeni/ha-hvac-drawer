@@ -1,0 +1,228 @@
+# Architektúra és döntések
+
+Ez a dokumentum a tervezési döntéseket és a konfigurációs séma tervét rögzíti. Ha egy döntés változik, ne töröld a régit: írd mellé, mikor és miért változott (döntési napló a fájl végén).
+
+> Állapot: **terv (M0)**. Kód még nincs. A séma az M1 során véglegesedik; addig változhat.
+
+## 1. Cél és határok
+
+| Benne van | Nincs benne (legalábbis 1.0-ig) |
+|---|---|
+| Gépészeti folyamatábra rajzolása és élő megjelenítése egy Lovelace kártyában | Szabályozás, logika, ütemezés (ez a HA automatizmusainak és a vezérlőknek a dolga) |
+| Entitás kötése szimbólumhoz, feliratokhoz, csővezetékhez | Saját adattárolás, trend, eseménynapló (erre ott a HA előzmények és logbook) |
+| Állapotfüggő megjelenés szabályokkal | Jinja sablon kiértékelése a böngészőben |
+| Kattintás: standard HA műveletek (toggle, more-info, call-service, navigate) | Saját felugró kezelőablakok |
+| Riasztás harang, aktív riasztások listája | Riasztás nyugtázásának szerveroldali tárolása (M2-ben döntés) |
+| Grafikus szerkesztő a kártyán belül | Több felhasználós egyidejű szerkesztés |
+| Tessera kijelzős megjelenítés (M5, döntés után) | Natív mobilalkalmazás |
+
+## 2. Csomag és HACS
+
+- HACS kategória: **Dashboard (plugin)**. Egy tároló = egy HACS kategória, ezért ha a Tessera-támogatáshoz szerveroldali integráció kell, az **külön tárolóba** kerül (lásd 7. pont).
+- A HACS a `dist/` mappából tölti le a tároló nevével egyező fájlt: `dist/ha-hvac-drawer.js`. Ha van GitHub Release, a legutóbbi kiadásból.
+- `hacs.json`: `name`, `filename`, `render_readme`, `homeassistant` (legkisebb támogatott HA verzió).
+- A HACS-hoz kell: nyilvános tároló, leírás, témák (topics), bekapcsolt issues, legalább egy valódi GitHub Release, OSI-licenc (MIT), zöld HACS validáció, képek a README-ben.
+- Lovelace erőforrásként a HACS automatikusan regisztrálja (`/hacsfiles/ha-hvac-drawer/ha-hvac-drawer.js`, `type: module`).
+
+## 3. Felépítés
+
+```
+src/
+  main.js            belépési pont, customElements.define, window.customCards bejegyzés
+  card.js            <hvac-drawer-card>: setConfig, hass setter, getCardSize, getGridOptions
+  config.js          séma ellenőrzés, alapértékek, migráció (schema verzió)
+  rules.js           tiszta függvények: állapot → megjelenés (stílus, érték, riasztás)
+  render/
+    svg.js           SVG felépítés, elemek frissítése diff alapon
+    pipes.js         csővezetékek, áramlás-animáció
+    labels.js        értékkiírás, formázás (hass.formatEntityState, ha van)
+    bells.js         riasztás harang
+  symbols/
+    index.js         szimbólum-nyilvántartás (type → rajz, csatlakozási pontok, állapotok)
+    heating.js       első készlet (lásd docs/SYMBOLS.md)
+  actions.js         tap/hold/double_tap → hass-action esemény, tartalék: saját kezelés
+  editor/            M3: grafikus szerkesztő
+  i18n.js            HU/EN szótár
+tools/
+  build.py           src → dist/ha-hvac-drawer.js (összefűzés, verziófejléc)
+  check.py           szabályellenőrzés
+  test.py            tesztfuttató (egység + Playwright)
+test/
+  harness.html       álhass-objektummal futó próbaoldal
+  fixtures/          kitalált példa-konfigurációk
+dist/
+  ha-hvac-drawer.js  a kiadott fájl (generált)
+```
+
+Miért nincs npm és Lit: a kártya így egyetlen, függőség nélküli fájl, amit bárki átnézhet; a build egy rövid Python szkript. Ha a szerkesztő (M3) bonyolultsága miatt mégis kellene keretrendszer, az tulajdonosi döntés.
+
+## 4. Konfigurációs séma (1. változat, tervezet)
+
+A rajz a kártya konfigurációjában él. Koordináták a kártya saját rajzlapján (`canvas.width` × `canvas.height` egység), a kártya arányosan méretez.
+
+```yaml
+type: custom:hvac-drawer-card
+schema: 1
+title: Kazánkör                     # opcionális
+canvas:
+  width: 1200
+  height: 700
+  grid: 10                          # szerkesztői rács (M3)
+  background: none                  # none | card | <téma szín>
+options:
+  animations: true                  # forgó szivattyú, áramló közeg
+  show_unavailable: true            # nem elérhető entitás jelölése
+  alarm_blink: true
+
+pipes:
+  - id: p1
+    medium: supply                  # supply | return | dhw | dhw_circ | cold | gas | refrigerant | air_supply | air_extract | generic
+    points: [[100, 200], [400, 200], [400, 350]]
+    width: 6
+    flow: binary_sensor.kazan_kor1_aramlas   # opcionális: áramlás animáció, ha "on"
+
+symbols:
+  - id: s1
+    type: pump                      # a SYMBOLS.md szerinti típusnév
+    x: 400
+    y: 200
+    rotation: 0                     # 0 | 90 | 180 | 270 (M3-tól tetszőleges)
+    scale: 1
+    mirror: false
+    entity: switch.kazan_kor1_szivattyu
+    name: K1 szivattyú              # aria-label és lista felirat; alap: friendly_name
+    tap_action: { action: toggle, confirmation: true }
+    hold_action: { action: more-info }
+    state_rules:                    # sorrendben az első egyező szabály nyer
+      - when: { state: "on" }
+        look: running
+      - when: { state: "off" }
+        look: stopped
+    alarm:                          # opcionális: a szimbólum maga is jelzi a hibát
+      entity: binary_sensor.kazan_kor1_szivattyu_hiba
+    manual:                         # opcionális: kézi üzem jelzés (kéz jel)
+      entity: binary_sensor.kazan_kor1_kezi
+
+  - id: s2
+    type: valve_2way_motor
+    x: 520
+    y: 200
+    entity: sensor.kor1_szelep_allas
+    position: { attribute: null, min: 0, max: 100 }   # szelepállás kitöltés %-ban
+
+labels:
+  - id: l1
+    x: 430
+    y: 170
+    entity: sensor.kazan_elore_homerseklet
+    attribute: null
+    precision: 1
+    prefix: ""
+    suffix: null                    # null: az entitás mértékegysége
+    state_rules:
+      - when: { above: 80 }
+        look: warning
+
+bells:
+  - id: b1
+    x: 1150
+    y: 30
+    name: Kazánkör riasztás
+    entities:
+      - binary_sensor.kazan_hiba
+      - binary_sensor.kazan_kor1_szivattyu_hiba
+    # alapértelmezett hibafeltétel lásd 5. pont; elemenként felülírható:
+    alarm_when: [{ state: "on" }]
+    tap_action: { action: alarm-list }   # saját: aktív riasztások listája
+
+texts:
+  - id: t1
+    x: 100
+    y: 40
+    text: Kazánkör
+    size: 18
+```
+
+### Feltételek (`when`)
+
+Tiszta, sablon nélküli feltételek, kódfuttatás nincs:
+
+| Kulcs | Jelentés |
+|---|---|
+| `state: "on"` / `state: ["heat", "auto"]` | állapot egyezés (lista: bármelyik) |
+| `state_not: …` | nem egyezik |
+| `above: 80`, `below: 5` | numerikus összehasonlítás (nem szám → nem egyezik) |
+| `attribute: hvac_action` | a feltétel az attribútumra vonatkozik |
+| `entity: …` | a feltétel másik entitásra vonatkozik |
+| `unavailable: true` | `unavailable` vagy `unknown` |
+
+### Megjelenések (`look`)
+
+Közös, szimbólumtól független nevek, a szimbólum dönti el, hogyan jeleníti meg:
+
+`running` (jár), `stopped` (áll), `fault` (hiba), `warning` (figyelmeztetés), `manual` (kézi), `unavailable` (nem elérhető), `open`, `closed`, `heating`, `cooling`, `idle`, `off`.
+
+Ha nincs `state_rules`, a kártya **alapértelmezett szabályokat** ad a domain és a `device_class` szerint (pl. `switch`/`binary_sensor` `on` → `running`, `climate.hvac_action: heating` → `heating`, `unavailable` → `unavailable`).
+
+## 5. Riasztáskezelés (M2)
+
+- Egy entitás **hibában van**, ha (alapértelmezés, felülírható):
+  - `binary_sensor` `device_class: problem | safety | smoke | gas | moisture` és állapota `on`, vagy
+  - a megadott `alarm_when` feltétel teljesül, vagy
+  - (beállítható) `unavailable`.
+- Harang állapotok: nincs riasztás (halvány, áthúzás nélkül), aktív (piros, szám jelvény, villog, ha engedélyezett), nyugtázott (piros, nem villog).
+- Kattintás alapértelmezés szerint az aktív riasztások listáját nyitja (a kártyán belüli egyszerű lista, nem külön ablakrendszer); a listaelemre kattintva a standard `more-info`.
+- Nyugtázás: első körben csak böngészőben, munkamenetre. Tartós nyugtázás (pl. `input_boolean` vagy saját helper) M2 döntési pont.
+- Összesítő: a kártya fejlécében opcionálisan egy közös harang az összes riasztással.
+
+## 6. Kattintás és HA-integráció
+
+- A kártya a standard Lovelace műveletformátumot használja (`tap_action`, `hold_action`, `double_tap_action`, `action: toggle | more-info | call-service / perform-action | navigate | url | none`, `confirmation`).
+- Végrehajtás: a HA frontend `hass-action` eseményével (a beépített kártyák is ezt használják), hogy a viselkedés megegyezzen egy natív entitás-kártyáéval. Az M1 során ellenőrizni kell a támogatott HA verziót; tartalék: `hass-more-info` esemény és `hass.callService`.
+- `getConfigElement` → grafikus szerkesztő (M3); addig YAML szerkesztés.
+- `getStubConfig` → kis példa-rajz kitalált entitásokkal.
+- `window.customCards` bejegyzés, hogy a kártyaválasztóban megjelenjen.
+- Szekciós (grid) nézet: `getGridOptions` támogatás.
+
+## 7. Tessera kijelzők (M5) — nyitott kérdés
+
+Kutatás eredménye (2026-12, a megvalósítás előtt újra ellenőrizni kell):
+
+- A Tessera egy HA alkalmazás (Screen Manager) + ESPHome/LVGL firmware ESP32 érintőkijelzőkre. A kijelzőn **natív LVGL csempék** futnak, nem böngésző, ezért a Lovelace kártya ott közvetlenül nem jeleníthető meg.
+- Az elrendezés **rács alapú** (táblamérettől függően pl. 2×3 … 5×5 cella), szabad x/y elhelyezés nincs.
+- Van **kamera csempe**, amely HA kamera-entitás képét mutatja (a kisebb, PSRAM nélküli táblák ezt nem támogatják).
+- A Tessera licence AGPL-3.0: kódot nem veszünk át belőle.
+
+Lehetséges utak, a tulajdonos dönt:
+
+| Út | Lényeg | Előny | Hátrány |
+|---|---|---|---|
+| A. Kép-entitás | Külön HA integráció (külön tároló) a rajzot élő képként (`camera`/`image` entitás) adja ki; Tessera kamera csempe teljes oldalon | A teljes séma látszik | Szerveroldali SVG→PNG renderelés kell; kattintás a képen nem entitásonkénti; csak PSRAM-os táblákon |
+| B. Tessera oldal export | A rajz kötött entitásaiból Tessera-oldal (csempék) készül, + riasztás csempe | Natív, gyors, érinthető | A séma képe elvész, csak az elemek listája marad |
+| C. A + B | Felső kép csempe a sémával, alatta kezelőcsempék | Látszik és kezelhető | Két rész karbantartása |
+| D. Tessera-fejlesztés | Javaslat a Tessera projektnek egy „kép + kattintható pontok” csempére | Legjobb élmény | Nem rajtunk múlik |
+
+Javasolt sorrend: B (gyors, natív), utána A, ha a kép-renderelés megoldható. Döntésig M5 nem indul.
+
+## 8. Biztonsági modell
+
+- A kártya a bejelentkezett felhasználó jogaival fut; nem kér több jogot, nem hív szolgáltatást magától.
+- Hálózat: csak a `hass` objektumon át. Külső kérés nincs (betűtípus, ikon, kép sem).
+- Konfigurációs szöveg mindig `textContent`; SVG attribútumba csak ellenőrzött szám vagy engedélylistás érték kerül.
+- `url` művelet csak `http(s):` sémával; `javascript:` tiltva.
+
+## 9. Böngészők, eszközök
+
+- Amit a HA frontend támogat (aktuális Chrome/Edge/Firefox/Safari, HA Companion app).
+- Falitablet (régebbi Android WebView, Fully Kiosk): új JS/CSS funkció (`:has()`, CSS nesting, `structuredClone`, `Array.prototype.at`) csak tartalékkal.
+- Célméretek a tesztben: 390 px (telefon), 768 px (falitablet), 1366 px (laptop).
+
+## Döntési napló
+
+| Dátum | Döntés | Ok |
+|---|---|---|
+| 2026-12-05 | HACS Dashboard (plugin) kategória, egy JS fájl | Egyszerű telepítés, a kérés kártyát ír le |
+| 2026-12-05 | Vanília Web Components, npm futásidejű függőség nélkül, Python build | Átnézhető, függőség- és licenckockázat nélkül |
+| 2026-12-05 | Kattintás a standard Lovelace műveletekkel | A kérés szerint ugyanúgy viselkedjen, mint egy HA entitás |
+| 2026-12-05 | A rajz a kártya konfigurációjában tárolódik | Mentés, mentésvisszaállítás és másolás a dashboarddal együtt |
+| 2026-12-05 | Tessera: döntésre vár (7. pont) | A Tessera nem böngészőt futtat |

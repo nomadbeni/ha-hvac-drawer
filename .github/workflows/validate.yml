@@ -1,0 +1,18 @@
+name: HACS validáció
+
+# M1-ig csak kézi indítás: amíg nincs dist/ha-hvac-drawer.js, a validáció piros lenne.
+# Ha a dist fájl elkészült, kapcsold be a push és pull_request eseményeket is (ROADMAP M1).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hacs:
+    name: HACS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: plugin

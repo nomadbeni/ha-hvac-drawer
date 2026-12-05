@@ -234,3 +234,27 @@ Bejegyzés sablon:
 **Állapot:** elkezdve
 
 **Terv:** a tulajdonos kérésére („jöhet az m3”) indul az M3. Az ág az `m2-lezaras` ágból indul (az a `main` + egy dokumentációs commit, PR #6 nyitott), hogy a ROADMAP és a WORKLOG ne ütközzön; ha a PR #6 beolvad, a különbség eltűnik. Vanília Web Components marad (ARCHITECTURE 3. pont). Tiszta modell (`src/editor/model.js`, `src/editor/yaml.js`) egységtesztekkel, DOM-os szerkesztő (`getConfigElement`, teljes képernyős rajzfelület), böngészős tesztek.
+
+## 2026-12-05 – Claude (Anthropic) – m3-szerkeszto – M3 grafikus szerkesztő
+**Állapot:** befejezve (független ellenőrzésre vár)
+
+**Elkészült:**
+- Tiszta modell, egységtesztekkel: `src/editor/model.js` (munkapéldány a nyers konfigurációból, egyedi azonosítók, hozzáadás, törlés, mozgatás csővég-követéssel és derékszög-megtartással, forgatás/tükrözés csoportosan is, méretezés, mezőírás, átnevezés, másolás/beillesztés, előzmények 100 lépés, rács- és portillesztés, derékszögű útvonal, egyszerűsítés, paletta kategóriák és kereső, kijelölő keret), `src/editor/yaml.js` (korlátozott YAML-olvasó: horgony/alias/tag/több dokumentum tiltva, mélység- és csomópontkorlát, ismétlődő kulcs hiba, `__proto__` eldobva; YAML/JSON kiírás; import 512 KiB korláttal és `normalizeConfig` ellenőrzéssel).
+- DOM rész: `src/editor/editor.js` (`<hvac-drawer-card-editor>`, `getConfigElement`, `config-changed` csak a Kész gombra), `src/editor/studio.js` (teljes képernyős rajzfelület natív modális `<dialog>`-ban; paletta húzással/kattintással; kijelölés, keret, mozgatás, forgatás, tükrözés, méretezés, másolás, kettőzés, törlés, visszavonás; csőrajzoló; töréspont-szerkesztés; nagyítás; érintés: koppintás, egyujjas görgetés, többes kijelölés kapcsoló; billentyűparancsok; import/export panel), `src/editor/props.js` (tulajdonságpanel), `src/editor/styles.js`. Az `innerHTML` csak az `svg.js` új `svgSymbolPreview` függvényében van (beépített szimbólumrajz, `static-markup`).
+- `canvas.grid` a konfigurációban (1 … 200, alap 10). HU/EN szótár (`ed.*` kulcsok). Verzió 0.3.0, CHANGELOG `[0.3.0] – kiadatlan`, README, `docs/CONFIG.md` 16. pont (és angol összefoglaló), ARCHITECTURE (fájllista, döntési napló), ROADMAP. Képek: `docs/img/editor-light.png`, `editor-dark.png` (kitalált adatok).
+- Tesztek: 92 egységteszt (20 új: `test/unit/editor.test.mjs`), 380 böngészős ellenőrzés (új: `test_editor` 390/1366 px × világos/sötét, interakciók, import, Kész/Mégse, csőillesztés portra; `test_editor_touch` 768 px érintés-emulációval). A `test/harness.html` `?editor=1` paraméterrel a szerkesztőt is betölti. Lefutott: `build.py`, `check.py`, `test.py` – mind zöld.
+
+**Nyitva maradt:**
+- Független ellenőrzés (`docs/reviews/0.3.0-*.md`), tulajdonosi jóváhagyás, beolvasztás, kiadás v0.3.0.
+- Valós Home Assistant példányban nem volt kipróbálva: a kártyaablak + saját `<dialog>` együttese, a `config-changed` utáni mentés, a Companion app és valós tablet érintés. Ezt a tulajdonosnak érdemes megnéznie a kiadás előtt.
+- A panelen nem szerkeszthető (YAML-ban igen, a szerkesztő megtartja): `alarm_when`, a szabályok összetett feltételei (`attribute`, `entity`, több kulcs), `params`, `fire-dom-event` művelet, `confirmation.text` / `exemptions`.
+- A szerkesztő kódja a teljes bundle-ben van (a dist kb. 148 KB-ról 278 KB-ra nőtt); külön betöltés egy fájlos HACS-kiadásnál dinamikus `import()` nélkül nem megoldható, azt a szabályok tiltják.
+
+**Tudnivaló a következőnek / az ellenőrzőnek:**
+- Az ág az `m2-lezaras` ágból indult (PR #6, csak dokumentáció); ha a PR #6 előbb beolvad, ez a PR csak az M3 commitokat mutatja.
+- A szerkesztő a nyers konfiguráció másolatán dolgozik (`edPrepare`), a rajzot a kártya saját `normalizeConfig` + `svgBuildScene` útján rajzolja; a megjelenítéshez az üres harangok helyőrző entitást kapnak (`_displayDoc`), ez nem kerül a kimenetbe.
+- Húzás közben a mozgatás a kiinduló pillanatkép másolatán számol (`edMove(..., follow=true)`), és csak elengedéskor kerül az előzményekbe.
+- A `main.js` kártyaválasztó-leírása és az `ai_notice` szövege („…az ellenőrzést egy másik MI végezte”) változatlan; az M3 kódjára a kiadás előtti ellenőrzés teszi igazzá.
+
+**Döntésre vár (tulajdonos):**
+1. Entitásválasztó: a ROADMAP `ha-entity-picker`-t írt; a szerkesztő saját mezőt használ `datalist` javaslatokkal (azonosító és név szerint), mert a HA elem legördülője a top layerben nyitott teljes képernyős dialógus alatt maradna. Elfogadható így, vagy próbáljam meg a `ha-entity-picker`-t (pl. a dialógus helyett rögzített réteggel, ami a HA kártyaablakának viselkedésétől függ)?

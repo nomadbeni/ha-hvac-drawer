@@ -21,7 +21,8 @@ Tartalom:
 13. [Csőközegek és színek](#13-csőközegek-és-színek)
 14. [Hibakódok](#14-hibakódok)
 15. [Riasztások: `bells`, szimbólum `alarm`, nyugtázás](#15-riasztások)
-16. [English summary](#16-english-summary)
+16. [Grafikus szerkesztő](#16-grafikus-szerkesztő)
+17. [English summary](#17-english-summary)
 
 ## 1. Alapelvek
 
@@ -39,7 +40,7 @@ Tartalom:
 type: custom:hvac-drawer-card
 schema: 1
 title: Hibrid fűtés
-canvas: { width: 1200, height: 700, background: card }
+canvas: { width: 1200, height: 700, background: card, grid: 10 }
 options: { animations: true, show_unavailable: true, action_handler: auto, alarm_blink: true, alarm_summary: false }
 pipes: []
 symbols: []
@@ -57,6 +58,7 @@ bells: []
 | `canvas.width` | szám | `800` | 10 … 10000 (a határon kívüli értéket a határra vágja). Nem szám: `bad_value`. |
 | `canvas.height` | szám | `450` | 10 … 10000, mint fent. |
 | `canvas.background` | `none` \| `card` | `none` | `card`: a vászon a kártya háttérszínével kitöltött; `none`: átlátszó. |
+| `canvas.grid` | szám | `10` | A grafikus szerkesztő rácsosztása (illesztés), 1 … 200. A kártya nem rajzolja ki. Nem szám: `bad_value`. (v0.3.0) |
 | `options` | objektum | lásd lent | Kártyaszintű beállítások. Nem objektum: `bad_value`. |
 | `options.animations` | igaz/hamis | `true` | Animációk (forgó ventilátorlapát, folyás a csőben). Ha `false`, nincs animáció. A böngésző `prefers-reduced-motion` beállítása ettől függetlenül is leállítja. Nem logikai érték: `bad_value`, alapérték. |
 | `options.show_unavailable` | igaz/hamis | `true` | Ha `false`, a nem elérhető entitás nem kap külön „nem elérhető” megjelenést: sem a szimbólum (jel, szaggatott körvonal), sem a felirat, sem a cső (halványítás). |
@@ -556,9 +558,41 @@ Riasztásban a szimbólum a `fault` megjelenést kapja (piros) és „!” jelet
 - Egy nyugtázás a riasztás **adott előfordulására** vonatkozik (állapot + `last_changed`). Ha a riasztás megszűnik, majd újra fellép, ismét nyugtázatlan.
 - Tartós, több eszközön is látszó nyugtázás (pl. helper entitással) nincs (tulajdonosi döntés, 2026-12-05); később ötletként újra felvehető.
 
-## 16. English summary
+## 16. Grafikus szerkesztő
 
-**Overview.** The card `custom:hvac-drawer-card` draws a schematic from four lists in its own YAML config: `pipes`, `symbols`, `labels`, `texts` (schema `1`). Coordinates are in canvas units (`canvas.width` x `canvas.height`, default 800 x 450, range 10..10000; `canvas.background`: `none` | `card`). A fifth list, `bells`, holds alarm bells. Options: `animations` (default true), `show_unavailable` (default true), `action_handler` (`auto` | `hass` | `internal`), `alarm_blink` (default true), `alarm_summary` (default false). Unknown keys are ignored. Invalid required fields drop the element, invalid optional fields fall back to defaults, and the card shows an error list (path + code, see section 14; up to 200 entries, the first 50 are listed followed by an "and N more" line; the index in a path is the position in your own config) while still rendering everything else. Limits: 500 elements per list, 500 points per pipe, 50 rules per `state_rules`.
+A v0.3.0-tól a kártyának grafikus szerkesztője is van. A dashboard szerkesztésekor a kártya szerkesztőablakában a **Rajzszerkesztő megnyitása** gomb teljes képernyős rajzfelületet nyit; a **Kész** gomb visszaadja a rajzot a Home Assistantnak (a mentés a szokásos módon, a kártyaablak *Mentés* gombjával történik), a **Mégse** elveti a módosításokat (kérdez, ha volt). A YAML kódszerkesztő továbbra is használható; a szerkesztő a nem ismert kulcsokat is megtartja.
+
+![A rajzszerkesztő (kitalált adatok)](img/editor-light.png)
+
+**Felépítés:** bal oldalt a szimbólumpaletta (kategóriák, kereső magyar és angol névre és típusnévre), középen a rajzlap ráccsal, jobb oldalt a tulajdonságpanel, felül az eszköztár. 900 px-nél keskenyebb képernyőn a paletta és a tulajdonságpanel az eszköztár gombjaival nyitható fiókként jelenik meg.
+
+| Művelet | Egérrel / érintéssel | Billentyű |
+|---|---|---|
+| Szimbólum hozzáadása | húzás a palettáról a rajzlapra, vagy kattintás a palettán (a látható rész közepére kerül) | a paletta gombján Enter |
+| Kijelölés | kattintás / koppintás; Shift vagy Ctrl + kattintás, illetve a **Többes kijelölés** kapcsoló: több elem; üres helyen húzás: kijelölő keret (érintésnél: többes kijelölés módban) | Ctrl+A: mind; Esc: kijelölés megszüntetése |
+| Mozgatás | húzás (rácsra illeszt; Alt: illesztés nélkül) | nyilak: egy rácsosztás, Shift + nyíl: 1 egység |
+| Forgatás 90°, tükrözés | eszköztár | R, M |
+| Méretezés | eszköztár (+ / −) | + és − |
+| Másolás, beillesztés, kettőzés, kivágás | eszköztár | Ctrl+C, Ctrl+V, Ctrl+D, Ctrl+X |
+| Törlés | eszköztár | Delete vagy Backspace |
+| Visszavonás / újra | eszköztár | Ctrl+Z, Ctrl+Y vagy Ctrl+Shift+Z (legfeljebb 100 lépés) |
+| Eszközök | eszköztár | V kijelölés, P cső, L felirat, T szöveg, B harang |
+| Nagyítás | eszköztár (−, teljes rajz, +) | Ctrl + egérgörgő |
+| Görgetés | görgetősáv; érintésnél egy ujjal húzás üres helyen | – |
+
+**Csőrajzolás (P):** kattints a kezdőpontra, majd a töréspontokra. A szakaszok mindig vízszintesek vagy függőlegesek (a nagyobb elmozdulás irányába), a pontok a rácsra illeszkednek. A szimbólumok csatlakozási pontjai (zöld körök) 12 képpontos körzetben vonzzák a pontot; csatlakozási pontra kattintva a szerkesztő egy derékszögű töréssel odavezeti a csövet, és befejezi. Befejezés még: dupla kattintás vagy Enter; megszakítás: Esc. Az új cső közege az utoljára választott közeg (alap: előremenő).
+
+**Cső szerkesztése:** kijelölt csőnél a töréspontok fogantyúkkal húzhatók (rácsra és csatlakozási pontra illeszt); dupla kattintás a ponton törli (legalább 2 pont marad), dupla kattintás a csövön új pontot szúr be. Ha egy szimbólumot mozgatsz, a csatlakozási pontjain végződő csövek vége vele mozog, és a szerkesztő a derékszöget megtartja (kétpontos csőbe szükség esetén törést tesz).
+
+**Tulajdonságpanel:** a kijelölt elem minden fontos mezője: azonosító (ütköző vagy érvénytelen azonosítót nem fogad el), típus, név, entitás, attribútum, helyzet, forgatás, méretarány, tükrözés, riasztás és kézi üzem entitás, szelepállás (min/max), műveletek (`tap_action`, `hold_action`, `double_tap_action`: nincs, részletek, kapcsolás, szolgáltatás + adat JSON-ban, navigálás, URL, riasztáslista, megerősítés), állapotszabályok (feltétel: állapot =, állapot ≠, nagyobb, kisebb, nem elérhető, mindig; megjelenés; sorrend, törlés). Csőnél közeg, vastagság, szín, áramlás entitás, szaggatott; feliratnál előtag, utótag, tizedesjegyek, betűméret, igazítás; harangnál a riasztó entitások (soronként egy). Az entitásmezők a Home Assistant entitásaiból ajánlanak (azonosító és név alapján). Ha nincs kijelölés, a panel a rajzlap beállításait (cím, méret, rács, háttér, `options`) és az elemek listáját mutatja; a konfigurációs hibák listája is itt látszik. Amit a panel nem kezel (pl. `alarm_when`, összetett szabályfeltétel, `params`), az a YAML-ban szerkeszthető, és a szerkesztő megtartja.
+
+**Import / export:** az eszköztár letöltés ikonja. Export YAML-ban vagy JSON-ban (szövegmező, vágólapra másolás, letöltés fájlba). Import szövegből vagy fájlból: legfeljebb 512 KiB; a szöveg JSON objektum vagy YAML lehet. A YAML-olvasó a Home Assistant dashboardokban szokásos részhalmazt ismeri (blokk- és sorközi listák és objektumok, idézőjeles szövegek, `|` és `>` blokkszöveg, megjegyzések); horgonyt, aliast, taget és több dokumentumot biztonsági okból nem fogad el. Az `on`/`off`/`yes`/`no` szövegként marad (mint a HA felületén). A `__proto__`, `constructor`, `prototype` kulcsokat eldobja. Az importált rajzot a kártya ellenőrzése (14. pont) is átnézi; a figyelmeztetések száma megjelenik, és az import visszavonható. Az import a teljes rajzot lecseréli (megerősítést kér), a `type` sor megmarad.
+
+**Amit a szerkesztő nem csinál:** nem hív szolgáltatást és nem futtat műveletet (a rajzon az élő állapotok látszanak, de a kattintás csak kijelöl), nem küld hálózati kérést. A forgatás 90°-os lépésekben megy (a séma 1. változata csak 0/90/180/270 fokot ismer). Csövet nem köt logikailag a szimbólumhoz: a „követés” csak mozgatáskor, a pontos egyezés alapján működik.
+
+## 17. English summary
+
+**Overview.** The card `custom:hvac-drawer-card` draws a schematic from four lists in its own YAML config: `pipes`, `symbols`, `labels`, `texts` (schema `1`). Coordinates are in canvas units (`canvas.width` x `canvas.height`, default 800 x 450, range 10..10000; `canvas.background`: `none` | `card`; `canvas.grid`: editor grid step 1..200, default 10). A fifth list, `bells`, holds alarm bells. Options: `animations` (default true), `show_unavailable` (default true), `action_handler` (`auto` | `hass` | `internal`), `alarm_blink` (default true), `alarm_summary` (default false). Unknown keys are ignored. Invalid required fields drop the element, invalid optional fields fall back to defaults, and the card shows an error list (path + code, see section 14; up to 200 entries, the first 50 are listed followed by an "and N more" line; the index in a path is the position in your own config) while still rendering everything else. Limits: 500 elements per list, 500 points per pipe, 50 rules per `state_rules`.
 
 **Pipes.** `points` (>= 2 `[x, y]` pairs, required), `medium` (default `generic`; colours from `--hd-medium-<medium>` CSS variables, section 13), `width` 1..40 (6), `color` (safe CSS colour only), `flow` (entity; flowing when `on`, `open`, `opening` or numeric > 0), `dashed`.
 
@@ -571,3 +605,5 @@ Riasztásban a szimbólum a `fault` megjelenést kapja (piros) és „!” jelet
 **Actions.** `none`, `more-info`, `toggle`, `perform-action` (`call-service` is converted), `navigate` (path starts with `/`), `url` (`http(s)` only), `fire-dom-event`, and the card's own `alarm-list` (opens the in-card alarm list; always handled by the card); optional `confirmation: true` or `{ text, exemptions: [{ user }] }`. Defaults: tap and hold `more-info` when an entity is set, double tap `none`. With `action_handler: auto` the card fires the standard `hass-action` event on Home Assistant 2023.7 or newer and otherwise uses its own implementation (`hass-more-info`, `hass.callService`, ...). Services are only ever called on a user gesture.
 
 **Alarms (section 15).** An entity is in alarm when (default) it is a `binary_sensor` with device class `problem`, `safety`, `smoke`, `gas` or `moisture` and state `on`; `alarm_when` (one condition or a list of up to 20, any match) replaces the default; `alarm_unavailable: true` also treats unavailable / unknown / missing entities as alarms; without it, an unavailable entity only raises an alarm through an `alarm_when` condition that contains `unavailable: true`. `bells[]`: `x`, `y`, `entities` (required, up to 100; or `entity`), `name`, `scale` 0.3..5, `alarm_when`, `alarm_unavailable`, actions (tap default `alarm-list`, hold and double tap `none`). States: none (dim outline), active (red, count badge, blinks), acknowledged (red, count, check mark, no blink). `symbols[].alarm`: an entity id or `{ entity, alarm_when, alarm_unavailable }`; in alarm the symbol shows the `fault` look and a "!" badge, overriding every other look. The alarm list opens inside the card below the drawing (name -> `more-info`, Acknowledge / Acknowledge all, close with the button or Esc). Acknowledging only silences the indication, calls no service, is kept per browser tab (`sessionStorage`) and applies to one occurrence (state + `last_changed`). `options.alarm_blink: false` stops blinking (reduced motion always does); `options.alarm_summary: true` adds a header bell counting every alarm of the card. New error code: `no_entities`.
+
+**Graphical editor (section 16, v0.3.0).** In the card dialog, *Open drawing editor* opens a full-screen studio: symbol palette (categories, search, drag or click to add), canvas with grid, property panel, toolbar. Select (click, Shift/Ctrl or the multi-select toggle, selection box), move with grid snap (Alt: free; arrow keys), rotate 90° (R), mirror (M), resize (+/−), copy/paste/duplicate/cut, delete, undo/redo (100 steps). Pipe tool (P): right-angled segments, snap to grid and to symbol ports (a click on a port routes there and finishes); pipe ends on a moved symbol's ports follow it. Properties: entity (suggestions from `hass.states`), actions, state rules, alarm/manual entities, position, canvas settings and options; keys the panel does not handle are kept. Import/export as YAML or JSON (512 KiB limit; YAML anchors, aliases, tags and multiple documents are rejected; `__proto__` keys dropped; validated like the card config; undoable). *Done* sends the standard `config-changed` event; *Cancel* discards. Touch: tap to select, one-finger drag on empty space scrolls. The editor never calls services and makes no network requests.

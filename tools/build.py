@@ -36,6 +36,10 @@ ORDER = [
     "render/svg.js",
     "render/alarm_ui.js",
     "actions.js",
+    "editor/styles.js",
+    "editor/props.js",
+    "editor/studio.js",
+    "editor/editor.js",
     "card.js",
     "main.js",
 ]

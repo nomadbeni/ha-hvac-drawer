@@ -106,6 +106,7 @@
     states[id] = next;
     H.hass = Object.assign({}, H.hass, { states: states });
     H.card.hass = H.hass;
+    if (H.editor) H.editor.hass = H.hass;
   };
   H.setLang = function (lang) {
     H.lang = lang;
@@ -137,6 +138,21 @@
     H.hass = makeHass(withIds(fx.states));
     card.setConfig(config);
     card.hass = H.hass;
+    if (params.get("editor") === "1") {
+      // The card editor as HA uses it: getConfigElement(), setConfig, hass, config-changed.
+      const ed = customElements.get("hvac-drawer-card").getConfigElement();
+      host.insertBefore(ed, card);
+      H.editor = ed;
+      ed.setConfig(config);
+      ed.hass = H.hass;
+      ed.addEventListener("config-changed", function (e) {
+        record("config-changed", { symbols: (e.detail.config.symbols || []).length });
+        H.lastConfig = e.detail.config;
+        H.config = e.detail.config;
+        card.setConfig(e.detail.config);
+        ed.setConfig(e.detail.config);
+      });
+    }
   };
 
   for (const ev of ["hass-action", "hass-more-info", "ll-custom"]) {

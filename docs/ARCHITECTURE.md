@@ -44,6 +44,12 @@ src/
     heating.js       első készlet (lásd docs/SYMBOLS.md)
   actions.js         tap/hold/double_tap → hass-action esemény, tartalék: saját kezelés
   editor/            M3: grafikus szerkesztő
+    model.js         tiszta függvények: munkapéldány, műveletek, illesztés, csőútvonal, előzmények, paletta
+    yaml.js          tiszta függvények: korlátozott YAML-olvasó, YAML/JSON kiírás, import ellenőrzéssel
+    styles.js        a szerkesztő stíluslapja
+    props.js         tulajdonságpanel (createElement / textContent)
+    studio.js        teljes képernyős rajzfelület (<dialog>, mutató- és billentyűkezelés)
+    editor.js        <hvac-drawer-card-editor> (getConfigElement, config-changed)
   i18n.js            HU/EN szótár
 tools/
   build.py           src → dist/ha-hvac-drawer.js (összefűzés, verziófejléc)
@@ -182,7 +188,7 @@ Ha nincs `state_rules`, a kártya **alapértelmezett szabályokat** ad a domain 
 
 - A kártya a standard Lovelace műveletformátumot használja (`tap_action`, `hold_action`, `double_tap_action`, `action: toggle | more-info | call-service / perform-action | navigate | url | none`, `confirmation`).
 - Végrehajtás: a HA frontend `hass-action` eseményével (a beépített kártyák is ezt használják), hogy a viselkedés megegyezzen egy natív entitás-kártyáéval. Az M1 során ellenőrizni kell a támogatott HA verziót; tartalék: `hass-more-info` esemény és `hass.callService`.
-- `getConfigElement` → grafikus szerkesztő (M3); addig YAML szerkesztés.
+- `getConfigElement` → grafikus szerkesztő (M3, v0.3.0): `<hvac-drawer-card-editor>`, a teljes képernyős rajzfelület natív modális `<dialog>`-ban; a YAML kódszerkesztő mellette megmarad.
 - `getStubConfig` → kis példa-rajz kitalált entitásokkal.
 - `window.customCards` bejegyzés, hogy a kártyaválasztóban megjelenjen.
 - Szekciós (grid) nézet: `getGridOptions` támogatás.
@@ -233,3 +239,9 @@ Javasolt sorrend: B (gyors, natív), utána A, ha a kép-renderelés megoldható
 | 2026-12-05 | `alarm_when` helyettesíti az alapértelmezett riasztási feltételt | Egyértelmű, előre látható viselkedés; a „vagy” kapcsolatot nem lehetne kikapcsolni |
 | 2026-12-05 | Nyugtázás: `sessionStorage`, előfordulásonként; `alarm-list` a kártya saját művelete | Nincs szerveroldali tárolás és szolgáltatáshívás; a tartós nyugtázás tulajdonosi döntés |
 | 2026-12-05 | Tartós nyugtázás és riasztásnapló nincs a v0.2.0-ban (tulajdonosi döntés) | Nem kell helper entitás és szolgáltatáshívás; a HA logbook rögzíti az állapotváltásokat |
+| 2026-12-05 | M3: a szerkesztő a felhasználó nyers konfigurációjának másolatán dolgozik, nem a normalizált változaton | A nem ismert és a panelen nem kezelt kulcsok (pl. `alarm_when`, `params`) megmaradnak; a megjelenítéshez a kártya saját `normalizeConfig` / `svgBuildScene` útja fut |
+| 2026-12-05 | M3: teljes képernyő natív modális `<dialog>`-gal (`showModal`), tartalék: rögzített réteg | A HA kártyaablaka fölé kerül (top layer), ős-transzformáció nem korlátozza |
+| 2026-12-05 | M3: entitásválasztó saját mezővel (`<input list>` + `<datalist>` a `hass.states`-ből), nem `ha-entity-picker` | A `ha-entity-picker` legördülője a `body`-ba kerül, a top layerben nyitott dialógus alatt nem látszana / inert lenne; a HA elem betöltése sem garantált. Tulajdonosi felülvizsgálatra jelölve (WORKLOG) |
+| 2026-12-05 | M3: saját, korlátozott YAML-olvasó (horgony, alias, tag, több dokumentum tiltva), YAML 1.2 core skalárok | Futásidejű függőség nélkül; alias-kifejtés hiányában nincs „billion laughs”; az `on`/`off` szöveg marad, mint a HA felületén |
+| 2026-12-05 | M3: `canvas.grid` (szerkesztői rács) a sémába, sémaváltás nélkül | Az ARCHITECTURE 4. pontja már tervezte; új, opcionális kulcs, régi konfiguráció változatlanul érvényes |
+| 2026-12-05 | M3: a szerkesztő csak a **Kész** gombra küld `config-changed` eseményt | Nem rajzolja újra a HA előnézetét minden húzásnál; a Mégse tisztán elvet |

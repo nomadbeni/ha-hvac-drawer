@@ -23,6 +23,10 @@ class HvacDrawerCard extends HTMLElement {
     this._onAck = () => this._refreshAlarms();
   }
 
+  static getConfigElement() {
+    return document.createElement("hvac-drawer-card-editor");
+  }
+
   static getStubConfig() {
     return {
       type: "custom:hvac-drawer-card",

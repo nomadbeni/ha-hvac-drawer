@@ -125,3 +125,9 @@ Bejegyzés sablon:
 - Valós HA példányban továbbra sem volt kipróbálva.
 
 **Döntésre vár (tulajdonos):** a csonkszín (`--hd-stub`) megfelel-e a saját ikonstílusodnak; ha nem, a téma `--hd-symbol-stub` változójával vagy itt az alapértékkel állítható.
+
+## 2026-12-05 – Claude (Anthropic) – m1-megjelenito – Tulajdonosi döntés: csonkszín
+**Állapot:** befejezve
+
+- A tulajdonos jóváhagyta a csatlakozócsonkok színét (`--hd-stub`, alapból `#7a8794`); az előző bejegyzés „Döntésre vár” pontja lezárva, a szín marad.
+- Nyitva: rövid független utóellenőrzés az `1f14168` commitra, utána tulajdonosi jóváhagyás, beolvasztás és v0.1.0 kiadás.

@@ -2,7 +2,7 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
-## [1.0.0] – kiadatlan (M6 – stabil)
+## [1.0.0] – 2026-12-05 (M6 – stabil)
 
 ### Hozzáadva (M6)
 - 142 elemes teljesítményteszt (`stress` minta: 40 cső, 50 szimbólum, 36 felirat, 10 szöveg, 6 harang + 30 független entitás) 768×1024 px falitablet nézetben, 4× CPU lassítással (`test_performance_stress` a `test/browser_test.py`-ban): kezdeti felépítés ~116 ms, nem érintett entitások ~0,57 ms (0 újrarajzolás), 60 db 1 mp-es frissítés átlag ~0,48 ms (p95 ~1,5 ms).

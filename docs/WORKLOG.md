@@ -489,3 +489,16 @@ Bejegyzés sablon:
 
 **Nyitva maradt / következő lépés:**
 - Tulajdonosi jóváhagyás a `v1.0.0` kiadásra: verzióemelés `1.0.0`-ra (`src/version.js`, `dist/ha-hvac-drawer.js`), `CHANGELOG.md` dátum, `README.md` (HU/EN) és `ROADMAP.md` M6 `[x]` frissítése, majd GitHub Release `v1.0.0` a `dist/ha-hvac-drawer.js` csatolmánnyal.
+
+## 2026-12-05 – Gemini (Google) – main – v1.0.0 kiadás, M6 lezárása
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- Független ellenőrzések lezárva: GPT-6 (`docs/reviews/1.0.0-2026-12-05-gpt6.md` és `1.0.0-2026-12-05-gpt6-modern.md`, minden P2/P3 javítva) és Mistral (független áttekintés `main @ aa0877d`-re: 0 blokkoló hiba; biztonság, PII, működés, licenc, 69/69 szimbólum rendben; CI/HACS validáció zöld `df6fe85`-ön).
+- Verziószám `1.0.0`-ra emelve (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` `[1.0.0] – 2026-12-05 (M6 – stabil)`, `README.md` (HU/EN jelvény, állapot, modern 2.5D stílus, Mistral az ellenőrzők között) és `ROADMAP.md` M6 `[x]` frissítve.
+- GitHub Release `v1.0.0` kiadva a `main`-ről a `dist/ha-hvac-drawer.js` csatolmánnyal, régi merge-elt ágak (`m6-stabil`, `feat-modern-symbols`) törölve.
+
+**Tudnivaló a következőnek:**
+- Mind a 6 ütemezett mérföldkő (M0–M6) lezárult, a `schema: 1` rögzített az 1.x verziókhoz.
+- Nyitva maradt tulajdonosi próbák: valós Home Assistant próba (szerkesztő, saját SVG, modern stílus, falitablet) és valós Tessera ESP32 kijelzős próba (`nomadbeni/tessera-hvac-drawer`).
+- További bővítésekhez lásd a `ROADMAP.md` „Ötletek (nem ütemezett)” listáját.

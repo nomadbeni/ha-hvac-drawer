@@ -79,7 +79,7 @@ Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások sz
 - [x] Szimbólumpaletta kategóriákkal, keresővel, húzással (és kattintással)
 - [x] Mozgatás, forgatás (90°), tükrözés, méretezés, törlés, többes kijelölés, másolás/beillesztés (+ kettőzés, kivágás, kijelölő keret)
 - [x] Csőrajzolás derékszögű vonalakkal, rácsra illesztés, csatlakozási pontokra illesztés (+ töréspontok szerkesztése, a csővégek követik a mozgatott szimbólumot)
-- [x] Tulajdonságpanel: entitás választó, műveletek, állapotszabályok szerkesztése — eltérés: `ha-entity-picker` helyett saját mező `datalist` javaslatokkal (ok: ARCHITECTURE döntési napló; tulajdonosi jóváhagyásra vár, WORKLOG)
+- [x] Tulajdonságpanel: entitás választó, műveletek, állapotszabályok szerkesztése — eltérés: `ha-entity-picker` helyett saját mező `datalist` javaslatokkal (ok: ARCHITECTURE döntési napló; tulajdonosi döntés 2026-12-05: így marad)
 - [x] Visszavonás / újra (100 lépés)
 - [x] Export / import JSON és YAML (ellenőrzéssel, 512 KiB méretkorláttal, horgony/alias/tag tiltva)
 - [x] Érintéses használat (tablet), billentyűparancsok gépen — érintés csak böngésző-emulációval tesztelve, valós tableten még nem

@@ -258,3 +258,9 @@ Bejegyzés sablon:
 
 **Döntésre vár (tulajdonos):**
 1. Entitásválasztó: a ROADMAP `ha-entity-picker`-t írt; a szerkesztő saját mezőt használ `datalist` javaslatokkal (azonosító és név szerint), mert a HA elem legördülője a top layerben nyitott teljes képernyős dialógus alatt maradna. Elfogadható így, vagy próbáljam meg a `ha-entity-picker`-t (pl. a dialógus helyett rögzített réteggel, ami a HA kártyaablakának viselkedésétől függ)?
+
+## 2026-12-05 – Claude (Anthropic) – m3-szerkeszto – Tulajdonosi döntés: entitásválasztó
+**Állapot:** befejezve
+
+- A tulajdonos döntése: a szerkesztő saját entitásmezője (`<input list>` + `datalist` a `hass.states`-ből) marad, `ha-entity-picker` nem kell. Az előző bejegyzés „Döntésre vár” pontja lezárva; ROADMAP M3 és ARCHITECTURE döntési napló frissítve.
+- Nyitva: független ellenőrzés (`docs/reviews/0.3.0-*.md`), valós HA-próba (tulajdonos), beolvasztás, kiadás v0.3.0.

@@ -140,6 +140,38 @@ function svgBuildTextItem(cfg) {
   return { kind: "text", cfg, node, interactive: svgIsInteractive(cfg) };
 }
 
+// Alarm bell: glyph drawn from constant path data, count badge (textContent)
+// and a check mark for "acknowledged". Base size 28 x 28 units, centred.
+function svgBuildBell(cfg) {
+  const sc = svgNum(cfg.scale, 1);
+  const g = svgEl("g", "bell", {
+    "data-id": cfg.id,
+    "data-status": "none",
+    transform: "translate(" + svgNum(cfg.x) + " " + svgNum(cfg.y) + ")",
+  });
+  const item = { kind: "bell", cfg, node: g, interactive: svgIsInteractive(cfg) };
+  item.title = svgEl("title");
+  g.appendChild(item.title);
+  const art = svgEl("g", "bell-art", { transform: "scale(" + sc + ")" });
+  art.appendChild(svgEl("rect", "hit", { x: -15, y: -15, width: 30, height: 30, rx: 6 }));
+  art.appendChild(svgEl("path", "bell-glyph", {
+    d: "M0 -11 C1.2 -11 2 -10.3 2 -9.3 C5.3 -8.4 7.2 -5.6 7.2 -1.8 V3 L9.6 6.2 V7.6 H-9.6 V6.2 L-7.2 3 V-1.8 C-7.2 -5.6 -5.3 -8.4 -2 -9.3 C-2 -10.3 -1.2 -11 0 -11 Z",
+  }));
+  art.appendChild(svgEl("path", "bell-clapper", { d: "M-2.8 9.4 A2.8 2.8 0 0 0 2.8 9.4 Z" }));
+  const badge = svgEl("g", "bell-count", { transform: "translate(9 -9)" });
+  badge.appendChild(svgEl("circle", "", { r: 7, cx: 0, cy: 0 }));
+  item.countText = svgText("text", "", "", { x: 0, y: 3.6 });
+  badge.appendChild(item.countText);
+  art.appendChild(badge);
+  const ack = svgEl("g", "bell-ack", { transform: "translate(-9 9)" });
+  ack.appendChild(svgEl("circle", "", { r: 6, cx: 0, cy: 0 }));
+  ack.appendChild(svgEl("path", "", { d: "M-3 0 L-1 2.2 L3 -2.2" }));
+  art.appendChild(ack);
+  art.appendChild(svgEl("rect", "focus", { x: -17, y: -17, width: 34, height: 34, rx: 7 }));
+  g.appendChild(art);
+  return item;
+}
+
 // Builds the whole scene. Returns { svg, items, byId } (byId: element id -> items).
 function svgBuildScene(config) {
   const cv = config.canvas;
@@ -151,7 +183,13 @@ function svgBuildScene(config) {
   svg.setAttribute("aria-label", config.title || "HVAC");
   const items = [];
   if (cv.background === "card") svg.appendChild(svgEl("rect", "bg", { x: 0, y: 0, width: svgNum(cv.width), height: svgNum(cv.height) }));
-  const layers = { pipes: svgEl("g", "pipes"), symbols: svgEl("g", "symbols"), labels: svgEl("g", "labels"), texts: svgEl("g", "texts") };
+  const layers = {
+    pipes: svgEl("g", "pipes"),
+    symbols: svgEl("g", "symbols"),
+    labels: svgEl("g", "labels"),
+    texts: svgEl("g", "texts"),
+    bells: svgEl("g", "bells"),
+  };
   for (const p of config.pipes) items.push(svgBuildPipe(p));
   for (const s of config.symbols) {
     const def = symbolDef(s.type);
@@ -159,7 +197,8 @@ function svgBuildScene(config) {
   }
   for (const l of config.labels) items.push(svgBuildLabel(l));
   for (const x of config.texts) items.push(svgBuildTextItem(x));
-  const layerOf = { pipe: "pipes", symbol: "symbols", label: "labels", text: "texts" };
+  for (const b of config.bells || []) items.push(svgBuildBell(b));
+  const layerOf = { pipe: "pipes", symbol: "symbols", label: "labels", text: "texts", bell: "bells" };
   const byId = new Map();
   for (const it of items) {
     layers[layerOf[it.kind]].appendChild(it.node);
@@ -167,7 +206,7 @@ function svgBuildScene(config) {
     if (!list) byId.set(it.cfg.id, (list = []));
     list.push(it);
   }
-  for (const k of ["pipes", "symbols", "labels", "texts"]) svg.appendChild(layers[k]);
+  for (const k of ["pipes", "symbols", "labels", "texts", "bells"]) svg.appendChild(layers[k]);
   return { svg, items, byId };
 }
 
@@ -200,10 +239,10 @@ function svgSetText(el, text) {
   if (el.textContent !== text) el.textContent = text;
 }
 
-function svgUpdateSymbol(item, hass, lang, options) {
+function svgUpdateSymbol(item, hass, lang, options, acks) {
   const cfg = item.cfg;
   const states = hass && hass.states ? hass.states : {};
-  const view = computeSymbolView(cfg, states);
+  const view = computeSymbolView(cfg, states, acks);
   const stateObj = cfg.entity ? states[cfg.entity] : null;
   const showUnavail = options.show_unavailable !== false;
   const look = view.unavailable && !showUnavail ? null : view.look;
@@ -212,6 +251,7 @@ function svgUpdateSymbol(item, hass, lang, options) {
   const on = SVG_ACTIVE_LOOKS.indexOf(look) >= 0 || (view.position !== null && view.position > 0 && !look);
   svgSetAttr(node, "data-on", on ? "1" : "0");
   svgSetAttr(node, "data-fault", look === "fault" || look === "warning" ? "1" : "0");
+  svgSetAttr(node, "data-alarm", view.alarm);
   svgSetAttr(node, "data-unavail", view.unavailable && showUnavail ? "1" : "0");
   svgSetAttr(node, "data-manual", view.manual ? "1" : "0");
   svgSetAttr(node, "data-pos", view.position !== null ? "1" : "0");
@@ -224,7 +264,8 @@ function svgUpdateSymbol(item, hass, lang, options) {
   const name = cfg.name || svgFriendlyName(stateObj) || t(lang, "sym." + cfg.type);
   const parts = [];
   if (cfg.entity) parts.push(svgStateText(stateObj, hass, lang));
-  if (look) parts.push(t(lang, "look." + look));
+  if (view.alarm !== "none") parts.push(t(lang, "alarm.symbol_" + view.alarm));
+  else if (look) parts.push(t(lang, "look." + look));
   if (view.manual) parts.push(t(lang, "look.manual"));
   if (posText) parts.push(posText);
   const label = parts.length ? name + ": " + parts.join(", ") : name;
@@ -255,8 +296,22 @@ function svgUpdatePipe(item, hass, options) {
   item.path.setAttribute("class", "pipe" + (item.cfg.dashed || item.path.getAttribute("data-medium") === "dhw_circ" ? " dashed" : "") + (unavail ? " unavail" : ""));
 }
 
-function svgUpdateItem(item, hass, lang, options) {
-  if (item.kind === "symbol") svgUpdateSymbol(item, hass, lang, options);
+function svgUpdateBell(item, hass, lang, acks) {
+  const view = computeBellView(item.cfg, hass && hass.states ? hass.states : {}, acks);
+  svgSetAttr(item.node, "data-status", view.status);
+  svgSetText(item.countText, view.count > 99 ? "99+" : String(view.count));
+  const name = item.cfg.name || t(lang, "alarm.bell");
+  let label;
+  if (view.status === "none") label = name + ": " + t(lang, "alarm.none");
+  else label = name + ": " + t(lang, "alarm.count", { n: view.count }) + (view.unacked ? ", " + t(lang, "alarm.unacked", { n: view.unacked }) : ", " + t(lang, "alarm.all_acked"));
+  svgSetAttr(item.node, "aria-label", label);
+  svgSetText(item.title, label);
+  return view;
+}
+
+function svgUpdateItem(item, hass, lang, options, acks) {
+  if (item.kind === "symbol") svgUpdateSymbol(item, hass, lang, options, acks);
+  else if (item.kind === "bell") svgUpdateBell(item, hass, lang, acks);
   else if (item.kind === "label") svgUpdateLabel(item, hass, lang, options);
   else if (item.kind === "pipe") svgUpdatePipe(item, hass, options);
 }
@@ -268,7 +323,7 @@ function svgApplyRoles(item, lang) {
     node.setAttribute("role", "button");
     node.setAttribute("tabindex", "0");
     node.classList.add("act");
-  } else if (item.kind === "symbol") {
+  } else if (item.kind === "symbol" || item.kind === "bell") {
     node.setAttribute("role", "img");
   }
 }

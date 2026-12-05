@@ -57,6 +57,11 @@ function actCallService(hass, domain, service, data, target) {
 function actRun(ctx, cfg, kind) {
   const action = cfg[kind + "_action"];
   if (!action || action.action === "none") return;
+  // The card's own action: handled here in every mode, Home Assistant does not know it.
+  if (action.action === "alarm-list") {
+    if (typeof ctx.openAlarmList === "function") ctx.openAlarmList(cfg);
+    return;
+  }
   const hass = ctx.getHass();
   if (!hass) return;
   const entity = action.entity || cfg.entity || null;

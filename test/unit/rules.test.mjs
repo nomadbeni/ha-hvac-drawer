@@ -105,7 +105,7 @@ test("defaultLook by domain", () => {
 test("computeSymbolView: look, unavailable, missing, manual, state", () => {
   const st = states(S("switch.p", "on"), S("binary_sensor.k", "on"), S("switch.u", "unavailable"));
   let v = U.computeSymbolView({ type: "pump", entity: "switch.p", state_rules: [] }, st);
-  assert.deepEqual(v, { look: "running", unavailable: false, missing: false, manual: false, position: null, state: "on" });
+  assert.deepEqual(v, { look: "running", unavailable: false, missing: false, manual: false, position: null, alarm: "none", state: "on" });
   v = U.computeSymbolView({ type: "pump", entity: "switch.p", state_rules: [{ when: { state: "on" }, look: "fault" }], manual: { entity: "binary_sensor.k" } }, st);
   assert.equal(v.look, "fault");
   assert.equal(v.manual, true);

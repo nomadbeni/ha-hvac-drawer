@@ -409,6 +409,145 @@ def test_gallery(browser, base):
         p.close()
 
 
+def sr(p, expr):
+    """Evaluate a querySelector-based expression inside the card's shadow root."""
+    return p.js("(() => { const r = window.harness.card.shadowRoot; return (%s); })()" % expr)
+
+
+def bell(p, bid):
+    return p.page.locator('hvac-drawer-card .bell[data-id="%s"]' % bid)
+
+
+def anim_of(p, sel):
+    """animation-name of the first match; a missing element is a failed check."""
+    name = p.js("(sel) => { const el = window.harness.card.shadowRoot.querySelector(sel); return el ? getComputedStyle(el).animationName : null; }", sel)
+    check(name is not None, "element not found for animation check: " + sel)
+    return name
+
+
+def test_alarms(browser, base):
+    for vw, vh in VIEWPORTS:
+        for theme in THEMES:
+            name = "alarms %dpx %s" % (vw, theme)
+            print(name)
+            p = Page(browser, base, (vw, vh))
+            p.open("harness.html", fixture="alarms", theme=theme)
+            check(bell(p, "b_boiler").get_attribute("data-status") == "none", name + ": bell starts with no alarm")
+            check(bell(p, "b_net").get_attribute("data-status") == "none", name + ": link bell no alarm")
+            check(sr(p, "r.querySelector('.sum-bell').getAttribute('data-status')") == "none", name + ": summary none")
+            check(bell(p, "b_boiler").get_attribute("role") == "button", name + ": bell is a button")
+            n = len(p.requests)
+            p.js("window.harness.setState('binary_sensor.kazan_hiba', 'on')")
+            check(bell(p, "b_boiler").get_attribute("data-status") == "active", name + ": bell active")
+            check(sr(p, "r.querySelector('.bell[data-id=\"b_boiler\"] .bell-count text').textContent") == "1", name + ": count 1")
+            check(sym(p, "boiler").get_attribute("data-alarm") == "active", name + ": symbol alarm active")
+            check(sym(p, "boiler").get_attribute("data-look") == "fault", name + ": symbol look fault")
+            check(visible(p, "boiler", ".ov-badge-fault"), name + ": symbol ! badge")
+            check("alarm" in (sym(p, "boiler").get_attribute("aria-label") or ""), name + ": symbol aria mentions alarm")
+            check(sr(p, "r.querySelector('.sum-bell .sum-count').textContent") == "1", name + ": summary count 1")
+            bell(p, "b_boiler").click()
+            check(sr(p, "!r.querySelector('.alarm-list').hidden"), name + ": list opens on bell tap")
+            check(sr(p, "r.querySelectorAll('.alarm-list li').length") == 1, name + ": one alarm listed")
+            check(not p.js("document.documentElement.scrollWidth > window.innerWidth"), name + ": horizontal overflow")
+            if UPDATE and vw == 768:
+                out = os.path.join(ROOT, "docs", "img", "example-alarms-%s.png" % theme)
+                p.page.mouse.move(0, 0)
+                p.page.locator("hvac-drawer-card").screenshot(path=out, animations="disabled")
+                print("  wrote " + os.path.relpath(out, ROOT))
+            check(len(p.requests) == n, name + ": no network requests")
+            check(not p.errors, name + ": errors %s" % p.errors)
+            p.close()
+
+    print("alarm list, acknowledge, summary")
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="alarms", ver="new")
+    p.js("window.harness.setState('binary_sensor.kazan_hiba', 'on')")
+    p.js("window.harness.setState('binary_sensor.gaz_szivargas', 'on')")
+    p.js("window.harness.setState('sensor.futes_nyomas', '0.5')")
+    check(sym(p, "k1").get_attribute("data-alarm") == "active", "pressure condition (below) raises the pump alarm")
+    check(bell(p, "b_boiler").get_attribute("data-status") == "active", "bell active with 2")
+    check(sr(p, "r.querySelector('.bell[data-id=\"b_boiler\"] .bell-count text').textContent") == "2", "count 2")
+    check(sr(p, "r.querySelector('.sum-bell .sum-count').textContent") == "3", "summary counts bells + symbol alarms (3)")
+    # bell tap in hass-action mode: no hass-action, list opens, focus in list
+    p.clear_log()
+    bell(p, "b_boiler").click()
+    check(not [e for e in p.log() if e["type"] == "hass-action"], "alarm-list is handled by the card, not sent to HA")
+    check(sr(p, "r.querySelectorAll('.alarm-list li').length") == 2, "bell list shows its own 2 alarms")
+    check(sr(p, "r.activeElement && r.activeElement.classList.contains('al-name')"), "focus moves into the list")
+    check(sr(p, "r.querySelector('.alarm-list .al-ack-all') !== null"), "acknowledge-all button with 2 unacked")
+    # list item -> more-info
+    p.clear_log()
+    p.page.locator('hvac-drawer-card .alarm-list li[data-entity="binary_sensor.gaz_szivargas"] .al-name').click()
+    log = p.log()
+    check(len(log) == 1 and log[0]["type"] == "hass-more-info" and log[0]["detail"]["entityId"] == "binary_sensor.gaz_szivargas",
+          "list item -> hass-more-info, got %s" % log)
+    # acknowledge one
+    p.page.locator('hvac-drawer-card .alarm-list li[data-entity="binary_sensor.kazan_hiba"] .al-ack').click()
+    check(sym(p, "boiler").get_attribute("data-alarm") == "acked", "symbol acked after list ack")
+    check(bell(p, "b_boiler").get_attribute("data-status") == "active", "bell still active (1 unacked)")
+    check(sr(p, "r.querySelector('.alarm-list li[data-entity=\"binary_sensor.kazan_hiba\"]').getAttribute('data-status')") == "acked",
+          "list row shows acknowledged")
+    check(not p.log() or all(e["type"] != "callService" for e in p.log()), "acknowledging calls no service")
+    # acknowledge all
+    p.page.locator('hvac-drawer-card .alarm-list li[data-entity="binary_sensor.gaz_szivargas"] .al-ack').click()
+    check(bell(p, "b_boiler").get_attribute("data-status") == "acked", "bell acked")
+    check(sr(p, "getComputedStyle(r.querySelector('.bell[data-id=\"b_boiler\"] .bell-ack')).display") != "none", "acked bell shows check mark")
+    check(anim_of(p, ".bell[data-id=b_boiler] .bell-art") == "none", "acked bell does not blink")
+    check(sr(p, "r.querySelector('.sum-bell').getAttribute('data-status')") == "active", "summary still active (pump alarm)")
+    # Escape closes and returns focus to the bell
+    p.page.keyboard.press("Escape")
+    check(sr(p, "r.querySelector('.alarm-list').hidden"), "Escape closes the list")
+    check(sr(p, "r.activeElement && r.activeElement.getAttribute('data-id')") == "b_boiler", "focus back on the bell")
+    # keyboard on bell
+    p.page.keyboard.press("Enter")
+    check(sr(p, "!r.querySelector('.alarm-list').hidden"), "Enter on bell opens the list")
+    p.page.locator("hvac-drawer-card .alarm-list .al-close").click()
+    check(sr(p, "r.querySelector('.alarm-list').hidden"), "close button closes the list")
+    # summary list shows all
+    p.page.locator("hvac-drawer-card .sum-bell").click()
+    check(sr(p, "r.querySelectorAll('.alarm-list li').length") == 3, "summary list shows all 3 alarms")
+    p.page.locator('hvac-drawer-card .alarm-list li[data-entity="sensor.futes_nyomas"] .al-ack').click()
+    check(sr(p, "r.querySelector('.sum-bell').getAttribute('data-status')") == "acked", "summary acked")
+    # live update of the open list
+    p.js("window.harness.setState('binary_sensor.kazan_kor1_szivattyu_hiba', 'on')")
+    check(sr(p, "r.querySelectorAll('.alarm-list li').length") == 4, "open list updates live")
+    # acknowledgement survives a reload (browser session)
+    p.page.reload()
+    p.page.wait_for_function("window.harness && window.harness.ready")
+    p.js("window.harness.setState('binary_sensor.kazan_hiba', 'on')")
+    # setState gives a new last_changed -> a new occurrence: unacknowledged again
+    check(sym(p, "boiler").get_attribute("data-alarm") == "active", "new occurrence is not acknowledged")
+    p.js("window.harness.setState('binary_sensor.kazan_hiba', 'off')")
+    check(sym(p, "boiler").get_attribute("data-alarm") == "none", "alarm clears")
+    stored = p.js("JSON.parse(sessionStorage.getItem('hvac-drawer-acks') || '{}')")
+    check("binary_sensor.gaz_szivargas" in stored, "acks kept in sessionStorage across reload")
+    # alarm_unavailable and alarm_when on the link bell
+    p.js("window.harness.setState('binary_sensor.vezerlo_online', 'unavailable')")
+    check(bell(p, "b_net").get_attribute("data-status") == "active", "alarm_unavailable: unavailable raises alarm")
+    p.js("window.harness.setState('binary_sensor.vezerlo_online', 'on')")
+    check(bell(p, "b_net").get_attribute("data-status") == "none", "link back: no alarm")
+    p.js("window.harness.setState('binary_sensor.vezerlo_online', 'off')")
+    check(bell(p, "b_net").get_attribute("data-status") == "active", "alarm_when state off raises alarm")
+    check(not p.errors, "alarm list: errors %s" % p.errors)
+    p.close()
+
+    print("alarm blinking switches")
+    sel = ".bell[data-id=b_boiler] .bell-art"
+    for opts, expect, label in (({}, True, "default"), ({"blink": "0"}, False, "alarm_blink=false")):
+        p = Page(browser, base, (1366, 900))
+        p.open("harness.html", fixture="alarms", **opts)
+        p.js("window.harness.setState('binary_sensor.kazan_hiba', 'on')")
+        a = anim_of(p, sel)
+        check((a != "none") == expect, "%s: bell blink %s (got %s)" % (label, expect, a))
+        p.close()
+    p = Page(browser, base, (1366, 900), reduced_motion="reduce")
+    p.open("harness.html", fixture="alarms")
+    p.js("window.harness.setState('binary_sensor.kazan_hiba', 'on')")
+    check(anim_of(p, sel) == "none", "reduced motion: bell does not blink")
+    check(bell(p, "b_boiler").get_attribute("data-status") == "active", "reduced motion: still shown as active")
+    p.close()
+
+
 def screenshots(browser, base):
     for theme in THEMES:
         p = Page(browser, base, (1200, 900))
@@ -435,6 +574,7 @@ def main():
             test_show_unavailable(browser, base)
             test_double_tap(browser, base)
             test_gallery(browser, base)
+            test_alarms(browser, base)
             if UPDATE:
                 screenshots(browser, base)
         finally:

@@ -124,4 +124,38 @@
     },
     states: { "switch.kazan_kor1_szivattyu": st("on", { friendly_name: "Pump K1" }) }
   };
+
+  // Alarm handling: two bells, a symbol with its own alarm, header summary bell.
+  fx.alarms = {
+    config: {
+      type: "custom:hvac-drawer-card",
+      schema: 1,
+      title: "Boiler room alarms",
+      canvas: { width: 500, height: 220 },
+      options: { alarm_summary: true },
+      pipes: [{ id: "p1", medium: "supply", points: [[20, 110], [480, 110]] }],
+      symbols: [
+        { id: "boiler", type: "boiler_gas", x: 90, y: 110, entity: "switch.gazkazan_engedely", name: "Gas boiler",
+          alarm: { entity: "binary_sensor.kazan_hiba" } },
+        { id: "k1", type: "pump", x: 230, y: 110, entity: "switch.kazan_kor1_szivattyu", name: "Pump K1",
+          alarm: { entity: "sensor.futes_nyomas", alarm_when: [{ below: 0.8 }, { above: 2.5 }] }, tap_action: { action: "toggle" } }
+      ],
+      labels: [{ id: "l_p", x: 230, y: 160, entity: "sensor.futes_nyomas", precision: 1 }],
+      bells: [
+        { id: "b_boiler", x: 440, y: 40, name: "Boiler alarms",
+          entities: ["binary_sensor.kazan_hiba", "binary_sensor.gaz_szivargas", "binary_sensor.kazan_kor1_szivattyu_hiba"] },
+        { id: "b_net", x: 440, y: 180, name: "Controller link", entities: ["binary_sensor.vezerlo_online"],
+          alarm_when: [{ state: "off" }], alarm_unavailable: true }
+      ]
+    },
+    states: {
+      "switch.gazkazan_engedely": st("on", { friendly_name: "Gas boiler enable" }),
+      "switch.kazan_kor1_szivattyu": st("on", { friendly_name: "Pump K1" }),
+      "sensor.futes_nyomas": st("1.6", { unit_of_measurement: "bar", friendly_name: "System pressure" }),
+      "binary_sensor.kazan_hiba": st("off", { device_class: "problem", friendly_name: "Boiler fault" }),
+      "binary_sensor.gaz_szivargas": st("off", { device_class: "gas", friendly_name: "Gas leak" }),
+      "binary_sensor.kazan_kor1_szivattyu_hiba": st("off", { device_class: "problem", friendly_name: "Pump K1 fault" }),
+      "binary_sensor.vezerlo_online": st("on", { device_class: "connectivity", friendly_name: "Controller online" })
+    }
+  };
 })();

@@ -16,6 +16,11 @@ class HvacDrawerCard extends HTMLElement {
     this._tracked = new Map();
     this._rendered = false;
     this._stats = { full: 0, partial: 0, lastUpdated: [] };
+    this._alarmIds = new Set();
+    this._summary = null;
+    this._list = null; // { bellId, opener } while the alarm list is open
+    this._panel = null;
+    this._onAck = () => this._refreshAlarms();
   }
 
   static getStubConfig() {
@@ -53,6 +58,8 @@ class HvacDrawerCard extends HTMLElement {
     this._errors = errors;
     this._fatal = !!res.fatal;
     this._tracked = trackedEntities(config);
+    this._alarmIds = alarmEntities(config);
+    this._list = null;
     this._rendered = false;
     if (this._hass || this._fatal || errors.length) this._renderFull();
   }
@@ -76,15 +83,24 @@ class HvacDrawerCard extends HTMLElement {
         for (const id of ids) changed.add(id);
       }
     }
-    if (!changed.size) return;
+    let alarmChanged = false;
+    for (const entityId of this._alarmIds) {
+      if (oldStates[entityId] !== newStates[entityId]) {
+        alarmChanged = true;
+        break;
+      }
+    }
+    if (!changed.size && !alarmChanged) return;
     const options = this._config.options;
+    const acks = ackMap();
     const updated = [];
     for (const id of changed) {
       for (const item of this._scene.byId.get(id) || []) {
-        svgUpdateItem(item, hass, this._lang, options);
+        svgUpdateItem(item, hass, this._lang, options, acks);
         updated.push(item.kind + ":" + id);
       }
     }
+    if (alarmChanged) this._updateAlarmUi();
     this._stats.partial++;
     this._stats.lastUpdated = Array.from(changed);
     this._stats.lastUpdatedItems = updated;
@@ -104,7 +120,12 @@ class HvacDrawerCard extends HTMLElement {
   }
 
   connectedCallback() {
+    window.addEventListener(ACK_EVENT, this._onAck);
     if (this._config && !this._rendered && (this._hass || this._errors.length)) this._renderFull();
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener(ACK_EVENT, this._onAck);
   }
 
   _ctx() {
@@ -113,6 +134,7 @@ class HvacDrawerCard extends HTMLElement {
       getHass: () => this._hass,
       getLang: () => this._lang,
       getOptions: () => (this._config ? this._config.options : {}),
+      openAlarmList: (cfg) => this._openAlarmList(cfg),
     };
   }
 
@@ -130,26 +152,119 @@ class HvacDrawerCard extends HTMLElement {
     this._root.appendChild(style);
     const haCard = typeof customElements !== "undefined" && customElements.get("ha-card");
     const card = document.createElement(haCard ? "ha-card" : "div");
-    card.className = "card" + (cfg.options.animations ? "" : " no-anim");
+    card.className = "card" + (cfg.options.animations ? "" : " no-anim") + (cfg.options.alarm_blink ? " blink" : "");
     this._root.appendChild(card);
     if (this._errors.length) card.appendChild(this._errorPanel(lang));
     this._scene = null;
+    this._summary = null;
     if (this._fatal) return;
-    if (cfg.title) {
+    if (cfg.title || cfg.options.alarm_summary) {
+      const head = document.createElement("div");
+      head.className = "head";
       const title = document.createElement("div");
       title.className = "title";
-      title.textContent = cfg.title;
-      card.appendChild(title);
+      title.textContent = cfg.title || "";
+      head.appendChild(title);
+      if (cfg.options.alarm_summary) {
+        this._summary = alarmBuildSummary((btn) => this._openAlarmList(null, btn));
+        head.appendChild(this._summary.node);
+      }
+      card.appendChild(head);
     }
     const scene = svgBuildScene(cfg);
     this._scene = scene;
     card.appendChild(scene.svg);
     const ctx = this._ctx();
+    const acks = ackMap();
     for (const item of scene.items) {
       svgApplyRoles(item, lang);
       if (item.interactive) actAttach(item.node, item.cfg, ctx);
-      svgUpdateItem(item, this._hass, lang, cfg.options);
+      svgUpdateItem(item, this._hass, lang, cfg.options, acks);
     }
+    const panel = document.createElement("div");
+    panel.className = "alarm-list";
+    panel.hidden = true;
+    panel.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        ev.stopPropagation();
+        this._closeAlarmList();
+      }
+    });
+    card.appendChild(panel);
+    this._panel = panel;
+    if (this._list) {
+      // Re-render (language change): keep the list open, the old opener node is gone.
+      this._list.opener = null;
+      panel.hidden = false;
+    }
+    this._updateAlarmUi();
+  }
+
+  // ---- alarms ----
+
+  _alarmEntries(bellId) {
+    const states = this._hass && this._hass.states ? this._hass.states : {};
+    return collectAlarms(this._config, states, ackMap(), bellId || null);
+  }
+
+  // Opens the alarm list: of one bell (cfg is a bell) or of the whole card.
+  _openAlarmList(cfg, opener) {
+    if (!this._scene || !this._panel) return;
+    const bellId = cfg && this._config.bells.some((b) => b.id === cfg.id) ? cfg.id : null;
+    let node = opener || null;
+    if (!node && cfg) {
+      const items = this._scene.byId.get(cfg.id) || [];
+      const it = items.find((i) => i.cfg === cfg);
+      node = it ? it.node : null;
+    }
+    this._list = { bellId, opener: node };
+    this._renderAlarmList();
+    this._panel.hidden = false;
+    const first = this._panel.querySelector(".al-name") || this._panel.querySelector(".al-close");
+    if (first) first.focus();
+  }
+
+  _closeAlarmList() {
+    if (!this._list) return;
+    const opener = this._list.opener;
+    this._list = null;
+    if (this._panel) {
+      this._panel.hidden = true;
+      while (this._panel.firstChild) this._panel.removeChild(this._panel.firstChild);
+    }
+    if (opener && typeof opener.focus === "function" && opener.isConnected) opener.focus();
+  }
+
+  _renderAlarmList() {
+    if (!this._list || !this._panel) return;
+    const list = this._list;
+    const bell = list.bellId ? this._config.bells.find((b) => b.id === list.bellId) : null;
+    alarmRenderList(this._panel, {
+      title: bell ? bell.name || t(this._lang, "alarm.bell") : t(this._lang, "alarm.list_title"),
+      entries: this._alarmEntries(list.bellId),
+      hass: this._hass,
+      lang: this._lang,
+      onMoreInfo: (entity) => actFire(this, "hass-more-info", { entityId: entity }),
+      onAck: (entities) => ackEntities(entities, this._hass && this._hass.states ? this._hass.states : {}),
+      onClose: () => this._closeAlarmList(),
+    });
+  }
+
+  _updateAlarmUi() {
+    if (this._summary) this._summary.update(this._alarmEntries(null), this._lang);
+    if (this._list) this._renderAlarmList();
+  }
+
+  // Acknowledgements changed (this or another card): redraw every alarm-bearing element.
+  _refreshAlarms() {
+    if (!this._scene || !this._config) return;
+    const acks = ackMap();
+    for (const item of this._scene.items) {
+      if (item.kind === "bell" || (item.kind === "symbol" && item.cfg.alarm)) {
+        svgUpdateItem(item, this._hass, this._lang, this._config.options, acks);
+      }
+    }
+    this._updateAlarmUi();
   }
 
   _errorPanel(lang) {

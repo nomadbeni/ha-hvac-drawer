@@ -361,3 +361,26 @@ Bejegyzés sablon:
 1. Tulajdonosi jóváhagyás és PR #12 beolvasztása a `main`-be (saját PR-t ügynök nem olvaszt be).
 2. Utána: GitHub Release `v0.4.0` a `main`-ről, `dist/ha-hvac-drawer.js` csatolva; ROADMAP „Kiadás v0.4.0” és az M4 fejléc `[x]`.
 3. M5 (Tessera kijelzők) csak a tulajdonos út-döntése után indul (`ROADMAP.md` M5).
+
+## 2026-12-05 – Gemini (Google) – m5-tessera – M5 Tessera kijelzők (kompakt séma export + specifikáció)
+**Állapot:** elkezdve
+
+**Terv:** a tulajdonos döntése (2026-12-05): **natív LVGL Tessera Plugin (kompakt séma, ≤ 1280 B, külön tárolóban) + export a `ha-hvac-drawer` szerkesztőből**. A Tessera aktuális képességeinek újraellenőrzése megtörtént (`MaxGramser/homeassistant_espscreen` Plugin API 0.31, `MaxGramser/tessera-plugins`, `OPTIONS_BYTES = 1280`, `kind: entity` opciók). Ebben az ágban elkészül a tiszta `src/editor/tessera.js` kompakt exportáló (`hvac-tessera-v1`), a szerkesztő Import/Export panelének Tessera nézete (bájtkorlát-mérő, entitás-kiosztás `e1`..`e12`, figyelmeztetések, másolás/letöltés), a teljes formátum-specifikáció (`docs/TESSERA.md`), valamint egység- és böngészős tesztek.
+
+## 2026-12-05 – Gemini (Google) – m5-tessera – M5 Tessera kompakt séma export (ha-hvac-drawer rész)
+**Állapot:** befejezve (független ellenőrzésre vár; a külön C++ Tessera plugin tároló külön lépés)
+
+**Elkészült:**
+- **Tessera újraellenőrzés és tulajdonosi döntés:** a Tessera már hivatalos Plugin rendszert kínál (`MaxGramser/tessera-plugins`, Plugin API `0.31`, a `0.4.87` óta minden alkalmazásban aktív) natív C++/LVGL csempékkel, teljes képernyős kártyákkal (`tessera::Card`), több `kind: entity` opcióval és `tessera::action` vezérléssel (`OPTIONS_BYTES = 1280`). A tulajdonos a **natív LVGL Tessera Plugin (külön tárolóban) + kompakt séma export a `ha-hvac-drawer` szerkesztőből** utat választotta (`ROADMAP.md`, `docs/ARCHITECTURE.md` frissítve).
+- **Tiszta exportáló modul (`src/editor/tessera.js`, `tools/build.py` `ORDER` + `PURE`):** `edExportTessera(rawConfig)` és `edParseTessera(schema)`. A teljes rajzot 0–100 egész koordinátás, pontosvesszővel tagolt `hvac-tessera-v1` (`v1;P:…;S:…;L:…;B:…`) formátumra alakítja, mind a 69 beépített szimbólumot 19 LVGL rajzkategóriába képezi le (`custom_*` → `cu` figyelmeztetéssel), prioritási sorrendben deduplikálva legfeljebb 12 entitást oszt ki (`e1`–`e12`), szűri a felirat-mértékegységeket (elválasztó-injektálás ellen), pontos UTF-8 bájthosszt mér a teljes Tessera `options` JSON-ra, és 1280 B felett fokozatosan ritkítja az alacsonyabb prioritású elemeket.
+- **Szerkesztő UI (`src/editor/studio.js`, `src/editor/styles.js`, `src/i18n.js`):** az Import/Export panel Formátum választójában megjelent a **Tessera (kompakt séma)** opció; élő bájtkorlát-mérőt (`Séma: X B · Összesen: Y / 1280 B`), figyelmeztetéseket és `e1`–`e12` entitás-kiosztás táblázatot mutat; a Másolás a `schema` szöveget másolja, a Letöltés a teljes `hvac-drawer-tessera.json` csomagot menti; importálás és fájlmegnyitás ebben a módban le van tiltva. Teljes HU/EN fordítás.
+- **Dokumentáció:** új specifikáció [`docs/TESSERA.md`](TESSERA.md), frissítve: `docs/CONFIG.md`, `docs/ARCHITECTURE.md`, `ROADMAP.md`, `README.md`, `CHANGELOG.md` (`[0.5.0] – kiadatlan`).
+- **Tesztek:** 6 új egységteszt (`test/unit/tessera.test.mjs`) és új böngészős teszt (`test_editor_tessera_export`, 1366px light HU és 390px dark EN). Lefutott: `build.py`, `check.py`, `test.py` — **111 egységteszt és 577 böngészős ellenőrzés, 0 hiba**.
+
+**Nyitva maradt:**
+- Külön GitHub tárolóban a C++/LVGL Tessera plugin (`tessera-hvac-drawer`, MIT licenc, `docs/TESSERA.md` alapján) elkészítése és tesztelése a Tessera WASM előnézetével (`preview.py`) és valós ESP32 kijelzőn (tulajdonos).
+- Független MI-ellenőrzés (`docs/reviews/0.5.0-*.md`), majd verzióemelés (`0.5.0`), beolvasztás és kiadás tulajdonosi jóváhagyással.
+
+**Tudnivaló a következőnek:**
+- A `src/version.js` szándékosan `0.4.0` maradt az ellenőrzés lezárásáig (a `CHANGELOG.md`-ben `[0.5.0] – kiadatlan` került a `[0.4.0]` fölé).
+- A `docs/TESSERA.md` tartalmazza a teljes `hvac-tessera-v1` drótformátumot és a 19 szimbólumkódot, amelyre a külön `tessera-hvac-drawer` C++ plugin közvetlenül ráépülhet.

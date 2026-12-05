@@ -11,6 +11,7 @@ const EDITOR_CSS = `
   border: 1px solid var(--divider-color, #c8c8c8); background: var(--card-background-color, #fff); color: inherit;
 }
 .ed-btn.primary { background: var(--primary-color, #03a9f4); border-color: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
+.ed-btn:disabled { opacity: 0.45; cursor: default; }
 .ed-btn:focus-visible, .ed-ico:focus-visible, .pal-item:focus-visible, .el-item:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
 .ed-muted { color: var(--secondary-text-color, #727272); font-size: 13px; }
 .ed-ai { color: var(--secondary-text-color, #727272); font-size: 12px; }
@@ -106,6 +107,14 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 .io textarea { flex: 1 1 auto; min-height: 200px; font-family: monospace; font-size: 13px; white-space: pre; }
 .io .msg { font-size: 13px; }
 .io .msg.err { color: var(--error-color, #db4437); }
+.io-tessera { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.io-tessera[hidden] { display: none; }
+.io-ts-budget { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--divider-color, #d0d0d0); background: var(--lovelace-background, rgba(127, 127, 127, 0.08)); font-weight: 500; }
+.io-ts-budget.over { border-color: var(--error-color, #db4437); color: var(--error-color, #db4437); }
+.io-ts-list { margin: 4px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; }
+.io-ts-list li { display: flex; gap: 6px; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
+.io-ts-slot { font-family: monospace; font-weight: 700; min-width: 28px; color: var(--primary-color, #03a9f4); }
+.io-ts-warns { margin: 0; padding-left: 18px; color: var(--error-color, #db4437); font-size: 12px; }
 .help { position: absolute; inset: 0; z-index: 5; background: var(--card-background-color, #fff); color: var(--primary-text-color, #212121); padding: 12px 16px; overflow: auto; box-sizing: border-box; }
 .help-inner { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
 .help-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--divider-color, #e0e0e0); padding-bottom: 6px; }

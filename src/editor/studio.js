@@ -1309,7 +1309,7 @@ class EdStudio {
     io.setAttribute("aria-label", t(L, "ed.io"));
     io.appendChild(edNode("h3", "", t(L, "ed.io")));
     const row = edNode("div", "row");
-    const fmt = edSelectField(t(L, "ed.io.format"), "yaml", [["yaml", "YAML"], ["json", "JSON"]], () => {}, "io.format");
+    const fmt = edSelectField(t(L, "ed.io.format"), "yaml", [["yaml", "YAML"], ["json", "JSON"], ["tessera", t(L, "ed.io.tessera")]], () => {}, "io.format");
     const fmtSel = fmt.querySelector("select");
     row.appendChild(fmt);
     io.appendChild(row);
@@ -1317,6 +1317,9 @@ class EdStudio {
     ta.setAttribute("aria-label", t(L, "ed.io.text"));
     ta.spellcheck = false;
     io.appendChild(ta);
+    const tsBox = edNode("div", "io-tessera");
+    tsBox.hidden = true;
+    io.appendChild(tsBox);
     const msg = edNode("div", "msg");
     msg.setAttribute("role", "status");
     const say = (text, err) => {
@@ -1331,8 +1334,60 @@ class EdStudio {
       btns.appendChild(b);
       return b;
     };
+    let lastTessera = null;
+    let fileBtn = null;
+    let importBtn = null;
+    const noteEl = edNode("div", "ed-muted", t(L, "ed.io.note"));
+    const renderTesseraPanel = (res) => {
+      while (tsBox.firstChild) tsBox.removeChild(tsBox.firstChild);
+      const bEl = edNode(
+        "div",
+        "io-ts-budget" + (res.bytes.fits ? "" : " over"),
+        t(L, res.bytes.fits ? "ed.tessera.budget_ok" : "ed.tessera.budget_over", {
+          schema: res.bytes.schemaBytes,
+          total: res.bytes.totalOptionBytes,
+          max: res.bytes.maxOptionBytes,
+        }),
+      );
+      tsBox.appendChild(bEl);
+      if (res.warnings.length) {
+        const wUl = edNode("ul", "io-ts-warns");
+        for (const w of res.warnings) {
+          wUl.appendChild(edNode("li", "", t(L, "ed.tessera.w_" + w.code, w)));
+        }
+        tsBox.appendChild(wUl);
+      }
+      const entBox = edNode("div", "box");
+      entBox.appendChild(edNode("div", "cap", t(L, "ed.tessera.entities_title")));
+      if (!res.entities.length) {
+        entBox.appendChild(edNode("div", "ed-muted", t(L, "ed.tessera.no_entities")));
+      } else {
+        const ul = edNode("ul", "io-ts-list");
+        for (const e of res.entities) {
+          const li = edNode("li");
+          li.appendChild(edNode("span", "io-ts-slot", e.slot));
+          li.appendChild(edNode("span", "", e.entity));
+          ul.appendChild(li);
+        }
+        entBox.appendChild(ul);
+      }
+      tsBox.appendChild(entBox);
+    };
     const exportNow = () => {
-      ta.value = edExportText(this.doc, fmtSel.value);
+      const isTs = fmtSel.value === "tessera";
+      ta.readOnly = isTs;
+      tsBox.hidden = !isTs;
+      if (fileBtn) fileBtn.disabled = isTs;
+      if (importBtn) importBtn.disabled = isTs;
+      noteEl.textContent = t(L, isTs ? "ed.tessera.note" : "ed.io.note");
+      if (isTs) {
+        lastTessera = edExportTessera(this.doc);
+        ta.value = lastTessera.schema;
+        renderTesseraPanel(lastTessera);
+      } else {
+        lastTessera = null;
+        ta.value = edExportText(this.doc, fmtSel.value);
+      }
       say("", false);
     };
     fmtSel.addEventListener("change", exportNow);
@@ -1348,12 +1403,14 @@ class EdStudio {
     });
     mk(t(L, "ed.io.download"), () => {
       if (!ta.value) exportNow();
-      const json = fmtSel.value === "json";
-      const blob = new Blob([ta.value], { type: json ? "application/json" : "text/yaml" });
+      const isTs = fmtSel.value === "tessera";
+      const json = fmtSel.value === "json" || isTs;
+      const content = isTs ? JSON.stringify(lastTessera || edExportTessera(this.doc), null, 2) + "\n" : ta.value;
+      const blob = new Blob([content], { type: json ? "application/json" : "text/yaml" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "hvac-drawer." + (json ? "json" : "yaml");
+      a.download = isTs ? "hvac-drawer-tessera.json" : "hvac-drawer." + (json ? "json" : "yaml");
       io.appendChild(a);
       a.click();
       io.removeChild(a);
@@ -1377,8 +1434,9 @@ class EdStudio {
       reader.readAsText(f);
     });
     io.appendChild(file);
-    mk(t(L, "ed.io.file"), () => file.click());
-    mk(t(L, "ed.io.import"), () => {
+    fileBtn = mk(t(L, "ed.io.file"), () => file.click());
+    importBtn = mk(t(L, "ed.io.import"), () => {
+      if (fmtSel.value === "tessera") return;
       const r = edImportText(ta.value);
       if (!r.ok) return say(t(L, "ed.err." + r.code, Object.assign({ line: r.line }, r.params || {})), true);
       if (!window.confirm(t(L, "ed.io.replace"))) return;
@@ -1396,7 +1454,7 @@ class EdStudio {
     mk(t(L, "ed.io.close"), () => this._closeIo());
     io.appendChild(btns);
     io.appendChild(msg);
-    io.appendChild(edNode("div", "ed-muted", t(L, "ed.io.note")));
+    io.appendChild(noteEl);
     this.main.appendChild(io);
     this.io = io;
     exportNow();

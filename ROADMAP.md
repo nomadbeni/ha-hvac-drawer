@@ -96,13 +96,14 @@ Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások sz
 - [x] Független ellenőrzés → `docs/reviews/0.4.0-2026-12-05.md` (GPT-6: elfogadva megjegyzésekkel), utóellenőrzés PR #12 (`9bbbfff`: H1–H3 javítva, blokkoló hiba nincs)
 - [ ] Kiadás v0.4.0 (tulajdonosi jóváhagyás után)
 
-## M5 – Tessera kijelzők (v0.5.0)
+## M5 – Tessera kijelzők (v0.5.0) — `[~]` ág: `m5-tessera`
 
-Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont. **Indulás csak a tulajdonos döntése után.**
+Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont, formátum: `docs/TESSERA.md`.
 
-- [?] Út kiválasztása (A: kép-entitás, B: Tessera oldal export, C: mindkettő, D: Tessera-fejlesztési javaslat)
-- [ ] Tessera aktuális képességeinek újraellenőrzése (csempetípusok, kamera/kép csempe, elrendezés importálhatósága)
-- [ ] Megvalósítás a választott út szerint (szerveroldali rész külön tárolóban)
+- [x] Út kiválasztása — tulajdonosi döntés (2026-12-05): **natív LVGL Tessera Plugin (kompakt séma, ≤ 1280 B, külön tárolóban) + export a `ha-hvac-drawer` szerkesztőből**
+- [x] Tessera aktuális képességeinek újraellenőrzése (Plugin API `0.31`, `MaxGramser/tessera-plugins`, `kind: entity` opciók, `OPTIONS_BYTES = 1280`, natív LVGL rajzolás, `tessera::action`, teljes képernyős `Card`)
+- [x] `ha-hvac-drawer` oldali megvalósítás: tiszta kompakt exportáló (`src/editor/tessera.js`, `hvac-tessera-v1`, 0–100 koordináták, `e1`–`e12` kiosztás, 1280 B bájtkorlát-mérés és automatikus ritkítás), szerkesztő Import/Export → Tessera nézet, `docs/TESSERA.md`, egység- és böngészős tesztek
+- [ ] Külön tárolóban a C++/LVGL Tessera plugin (`tessera-hvac-drawer`, MIT) elkészítése a `docs/TESSERA.md` specifikáció alapján
 - [ ] Próba legalább egy valós Tessera kijelzőn (tulajdonos végzi, eredmény a WORKLOG-ba)
 - [ ] Független ellenőrzés, kiadás v0.5.0
 

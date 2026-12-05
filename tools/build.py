@@ -34,6 +34,7 @@ ORDER = [
     "symbols/custom.js",
     "editor/model.js",
     "editor/yaml.js",
+    "editor/tessera.js",
     "render/styles.js",
     "render/svg.js",
     "render/alarm_ui.js",
@@ -63,6 +64,7 @@ PURE = [
     "symbols/custom.js",
     "editor/model.js",
     "editor/yaml.js",
+    "editor/tessera.js",
 ]
 
 

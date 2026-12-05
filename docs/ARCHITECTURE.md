@@ -46,6 +46,7 @@ src/
   editor/            M3: grafikus szerkesztő
     model.js         tiszta függvények: munkapéldány, műveletek, illesztés, csőútvonal, előzmények, paletta
     yaml.js          tiszta függvények: korlátozott YAML-olvasó, YAML/JSON kiírás, import ellenőrzéssel
+    tessera.js       tiszta függvények: Tessera kompakt séma export (`hvac-tessera-v1`, 1280 B korlát, e1–e12) (M5)
     styles.js        a szerkesztő stíluslapja
     props.js         tulajdonságpanel (createElement / textContent)
     studio.js        teljes képernyős rajzfelület (<dialog>, mutató- és billentyűkezelés)
@@ -213,6 +214,8 @@ Lehetséges utak, a tulajdonos dönt:
 
 Javasolt sorrend: B (gyors, natív), utána A, ha a kép-renderelés megoldható. Döntésig M5 nem indul.
 
+**Frissítés és tulajdonosi döntés (2026-12-05):** a Tessera újraellenőrzése során kiderült, hogy a Tessera már teljes **Plugin rendszerrel** rendelkezik (`MaxGramser/tessera-plugins`, Plugin API `0.31`, a `0.4.87` óta minden alkalmazásban aktív), amely saját GitHub tárolóból telepíthető natív C++/LVGL csempéket és teljes képernyős kártyákat tesz lehetővé több `kind: entity` opcióval és `tessera::action(...)` vezérléssel, **1280 bájt** `OPTIONS_BYTES` korláttal. A tulajdonos a **natív LVGL Tessera Plugin (külön tárolóban) + kompakt séma export a `ha-hvac-drawer` szerkesztőből** megoldást választotta (`docs/TESSERA.md`, `hvac-tessera-v1`).
+
 ## 8. Biztonsági modell
 
 - A kártya a bejelentkezett felhasználó jogaival fut; nem kér több jogot, nem hív szolgáltatást magától.
@@ -245,3 +248,4 @@ Javasolt sorrend: B (gyors, natív), utána A, ha a kép-renderelés megoldható
 | 2026-12-05 | M3: saját, korlátozott YAML-olvasó (horgony, alias, tag, több dokumentum tiltva), YAML 1.2 core skalárok | Futásidejű függőség nélkül; alias-kifejtés hiányában nincs „billion laughs”; az `on`/`off` szöveg marad, mint a HA felületén |
 | 2026-12-05 | M3: `canvas.grid` (szerkesztői rács) a sémába, sémaváltás nélkül | Az ARCHITECTURE 4. pontja már tervezte; új, opcionális kulcs, régi konfiguráció változatlanul érvényes |
 | 2026-12-05 | M3: a szerkesztő csak a **Kész** gombra küld `config-changed` eseményt | Nem rajzolja újra a HA előnézetét minden húzásnál; a Mégse tisztán elvet |
+| 2026-12-05 | M5: natív LVGL Tessera Plugin (külön tároló) + kompakt séma export (`hvac-tessera-v1`) a szerkesztőben | A Tessera Plugin API 0.31 támogatja a natív LVGL rajzolást, több `kind: entity` opciót és érintéses HA műveletet minden ESP32 táblán; a 1280 B `OPTIONS_BYTES` korlát miatt kompakt 0–100 koordinátás formátum + `e1`–`e12` kiosztás készül (tulajdonosi döntés) |

@@ -430,3 +430,23 @@ Bejegyzés sablon:
 4. Séma (`schema: 1`) rögzítése és migrációs / visszafelé kompatibilitási tesztek (`migrateConfig`, hiányzó / régi / jövőbeli sémaverzió, v0.1–v0.5 konfigurációk, ismeretlen kulcsok, prototípus-szennyezés).
 5. Teljes HU/EN dokumentáció és GYIK átnézése és kiegészítése (`README.md`, `docs/GUIDE.md`, `docs/CONFIG.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md`).
 6. Független ellenőrzésre előkészített PR a `main`-be (`src/version.js` a független ellenőrzés lezárásáig `0.5.0` marad, a `CHANGELOG.md`-ben `[1.0.0] – kiadatlan`).
+
+## 2026-12-05 – Gemini (Google) – m6-stabil – M6 1.0 (stabil)
+**Állapot:** befejezve (független ellenőrzésre vár)
+
+**Elkészült:**
+- **HACS alapértelmezett lista döntés:** a tulajdonos döntése alapján a tároló nem kerül beküldésre a HACS alapértelmezett tárolói közé, marad egyéni tárolóként (Custom repository, kategória: Dashboard) telepíthető (`ROADMAP.md`, `docs/ARCHITECTURE.md` döntési napló, `docs/GUIDE.md` GYIK).
+- **Teljesítménymérés 100+ elemmel (`test/fixtures/hybrid.js` `stress`, `test/browser_test.py` `test_performance_stress`):** 142 elemes valósághű séma (40 cső, 50 szimbólum, 36 felirat, 10 szöveg, 6 harang + 30 független entitás), 768×1024 px falitablet nézet, 4× CPU lassítás (CDP `Emulation.setCPUThrottlingRate`). Két kisebb optimalizálás: `Intl.NumberFormat` gyorsítótár (`src/format.js`, max. 32 bejegyzés) és diff alapú attribútumírás a csöveken (`svgSetAttr`, `src/render/svg.js`). Mért eredmények: kezdeti felépítés ~116 ms, 30 nem érintett entitás frissítése ~0,57 ms (0 teljes és 0 részleges újrarajzolás), 60 db 1 mp-es frissítés (5 entitás + periodikus riasztás) átlag ~0,48 ms, p95 ~1,5 ms, max ~3,2 ms (60 fps kereten belül, legfeljebb 6 érintett elem).
+- **Akadálymentességi átnézés és javítások (`src/render/svg.js`, `src/card.js`, `src/render/alarm_ui.js`, `src/render/styles.js`, `src/editor/studio.js`, `test_accessibility`):** díszítő SVG rétegek (`g.pipes`, `.sym .art/.ovl`, `.bell .bell-art`) és az összesítő harang számlálója `aria-hidden="true"`, kártyacím `role="heading" aria-level="2"`, `aria-expanded` + `aria-controls="hd-alarm-list"` az összesítő harangon, `aria-expanded` + `aria-controls="ed-io-panel"` a szerkesztő IO gombján, tartalék dialógus `aria-modal="true"`, rajzlap `role="region"`, kontrasztosabb figyelmeztetés tartalékszín (`#c76b00`).
+- **Séma rögzítése és migrációs tesztek (`src/config.js`, `test/unit/migration.test.mjs`, `docs/ARCHITECTURE.md`, `docs/CONFIG.md`):** `schema: 1` rögzítve az 1.x verziókhoz; táblavezérelt, nem mutáló és prototípus-biztos `migrateConfig()` futtató (`CFG_MIGRATIONS`); 6 új migrációs és visszafelé kompatibilitási egységteszt (v0.1–v0.5 konfigurációk, többlépcsős migráció, jövőbeli/hibás sémaverzió).
+- **Teljes HU/EN dokumentáció és GYIK (`docs/GUIDE.md`, `docs/CONFIG.md`, `CHANGELOG.md`):** `GUIDE.md` frissítve az 1.0 szintre (minden hibakód a 3 saját SVG kóddal együtt, saját SVG import, Tessera export, teljesítmény, akadálymentesség, `schema: 1` kompatibilitás, teljes HU GYIK és EN FAQ); `CONFIG.md` angol összefoglaló kiegészítve; `CHANGELOG.md` `[1.0.0] – kiadatlan (M6 – stabil)` szakasszal bővítve.
+
+**Nyitva maradt:**
+- Független MI-ellenőrzés (`docs/reviews/1.0.0-*.md`), majd tulajdonosi jóváhagyással verzióemelés `1.0.0`-ra (`src/version.js`, `dist/ha-hvac-drawer.js`, `README.md`, `CHANGELOG.md` dátum), PR beolvasztása és `v1.0.0` GitHub Release.
+- Valós Home Assistant és valós Tessera ESP32 kijelzős próbák (tulajdonos).
+
+**Tudnivaló a következőnek / az ellenőrzőnek:**
+- A `src/version.js` szándékosan `0.5.0` maradt a független ellenőrzés lezárásáig (a `CHANGELOG.md`-ben `[1.0.0] – kiadatlan (M6 – stabil)` áll a `[0.5.0]` fölött).
+- A teljesítménymérés headless Chromiumban 4× CPU-lassítással futott (valós falitablet hardveren a tulajdonos próbája egészíti ki).
+
+**Döntésre vár (tulajdonos):** nincs (a HACS alapértelmezett lista elvetése rögzítve).

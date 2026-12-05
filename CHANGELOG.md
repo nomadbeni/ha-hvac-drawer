@@ -2,6 +2,15 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
+## [1.0.0] – kiadatlan (M6 – stabil)
+
+### Hozzáadva (M6)
+- 142 elemes teljesítményteszt (`stress` minta: 40 cső, 50 szimbólum, 36 felirat, 10 szöveg, 6 harang + 30 független entitás) 768×1024 px falitablet nézetben, 4× CPU lassítással (`test_performance_stress` a `test/browser_test.py`-ban): kezdeti felépítés ~116 ms, nem érintett entitások ~0,57 ms (0 újrarajzolás), 60 db 1 mp-es frissítés átlag ~0,48 ms (p95 ~1,5 ms).
+- `Intl.NumberFormat` gyorsítótár (`src/format.js`) és diff alapú cső-attribútum frissítés (`svgSetAttr` a `src/render/svg.js`-ben) a 100+ elemes frissítések gyorsításához.
+- Akadálymentességi átnézés, javítások és automatikus böngészős teszt (`test_accessibility`): díszítő SVG rétegek (`g.pipes`, `.sym .art/.ovl`, `.bell .bell-art`) és összesítő számláló `aria-hidden="true"`, kártyacím `role="heading" aria-level="2"`, `aria-expanded`/`aria-controls` az összesítő harangon és a szerkesztő Import/Export gombján, tartalék dialógus `aria-modal="true"`, rajzlap `role="region"`, kontrasztosabb figyelmeztetés tartalékszín (`#c76b00`).
+- `schema: 1` rögzítése az 1.x verziókhoz: táblavezérelt, nem mutáló és prototípus-biztos `migrateConfig()` futtató (`CFG_MIGRATIONS`, `src/config.js`) és átfogó migrációs / visszafelé kompatibilitási egységtesztek (`test/unit/migration.test.mjs`, v0.1–v0.5 konfigurációk, jövőbeli/hibás sémaverzió).
+- Teljes HU/EN dokumentáció és GYIK frissítése (`docs/GUIDE.md`, `docs/CONFIG.md`, `docs/ARCHITECTURE.md`): saját SVG, Tessera export, teljesítmény, akadálymentesség, `schema: 1` stabilitás, HACS egyéni tároló döntés (nem kerül beküldésre a HACS alapértelmezett listájára).
+
 ## [0.5.0] – 2026-12-05 (M5)
 
 ### Hozzáadva (M5)

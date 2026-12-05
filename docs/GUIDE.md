@@ -578,6 +578,9 @@ A kártya hibás konfiguráció esetén sem omlik össze: kirajzolja az érvény
 | `bad_action` | Érvénytelen vagy nem engedélyezett művelet (alapművelet lépett életbe). | Ellenőrizd az `action` nevét, a `/`-rel kezdődő `navigation_path`-ot vagy a `http(s)` URL-t. |
 | `bad_color` | Érvénytelen vagy nem biztonságos CSS szín (alapszín lépett életbe). | Használj `#rrggbb`, `rgb(...)`, `hsl(...)`, `var(--...)` vagy szabványos CSS színnevet. |
 | `no_entities` | A harangnak nincs egyetlen érvényes entitása sem (harang kimaradt). | Adj meg legalább egy érvényes entitást a harang `entities` listájában. |
+| `bad_custom_id` | Érvénytelen vagy foglalt saját szimbólum-azonosító (`custom_symbols`). | Használj kisbetűs, számokat és `_` karaktert tartalmazó, egyedi azonosítót. |
+| `bad_svg` | A megadott saját SVG nem érvényes vagy túl nagy (> 32 KiB / > 400 elem). | Tisztítsd meg az SVG fájlt (pl. egyszerű vektoros rajz, nincs DOCTYPE/CDATA), és tartsd 32 KiB alatt. |
+| `svg_removed` | A biztonsági szűrő nem engedélyezett elemeket/attribútumokat távolított el a saját SVG-ből (pl. `<script>`, `style`, külső hivatkozás). | Tájékoztató figyelmeztetés: a megtisztított szimbólum ettől még működik; ha hiányzik egy részlet, alakítsd egyszerű SVG alakzatokra (`path`, `rect`, `circle`, `line`). |
 
 ### „Nem jelenik meg a kártya” / `Custom element doesn't exist: hvac-drawer-card`
 
@@ -618,19 +621,35 @@ A Home Assistant felhasználói nyelvét követi (`hass.locale.language`). Beép
 A nyugtázás tudatosan a böngésző `sessionStorage` tárában él, mert a kártya nem módosít HA entitást és nem hív szolgáltatást nyugtázáskor. Ugyanazon a böngészőlapon lévő több kártya viszont közösen látja a nyugtázást.
 
 **Hol találom az összes szimbólum nevét és csatlakozási pontját?**
-A grafikus szerkesztő bal oldali palettáján keresővel azonnal látod mind a 69 szimbólumot, a pontos típusneveket és port-koordinátákat pedig a referencia tartalmazza.
+A grafikus szerkesztő bal oldali palettáján keresővel azonnal látod mind a 69 beépített szimbólumot, a pontos típusneveket és port-koordinátákat pedig a referencia tartalmazza.
+
+**Importálhatok saját SVG szimbólumot?**
+Igen. A grafikus szerkesztő palettáján az **SVG szimbólum importálása…** gombbal (vagy YAML-ban a `custom_symbols` listában) legfeljebb 30 saját szimbólumot vehetsz fel (egyenként max. 32 KiB). A beépített engedélylistás szűrő minden nem biztonságos részt (`<script>`, eseménykezelők, külső URL-ek, `<foreignObject>`) eltávolít, és az `active` színkulcsszóval a saját rajz is követi az entitás állapotát.
+
+**Használható a séma Tessera ESP32 kijelzőn?**
+Igen. A grafikus szerkesztő **Import / Export** ablakában a **Tessera (kompakt séma)** formátumot választva `hvac-tessera-v1` kód és `e1`–`e12` entitás-kiosztás készül a Tessera 1280 bájtos opciókorlátjához igazítva, amely a külön tárolóban elérhető natív LVGL pluginnel (`tessera-hvac-drawer`) jeleníthető meg. Részletek: [docs/TESSERA.md](TESSERA.md).
+
+**Bírja a kártya a 100+ elemes nagy sémákat falitableten is?**
+Igen. A kártya diff alapon frissít: a `hass` setter csak a kötött entitások változásakor nyúl a DOM-hoz, és csak az érintett elemeket frissíti (a nem érintett HA entitások frissítése 0 újrarajzolást okoz). A 142 elemes, 4× CPU-lassítással mért falitablet tesztben (768×1024 px) az 1 másodperces frissítések átlagosan ~0,5 ms alatt futnak le.
+
+**Miért nem található meg a kártya a HACS alapértelmezett tárolói között?**
+Tulajdonosi döntés alapján a tároló nem kerül beküldésre a HACS alapértelmezett listájára; továbbra is egyéni tárolóként (*Custom repository*, kategória: *Dashboard*) telepíthető és frissíthető a HACS-ban.
+
+**Kompatibilis marad a régi YAML konfigurációm újabb 1.x verziókkal?**
+Igen. A `schema: 1` konfigurációs séma rögzített az 1.x verziókhoz: minden v0.1–v0.5 konfiguráció változtatás nélkül működik, az ismeretlen kulcsok nem okoznak hibát, és a jövőbeli sémaváltások automatikus migrációval (`migrateConfig`) történnek.
 
 ### További dokumentáció
 
 - [Konfigurációs referencia (`docs/CONFIG.md`)](CONFIG.md) — minden kulcs, szabály, szimbólum-port és hibakód részletes leírása
 - [Szimbólumkészlet (`docs/SYMBOLS.md`)](SYMBOLS.md) — az összes beépített szimbólum vizuális és technikai leírása
+- [Tessera kijelzők (`docs/TESSERA.md`)](TESSERA.md) — kompakt séma specifikáció (`hvac-tessera-v1`) ESP32 kijelzőkhöz
 - [Példák (`examples/`)](../examples/) — kipróbálható teljes konfigurációk (pl. `hybrid-heating.yaml`)
 
 ---
 
 ## English guide
 
-Welcome to the **HVAC Drawer** (`custom:hvac-drawer-card`) user guide for **v0.3.0**. All entity names in this guide are fictional examples — replace them with your own Home Assistant entities.
+Welcome to the **HVAC Drawer** (`custom:hvac-drawer-card`) user guide (**schema 1**, 1.0). All entity names in this guide are fictional examples — replace them with your own Home Assistant entities.
 
 ### 1. Installation, updates & removal
 
@@ -701,11 +720,26 @@ Rules in `state_rules` are evaluated top-to-bottom (first match wins). A symbol'
 ### 7. Troubleshooting & error codes
 
 - **`Custom element doesn't exist: hvac-drawer-card`:** verify the resource URL (`/hacsfiles/ha-hvac-drawer/ha-hvac-drawer.js`, JavaScript Module), redownload in HACS if missing, and clear browser / Companion App frontend cache.
-- **Invalid config:** the card never crashes; it renders valid elements and lists errors using codes: `not_object`, `internal`, `unsupported_schema`, `bad_value`, `bad_list`, `bad_element`, `too_many`, `dup_id`, `bad_type`, `unknown_type`, `bad_coord`, `bad_points`, `bad_entity`, `bad_when`, `bad_look`, `bad_action`, `bad_color`, `no_entities`.
+- **Invalid config:** the card never crashes; it renders valid elements and lists errors using codes: `not_object`, `internal`, `unsupported_schema`, `bad_value`, `bad_list`, `bad_element`, `too_many`, `dup_id`, `bad_type`, `unknown_type`, `bad_coord`, `bad_points`, `bad_entity`, `bad_when`, `bad_look`, `bad_action`, `bad_color`, `no_entities`, `bad_custom_id`, `bad_svg`, `svg_removed`.
 - **YAML import errors:** use spaces (no tabs), stay under 512 KiB, and avoid YAML anchors, aliases, tags, or multi-document files.
+
+### 8. Custom SVG symbols & Tessera ESP32 export
+
+- **Custom SVG symbols (`custom_symbols`):** import up to 30 custom SVG icons (≤ 32 KiB each) from the editor palette (*Import SVG symbol…*) or in YAML. An allow-list sanitizer strips scripts, event handlers, `<foreignObject>`, and external URLs; use `fill="active"` / `stroke="active"` to make your icon react to entity state colors.
+- **Tessera ESP32 displays:** in the editor's **Import / Export** dialog, select **Tessera (compact schematic)** to generate a `hvac-tessera-v1` wire string and `e1`–`e12` entity assignments fitting the 1280 B Tessera `OPTIONS_BYTES` cap for the companion native LVGL plugin (`tessera-hvac-drawer`). See [docs/TESSERA.md](TESSERA.md).
+
+### 9. FAQ
+
+- **Where is the drawing stored?** Directly inside the Lovelace card's YAML/JSON configuration — no external files or backend integration required.
+- **Does it work offline (local network only)?** Yes. The card makes **zero** external network requests (no CDN, no external fonts, no analytics) and talks only through the Home Assistant `hass` object.
+- **How does it perform on wall tablets with 100+ elements?** Updates are strictly diff-based: unrelated HA entity updates cause 0 redraws, and only elements bound to changed entities update. In a 142-element benchmark (768×1024 px, 4× CPU throttling), 1-second ticks average ~0.5 ms. Disable animations with `options.animations: false` and `options.alarm_blink: false` if desired; `prefers-reduced-motion` is always respected.
+- **Is it accessible by keyboard and screen readers?** Yes. All interactive elements expose `role="button"`, `tabindex="0"`, localized `aria-label` (entity name + state), and `Enter`/`Space` activation; decorative SVG layers are marked `aria-hidden="true"`; states never rely on color alone (badges, outlines, underlines, check marks).
+- **Why is it not in the HACS default repositories?** By owner decision, the card stays installable via HACS **Custom repositories** (*Dashboard* category) rather than being submitted to the HACS default list.
+- **Will my v0.x configuration keep working in 1.x?** Yes. `schema: 1` is frozen for 1.x; older v0.1–v0.5 configs work unchanged, unknown keys are ignored safely, and future breaking schema changes will use automatic migration (`migrateConfig`).
 
 ### Further documentation
 
 - [Configuration reference (`docs/CONFIG.md`)](CONFIG.md)
 - [Symbol library (`docs/SYMBOLS.md`)](SYMBOLS.md)
+- [Tessera ESP32 displays (`docs/TESSERA.md`)](TESSERA.md)
 - [Examples (`examples/`)](../examples/)

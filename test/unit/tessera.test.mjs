@@ -252,12 +252,23 @@ test("tessera: enforces 1023 B schema cap and 1280 B options cap via pruning (P2
   assert.equal(parsed.symbols.length, 1);
 });
 
-test("tessera: edParseTessera rejects malformed wire strings", () => {
+test("tessera: edParseTessera rejects malformed wire strings and matches C++ bounds (P2)", () => {
   assert.equal(M.edParseTessera("").ok, false);
   assert.equal(M.edParseTessera("v2;S:pu,10,10,0").ok, false);
   assert.equal(M.edParseTessera("v1;X:1,2").ok, false);
   assert.equal(M.edParseTessera("v1;P:s,10.20").ok, false);
+  assert.equal(M.edParseTessera("v1;P:ss,10.20-30.40").ok, false);
+  assert.equal(M.edParseTessera("v1;P:s,101.20-30.40").ok, false);
+  assert.equal(M.edParseTessera("v1;P:s,.20-30.40").ok, false);
+  assert.equal(M.edParseTessera("v1;S:pu,101,10,0").ok, false);
+  assert.equal(M.edParseTessera("v1;S:pu,-1,10,0").ok, false);
+  assert.equal(M.edParseTessera("v1;S:pu,,10,0").ok, false);
+  assert.equal(M.edParseTessera("v1;S:pu,10,10,4").ok, false);
+  assert.equal(M.edParseTessera("v1;S:p,10,10,0").ok, false);
   assert.equal(M.edParseTessera("v1;S:pu,10,10,0,z").ok, false);
+  assert.equal(M.edParseTessera("v1;L:10,10,0,5").ok, false);
+  assert.equal(M.edParseTessera("v1;L:101,10,0,1").ok, false);
   assert.equal(M.edParseTessera("v1;B:10,10,z").ok, false);
+  assert.equal(M.edParseTessera("v1;B:10,10,0+1+2+3+4+5+6+7+8+9+a+b+0").ok, false);
   assert.equal(M.edParseTessera("v1;" + "S:pu,10,10,0;".repeat(100)).ok, false);
 });

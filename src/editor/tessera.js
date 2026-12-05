@@ -529,6 +529,11 @@ function edParseTessera(schema) {
     if (!/^[0-9a-b]$/.test(s)) return -2;
     return parseInt(s, 36);
   };
+  const parseUint = (s, max) => {
+    if (typeof s !== "string" || !/^\d{1,3}$/.test(s)) return -1;
+    const n = Number(s);
+    return n >= 0 && n <= max ? n : -1;
+  };
   for (let i = 1; i < recs.length; i++) {
     const r = recs[i];
     if (!r) continue;
@@ -536,13 +541,17 @@ function edParseTessera(schema) {
     const body = r.slice(2);
     if (tag === "P:") {
       const f = body.split(",");
-      if (f.length < 2 || f.length > 3) return { ok: false, error: "bad_pipe" };
-      const pts = f[1].split("-").map((pair) => {
+      if (f.length < 2 || f.length > 3 || f[0].length !== 1) return { ok: false, error: "bad_pipe" };
+      const rawPts = f[1].split("-");
+      if (rawPts.length < 2 || rawPts.length > TESSERA_MAX_PIPE_PTS) return { ok: false, error: "bad_pipe_pts" };
+      const pts = [];
+      for (const pair of rawPts) {
         const xy = pair.split(".");
-        return [Number(xy[0]), Number(xy[1])];
-      });
-      if (pts.length < 2 || pts.length > TESSERA_MAX_PIPE_PTS || pts.some((p) => !Number.isInteger(p[0]) || !Number.isInteger(p[1]))) {
-        return { ok: false, error: "bad_pipe_pts" };
+        if (xy.length !== 2) return { ok: false, error: "bad_pipe_pts" };
+        const x = parseUint(xy[0], 100);
+        const y = parseUint(xy[1], 100);
+        if (x < 0 || y < 0) return { ok: false, error: "bad_pipe_pts" };
+        pts.push([x, y]);
       }
       const flowIdx = f.length === 3 ? parseIdx(f[2]) : -1;
       if (flowIdx === -2) return { ok: false, error: "bad_idx" };
@@ -550,11 +559,11 @@ function edParseTessera(schema) {
       if (pipes.length > TESSERA_MAX_PIPES) return { ok: false, error: "too_many_pipes" };
     } else if (tag === "S:") {
       const f = body.split(",");
-      if (f.length < 4 || f.length > 7) return { ok: false, error: "bad_symbol" };
-      const x = Number(f[1]);
-      const y = Number(f[2]);
-      const rot = Number(f[3]);
-      if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(rot)) return { ok: false, error: "bad_symbol_num" };
+      if (f.length < 4 || f.length > 7 || f[0].length !== 2) return { ok: false, error: "bad_symbol" };
+      const x = parseUint(f[1], 100);
+      const y = parseUint(f[2], 100);
+      const rot = parseUint(f[3], 3);
+      if (x < 0 || y < 0 || rot < 0) return { ok: false, error: "bad_symbol_num" };
       const eIdx = f.length >= 5 ? parseIdx(f[4]) : -1;
       const act = f.length >= 6 && f[5] ? f[5] : "n";
       if (act !== "t" && act !== "n") return { ok: false, error: "bad_act" };
@@ -565,21 +574,27 @@ function edParseTessera(schema) {
     } else if (tag === "L:") {
       const f = body.split(",");
       if (f.length < 3 || f.length > 5) return { ok: false, error: "bad_label" };
-      const x = Number(f[0]);
-      const y = Number(f[1]);
+      const x = parseUint(f[0], 100);
+      const y = parseUint(f[1], 100);
       const eIdx = parseIdx(f[2]);
-      if (!Number.isInteger(x) || !Number.isInteger(y) || eIdx < 0) return { ok: false, error: "bad_label_val" };
-      const prec = f.length >= 4 && f[3] !== "" ? Number(f[3]) : null;
+      if (x < 0 || y < 0 || eIdx < 0) return { ok: false, error: "bad_label_val" };
+      let prec = null;
+      if (f.length >= 4 && f[3] !== "") {
+        prec = parseUint(f[3], 4);
+        if (prec < 0) return { ok: false, error: "bad_label_prec" };
+      }
       const unit = f.length >= 5 ? f[4] : "";
       labels.push({ x, y, eIdx, prec, unit });
       if (labels.length > TESSERA_MAX_LABELS) return { ok: false, error: "too_many_labels" };
     } else if (tag === "B:") {
       const f = body.split(",");
       if (f.length !== 3) return { ok: false, error: "bad_bell" };
-      const x = Number(f[0]);
-      const y = Number(f[1]);
+      const x = parseUint(f[0], 100);
+      const y = parseUint(f[1], 100);
       const eIdxs = f[2].split("+").map(parseIdx);
-      if (!Number.isInteger(x) || !Number.isInteger(y) || !eIdxs.length || eIdxs.some((k) => k < 0)) return { ok: false, error: "bad_bell_val" };
+      if (x < 0 || y < 0 || !eIdxs.length || eIdxs.length > TESSERA_MAX_ENTITIES || eIdxs.some((k) => k < 0)) {
+        return { ok: false, error: "bad_bell_val" };
+      }
       bells.push({ x, y, eIdxs });
       if (bells.length > TESSERA_MAX_BELLS) return { ok: false, error: "too_many_bells" };
     } else {

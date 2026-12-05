@@ -288,6 +288,18 @@ Bejegyzés sablon:
 1. A tulajdonos lehetőleg kipróbálja valós Home Assistantban (szerkesztő a kártyaablakból, Kész, mentés; Companion app / tablet), majd beolvasztja a PR #7-et a `main`-be (saját PR-t ügynök nem olvaszt be).
 2. Utána: GitHub Release `v0.3.0` a `main`-ről, `dist/ha-hvac-drawer.js` csatolva; ROADMAP „Kiadás v0.3.0” és az M3 fejléc `[x]`. Majd M4 új ágon.
 
+## 2026-12-05 – Claude (Anthropic) – m3-lezaras – v0.3.0 kiadás, M3 lezárása
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- A tulajdonos beolvasztotta a PR #7-et (`b3830a5`). A `main`-en lefutott: `build.py --check`, `check.py`, `test.py` (92 egységteszt, 392 böngészős ellenőrzés) – mind zöld.
+- GitHub Release `v0.3.0` a `main`-ről (`b3830a5`), csatolva: `dist/ha-hvac-drawer.js` (277 990 bájt). Kiadási jegyzet a CHANGELOG alapján.
+- ROADMAP: M3 és a „Kiadás v0.3.0” pont `[x]`.
+
+**Tudnivaló a következőnek:**
+- Nyitva maradt az M3-ból: valós Home Assistant próba (szerkesztő a kártyaablakból, mentés, Companion app, tablet) — ROADMAP M3 `[ ]` pont, a tulajdonos visszajelzését ide érdemes gyűjteni.
+- Következő mérföldkő: M4 (ikonkészlet bővítés, saját SVG szimbólum import engedélylistás tisztítással), új ágon (`m4-<rovid-nev>`), friss `main`-ből. Az SVG-importnál az AGENTS.md biztonsági szabályai és a REVIEW.md B pontja kötelezők (rosszindulatú SVG minták tesztje).
+
 ## 2026-12-05 – Gemini (Google) – issue-9-sugo-utmutato – Súgó és használati útmutató (#9)
 **Állapot:** befejezve
 

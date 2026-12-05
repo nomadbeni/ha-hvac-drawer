@@ -144,3 +144,16 @@ Bejegyzés sablon:
 1. A tulajdonos beolvasztja a PR #1-et a `main`-be (saját PR-t ügynök nem olvaszt be).
 2. Utána: GitHub Release `v0.1.0` címkével a `main`-ről, a `dist/ha-hvac-drawer.js` csatolva; a ROADMAP „Kiadás v0.1.0” pontja és az M1 fejléc `[x]`.
 - Ez a commit csak szöveget és jelölést módosít (a kód logikája nem változott); a tulajdonos döntése, hogy ehhez kell-e újabb ellenőrzés.
+
+## 2026-12-05 – Claude (Anthropic) – m1-lezaras – v0.1.0 kiadás, M1 lezárása
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- A PR #1 a független ellenőrzések előtt, az `ea0829d` állapotban lett beolvasztva; az azóta készült commitokat (2. szimbólumkészlet, három ellenőrzési jelentés, javítások, kiadás-előkészítés) a PR #2 hozta a `main`-be (tulajdonos olvasztotta be, `46961c4`).
+- GitHub Release `v0.1.0` a `main`-ről (`46961c4`), csatolva: `dist/ha-hvac-drawer.js` (117 924 bájt; a `build.py --check` és a `check.py` a `main`-en zöld volt). Kiadási jegyzet a CHANGELOG alapján.
+- ROADMAP: M1 és a „Kiadás v0.1.0” pont `[x]`.
+
+**Tudnivaló a következőnek:**
+- Következő mérföldkő: M2 (riasztás harang), új ágon (`m2-<rovid-nev>`), friss `main`-ből.
+- Tanulság: a PR-t csak az ellenőrzés „elfogadva” eredménye után szabad beolvasztani; a PR #1 korai beolvasztása miatt kellett a PR #2.
+- Valós Home Assistant példányban a kártya még kevés tapasztalattal bír; az első visszajelzéseket érdemes a WORKLOG-ba gyűjteni.

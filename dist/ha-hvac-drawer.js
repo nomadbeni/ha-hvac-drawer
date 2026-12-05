@@ -1110,7 +1110,8 @@ function trackedEntities(config) {
 // Alarm evaluation (pure functions, no DOM, no storage).
 //
 // An entity is "in alarm" when
-//   - it is unavailable / unknown / missing and the source has alarm_unavailable: true, or
+//   - it is unavailable / unknown / missing and the source has alarm_unavailable: true
+//     or an alarm_when condition with "unavailable: true" matches, or
 //   - the source has alarm_when conditions and any of them matches, or
 //   - (no alarm_when) it is a binary_sensor with a problem-like device_class and state "on".
 // alarm_when replaces the default condition, it does not extend it.
@@ -1133,8 +1134,13 @@ function alarmDefault(stateObj, entityId) {
 function alarmActive(entityId, states, cond) {
   if (typeof entityId !== "string" || !entityId) return false;
   const stateObj = ruleState(states, entityId);
-  if (isUnavailable(stateObj)) return !!(cond && cond.alarm_unavailable);
   const list = cond && Array.isArray(cond.alarm_when) ? cond.alarm_when : [];
+  if (isUnavailable(stateObj)) {
+    if (cond && cond.alarm_unavailable) return true;
+    // Only conditions that explicitly ask for unavailability apply here; a plain
+    // state_not: "on" must not turn every outage into an alarm.
+    return list.some((w) => w && w.unavailable === true && matchWhen(w, entityId, states));
+  }
   if (list.length) return list.some((w) => matchWhen(w, entityId, states));
   return alarmDefault(stateObj, entityId);
 }
@@ -3036,7 +3042,7 @@ class HvacDrawerCard extends HTMLElement {
     this._stats = { full: 0, partial: 0, lastUpdated: [] };
     this._alarmIds = new Set();
     this._summary = null;
-    this._list = null; // { bellId, opener } while the alarm list is open
+    this._list = null; // { bell, opener } while the alarm list is open (bell: config object or null)
     this._panel = null;
     this._onAck = () => this._refreshAlarms();
   }
@@ -3228,14 +3234,15 @@ class HvacDrawerCard extends HTMLElement {
   // Opens the alarm list: of one bell (cfg is a bell) or of the whole card.
   _openAlarmList(cfg, opener) {
     if (!this._scene || !this._panel) return;
-    const bellId = cfg && this._config.bells.some((b) => b.id === cfg.id) ? cfg.id : null;
+    // Object identity, not id: ids are unique per list only, a symbol may share a bell's id.
+    const bell = cfg && this._config.bells.indexOf(cfg) >= 0 ? cfg : null;
     let node = opener || null;
     if (!node && cfg) {
       const items = this._scene.byId.get(cfg.id) || [];
       const it = items.find((i) => i.cfg === cfg);
       node = it ? it.node : null;
     }
-    this._list = { bellId, opener: node };
+    this._list = { bell, opener: node };
     this._renderAlarmList();
     this._panel.hidden = false;
     const first = this._panel.querySelector(".al-name") || this._panel.querySelector(".al-close");
@@ -3256,10 +3263,10 @@ class HvacDrawerCard extends HTMLElement {
   _renderAlarmList() {
     if (!this._list || !this._panel) return;
     const list = this._list;
-    const bell = list.bellId ? this._config.bells.find((b) => b.id === list.bellId) : null;
+    const bell = list.bell;
     alarmRenderList(this._panel, {
       title: bell ? bell.name || t(this._lang, "alarm.bell") : t(this._lang, "alarm.list_title"),
-      entries: this._alarmEntries(list.bellId),
+      entries: this._alarmEntries(bell ? bell.id : null),
       hass: this._hass,
       lang: this._lang,
       onMoreInfo: (entity) => actFire(this, "hass-more-info", { entityId: entity }),

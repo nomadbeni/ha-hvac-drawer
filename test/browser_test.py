@@ -521,6 +521,11 @@ def test_alarms(browser, base):
     check(sym(p, "boiler").get_attribute("data-alarm") == "none", "alarm clears")
     stored = p.js("JSON.parse(sessionStorage.getItem('hvac-drawer-acks') || '{}')")
     check("binary_sensor.gaz_szivargas" in stored, "acks kept in sessionStorage across reload")
+    # a symbol with the same id as a bell opens the whole-card list, not the bell's
+    sym(p, "b_net").click()
+    check(sr(p, "r.querySelector('.alarm-list .al-title').textContent") == "Active alarms",
+          "symbol sharing a bell id opens the card list, got %r" % sr(p, "r.querySelector('.alarm-list .al-title') && r.querySelector('.alarm-list .al-title').textContent"))
+    p.page.keyboard.press("Escape")
     # alarm_unavailable and alarm_when on the link bell
     p.js("window.harness.setState('binary_sensor.vezerlo_online', 'unavailable')")
     check(bell(p, "b_net").get_attribute("data-status") == "active", "alarm_unavailable: unavailable raises alarm")

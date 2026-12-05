@@ -13,6 +13,10 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 - Összesítő harang a kártya fejlécében (`options.alarm_summary`), villogás kikapcsolása (`options.alarm_blink`), a `prefers-reduced-motion` mindig leállítja.
 - Új hibakód: `no_entities`. Új egység- és böngészős tesztek a riasztásokra.
 
+### Javítva (a független ellenőrzés nyomán, `docs/reviews/0.2.0-2026-12-05.md`)
+- Nem elérhető entitásnál az `alarm_when` `unavailable: true` feltétele `alarm_unavailable` nélkül is riaszt.
+- A riasztáslista a harangot objektum-azonossággal választja ki; egy haranggal azonos `id`-jű szimbólum a kártya teljes listáját nyitja.
+
 ## [0.1.0] – 2026-12-05 (M1)
 
 ### Hozzáadva

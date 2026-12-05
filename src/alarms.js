@@ -1,7 +1,8 @@
 // Alarm evaluation (pure functions, no DOM, no storage).
 //
 // An entity is "in alarm" when
-//   - it is unavailable / unknown / missing and the source has alarm_unavailable: true, or
+//   - it is unavailable / unknown / missing and the source has alarm_unavailable: true
+//     or an alarm_when condition with "unavailable: true" matches, or
 //   - the source has alarm_when conditions and any of them matches, or
 //   - (no alarm_when) it is a binary_sensor with a problem-like device_class and state "on".
 // alarm_when replaces the default condition, it does not extend it.
@@ -24,8 +25,13 @@ function alarmDefault(stateObj, entityId) {
 function alarmActive(entityId, states, cond) {
   if (typeof entityId !== "string" || !entityId) return false;
   const stateObj = ruleState(states, entityId);
-  if (isUnavailable(stateObj)) return !!(cond && cond.alarm_unavailable);
   const list = cond && Array.isArray(cond.alarm_when) ? cond.alarm_when : [];
+  if (isUnavailable(stateObj)) {
+    if (cond && cond.alarm_unavailable) return true;
+    // Only conditions that explicitly ask for unavailability apply here; a plain
+    // state_not: "on" must not turn every outage into an alarm.
+    return list.some((w) => w && w.unavailable === true && matchWhen(w, entityId, states));
+  }
   if (list.length) return list.some((w) => matchWhen(w, entityId, states));
   return alarmDefault(stateObj, entityId);
 }

@@ -138,7 +138,9 @@
         { id: "boiler", type: "boiler_gas", x: 90, y: 110, entity: "switch.gazkazan_engedely", name: "Gas boiler",
           alarm: { entity: "binary_sensor.kazan_hiba" } },
         { id: "k1", type: "pump", x: 230, y: 110, entity: "switch.kazan_kor1_szivattyu", name: "Pump K1",
-          alarm: { entity: "sensor.futes_nyomas", alarm_when: [{ below: 0.8 }, { above: 2.5 }] }, tap_action: { action: "toggle" } }
+          alarm: { entity: "sensor.futes_nyomas", alarm_when: [{ below: 0.8 }, { above: 2.5 }] }, tap_action: { action: "toggle" } },
+        // same id as a bell on purpose (ids are unique per list only): must open the whole-card list
+        { id: "b_net", type: "controller", x: 360, y: 40, name: "Controller", tap_action: { action: "alarm-list" } }
       ],
       labels: [{ id: "l_p", x: 230, y: 160, entity: "sensor.futes_nyomas", precision: 1 }],
       bells: [

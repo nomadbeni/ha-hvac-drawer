@@ -45,6 +45,17 @@ test("alarmActive: alarm_when replaces the default, any match wins", () => {
   assert.equal(U.alarmActive("climate.hp", st, { alarm_when: [{ attribute: "hvac_action", state: "defrosting" }] }), true);
 });
 
+test("alarmActive: alarm_when with unavailable: true works without alarm_unavailable", () => {
+  const st = states(S("sensor.gone", "unavailable"), S("sensor.ok", "1"));
+  const c = { alarm_when: [{ unavailable: true }], alarm_unavailable: false };
+  assert.equal(U.alarmActive("sensor.gone", st, c), true);
+  assert.equal(U.alarmActive("sensor.missing", st, c), true);
+  assert.equal(U.alarmActive("sensor.ok", st, c), false);
+  // other conditions do not fire on an outage (state_not would match "unavailable")
+  assert.equal(U.alarmActive("sensor.gone", st, { alarm_when: [{ state_not: "on" }], alarm_unavailable: false }), false);
+  assert.equal(U.alarmActive("sensor.gone", st, { alarm_when: [{ state_not: "on" }], alarm_unavailable: true }), true);
+});
+
 test("ack tokens: same occurrence acked, new occurrence not", () => {
   const so = S("binary_sensor.f", "on", { device_class: "problem" }, "2026-02-01T10:00:00Z");
   const acks = new Map([["binary_sensor.f", U.alarmToken(so)]]);

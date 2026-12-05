@@ -195,3 +195,13 @@ Bejegyzés sablon:
 - A tulajdonos döntése: a v0.2.0-ban marad a böngészőlapos nyugtázás; tartós nyugtázás és saját riasztásnapló nincs. Az előző bejegyzés „Döntésre vár” pontja lezárva; ROADMAP M2 `[?]` → `[x]`, az ötlet az „Ötletek” közé került. ARCHITECTURE döntési napló és `docs/CONFIG.md` 15. pont frissítve.
 - Nyitva: független ellenőrzés (`docs/reviews/0.2.0-*.md`), utána tulajdonosi jóváhagyás, beolvasztás és v0.2.0 kiadás.
 
+## 2026-12-05 – Claude (Anthropic) – m2-riasztas – Az M2 ellenőrzés megjegyzéseinek javítása
+**Állapot:** befejezve
+
+**Elkészült** (`docs/reviews/0.2.0-2026-12-05.md`, Gemini: elfogadva megjegyzésekkel; mindkét megjegyzés a kódban igazolódott):
+1. `src/alarms.js` `alarmActive`: nem elérhető entitásnál `alarm_unavailable` nélkül is riaszt az `alarm_when` olyan feltétele, amelyben `unavailable: true` van. Más feltétel ilyenkor szándékosan nem számít (a `state_not: "on"` minden kiesésre riasztana). Egységteszt.
+2. `src/card.js` `_openAlarmList`: a harangot objektum-azonossággal (`bells.indexOf(cfg)`) keresi, a nyitott lista a harang objektumát tárolja. Böngészős teszt: haranggal azonos `id`-jű szimbólum a teljes listát nyitja (az `alarms` tesztkészletbe került egy `b_net` id-jű vezérlő szimbólum).
+- `docs/CONFIG.md` 15. pont és angol összefoglaló, CHANGELOG „Javítva”. Lefutott: `build.py`, `check.py`, `test.py` (72 egységteszt, 280 böngészős ellenőrzés, 0 hiba).
+
+**Nyitva maradt:** rövid független utóellenőrzés erre a commitra (az M1 gyakorlata szerint), utána tulajdonosi jóváhagyás, beolvasztás, v0.2.0 kiadás.
+

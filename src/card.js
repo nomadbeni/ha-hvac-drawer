@@ -18,7 +18,7 @@ class HvacDrawerCard extends HTMLElement {
     this._stats = { full: 0, partial: 0, lastUpdated: [] };
     this._alarmIds = new Set();
     this._summary = null;
-    this._list = null; // { bellId, opener } while the alarm list is open
+    this._list = null; // { bell, opener } while the alarm list is open (bell: config object or null)
     this._panel = null;
     this._onAck = () => this._refreshAlarms();
   }
@@ -210,14 +210,15 @@ class HvacDrawerCard extends HTMLElement {
   // Opens the alarm list: of one bell (cfg is a bell) or of the whole card.
   _openAlarmList(cfg, opener) {
     if (!this._scene || !this._panel) return;
-    const bellId = cfg && this._config.bells.some((b) => b.id === cfg.id) ? cfg.id : null;
+    // Object identity, not id: ids are unique per list only, a symbol may share a bell's id.
+    const bell = cfg && this._config.bells.indexOf(cfg) >= 0 ? cfg : null;
     let node = opener || null;
     if (!node && cfg) {
       const items = this._scene.byId.get(cfg.id) || [];
       const it = items.find((i) => i.cfg === cfg);
       node = it ? it.node : null;
     }
-    this._list = { bellId, opener: node };
+    this._list = { bell, opener: node };
     this._renderAlarmList();
     this._panel.hidden = false;
     const first = this._panel.querySelector(".al-name") || this._panel.querySelector(".al-close");
@@ -238,10 +239,10 @@ class HvacDrawerCard extends HTMLElement {
   _renderAlarmList() {
     if (!this._list || !this._panel) return;
     const list = this._list;
-    const bell = list.bellId ? this._config.bells.find((b) => b.id === list.bellId) : null;
+    const bell = list.bell;
     alarmRenderList(this._panel, {
       title: bell ? bell.name || t(this._lang, "alarm.bell") : t(this._lang, "alarm.list_title"),
-      entries: this._alarmEntries(list.bellId),
+      entries: this._alarmEntries(bell ? bell.id : null),
       hass: this._hass,
       lang: this._lang,
       onMoreInfo: (entity) => actFire(this, "hass-more-info", { entityId: entity }),

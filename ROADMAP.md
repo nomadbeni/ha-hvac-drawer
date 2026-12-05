@@ -18,44 +18,44 @@ Cél: a tároló úgy álljon, hogy bármely ügynök beszélgetés nélkül el 
 - [x] HACS validáló munkafolyamat (egyelőre csak kézi indítással, lásd M1)
 - [ ] GitHub beállítások a tulajdonostól: leírás, témák (topics), issues bekapcsolva — lásd WORKLOG „Döntésre vár”
 
-## M1 – Megjelenítő kártya (v0.1.0)
+## M1 – Megjelenítő kártya (v0.1.0) — `[~]` ág: `m1-megjelenito`, független ellenőrzésre vár
 
 Cél: YAML-ban leírt séma élőben megjelenik, a szimbólumok az entitások szerint változnak, kattintásra a HA standard művelete fut. HACS-ból telepíthető.
 
 **Eszközök**
-- [ ] `tools/build.py`: `src/` → `dist/ha-hvac-drawer.js` (sorrendhelyes összefűzés, verziófejléc, `--check` mód: a dist naprakész-e)
-- [ ] `tools/check.py`: szabályellenőrzés (AGENTS.md „Kötelező ellenőrzés” 2. pont), nem nulla kilépési kód hibánál
-- [ ] `tools/test.py`: egységtesztek (`node` alatt a tiszta függvényekre) + Playwright próba a `test/harness.html` oldalon álhass-objektummal
-- [ ] `test/harness.html`: kártya betöltése HA nélkül, állapotváltás gombokkal, eseménynapló (`hass-action`, `hass-more-info`, `callService`)
+- [x] `tools/build.py`: `src/` → `dist/ha-hvac-drawer.js` (sorrendhelyes összefűzés, verziófejléc, `--check` mód: a dist naprakész-e)
+- [x] `tools/check.py`: szabályellenőrzés (AGENTS.md „Kötelező ellenőrzés” 2. pont), nem nulla kilépési kód hibánál
+- [x] `tools/test.py`: egységtesztek (`node` alatt a tiszta függvényekre) + Playwright próba a `test/harness.html` oldalon álhass-objektummal
+- [x] `test/harness.html`: kártya betöltése HA nélkül, állapotváltás gombokkal, eseménynapló (`hass-action`, `hass-more-info`, `callService`)
 
 **Kártya**
-- [ ] Váz: `hvac-drawer-card` elem, `setConfig`, `hass` setter, `getCardSize`, `getGridOptions`, `getStubConfig`, `window.customCards`
-- [ ] Konfiguráció-ellenőrzés és alapértékek, `schema: 1`, hibalista elemenként (a hibás elem kimarad, a többi kirajzolódik)
-- [ ] Szabálymotor (`rules.js`): `when` feltételek, `look` kiválasztás, alapértelmezett szabályok domain/`device_class` szerint — egységtesztekkel
-- [ ] SVG megjelenítés arányos méretezéssel, diff alapú frissítés (csak a változott entitás elemei)
-- [ ] Csővezetékek közegszínekkel, áramlás-animáció (`flow` entitás), animáció kikapcsolható
-- [ ] Feliratok: érték, mértékegység, kerekítés, HA szerinti számformátum
-- [ ] Szöveg elemek (`texts`)
-- [ ] Kattintás: `tap_action`, `hold_action`, `double_tap_action`, `confirmation` — a HA `hass-action` eseményével; a támogatott HA verzió ellenőrzése, tartalék
-- [ ] Billentyűzet és képernyőolvasó (role, tabindex, aria-label, Enter/Space)
-- [ ] HA téma színek, világos/sötét, `prefers-reduced-motion`
-- [ ] Nem elérhető entitás jelölése (szaggatott körvonal + „?”)
-- [ ] Kézi üzem jelzés (`manual` entitás → kéz jel)
-- [ ] HU/EN szótár
+- [x] Váz: `hvac-drawer-card` elem, `setConfig`, `hass` setter, `getCardSize`, `getGridOptions`, `getStubConfig`, `window.customCards`
+- [x] Konfiguráció-ellenőrzés és alapértékek, `schema: 1`, hibalista elemenként (a hibás elem kimarad, a többi kirajzolódik)
+- [x] Szabálymotor (`rules.js`): `when` feltételek, `look` kiválasztás, alapértelmezett szabályok domain/`device_class` szerint — egységtesztekkel
+- [x] SVG megjelenítés arányos méretezéssel, diff alapú frissítés (csak a változott entitás elemei)
+- [x] Csővezetékek közegszínekkel, áramlás-animáció (`flow` entitás), animáció kikapcsolható
+- [x] Feliratok: érték, mértékegység, kerekítés, HA szerinti számformátum
+- [x] Szöveg elemek (`texts`)
+- [x] Kattintás: `tap_action`, `hold_action`, `double_tap_action`, `confirmation` — a HA `hass-action` eseményével; a támogatott HA verzió ellenőrzése, tartalék
+- [x] Billentyűzet és képernyőolvasó (role, tabindex, aria-label, Enter/Space)
+- [x] HA téma színek, világos/sötét, `prefers-reduced-motion`
+- [x] Nem elérhető entitás jelölése (szaggatott körvonal + „?”)
+- [x] Kézi üzem jelzés (`manual` entitás → kéz jel)
+- [x] HU/EN szótár
 
 **Szimbólumok – 1. készlet** (lista: `docs/SYMBOLS.md`)
-- [ ] Hőtermelők: `boiler_gas`, `heat_pump_monoblock`, `electric_heater`, `pv_panel`
-- [ ] Tárolók: `dhw_tank`, `buffer_tank`, `expansion_vessel`
-- [ ] Szivattyú, szelepek: `pump`, `valve_2way`, `valve_2way_motor`, `valve_3way_mix`, `valve_check`, `valve_bypass`
-- [ ] Hőleadók: `radiator`, `floor_heating`, `manifold`
-- [ ] Mérés, szabályozás: `thermostat`, `temp_sensor`, `pressure_sensor`, `flow_switch`, `controller`
-- [ ] Szimbólum-galéria oldal (`test/gallery.html`) minden állapottal, képek a `docs/img/symbols/` mappába
+- [x] Hőtermelők: `boiler_gas`, `heat_pump_monoblock`, `electric_heater`, `pv_panel`
+- [x] Tárolók: `dhw_tank`, `buffer_tank`, `expansion_vessel`
+- [x] Szivattyú, szelepek: `pump`, `valve_2way`, `valve_2way_motor`, `valve_3way_mix`, `valve_check`, `valve_bypass`
+- [x] Hőleadók: `radiator`, `floor_heating`, `manifold`
+- [x] Mérés, szabályozás: `thermostat`, `temp_sensor`, `pressure_sensor`, `flow_switch`, `controller`
+- [x] Szimbólum-galéria oldal (`test/gallery.html`) minden állapottal, képek a `docs/img/symbols/` mappába
 
 **Dokumentáció és kiadás**
-- [ ] README: telepítés HACS-ból lépésenként, első kártya YAML példa, képernyőképek (kitalált adatokkal)
-- [ ] `docs/CONFIG.md`: teljes konfigurációs leírás példákkal (HU, EN összefoglaló)
-- [ ] Példa: „Hibrid fűtés” mintaséma (`examples/hybrid-heating.yaml`), kitalált entitásokkal
-- [ ] HACS validáció: indítás push/PR-re is, legyen zöld
+- [x] README: telepítés HACS-ból lépésenként, első kártya YAML példa, képernyőképek (kitalált adatokkal)
+- [x] `docs/CONFIG.md`: teljes konfigurációs leírás példákkal (HU, EN összefoglaló)
+- [x] Példa: „Hibrid fűtés” mintaséma (`examples/hybrid-heating.yaml`), kitalált entitásokkal
+- [~] HACS validáció: indítás push/PR-re is beállítva (`m1-megjelenito`); a zöld futás a PR-en derül ki
 - [ ] Független ellenőrzés → `docs/reviews/0.1.0-*.md`
 - [ ] Kiadás v0.1.0 (tulajdonosi jóváhagyás után)
 

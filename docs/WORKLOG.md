@@ -264,3 +264,14 @@ Bejegyzés sablon:
 
 - A tulajdonos döntése: a szerkesztő saját entitásmezője (`<input list>` + `datalist` a `hass.states`-ből) marad, `ha-entity-picker` nem kell. Az előző bejegyzés „Döntésre vár” pontja lezárva; ROADMAP M3 és ARCHITECTURE döntési napló frissítve.
 - Nyitva: független ellenőrzés (`docs/reviews/0.3.0-*.md`), valós HA-próba (tulajdonos), beolvasztás, kiadás v0.3.0.
+
+## 2026-12-05 – Claude (Anthropic) – m3-szerkeszto – Az M3 ellenőrzés megjegyzéseinek javítása
+**Állapot:** befejezve
+
+**Elkészült** (`docs/reviews/0.3.0-2026-12-05.md`, elfogadva megjegyzésekkel; mindhárom megjegyzés a kódban igazolódott):
+1. `src/editor/studio.js`: közös `_collectProblems()` (a `_render` és a `_commit` is ezt használja), így az `unknown_type` szerkesztés és visszavonás után sem tűnik el.
+2. `src/editor/props.js` `edActionBox`: az `alarm-list` minden elemen választható (a kártya mindenhol támogatja; nem harangon a kártya teljes listáját nyitja).
+3. `src/editor/studio.js`: (a) `setHass` a `trackedEntities(this.cfg)` halmazt figyeli; (b) a palettás húzás `pointercancel`-re is lezárul (előnézet eltűnik, elem nem kerül fel), a `close()` is leveszi a figyelőt.
+- Új böngészős teszt: `test_editor_review_fixes` (a három találat + a palettáról a rajzlapra húzás sikeres esete, ami eddig nem volt automatikusan tesztelve). CHANGELOG „Javítva”. Lefutott: `build.py`, `check.py`, `test.py` (92 egységteszt, 392 böngészős ellenőrzés, 0 hiba).
+
+**Nyitva maradt:** rövid független utóellenőrzés erre a commitra (az M1/M2 gyakorlata szerint), valós HA-próba (tulajdonos), beolvasztás, kiadás v0.3.0.

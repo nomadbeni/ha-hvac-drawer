@@ -804,6 +804,61 @@ def test_editor_touch(browser, base):
     p.close()
 
 
+def test_editor_review_fixes(browser, base):
+    # Regression checks for docs/reviews/0.3.0-2026-12-05.md findings 1-3.
+    name = "editor review fixes"
+    print(name)
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", editor="1")
+    p.js("""() => { const c = JSON.parse(JSON.stringify(window.harness.config));
+        c.symbols.push({ id: "ghost", type: "no_such_type", x: 10, y: 10 });
+        window.harness.editor.setConfig(c); }""")
+    ed_open(p)
+    probs = lambda: p.js("%s.problems.map(e => e.code)" % STUDIO)
+    check("unknown_type" in probs(), name + ": unknown_type listed on open")
+    p.page.locator('hvac-drawer-card-editor .pal-item[data-type="pump"]').click()
+    check("unknown_type" in probs(), name + ": unknown_type kept after an edit (finding 1)")
+    p.page.keyboard.press("Control+z")
+    check("unknown_type" in probs(), name + ": unknown_type kept after undo")
+    # finding 2: alarm-list selectable on a symbol
+    cx, cy = ed_node_center(p, "symbols", "k1")
+    p.page.mouse.click(cx, cy)
+    opts = p.page.locator('hvac-drawer-card-editor .st-props select[data-f="tap_action"] option').evaluate_all("o => o.map(x => x.value)")
+    check("alarm-list" in opts, name + ": alarm-list offered on a symbol (finding 2)")
+    # finding 3a: manual entity change re-renders the live preview
+    p.js("%s.items.get('symbol:k1').node.setAttribute('data-test-mark', '1')" % STUDIO)
+    p.js("window.harness.setState('input_boolean.kazan_kor1_kezi', 'on')")
+    p.page.wait_for_timeout(100)
+    check(p.js("!%s.items.get('symbol:k1').node.hasAttribute('data-test-mark')" % STUDIO), name + ": manual entity change redraws (finding 3a)")
+    check(p.js("%s.items.get('symbol:k1').node.getAttribute('data-manual')" % STUDIO) == "1", name + ": manual mark shown live")
+    # finding 3b: pointercancel during a palette drag removes the ghost and adds nothing
+    n = ed_count(p, "symbols")
+    item = p.page.locator('hvac-drawer-card-editor .pal-item[data-type="pump"]')
+    item.scroll_into_view_if_needed()
+    box = item.bounding_box()
+    x, y = box["x"] + 10, box["y"] + 10
+    p.page.mouse.move(x, y)
+    p.page.mouse.down()
+    p.page.mouse.move(x + 300, y, steps=4)
+    check(p.page.locator("hvac-drawer-card-editor .pal-ghost").count() == 1, name + ": ghost shown while dragging")
+    p.js("window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, clientX: 600, clientY: 300 }))")
+    check(p.page.locator("hvac-drawer-card-editor .pal-ghost").count() == 0, name + ": pointercancel removes the ghost (finding 3b)")
+    p.page.mouse.up()
+    check(ed_count(p, "symbols") == n, name + ": cancelled drag adds nothing")
+    # successful drag from the palette onto the canvas
+    tx, ty = ed_canvas_point(p, 700, 560)
+    p.page.mouse.move(x, y)
+    p.page.mouse.down()
+    p.page.mouse.move(tx, ty, steps=6)
+    p.page.mouse.up()
+    new = p.js("%s.doc.symbols[%s.doc.symbols.length - 1]" % (STUDIO, STUDIO))
+    check(ed_count(p, "symbols") == n + 1 and new["type"] == "pump" and new["x"] == 700 and new["y"] == 560,
+          name + ": drag from the palette drops on the snapped point: %s" % new)
+    check(p.page.locator("hvac-drawer-card-editor .pal-ghost").count() == 0, name + ": ghost removed after drop")
+    check(not p.errors, name + ": console errors: %s" % p.errors)
+    p.close()
+
+
 def screenshots(browser, base):
     for theme in THEMES:
         p = Page(browser, base, (1200, 900))
@@ -843,6 +898,7 @@ def main():
             test_alarms(browser, base)
             test_editor(browser, base)
             test_editor_touch(browser, base)
+            test_editor_review_fixes(browser, base)
             if UPDATE:
                 screenshots(browser, base)
         finally:

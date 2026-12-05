@@ -112,8 +112,8 @@ function edActionBox(S, ref, el, key, kind) {
   const L = S.lang;
   const box = edNode("div", "box");
   const cur = isPlainObject(el[key]) ? el[key] : null;
-  const names = ["none", "more-info", "toggle", "perform-action", "navigate", "url"];
-  if (kind === "bell") names.push("alarm-list");
+  // alarm-list is valid on every element (CONFIG.md 15): a bell opens its own list, others the whole card's.
+  const names = ["none", "more-info", "toggle", "perform-action", "navigate", "url", "alarm-list"];
   const opts = [["", t(L, "ed.act.default")]].concat(names.map((n) => [n, t(L, "ed.act." + n)]));
   let value = cur && typeof cur.action === "string" ? (cur.action === "call-service" ? "perform-action" : cur.action) : "";
   if (value && names.indexOf(value) < 0) opts.push([value, value]);

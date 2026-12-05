@@ -127,11 +127,11 @@ class EdStudio {
     const old = this.hass;
     this.hass = hass;
     if (!this.shell || !old || !hass || old.states === hass.states) return;
-    // Live looks only: redraw the scene when a shown entity changed.
-    for (const it of this.items.values()) {
-      const ents = [it.cfg.entity, it.cfg.flow].concat(it.cfg.entities || []);
-      if (it.cfg.alarm) ents.push(it.cfg.alarm.entity);
-      if (ents.some((e) => e && old.states[e] !== hass.states[e])) {
+    // Live looks only: redraw the scene when an entity the drawing uses changed
+    // (the card's own list: entities, manual, rule and alarm_when entities, ...).
+    if (!this.cfg) return;
+    for (const e of trackedEntities(this.cfg).keys()) {
+      if (old.states[e] !== hass.states[e]) {
         this._renderSoon();
         return;
       }
@@ -141,6 +141,7 @@ class EdStudio {
   close() {
     window.removeEventListener("pointermove", this._onWinMove);
     window.removeEventListener("pointerup", this._onWinUp);
+    window.removeEventListener("pointercancel", this._onWinUp);
     if (this._raf) cancelAnimationFrame(this._raf);
     if (this.shell) {
       if (typeof this.shell.close === "function" && this.shell.open) this.shell.close();
@@ -340,6 +341,7 @@ class EdStudio {
       this.palDrag = { type, x: ev.clientX, y: ev.clientY, ghost: null };
       window.addEventListener("pointermove", this._onWinMove);
       window.addEventListener("pointerup", this._onWinUp);
+      window.addEventListener("pointercancel", this._onWinUp);
     });
     return b;
   }
@@ -364,11 +366,13 @@ class EdStudio {
   _palUp(ev) {
     window.removeEventListener("pointermove", this._onWinMove);
     window.removeEventListener("pointerup", this._onWinUp);
+    window.removeEventListener("pointercancel", this._onWinUp);
     const d = this.palDrag;
     this.palDrag = null;
     if (!d || !d.ghost) return;
-    d.ghost.parentNode.removeChild(d.ghost);
+    if (d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
     this._palDragged = true;
+    if (ev.type === "pointercancel") return;
     const vr = this.view.getBoundingClientRect();
     if (ev.clientX < vr.left || ev.clientX > vr.right || ev.clientY < vr.top || ev.clientY > vr.bottom) return;
     const p = this._pt(ev);
@@ -471,14 +475,7 @@ class EdStudio {
     const cfg = res.config;
     cfg.symbols = cfg.symbols.filter((s) => symbolDef(s.type));
     this.cfg = cfg;
-    if (full !== false) {
-      const real = normalizeConfig(this.doc);
-      const errs = real.errors.slice();
-      for (const s of real.config.symbols) {
-        if (!symbolDef(s.type)) errs.push({ path: CFG_SOURCE_PATH.get(s) || "symbols", code: "unknown_type", params: { type: s.type } });
-      }
-      this.problems = errs;
-    }
+    if (full !== false) this.problems = this._collectProblems();
     const W = cfg.canvas.width;
     const H = cfg.canvas.height;
     this.svg.setAttribute("viewBox", "0 0 " + W + " " + H);
@@ -518,6 +515,16 @@ class EdStudio {
     this._status();
     this._syncBar();
     if (full !== false) this._props();
+  }
+
+  // Configuration errors of the real document, incl. unknown symbol types (as the card reports them).
+  _collectProblems() {
+    const real = normalizeConfig(this.doc);
+    const errs = real.errors.slice();
+    for (const s of real.config.symbols) {
+      if (!symbolDef(s.type)) errs.push({ path: CFG_SOURCE_PATH.get(s) || "symbols", code: "unknown_type", params: { type: s.type } });
+    }
+    return errs;
   }
 
   _renderSoon() {
@@ -671,8 +678,7 @@ class EdStudio {
       this.hist.future.length = 0;
     }
     this._render(false);
-    const real = normalizeConfig(this.doc);
-    this.problems = real.errors;
+    this.problems = this._collectProblems();
     if (rebuildProps !== false) this._props();
   }
 

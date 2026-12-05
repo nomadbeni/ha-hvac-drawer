@@ -15,6 +15,11 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 - `canvas.grid`: a szerkesztő rácsosztása (alap 10).
 - Új egységtesztek (`test/unit/editor.test.mjs`) és böngészős tesztek (szerkesztő 390 és 1366 px, világos/sötét, érintés, import, `config-changed`).
 
+### Javítva (a független ellenőrzés nyomán, `docs/reviews/0.3.0-2026-12-05.md`)
+- A szerkesztő problémalistája szerkesztés és visszavonás után is mutatja az ismeretlen szimbólumtípust (`unknown_type`).
+- Az `alarm-list` művelet minden elemen választható a tulajdonságpanelen, nem csak harangon.
+- Az élő előnézet a kártya teljes entitáslistáját figyeli (kézi üzem, szabály- és `alarm_when`-entitások is); megszakított palettás húzás (`pointercancel`) nem hagy kint előnézeti képet.
+
 ## [0.2.0] – 2026-12-05 (M2)
 
 ### Hozzáadva

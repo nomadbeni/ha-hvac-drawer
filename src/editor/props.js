@@ -307,9 +307,14 @@ function edSymbolProps(S, ref, el, out) {
   out.appendChild(edStrField(S, ref, "attribute", t(L, "ed.f.attribute"), el, false, t(L, "ed.fhelp.attribute")));
   out.appendChild(edXY(S, ref, el));
   const pair = edNode("div", "pair");
-  pair.appendChild(edSelectField(t(L, "ed.f.rotation"), String(edSymRotation(el)), [["0", "0"], ["90", "90"], ["180", "180"], ["270", "270"]], (v) => {
-    S.setField(ref, "rotation", v === "0" ? null : Number(v), false);
-  }, "rotation"));
+  pair.appendChild(edTextField(t(L, "ed.f.rotation"), edSymRotation(el), (v) => {
+    const n = edNumOrNull(v);
+    if (String(v).trim() !== "" && n === null) return false;
+    const m = n === null ? 0 : edRound(((n % 360) + 360) % 360);
+    const rot = m >= 360 ? 0 : m;
+    S.setField(ref, "rotation", rot === 0 ? null : rot, false);
+    return true;
+  }, { type: "number", step: "1", key: "rotation", placeholder: "0", hint: t(L, "ed.fhelp.rotation") }));
   pair.appendChild(edNumField(S, ref, "scale", t(L, "ed.f.scale"), el, "0.1"));
   out.appendChild(pair);
   out.appendChild(edCheckField(t(L, "ed.f.mirror"), el.mirror === true, (on) => S.setField(ref, "mirror", on ? true : null, false), "mirror"));

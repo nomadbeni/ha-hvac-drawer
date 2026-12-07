@@ -532,3 +532,30 @@ Bejegyzés sablon:
 - A PR #17 (`88f5a27`) beolvasztva a `main` ágba; a második független review (2026-12-07) minden HA-oldali javítást elfogadott (0 új blokkoló hiba, 3/3 CI zöld: HACS, unit, Playwright).
 - Verziószám `1.0.1`-re emelve (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.0.1] – 2026-12-07`) és `README.md` (HU/EN jelvény és állapot) frissítve.
 - GitHub Release `v1.0.1` kiadva a `main`-ről a `dist/ha-hvac-drawer.js` csatolmánnyal.
+
+## 2026-12-07 – Gemini (Google) – feat-din-symbols-rotation – DIN / EN ISO 14617 szimbólumkészlet bővítés és tetszőleges fokos forgatás
+**Állapot:** elkezdve
+
+**Terv:** a tulajdonos kérésére:
+1. Tetszőleges szögű (°) elforgatás támogatása a szimbólumokon (`src/config.js`, `src/render/svg.js`, `src/editor/model.js`, `src/editor/props.js`, `src/i18n.js`): bármely valós fokérték elfogadása és `[0, 360)` tartományba normalizálása, forgatott befoglaló téglalap és portkoordináta-számítás, fokban megadható numerikus beviteli mező a szerkesztő tulajdonságpaneljén.
+2. 4. szimbólumkészlet (`src/symbols/library4.js` + `src/symbols/modern.js`, 20 új típus): saját rajzú SVG szimbólumok a DIN 2481 / DIN EN ISO 14617 / DIN 1946 / VDI 3814 / DIN EN 62424 gépészeti SCADA jelképek mintájára (gyártói szimbólumkönyvtár másolása nélkül), `flat` és `modern` stílusban is, HU/EN fordítással, paletta-kategorizálással, Tessera leképezéssel, egység- és böngészős tesztekkel, dokumentációval.
+
+## 2026-12-07 – Gemini (Google) – feat-din-symbols-rotation – DIN / EN ISO 14617 szimbólumkészlet bővítés és tetszőleges fokos forgatás
+**Állapot:** befejezve (független ellenőrzésre és tulajdonosi jóváhagyásra vár)
+
+**Elkészült:**
+- **Tetszőleges fokos (°) elforgatás:**
+  - `src/config.js`: `symbols[].rotation` bármely valós számot elfogad fokban, `[0, 360)` tartományra normalizálva (pl. `45`, `-45` → `315`, `22.5`, `405` → `45`), csak nem szám értéknél jelez `bad_value` hibát.
+  - `src/render/svg.js`: `svgExtents()` általános forgatott befoglaló téglalapot számol (`w|cos θ| + h|sin θ|`, `w|sin θ| + h|cos θ|`).
+  - `src/editor/model.js`: `edSymRotation()`, `edLocalToWorld()`, `edBounds()`, `edRotate()`, `edMirror()` általános szögre átírva (port-illesztés, kijelölő keret, 90°-os gyorsforgatás és tükrözés bármely kiinduló szögről pontosan működik).
+  - `src/editor/props.js`, `src/i18n.js`: a szimbólum tulajdonságpaneljén a `rotation` mező fokban megadható numerikus beviteli mező (`type="number"`, `step="1"`, HU/EN súgószöveggel).
+- **4. szimbólumkészlet (+20 új típus → 89 beépített szimbólum):**
+  - `src/symbols/library4.js` (`flat`) és `src/symbols/modern.js` (`modern` 2.5D HMI): saját rajzú, kizárólag CSS-változókat használó SVG szimbólumok a DIN 2481 / DIN EN ISO 14617 / DIN 1946 / VDI 3814 / DIN EN 62424 gépészeti SCADA jelképek mintájára (gyártói szimbólumkönyvtár másolása nélkül): `valve_4way`, `valve_ball`, `valve_butterfly`, `valve_solenoid`, `valve_pressure_reducing`, `dirt_separator`, `air_separator`, `pump_double`, `shell_tube_hx`, `boiler_solid`, `damper_motor`, `electric_duct_heater`, `dehumidifier`, `droplet_eliminator`, `mixing_box`, `co2_sensor`, `humidity_sensor`, `level_sensor`, `flow_meter`, `frost_thermostat`.
+  - Bekötve: `tools/build.py` (`ORDER` + `PURE`), `src/rules.js` (`RULE_POSITION_TYPES` bővítve: `valve_4way`, `valve_butterfly`, `damper_motor`), `src/editor/model.js` (`ED_CATEGORIES`), `src/editor/tessera.js` (`TESSERA_SYMBOL_KIND`), `src/i18n.js` (HU/EN).
+- **Dokumentáció és tesztek:**
+  - Frissítve: `docs/SYMBOLS.md`, `docs/CONFIG.md`, `docs/GUIDE.md`, `README.md`, `CHANGELOG.md` (`[1.1.0] – kiadatlan`), `test/gallery.html` (89 szimbólum), `dist/ha-hvac-drawer.js`.
+  - Tesztek bővítve: `test/unit/symbols.test.mjs`, `test/unit/config.test.mjs`, `test/unit/editor.test.mjs`, `test/unit/i18n.test.mjs`, `test/unit/tessera.test.mjs`, `test/browser_test.py` (89/89 flat és modern galéria + szerkesztő fokos rotáció bevitel).
+  - Lefutott: `python3 tools/build.py`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (**125 egységteszt, 640 böngészős ellenőrzés, 0 hiba**).
+
+**Nyitva maradt:**
+- Független MI-ellenőrzés (`docs/REVIEW.md`), majd tulajdonosi jóváhagyással `v1.1.0` kiadás és beolvasztás a `main`-be.

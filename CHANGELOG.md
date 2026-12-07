@@ -2,6 +2,12 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
+## [1.1.0] – kiadatlan
+
+### Hozzáadva
+- **4. szimbólumkészlet (`src/symbols/library4.js` + `src/symbols/modern.js`, +20 új típus → 89 beépített szimbólum):** saját rajzú, szabványos európai gépészeti SCADA jelképek a DIN 2481 / DIN EN ISO 14617 / DIN 1946 / VDI 3814 / DIN EN 62424 mintájára, `flat` és `modern` 2.5D HMI stílusban is: `valve_4way`, `valve_ball`, `valve_butterfly`, `valve_solenoid`, `valve_pressure_reducing`, `dirt_separator`, `air_separator`, `pump_double`, `shell_tube_hx`, `boiler_solid`, `damper_motor`, `electric_duct_heater`, `dehumidifier`, `droplet_eliminator`, `mixing_box`, `co2_sensor`, `humidity_sensor`, `level_sensor`, `flow_meter`, `frost_thermostat`.
+- **Tetszőleges fokos (°) elforgatás (`symbols[].rotation`):** a kártya (`src/config.js`, `src/render/svg.js`) és a grafikus szerkesztő (`src/editor/model.js`, `src/editor/props.js`) mostantól bármely valós fokértéket elfogad és `[0, 360)` tartományra normalizál (pl. `45`, `-45` → `315`, `22.5`), pontos befoglaló téglalap- és portkoordináta-számítással; a szerkesztő tulajdonságpaneljén fokban megadható numerikus beviteli mező váltja a korábbi 90°-os legördülőt (az `R` billentyű továbbra is +90°-kal forgat).
+
 ## [1.0.1] – 2026-12-07
 
 ### Hozzáadva

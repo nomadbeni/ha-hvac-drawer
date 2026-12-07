@@ -12,22 +12,25 @@ const ED_PORT_EPS = 0.5;
 
 // Palette categories. Types missing here fall into "other" (see edPaletteGroups).
 const ED_CATEGORIES = [
-  ["heat_source", ["boiler_gas", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "solar_collector", "pv_panel", "district_heating_station"]],
-  ["storage", ["buffer_tank", "dhw_tank", "chilled_water_tank", "expansion_vessel", "hydraulic_separator", "plate_heat_exchanger", "water_softener"]],
+  ["heat_source", ["boiler_gas", "boiler_solid", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "solar_collector", "pv_panel", "district_heating_station"]],
+  ["storage", ["buffer_tank", "dhw_tank", "chilled_water_tank", "expansion_vessel", "hydraulic_separator", "plate_heat_exchanger", "shell_tube_hx", "water_softener"]],
   ["pump_valve", [
-    "pump", "valve_2way", "valve_2way_motor", "valve_3way_mix", "valve_3way", "valve_check", "valve_bypass",
-    "valve_balancing", "valve_thermostatic", "valve_safety", "strainer", "air_vent"
+    "pump", "pump_double", "valve_2way", "valve_2way_motor", "valve_3way_mix", "valve_3way", "valve_4way",
+    "valve_ball", "valve_butterfly", "valve_solenoid", "valve_pressure_reducing", "valve_check", "valve_bypass",
+    "valve_balancing", "valve_thermostatic", "valve_safety", "strainer", "dirt_separator", "air_separator", "air_vent"
   ]],
   ["emitter", ["radiator", "floor_heating", "manifold", "fan_coil"]],
   ["air", [
-    "fan", "fan_axial", "damper", "filter", "heating_coil", "cooling_coil", "heat_recovery_plate", "heat_recovery_wheel",
-    "runaround_coil", "runaround_system", "humidifier", "silencer", "vav_box", "air_diffuser", "ahu_frame", "fire_damper",
+    "fan", "fan_axial", "damper", "damper_motor", "fire_damper", "filter", "heating_coil", "cooling_coil",
+    "electric_duct_heater", "heat_recovery_plate", "heat_recovery_wheel", "runaround_coil", "runaround_system",
+    "humidifier", "dehumidifier", "droplet_eliminator", "mixing_box", "silencer", "vav_box", "air_diffuser", "ahu_frame",
     "duct_temp_sensor", "duct_humidity_sensor", "duct_pressure_sensor"
   ]],
   ["cooling", ["chiller", "ac_outdoor", "ac_indoor", "cooling_tower", "dry_cooler", "compressor", "vrf_indoor"]],
   ["measure", [
-    "thermostat", "temp_sensor", "thermometer", "pressure_sensor", "dp_sensor", "flow_switch", "heat_meter",
-    "water_meter", "gas_meter", "electricity_meter", "controller", "motor", "service_switch"
+    "thermostat", "frost_thermostat", "temp_sensor", "thermometer", "pressure_sensor", "dp_sensor", "flow_switch",
+    "flow_meter", "co2_sensor", "humidity_sensor", "level_sensor", "heat_meter", "water_meter", "gas_meter",
+    "electricity_meter", "controller", "motor", "service_switch"
   ]]
 ];
 
@@ -117,8 +120,9 @@ function edAllRefs(doc) {
 
 function edSymRotation(el) {
   const r = toNumber(el.rotation);
-  const m = r === null ? 0 : ((r % 360) + 360) % 360;
-  return m === 90 || m === 180 || m === 270 ? m : 0;
+  if (r === null) return 0;
+  const m = edRound(((r % 360) + 360) % 360);
+  return m >= 360 ? 0 : m;
 }
 
 function edSymScale(el) {
@@ -133,18 +137,11 @@ function edLocalToWorld(el, px, py) {
   const lx = px * (el.mirror === true ? -s : s);
   const ly = py * s;
   const r = edSymRotation(el);
-  let wx = lx;
-  let wy = ly;
-  if (r === 90) {
-    wx = -ly;
-    wy = lx;
-  } else if (r === 180) {
-    wx = -lx;
-    wy = -ly;
-  } else if (r === 270) {
-    wx = ly;
-    wy = -lx;
-  }
+  const rad = (r * Math.PI) / 180;
+  const c = Math.cos(rad);
+  const sn = Math.sin(rad);
+  const wx = lx * c - ly * sn;
+  const wy = lx * sn + ly * c;
   return [edRound((toNumber(el.x) || 0) + wx), edRound((toNumber(el.y) || 0) + wy)];
 }
 
@@ -167,9 +164,12 @@ function edBounds(kind, el) {
     const size = def ? def.size : [40, 40];
     const r = edSymRotation(el);
     const s = edSymScale(el);
-    const w = ((r === 90 || r === 270 ? size[1] : size[0]) / 2) * s;
-    const h = ((r === 90 || r === 270 ? size[0] : size[1]) / 2) * s;
-    return { x1: x - w, y1: y - h, x2: x + w, y2: y + h };
+    const rad = (r * Math.PI) / 180;
+    const c = Math.abs(Math.cos(rad));
+    const sn = Math.abs(Math.sin(rad));
+    const w = ((size[0] * c + size[1] * sn) / 2) * s;
+    const h = ((size[0] * sn + size[1] * c) / 2) * s;
+    return { x1: edRound(x - w), y1: edRound(y - h), x2: edRound(x + w), y2: edRound(y + h) };
   }
   if (kind === "pipe") {
     const pts = Array.isArray(el.points) ? el.points.filter(Array.isArray) : [];
@@ -378,7 +378,7 @@ function edRotate(doc, refs, grid) {
   for (const r of refs) {
     const el = edFind(doc, r);
     if (!el) continue;
-    if (r.kind === "symbol") el.rotation = (edSymRotation(el) + 90) % 360;
+    if (r.kind === "symbol") el.rotation = edRound((edSymRotation(el) + 90) % 360);
     if (!pivot) continue;
     if (r.kind === "pipe") {
       if (Array.isArray(el.points)) el.points = el.points.filter(Array.isArray).map((p) => rot([toNumber(p[0]) || 0, toNumber(p[1]) || 0]));
@@ -400,7 +400,7 @@ function edMirror(doc, refs, grid) {
     if (!el) continue;
     if (r.kind === "symbol") {
       el.mirror = el.mirror !== true;
-      el.rotation = (360 - edSymRotation(el)) % 360;
+      el.rotation = edRound((360 - edSymRotation(el)) % 360);
     }
     if (!pivot) continue;
     if (r.kind === "pipe") {

@@ -1,6 +1,6 @@
 # Konfigurációs referencia
 
-Ez a dokumentum a **HVAC Drawer** kártya (`custom:hvac-drawer-card`) konfigurációját írja le, a rögzített 1. sémaváltozatban (`schema: 1`, 1.x kompatibilitási garanciával). A forrása a kód (`src/config.js`, `src/rules.js`, `src/alarms.js`, `src/format.js`, `src/symbols/kit.js`, `src/symbols/heating.js`, `src/symbols/library.js`, `src/symbols/library3.js`, `src/symbols/modern.js`, `src/symbols/custom.js`, `src/editor/tessera.js`); ha eltérést találsz, a kód az erősebb, és az eltérést jelezd. A tervezési háttér az [ARCHITECTURE.md](ARCHITECTURE.md) 4. pontjában van.
+Ez a dokumentum a **HVAC Drawer** kártya (`custom:hvac-drawer-card`) konfigurációját írja le, a rögzített 1. sémaváltozatban (`schema: 1`, 1.x kompatibilitási garanciával). A forrása a kód (`src/config.js`, `src/rules.js`, `src/alarms.js`, `src/format.js`, `src/symbols/kit.js`, `src/symbols/heating.js`, `src/symbols/library.js`, `src/symbols/library3.js`, `src/symbols/library4.js`, `src/symbols/modern.js`, `src/symbols/custom.js`, `src/editor/tessera.js`); ha eltérést találsz, a kód az erősebb, és az eltérést jelezd. A tervezési háttér az [ARCHITECTURE.md](ARCHITECTURE.md) 4. pontjában van.
 
 A teljes, kipróbálható példa: [examples/hybrid-heating.yaml](../examples/hybrid-heating.yaml). Minden példában szereplő entitás kitalált.
 
@@ -140,7 +140,7 @@ symbols:
 | `id` | szöveg | automatikus | Lásd a 3. pontot. |
 | `type` | szöveg | – (kötelező) | Szimbólumtípus (12. pont). Formátuma `[a-z0-9_]`, 1–64 karakter, különben `bad_type`. Ismeretlen típus: `unknown_type` (ezt a kártya jelzi a kirajzoláskor), az elem kimarad. |
 | `x`, `y` | szám | – (kötelező) | A szimbólum **középpontja** a vásznon. |
-| `rotation` | szám | `0` | Forgatás fokban, az óramutató járásával megegyezően: `0`, `90`, `180` vagy `270` (a negatív érték is jó, pl. `-90` = `270`). Más érték: `bad_value`, `0`. |
+| `rotation` | szám | `0` | Forgatás fokban (°), az óramutató járásával megegyezően: tetszőleges valós szám (pl. `0`, `45`, `90`, `180`, `-45`), `[0, 360)` tartományra normalizálva. Nem szám érték: `bad_value`, `0`. |
 | `scale` | szám | `1` | Nagyítás, 0,1 … 10. |
 | `mirror` | igaz/hamis | `false` | Tükrözés a függőleges tengely mentén (balra-jobbra). A forgatás előtt érvényesül. |
 | `entity` | entitás | nincs | A szimbólumhoz kötött entitás; ez adja az állapotot. |
@@ -160,7 +160,7 @@ symbols:
 
 Megjegyzések:
 
-- A `valve_2way_motor`, `valve_3way_mix`, `damper` és `vav_box` típus a `position` megadása nélkül is mutatja az állást (0–100, `min: 0`, `max: 100`). Más típusnál a sáv csak akkor jelenik meg, ha `position` meg van adva.
+- A `valve_2way_motor`, `valve_3way_mix`, `valve_4way`, `valve_butterfly`, `damper`, `damper_motor` és `vav_box` típus a `position` megadása nélkül is mutatja az állást (0–100, `min: 0`, `max: 100`). Más típusnál a sáv csak akkor jelenik meg, ha `position` meg van adva.
 - Ha az `entity` megadott, de nem található vagy nem elérhető (`unavailable`, `unknown`), a szimbólum „nem elérhető” megjelenést kap (szaggatott körvonal és jel), az állapotszabályok ilyenkor nem futnak. Entitás nélküli szimbólum nem kap állapot szerinti megjelenést (kivéve ha a szabályai `when.entity`-vel másik entitásra hivatkoznak).
 - A szimbólum állapota nem csak színnel látszik (alak, jel, felirat), és billentyűzettel is kezelhető (`Enter` / `Space`).
 
@@ -422,6 +422,26 @@ A „pozíció” oszlop: igen = alapból mutat 0–100 % állást.
 | `water_softener` | Vízlágyító | 40 × 70 | nem | `in`: −10, −35, észak; `out`: 10, −35, észak |
 | `gas_meter` | Gázmérő | 40 × 36 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
 | `electricity_meter` | Villanyóra | 34 × 34 | nem | nincs |
+| `valve_4way` | Négyutú keverőszelep | 40 × 40 | igen | `A`: −20, 0, nyugat; `B`: 20, 0, kelet; `C`: 0, −20, észak; `D`: 0, 20, dél |
+| `valve_ball` | Golyóscsap | 40 × 30 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
+| `valve_butterfly` | Pillangószelep | 40 × 34 | igen | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
+| `valve_solenoid` | Mágnesszelep | 40 × 50 | nem | `in`: −20, 8, nyugat; `out`: 20, 8, kelet |
+| `valve_pressure_reducing` | Nyomáscsökkentő szelep | 40 × 44 | nem | `in`: −20, 6, nyugat; `out`: 20, 6, kelet |
+| `dirt_separator` | Iszapleválasztó | 40 × 70 | nem | `in`: −20, −10, nyugat; `out`: 20, −10, kelet; `drain`: 0, 35, dél |
+| `air_separator` | Mikrobuborék-leválasztó | 40 × 70 | nem | `in`: −20, 10, nyugat; `out`: 20, 10, kelet; `vent`: 0, −35, észak |
+| `pump_double` | Ikerszivattyú | 60 × 40 | nem | `in`: −30, 0, nyugat; `out`: 30, 0, kelet |
+| `shell_tube_hx` | Csőköteges hőcserélő | 90 × 44 | nem | `primary_in`: −45, −10, nyugat; `primary_out`: −45, 10, nyugat; `secondary_in`: 45, −10, kelet; `secondary_out`: 45, 10, kelet |
+| `boiler_solid` | Vegyes tüzelésű / pellet kazán | 80 × 80 | nem | `flow`: 20, −40, észak; `return`: −20, 40, dél |
+| `damper_motor` | Motoros zsalu | 34 × 96 | igen | `in`: −17, 8, nyugat; `out`: 17, 8, kelet |
+| `electric_duct_heater` | Elektromos légcsatorna-fűtő | 40 × 80 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
+| `dehumidifier` | Párátlanító | 40 × 80 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet; `drain`: 0, 40, dél |
+| `droplet_eliminator` | Cseppfogó | 36 × 80 | nem | `in`: −18, 0, nyugat; `out`: 18, 0, kelet |
+| `mixing_box` | Keverőkamra | 70 × 70 | nem | `in1`: −35, 0, nyugat; `in2`: 0, −35, észak; `out`: 35, 0, kelet |
+| `co2_sensor` | CO₂ / levegőminőség-érzékelő | 24 × 34 | nem | `tap`: 0, 17, dél |
+| `humidity_sensor` | Páratartalom-érzékelő | 24 × 34 | nem | `tap`: 0, 17, dél |
+| `level_sensor` | Szintérzékelő | 24 × 38 | nem | `tap`: 0, 19, dél |
+| `flow_meter` | Térfogatáram-mérő | 40 × 34 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
+| `frost_thermostat` | Fagyvédelmi termosztát | 30 × 36 | nem | `tap`: 0, 18, dél |
 
 Az `a`/`b`, `in`/`out` megnevezés csak jelölés, az áramlás irányát nem rögzíti. A harang (`bell`) M2-ben külön elemtípusként jön.
 
@@ -662,6 +682,6 @@ A v0.3.0-tól a kártyának grafikus szerkesztője is van. A dashboard szerkeszt
 
 **Alarms (section 15).** An entity is in alarm when (default) it is a `binary_sensor` with device class `problem`, `safety`, `smoke`, `gas`, `moisture` or `heat` and state `on`; `alarm_when` (one condition or a list of up to 20, any match) replaces the default; `alarm_unavailable: true` also treats unavailable / unknown / missing entities as alarms; without it, an unavailable entity only raises an alarm through an `alarm_when` condition that contains `unavailable: true`. `bells[]`: `x`, `y`, `entities` (required, up to 100; or `entity`), `name`, `scale` 0.3..5, `alarm_when`, `alarm_unavailable`, actions (tap default `alarm-list`, hold and double tap `none`). States: none (dim outline), active (red, count badge, blinks), acknowledged (red, count, check mark, no blink). `symbols[].alarm`: an entity id or `{ entity, alarm_when, alarm_unavailable }`; in alarm the symbol shows the `fault` look and a "!" badge, overriding every other look. The alarm list opens inside the card below the drawing (name -> `more-info`, Acknowledge / Acknowledge all, close with the button or Esc). Acknowledging only silences the indication, calls no service, is kept per browser tab (`sessionStorage`) and applies to one occurrence (state + `last_changed`). `options.alarm_blink: false` stops blinking (reduced motion always does); `options.alarm_summary: true` adds a header bell counting every alarm of the card. New error code: `no_entities`.
 
-**Graphical editor (section 16, v0.3.0+).** In the card dialog, *Open drawing editor* opens a full-screen studio: symbol palette (69 built-in symbols across categories + custom SVG import, search, drag or click to add), canvas with grid, property panel, toolbar, and built-in help (`?` / `F1`). Select (click, Shift/Ctrl or the multi-select toggle, selection box), move with grid snap (Alt: free; arrow keys), rotate 90° (R), mirror (M), resize (+/−), copy/paste/duplicate/cut, delete, undo/redo (100 steps). Pipe tool (P): right-angled segments, snap to grid and to symbol ports (a click on a port routes there and finishes); pipe ends on a moved symbol's ports follow it. Properties: entity (suggestions from `hass.states`), actions, state rules, alarm/manual entities, position, canvas settings and options; keys the panel does not handle are kept. Import/export as YAML, JSON (512 KiB limit; YAML anchors, aliases, tags and multiple documents are rejected; `__proto__` keys dropped; validated like the card config; undoable), or one-way **Tessera (compact schematic)** (`hvac-tessera-v1`, 1280 B cap, `e1`–`e12`, see [TESSERA.md](TESSERA.md)). *Done* sends the standard `config-changed` event; *Cancel* discards. Touch: tap to select, one-finger drag on empty space scrolls. The editor never calls services and makes no network requests.
+**Graphical editor (section 16, v0.3.0+).** In the card dialog, *Open drawing editor* opens a full-screen studio: symbol palette (89 built-in symbols across categories + custom SVG import, search, drag or click to add), canvas with grid, property panel, toolbar, and built-in help (`?` / `F1`). Select (click, Shift/Ctrl or the multi-select toggle, selection box), move with grid snap (Alt: free; arrow keys), rotate 90° (R), mirror (M), resize (+/−), copy/paste/duplicate/cut, delete, undo/redo (100 steps). Pipe tool (P): right-angled segments, snap to grid and to symbol ports (a click on a port routes there and finishes); pipe ends on a moved symbol's ports follow it. Properties: entity (suggestions from `hass.states`), actions, state rules, alarm/manual entities, position, canvas settings and options; keys the panel does not handle are kept. Import/export as YAML, JSON (512 KiB limit; YAML anchors, aliases, tags and multiple documents are rejected; `__proto__` keys dropped; validated like the card config; undoable), or one-way **Tessera (compact schematic)** (`hvac-tessera-v1`, 1280 B cap, `e1`–`e12`, see [TESSERA.md](TESSERA.md)). *Done* sends the standard `config-changed` event; *Cancel* discards. Touch: tap to select, one-finger drag on empty space scrolls. The editor never calls services and makes no network requests.
 
 **Custom SVG symbols (`custom_symbols`, v0.4.0+).** Up to 30 user-defined SVG symbols (≤ 32 KiB UTF-8, ≤ 400 nodes, depth ≤ 12) referenced as `type: custom_<id>`. Every custom SVG is rebuilt by an allow-list XML sanitizer (`src/symbols/custom.js`) stripping scripts, event handlers, `<foreignObject>`, and external URLs; the color keyword `active` binds to the card's state color. Error codes: `bad_custom_id`, `bad_svg`, `svg_removed`.

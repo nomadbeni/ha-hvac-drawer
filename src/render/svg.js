@@ -34,10 +34,12 @@ function svgIsInteractive(cfg) {
 // Half extents of a symbol frame after rotation and scale.
 function svgExtents(def, cfg) {
   const size = def && Array.isArray(def.size) ? def.size : [40, 40];
-  const swap = cfg.rotation === 90 || cfg.rotation === 270;
-  const w = swap ? size[1] : size[0];
-  const h = swap ? size[0] : size[1];
-  return { ex: (w / 2) * cfg.scale, ey: (h / 2) * cfg.scale };
+  const rad = ((Number(cfg.rotation) || 0) * Math.PI) / 180;
+  const c = Math.abs(Math.cos(rad));
+  const s = Math.abs(Math.sin(rad));
+  const w = size[0] * c + size[1] * s;
+  const h = size[0] * s + size[1] * c;
+  return { ex: svgNum((w / 2) * cfg.scale), ey: svgNum((h / 2) * cfg.scale) };
 }
 
 function svgBadge(cls, label) {

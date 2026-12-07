@@ -29,7 +29,7 @@ test("t: params, fallback, unknown key, prototype keys", () => {
 test("all required keys exist in hu and en", () => {
   const keys = [
     ...U.LOOKS.map((l) => "look." + l),
-    ...SYMBOLS.map((s) => "sym." + s),
+    ...U.SYMBOL_TYPES().map((s) => "sym." + s),
     "err.title", "err.invalid_config", "err.more", "ai_notice", "state.missing", "state.unavailable", "confirm.default"
   ];
   for (const k of keys) {
@@ -67,7 +67,7 @@ test("editor help and field-level help keys exist in hu and en", () => {
     "ed.help.k_esc", "ed.help.k_help",
     "ed.help.guide_title", "ed.help.guide_link", "ed.help.guide_note",
     "ed.fhelp.sym_entity", "ed.fhelp.lbl_entity", "ed.fhelp.attribute",
-    "ed.fhelp.alarm", "ed.fhelp.manual", "ed.fhelp.position",
+    "ed.fhelp.alarm", "ed.fhelp.manual", "ed.fhelp.position", "ed.fhelp.rotation",
     "ed.fhelp.tap_action", "ed.fhelp.state_rules",
     "ed.fhelp.medium", "ed.fhelp.flow",
     "ed.fhelp.precision", "ed.fhelp.suffix",

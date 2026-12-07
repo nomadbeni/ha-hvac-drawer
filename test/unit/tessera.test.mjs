@@ -4,9 +4,9 @@ import { load } from "./load.mjs";
 
 const M = load();
 
-test("tessera: all 69 built-in symbol types map explicitly (not custom)", () => {
+test("tessera: all 89 built-in symbol types map explicitly (not custom)", () => {
   const types = M.SYMBOL_TYPES();
-  assert.ok(types.length >= 69);
+  assert.ok(types.length >= 89);
   for (const tp of types) {
     assert.ok(
       Object.prototype.hasOwnProperty.call(M.TESSERA_SYMBOL_KIND, tp),

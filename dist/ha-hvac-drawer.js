@@ -206,7 +206,8 @@ const I18N = {
     "ai_notice": "A kártya kódját és leírását teljes egészében MI készítette, az ellenőrzést egy másik MI végezte.",
     "state.missing": "entitás nem található",
     "state.unavailable": "nem elérhető",
-    "confirm.default": "Biztosan végrehajtod: {action}?"
+    "confirm.default": "Biztosan végrehajtod: {action}?",
+    "action.service_error": "A művelet sikertelen ({service})."
   },
   en: {
     "look.running": "running",
@@ -338,7 +339,8 @@ const I18N = {
     "ai_notice": "The code and documentation of this card were created entirely by AI; the review was done by another AI.",
     "state.missing": "entity not found",
     "state.unavailable": "unavailable",
-    "confirm.default": "Are you sure you want to run: {action}?"
+    "confirm.default": "Are you sure you want to run: {action}?",
+    "action.service_error": "Action failed ({service})."
   }
 };
 
@@ -556,6 +558,9 @@ Object.assign(I18N.hu, {
   "ed.tessera.w_custom_simplified": "{count} saját SVG szimbólum egyszerűsített (általános) jelölést kapott.",
   "ed.tessera.w_pruned": "A Tessera méret- vagy elemkorlátja miatt {count} elem (cső/felirat/szimbólum/harang) kimaradt.",
   "ed.tessera.w_over_budget": "A csomag ({bytes} B) még egyszerűsítés után is meghaladja a Tessera korlátját ({max} B / séma 1023 B); csökkentsd az elemek vagy entitások számát.",
+  "ed.tessera.w_texts_omitted": "{count} statikus szöveg elem kimaradt (a Tessera plugin nem jelenít meg szabad szövegeket).",
+  "ed.tessera.w_label_prefix_omitted": "{count} felirat előtagja (prefix) kimaradt a Tessera exportból.",
+  "ed.tessera.w_pipe_style_omitted": "{count} cső egyedi stílusa (szín, szaggatás vagy vastagság) egyszerűsítve jelenik meg a Tesserán.",
   "ed.err.import_empty": "Üres a szöveg.",
   "ed.err.import_too_big": "Túl nagy (legfeljebb {kb} KiB).",
   "ed.err.import_not_object": "Ez nem kártya-konfiguráció (kulcs–érték objektum kell).",
@@ -802,6 +807,9 @@ Object.assign(I18N.en, {
   "ed.tessera.w_custom_simplified": "{count} custom SVG symbol(s) were mapped to a generic placeholder.",
   "ed.tessera.w_pruned": "{count} item(s) (pipes/labels/symbols/bells) were omitted to stay within Tessera size or capacity limits.",
   "ed.tessera.w_over_budget": "The payload ({bytes} B) still exceeds the Tessera limit ({max} B / 1023 B schema); reduce the number of elements or entities.",
+  "ed.tessera.w_texts_omitted": "{count} static text item(s) omitted (not supported by the Tessera plugin).",
+  "ed.tessera.w_label_prefix_omitted": "{count} label prefix(es) omitted from Tessera export.",
+  "ed.tessera.w_pipe_style_omitted": "{count} pipe(s) have custom styling (color, dashed, or width) that is simplified on Tessera.",
   "ed.err.import_empty": "The text is empty.",
   "ed.err.import_too_big": "Too large (at most {kb} KiB).",
   "ed.err.import_not_object": "This is not a card configuration (a key–value object is needed).",
@@ -991,7 +999,9 @@ function normalizeAction(raw, defaultAction, onError) {
     out.navigation_path = p;
   } else if (name === "url") {
     const u = raw.url_path;
-    if (typeof u !== "string" || u.length > 2000 || !/^https?:\/\/[^\s]+$/i.test(u)) return reject(name);
+    if (typeof u !== "string" || u.length > 2000) return reject(name);
+    const valid = /^https?:\/\/[^\s]+$/i.test(u) || (u.charAt(0) === "/" && u.charAt(1) !== "/" && !/[\s\\]/.test(u));
+    if (!valid) return reject(name);
     out.url_path = u;
   } else if (name === "fire-dom-event") {
     const extra = safeClone(raw);
@@ -1473,7 +1483,7 @@ const LOOKS = [
   "open", "closed", "heating", "cooling", "defrost", "idle", "off"
 ];
 
-const RULE_PROBLEM_CLASSES = ["problem", "safety", "smoke", "gas", "moisture"];
+const RULE_PROBLEM_CLASSES = ["problem", "safety", "smoke", "gas", "moisture", "heat"];
 const RULE_POSITION_TYPES = ["valve_2way_motor", "valve_3way_mix", "damper", "vav_box"];
 
 function ruleState(states, entityId) {
@@ -4031,6 +4041,7 @@ function customPorts(errors, path, raw) {
     cfgErr(errors, path, "bad_list", { field: "ports" });
     return out;
   }
+  if (raw.length > 8) cfgErr(errors, path, "too_many", { max: 8 });
   const used = Object.create(null);
   raw.slice(0, 8).forEach((p, i) => {
     const x = isPlainObject(p) ? toNumber(p.x) : null;
@@ -4038,6 +4049,9 @@ function customPorts(errors, path, raw) {
     const ok = isPlainObject(p) && typeof p.name === "string" && /^[a-z0-9_]{1,16}$/.test(p.name) && !used[p.name] &&
       x !== null && y !== null && Math.abs(x) <= 500 && Math.abs(y) <= 500;
     if (!ok) return cfgErr(errors, path + "[" + i + "]", "bad_value", { field: "ports" });
+    if (p.dir !== undefined && ["n", "e", "s", "w"].indexOf(p.dir) < 0) {
+      cfgErr(errors, path + "[" + i + "].dir", "bad_value", { field: "dir" });
+    }
     used[p.name] = true;
     out.push({ name: p.name, x: x, y: y, dir: ["n", "e", "s", "w"].indexOf(p.dir) >= 0 ? p.dir : "e" });
   });
@@ -5137,7 +5151,12 @@ function edImportText(text) {
   let bytes = 0;
   for (let i = 0; i < text.length; i++) {
     const c = text.charCodeAt(i);
-    bytes += c < 0x80 ? 1 : c < 0x800 ? 2 : 3;
+    if (c < 0x80) bytes += 1;
+    else if (c < 0x800) bytes += 2;
+    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < text.length && text.charCodeAt(i + 1) >= 0xdc00 && text.charCodeAt(i + 1) <= 0xdfff) {
+      bytes += 4;
+      i++;
+    } else bytes += 3;
     if (bytes > YAML_MAX_BYTES) return { ok: false, code: "import_too_big", line: 0, params: { kb: YAML_MAX_BYTES / 1024 } };
   }
   const s = text.trim();
@@ -5505,8 +5524,10 @@ function edExportTessera(rawConfig) {
 
   let customCount = 0;
   let unsupportedActionCount = 0;
+  let pipeStyleOmittedCount = 0;
   const pipes = [];
   for (const p of cfg.pipes) {
+    if (p.color || p.dashed === true || p.width !== 6) pipeStyleOmittedCount++;
     const rawPts = (p.points || []).map((pt) => [tesseraNormCoord(pt[0], W), tesseraNormCoord(pt[1], H)]);
     const pts = tesseraSimplifyNormPoints(rawPts);
     if (pts.length < 2) continue;
@@ -5536,9 +5557,11 @@ function edExportTessera(rawConfig) {
   }
 
   const labels = [];
+  let labelPrefixOmittedCount = 0;
   for (const l of cfg.labels) {
     const eIdx = l.entity && Object.prototype.hasOwnProperty.call(entityMap, l.entity) ? entityMap[l.entity] : -1;
     if (eIdx < 0) continue;
+    if (typeof l.prefix === "string" && l.prefix.length > 0) labelPrefixOmittedCount++;
     const prec = typeof l.precision === "number" && Number.isFinite(l.precision) ? clamp(Math.round(l.precision), 0, 4) : null;
     labels.push({
       x: tesseraNormCoord(l.x, W),
@@ -5577,6 +5600,15 @@ function edExportTessera(rawConfig) {
   }
   if (customCount > 0) {
     warnings.push({ code: "custom_simplified", count: customCount });
+  }
+  if (cfg.texts && cfg.texts.length > 0) {
+    warnings.push({ code: "texts_omitted", count: cfg.texts.length });
+  }
+  if (labelPrefixOmittedCount > 0) {
+    warnings.push({ code: "label_prefix_omitted", count: labelPrefixOmittedCount });
+  }
+  if (pipeStyleOmittedCount > 0) {
+    warnings.push({ code: "pipe_style_omitted", count: pipeStyleOmittedCount });
   }
 
   let pruned = 0;
@@ -6033,6 +6065,21 @@ svg.canvas {
 .errors code { font-family: monospace; font-size: 12px; }
 .errors .ai { margin-top: 6px; font-size: 11px; color: var(--secondary-text-color, #727272); }
 
+/* action service error banner */
+.action-err {
+  margin: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--error-color, #db4437);
+  border-left-width: 5px;
+  border-radius: 6px;
+  background: var(--card-background-color, #ffffff);
+  color: var(--primary-text-color, #212121);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.action-err[hidden] { display: none; }
+
 /* animation: only with motion allowed and not disabled by options.animations */
 @keyframes hd-spin { to { transform: rotate(360deg); } }
 @keyframes hd-flow { to { stroke-dashoffset: -32; } }
@@ -6049,7 +6096,7 @@ svg.canvas {
 // ---- src/render/svg.js ----
 // SVG scene construction and per-element updates.
 // All user-controlled text goes through textContent; numbers are validated before use.
-// The only innerHTML use is for built-in symbol markup.
+// The only innerHTML use is for built-in and allow-list-sanitized custom symbol markup.
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const SVG_ACTIVE_LOOKS = ["running", "open", "heating", "cooling", "defrost"];
@@ -6112,7 +6159,7 @@ function svgBuildSymbol(cfg, def, symbolStyle) {
     "aria-hidden": "true",
     transform: "rotate(" + svgNum(cfg.rotation) + ") scale(" + svgNum(cfg.mirror ? -cfg.scale : cfg.scale, 1) + " " + svgNum(cfg.scale, 1) + ")",
   });
-  art.innerHTML = symbolDraw(cfg.type, cfg.params || {}, symbolStyle); // static-markup: built-in symbol drawing, no user text
+  art.innerHTML = symbolDraw(cfg.type, cfg.params || {}, symbolStyle); // static-markup: built-in or allow-list-sanitized custom symbol
   g.appendChild(art);
   const ovl = svgEl("g", "ovl", { "aria-hidden": "true" });
   ovl.appendChild(svgEl("rect", "ov-outline", { x: -ex, y: -ey, width: ex * 2, height: ey * 2, rx: 4 }));
@@ -6528,6 +6575,17 @@ function alarmEntryName(entry, states) {
 function alarmRenderList(panel, ctx) {
   const lang = ctx.lang;
   const states = ctx.hass && ctx.hass.states ? ctx.hass.states : {};
+  const rows = ctx.entries.map((entry) => {
+    const name = alarmEntryName(entry, states);
+    const status = entry.unavailable ? t(lang, "state.unavailable") : svgStateText(ruleState(states, entry.entity), ctx.hass, lang);
+    return { entry, name, status };
+  });
+  const sig = JSON.stringify([
+    lang,
+    ctx.title,
+    rows.map((r) => [r.entry.entity, r.entry.acked ? 1 : 0, r.entry.unavailable ? 1 : 0, r.name, r.status]),
+  ]);
+  if (panel.firstChild && panel._hdSig === sig) return;
   const focusedKey = panel.contains(panel.getRootNode().activeElement) ? panel.getRootNode().activeElement.getAttribute("data-key") : null;
   while (panel.firstChild) panel.removeChild(panel.firstChild);
   panel.className = "alarm-list";
@@ -6551,14 +6609,17 @@ function alarmRenderList(panel, ctx) {
   close.addEventListener("click", () => ctx.onClose());
   head.appendChild(close);
   panel.appendChild(head);
-  if (!ctx.entries.length) {
+  if (!rows.length) {
     const empty = document.createElement("div");
     empty.className = "al-empty";
     empty.textContent = t(lang, "alarm.none");
     panel.appendChild(empty);
   } else {
     const ul = document.createElement("ul");
-    for (const entry of ctx.entries) {
+    for (const row of rows) {
+      const entry = row.entry;
+      const name = row.name;
+      const status = row.status;
       const li = document.createElement("li");
       li.setAttribute("data-entity", entry.entity);
       li.setAttribute("data-status", entry.acked ? "acked" : "active");
@@ -6567,8 +6628,6 @@ function alarmRenderList(panel, ctx) {
       mark.setAttribute("aria-hidden", "true");
       mark.textContent = entry.acked ? "\u2713" : "!";
       li.appendChild(mark);
-      const name = alarmEntryName(entry, states);
-      const status = entry.unavailable ? t(lang, "state.unavailable") : svgStateText(ruleState(states, entry.entity), ctx.hass, lang);
       const flag = t(lang, entry.acked ? "alarm.acked" : "alarm.active");
       const info = alarmButton("al-name", "");
       info.setAttribute("data-key", "info:" + entry.entity);
@@ -6597,9 +6656,10 @@ function alarmRenderList(panel, ctx) {
   note.className = "al-note";
   note.textContent = t(lang, "alarm.session_note");
   panel.appendChild(note);
+  panel._hdSig = sig;
   // Keep keyboard focus on the same control (or a sensible neighbour) after a rebuild.
   if (focusedKey) {
-    const same = panel.querySelector('[data-key="' + focusedKey.replace(/["\\]/g, "") + '"]');
+    const same = Array.from(panel.querySelectorAll("[data-key]")).find((el) => el.getAttribute("data-key") === focusedKey);
     const target = same || panel.querySelector(".al-name") || close;
     target.focus();
   }
@@ -6652,12 +6712,15 @@ function actFire(host, name, detail) {
   host.dispatchEvent(new CustomEvent(name, { bubbles: true, composed: true, detail }));
 }
 
-function actCallService(hass, domain, service, data, target) {
+function actCallService(hass, domain, service, data, target, onError) {
+  const report = (err) => {
+    if (typeof onError === "function") onError(domain + "." + service, err);
+  };
   try {
     const r = hass.callService(domain, service, data || {}, target);
-    if (r && typeof r.catch === "function") r.catch(() => {});
+    if (r && typeof r.catch === "function") r.catch((err) => report(err));
   } catch (e) {
-    // The service call failed synchronously; nothing else to do here.
+    report(e);
   }
 }
 
@@ -6667,6 +6730,7 @@ function actRun(ctx, cfg, kind) {
   if (!action || action.action === "none") return;
   // The card's own action: handled here in every mode, Home Assistant does not know it.
   if (action.action === "alarm-list") {
+    if (!actConfirmed(action, action.entity || cfg.entity || null, ctx.getHass(), ctx.getLang())) return;
     if (typeof ctx.openAlarmList === "function") ctx.openAlarmList(cfg);
     return;
   }
@@ -6692,13 +6756,13 @@ function actRun(ctx, cfg, kind) {
       if (entity) actFire(host, "hass-more-info", { entityId: entity });
       break;
     case "toggle":
-      if (entity) actCallService(hass, "homeassistant", "toggle", { entity_id: entity });
+      if (entity) actCallService(hass, "homeassistant", "toggle", { entity_id: entity }, undefined, ctx.onServiceError);
       break;
     case "perform-action": {
       const parts = String(action.perform_action).split(".");
       let target = action.target;
       if (!target && entity && !(action.data && action.data.entity_id)) target = { entity_id: entity };
-      actCallService(hass, parts[0], parts.slice(1).join("."), action.data, target);
+      actCallService(hass, parts[0], parts.slice(1).join("."), action.data, target, ctx.onServiceError);
       break;
     }
     case "navigate":
@@ -6792,9 +6856,17 @@ function actAttach(node, cfg, ctx) {
   });
   node.addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter" && ev.key !== " " && ev.key !== "Spacebar") return;
-    ev.preventDefault();
-    if (ev.repeat) return;
-    actRun(ctx, cfg, "tap");
+    if (ev.metaKey) return;
+    if (ev.shiftKey && !ev.altKey && !ev.ctrlKey) {
+      ev.preventDefault();
+      if (!ev.repeat && hasHold) actRun(ctx, cfg, "hold");
+    } else if (ev.altKey && !ev.shiftKey && !ev.ctrlKey) {
+      ev.preventDefault();
+      if (!ev.repeat && hasDouble) actRun(ctx, cfg, "double_tap");
+    } else if (!ev.shiftKey && !ev.altKey && !ev.ctrlKey) {
+      ev.preventDefault();
+      if (!ev.repeat) actRun(ctx, cfg, "tap");
+    }
   });
 }
 
@@ -9175,6 +9247,8 @@ class HvacDrawerCard extends HTMLElement {
     this._summary = null;
     this._list = null; // { bell, opener } while the alarm list is open (bell: config object or null)
     this._panel = null;
+    this._actionErr = null;
+    this._actionErrTimer = null;
     this._onAck = () => this._refreshAlarms();
   }
 
@@ -9290,6 +9364,35 @@ class HvacDrawerCard extends HTMLElement {
 
   disconnectedCallback() {
     window.removeEventListener(ACK_EVENT, this._onAck);
+    this._clearActionErrTimer();
+  }
+
+  _clearActionErrTimer() {
+    if (this._actionErrTimer !== null) {
+      clearTimeout(this._actionErrTimer);
+      this._actionErrTimer = null;
+    }
+  }
+
+  _showActionError(service, err) {
+    this._clearActionErrTimer();
+    const detailMsg = err && err.message ? String(err.message) : "";
+    const msg = t(this._lang, "action.service_error", { service }) + (detailMsg ? ": " + detailMsg.slice(0, 120) : "");
+    if (this._actionErr) {
+      this._actionErr.textContent = msg;
+      this._actionErr.hidden = false;
+    }
+    this.dispatchEvent(
+      new CustomEvent("hvac-drawer-action-error", {
+        bubbles: true,
+        composed: true,
+        detail: { service, message: detailMsg },
+      })
+    );
+    this._actionErrTimer = setTimeout(() => {
+      this._actionErrTimer = null;
+      if (this._actionErr) this._actionErr.hidden = true;
+    }, 6000);
   }
 
   _ctx() {
@@ -9299,12 +9402,15 @@ class HvacDrawerCard extends HTMLElement {
       getLang: () => this._lang,
       getOptions: () => (this._config ? this._config.options : {}),
       openAlarmList: (cfg) => this._openAlarmList(cfg),
+      onServiceError: (service, err) => this._showActionError(service, err),
     };
   }
 
   _renderFull() {
     const cfg = this._config;
     if (!cfg) return;
+    this._clearActionErrTimer();
+    this._actionErr = null;
     this._lang = pickLang(this._hass);
     const lang = this._lang;
     this._rendered = true;
@@ -9361,6 +9467,12 @@ class HvacDrawerCard extends HTMLElement {
     });
     card.appendChild(panel);
     this._panel = panel;
+    const actionErr = document.createElement("div");
+    actionErr.className = "action-err";
+    actionErr.setAttribute("role", "alert");
+    actionErr.hidden = true;
+    card.appendChild(actionErr);
+    this._actionErr = actionErr;
     if (this._list) {
       // Re-render (language change): keep the list open, the old opener node is gone.
       this._list.opener = null;
@@ -9403,6 +9515,7 @@ class HvacDrawerCard extends HTMLElement {
     if (this._panel) {
       this._panel.hidden = true;
       while (this._panel.firstChild) this._panel.removeChild(this._panel.firstChild);
+      delete this._panel._hdSig;
     }
     if (opener && typeof opener.focus === "function" && opener.isConnected) opener.focus();
   }

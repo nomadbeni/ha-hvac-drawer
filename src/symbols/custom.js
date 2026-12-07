@@ -277,6 +277,7 @@ function customPorts(errors, path, raw) {
     cfgErr(errors, path, "bad_list", { field: "ports" });
     return out;
   }
+  if (raw.length > 8) cfgErr(errors, path, "too_many", { max: 8 });
   const used = Object.create(null);
   raw.slice(0, 8).forEach((p, i) => {
     const x = isPlainObject(p) ? toNumber(p.x) : null;
@@ -284,6 +285,9 @@ function customPorts(errors, path, raw) {
     const ok = isPlainObject(p) && typeof p.name === "string" && /^[a-z0-9_]{1,16}$/.test(p.name) && !used[p.name] &&
       x !== null && y !== null && Math.abs(x) <= 500 && Math.abs(y) <= 500;
     if (!ok) return cfgErr(errors, path + "[" + i + "]", "bad_value", { field: "ports" });
+    if (p.dir !== undefined && ["n", "e", "s", "w"].indexOf(p.dir) < 0) {
+      cfgErr(errors, path + "[" + i + "].dir", "bad_value", { field: "dir" });
+    }
     used[p.name] = true;
     out.push({ name: p.name, x: x, y: y, dir: ["n", "e", "s", "w"].indexOf(p.dir) >= 0 ? p.dir : "e" });
   });

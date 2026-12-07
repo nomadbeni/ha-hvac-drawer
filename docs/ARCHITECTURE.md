@@ -176,7 +176,7 @@ Ha nincs `state_rules`, a kártya **alapértelmezett szabályokat** ad a domain 
 ## 5. Riasztáskezelés (M2)
 
 - Egy entitás **hibában van**, ha (alapértelmezés, felülírható):
-  - `binary_sensor` `device_class: problem | safety | smoke | gas | moisture` és állapota `on`, vagy
+  - `binary_sensor` `device_class: problem | safety | smoke | gas | moisture | heat` és állapota `on`, vagy
   - a megadott `alarm_when` feltétel teljesül, vagy
   - (beállítható) `unavailable`.
 - Harang állapotok: nincs riasztás (halvány, áthúzás nélkül), aktív (piros, szám jelvény, villog, ha engedélyezett), nyugtázott (piros, nem villog).

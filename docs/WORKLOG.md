@@ -502,3 +502,25 @@ Bejegyzés sablon:
 - Mind a 6 ütemezett mérföldkő (M0–M6) lezárult, a `schema: 1` rögzített az 1.x verziókhoz.
 - Nyitva maradt tulajdonosi próbák: valós Home Assistant próba (szerkesztő, saját SVG, modern stílus, falitablet) és valós Tessera ESP32 kijelzős próba (`nomadbeni/tessera-hvac-drawer`).
 - További bővítésekhez lásd a `ROADMAP.md` „Ötletek (nem ütemezett)” listáját.
+
+## 2026-12-07 – Gemini (Google) – fix-v1-0-1-review – Kódátvizsgálási megjegyzések javítása
+**Állapot:** befejezve (PR / független ellenőrzés és tulajdonosi jóváhagyás előtt)
+
+**Elkészült:**
+- `src/rules.js`: `heat` `device_class` felvétele a `RULE_PROBLEM_CLASSES` listába (paritás a Tessera pluginnal; automatikusan érvényes a szimbólum alapértelmezett `fault` megjelenésére és a `src/alarms.js` riasztásaira is).
+- `src/config.js`: `url` action `url_path` mezője mostantól a biztonságos relatív `/`-es útvonalakat is elfogadja (`//`, `\` és szóköz továbbra is tiltva).
+- `src/actions.js`: `alarm-list` action tiszteletben tartja a `confirmation` beállítást; billentyűzetről elérhető a `hold_action` (`Shift+Enter`/`Shift+Space`) és a `double_tap_action` (`Alt+Enter`/`Alt+Space`).
+- `src/render/alarm_ui.js`, `src/card.js`: a riasztáslista szignatúra-ellenőrzéssel elkerüli a felesleges DOM-újjáépítést változatlan riasztásállapot mellett (fókusz és kattintás megmarad), és biztonságos `data-key` egyeztetéssel állítja vissza a fókuszt; bezáráskor `_hdSig` törlődik.
+- `src/render/svg.js`: `innerHTML` kommentek pontosítva (beépített és engedélylistásan szanitizált saját szimbólumok).
+- `src/symbols/custom.js`: `customPorts` >8 port esetén `too_many`, érvénytelen `dir` esetén `bad_value` figyelmeztetést jelez (az `"e"` tartalék megtartásával).
+- `src/editor/yaml.js`: UTF-8 bájtszámláló pontosítva a surrogate párokra (4 bájt).
+- **2. review kiegészítések (HA-02, HA-01/TES-07, CI):**
+  - `src/actions.js`, `src/card.js`, `src/render/styles.js`, `src/i18n.js`: `internal` módban a sikertelen `hass.callService` hívás (szinkron kivétel vagy elutasított Promise) látható `role="alert"` sávban (`.action-err`, 6 mp után eltűnik) jelenik meg és `hvac-drawer-action-error` eseményt küld, konzolhiba nélkül.
+  - `src/editor/tessera.js`, `src/i18n.js`, `docs/TESSERA.md`: bővített Tessera-export figyelmeztetések az elhagyott statikus szövegekről (`texts_omitted`), felirat-előtagokról (`label_prefix_omitted`) és egyedi csőstílusokról (`pipe_style_omitted`).
+  - `.github/workflows/validate.yml`: Playwright böngészős teszt (`browser` job) bekötve a GitHub Actions munkafolyamatba.
+- Dokumentáció (`docs/CONFIG.md`, `docs/ARCHITECTURE.md`, `docs/GUIDE.md`, `docs/TESSERA.md`, `CHANGELOG.md`), egység- és böngészős tesztek bővítve, `dist/ha-hvac-drawer.js` újraépítve.
+- Lefutott: `python3 tools/build.py`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (**125 egységteszt, 638 böngészős ellenőrzés, 0 hiba**).
+
+**Nyitva maradt:**
+- Független ellenőrzés és beolvasztás / `v1.0.1` kiadás a tulajdonos jóváhagyásával.
+- A külön tárolóban lévő Tessera plugin (`nomadbeni/tessera-hvac-drawer`) javításai (pl. `rebuild()` parse-hibánál `doc_ = SchemaDoc{}`).

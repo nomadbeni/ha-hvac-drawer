@@ -121,6 +121,17 @@ function alarmEntryName(entry, states) {
 function alarmRenderList(panel, ctx) {
   const lang = ctx.lang;
   const states = ctx.hass && ctx.hass.states ? ctx.hass.states : {};
+  const rows = ctx.entries.map((entry) => {
+    const name = alarmEntryName(entry, states);
+    const status = entry.unavailable ? t(lang, "state.unavailable") : svgStateText(ruleState(states, entry.entity), ctx.hass, lang);
+    return { entry, name, status };
+  });
+  const sig = JSON.stringify([
+    lang,
+    ctx.title,
+    rows.map((r) => [r.entry.entity, r.entry.acked ? 1 : 0, r.entry.unavailable ? 1 : 0, r.name, r.status]),
+  ]);
+  if (panel.firstChild && panel._hdSig === sig) return;
   const focusedKey = panel.contains(panel.getRootNode().activeElement) ? panel.getRootNode().activeElement.getAttribute("data-key") : null;
   while (panel.firstChild) panel.removeChild(panel.firstChild);
   panel.className = "alarm-list";
@@ -144,14 +155,17 @@ function alarmRenderList(panel, ctx) {
   close.addEventListener("click", () => ctx.onClose());
   head.appendChild(close);
   panel.appendChild(head);
-  if (!ctx.entries.length) {
+  if (!rows.length) {
     const empty = document.createElement("div");
     empty.className = "al-empty";
     empty.textContent = t(lang, "alarm.none");
     panel.appendChild(empty);
   } else {
     const ul = document.createElement("ul");
-    for (const entry of ctx.entries) {
+    for (const row of rows) {
+      const entry = row.entry;
+      const name = row.name;
+      const status = row.status;
       const li = document.createElement("li");
       li.setAttribute("data-entity", entry.entity);
       li.setAttribute("data-status", entry.acked ? "acked" : "active");
@@ -160,8 +174,6 @@ function alarmRenderList(panel, ctx) {
       mark.setAttribute("aria-hidden", "true");
       mark.textContent = entry.acked ? "\u2713" : "!";
       li.appendChild(mark);
-      const name = alarmEntryName(entry, states);
-      const status = entry.unavailable ? t(lang, "state.unavailable") : svgStateText(ruleState(states, entry.entity), ctx.hass, lang);
       const flag = t(lang, entry.acked ? "alarm.acked" : "alarm.active");
       const info = alarmButton("al-name", "");
       info.setAttribute("data-key", "info:" + entry.entity);
@@ -190,9 +202,10 @@ function alarmRenderList(panel, ctx) {
   note.className = "al-note";
   note.textContent = t(lang, "alarm.session_note");
   panel.appendChild(note);
+  panel._hdSig = sig;
   // Keep keyboard focus on the same control (or a sensible neighbour) after a rebuild.
   if (focusedKey) {
-    const same = panel.querySelector('[data-key="' + focusedKey.replace(/["\\]/g, "") + '"]');
+    const same = Array.from(panel.querySelectorAll("[data-key]")).find((el) => el.getAttribute("data-key") === focusedKey);
     const target = same || panel.querySelector(".al-name") || close;
     target.focus();
   }

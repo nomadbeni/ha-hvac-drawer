@@ -272,3 +272,51 @@ test("tessera: edParseTessera rejects malformed wire strings and matches C++ bou
   assert.equal(M.edParseTessera("v1;B:10,10,0+1+2+3+4+5+6+7+8+9+a+b+0").ok, false);
   assert.equal(M.edParseTessera("v1;" + "S:pu,10,10,0;".repeat(100)).ok, false);
 });
+
+test("tessera: emits texts_omitted, label_prefix_omitted, and pipe_style_omitted warnings accurately", () => {
+  const withOmissions = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    pipes: [
+      { id: "p_color", medium: "supply", points: [[0, 100], [200, 100]], color: "#ff0000" },
+      { id: "p_dashed", medium: "return", points: [[0, 200], [200, 200]], dashed: true },
+      { id: "p_width", medium: "cold", points: [[0, 300], [200, 300]], width: 10 },
+      { id: "p_plain", medium: "supply", points: [[0, 400], [200, 400]], width: 6 },
+    ],
+    labels: [
+      { id: "l1", x: 100, y: 100, entity: "sensor.temp_1", prefix: "Előre: ", suffix: "°C" },
+      { id: "l2", x: 200, y: 100, entity: "sensor.temp_2", prefix: "Vissza: ", suffix: "°C" },
+      { id: "l3", x: 300, y: 100, entity: "sensor.temp_3", suffix: "°C" },
+    ],
+    texts: [
+      { id: "t1", x: 50, y: 50, text: "Kazánház" },
+      { id: "t2", x: 50, y: 80, text: "1. kör" },
+    ],
+  });
+
+  const wTexts = withOmissions.warnings.find((w) => w.code === "texts_omitted");
+  assert.ok(wTexts);
+  assert.equal(wTexts.count, 2);
+
+  const wPrefix = withOmissions.warnings.find((w) => w.code === "label_prefix_omitted");
+  assert.ok(wPrefix);
+  assert.equal(wPrefix.count, 2);
+
+  const wPipeStyle = withOmissions.warnings.find((w) => w.code === "pipe_style_omitted");
+  assert.ok(wPipeStyle);
+  assert.equal(wPipeStyle.count, 3);
+
+  const clean = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    pipes: [
+      { id: "p_plain", medium: "supply", points: [[0, 100], [200, 100]], width: 6, dashed: false },
+    ],
+    labels: [
+      { id: "l1", x: 100, y: 100, entity: "sensor.temp_1", prefix: "", suffix: "°C" },
+    ],
+    texts: [],
+  });
+
+  assert.equal(clean.warnings.some((w) => w.code === "texts_omitted"), false);
+  assert.equal(clean.warnings.some((w) => w.code === "label_prefix_omitted"), false);
+  assert.equal(clean.warnings.some((w) => w.code === "pipe_style_omitted"), false);
+});

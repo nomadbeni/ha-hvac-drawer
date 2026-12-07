@@ -340,6 +340,7 @@ test("normalizeAction: accepted forms", () => {
   assert.deepEqual(n({ action: "navigate", navigation_path: "/lovelace/fűtés" }), { action: "navigate", navigation_path: "/lovelace/fűtés" });
   assert.deepEqual(n({ action: "url", url_path: "https://example.com/a?b=1" }), { action: "url", url_path: "https://example.com/a?b=1" });
   assert.deepEqual(n({ action: "url", url_path: "http://example.com" }), { action: "url", url_path: "http://example.com" });
+  assert.deepEqual(n({ action: "url", url_path: "/local/manual.pdf" }), { action: "url", url_path: "/local/manual.pdf" });
   assert.deepEqual(
     n({ action: "perform-action", perform_action: "light.turn_on", data: { brightness: 5 }, target: { entity_id: "light.a" } }),
     { action: "perform-action", perform_action: "light.turn_on", data: { brightness: 5 }, target: { entity_id: "light.a" } }
@@ -365,6 +366,9 @@ test("normalizeAction: dangerous or invalid actions rejected", () => {
     { action: "url", url_path: "JAVASCRIPT:alert(1)" },
     { action: "url", url_path: "data:text/html,x" },
     { action: "url", url_path: "https://a b" },
+    { action: "url", url_path: "//evil.example/x" },
+    { action: "url", url_path: "/foo\\bar" },
+    { action: "url", url_path: "/foo bar" },
     { action: "url" },
     { action: "navigate", navigation_path: "javascript:alert(1)" },
     { action: "navigate", navigation_path: "//evil.example" },
@@ -379,7 +383,7 @@ test("normalizeAction: dangerous or invalid actions rejected", () => {
   ]) {
     assert.deepEqual(U.normalizeAction(a, def, cb), def, JSON.stringify(a));
   }
-  assert.equal(seen.length, 16);
+  assert.equal(seen.length, 19);
   assert.ok(seen.every((s) => s[0] === "bad_action"));
   const r = U.normalizeConfig({ symbols: [{ type: "pump", x: 1, y: 1, entity: "switch.a", tap_action: { action: "url", url_path: "javascript:alert(1)" }, hold_action: { action: "nope" } }] });
   assert.equal(r.config.symbols[0].tap_action.action, "more-info");

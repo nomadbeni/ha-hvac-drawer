@@ -44,12 +44,15 @@ function actFire(host, name, detail) {
   host.dispatchEvent(new CustomEvent(name, { bubbles: true, composed: true, detail }));
 }
 
-function actCallService(hass, domain, service, data, target) {
+function actCallService(hass, domain, service, data, target, onError) {
+  const report = (err) => {
+    if (typeof onError === "function") onError(domain + "." + service, err);
+  };
   try {
     const r = hass.callService(domain, service, data || {}, target);
-    if (r && typeof r.catch === "function") r.catch(() => {});
+    if (r && typeof r.catch === "function") r.catch((err) => report(err));
   } catch (e) {
-    // The service call failed synchronously; nothing else to do here.
+    report(e);
   }
 }
 
@@ -59,6 +62,7 @@ function actRun(ctx, cfg, kind) {
   if (!action || action.action === "none") return;
   // The card's own action: handled here in every mode, Home Assistant does not know it.
   if (action.action === "alarm-list") {
+    if (!actConfirmed(action, action.entity || cfg.entity || null, ctx.getHass(), ctx.getLang())) return;
     if (typeof ctx.openAlarmList === "function") ctx.openAlarmList(cfg);
     return;
   }
@@ -84,13 +88,13 @@ function actRun(ctx, cfg, kind) {
       if (entity) actFire(host, "hass-more-info", { entityId: entity });
       break;
     case "toggle":
-      if (entity) actCallService(hass, "homeassistant", "toggle", { entity_id: entity });
+      if (entity) actCallService(hass, "homeassistant", "toggle", { entity_id: entity }, undefined, ctx.onServiceError);
       break;
     case "perform-action": {
       const parts = String(action.perform_action).split(".");
       let target = action.target;
       if (!target && entity && !(action.data && action.data.entity_id)) target = { entity_id: entity };
-      actCallService(hass, parts[0], parts.slice(1).join("."), action.data, target);
+      actCallService(hass, parts[0], parts.slice(1).join("."), action.data, target, ctx.onServiceError);
       break;
     }
     case "navigate":
@@ -184,8 +188,16 @@ function actAttach(node, cfg, ctx) {
   });
   node.addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter" && ev.key !== " " && ev.key !== "Spacebar") return;
-    ev.preventDefault();
-    if (ev.repeat) return;
-    actRun(ctx, cfg, "tap");
+    if (ev.metaKey) return;
+    if (ev.shiftKey && !ev.altKey && !ev.ctrlKey) {
+      ev.preventDefault();
+      if (!ev.repeat && hasHold) actRun(ctx, cfg, "hold");
+    } else if (ev.altKey && !ev.shiftKey && !ev.ctrlKey) {
+      ev.preventDefault();
+      if (!ev.repeat && hasDouble) actRun(ctx, cfg, "double_tap");
+    } else if (!ev.shiftKey && !ev.altKey && !ev.ctrlKey) {
+      ev.preventDefault();
+      if (!ev.repeat) actRun(ctx, cfg, "tap");
+    }
   });
 }

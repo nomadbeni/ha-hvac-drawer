@@ -2,6 +2,22 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
+## [Kiadás előtt]
+
+### Hozzáadva
+- Belső műveletkezelő (`action_handler: "internal"`) módban a sikertelen vagy elutasított `hass.callService()` hívásoknál a kártya látható figyelmeztetést (`.action-err[role="alert"]`) jelenít meg a szolgáltatás nevével és a hibaüzenettel, valamint `hvac-drawer-action-error` eseményt küld (`console.error` nélkül).
+- Bővített Tessera export kompatibilitási figyelmeztetések (`texts_omitted`, `label_prefix_omitted`, `pipe_style_omitted`) és magyar/angol fordításaik.
+- A GitHub Actions ellenőrző munkafolyamata (`.github/workflows/validate.yml`) önálló Playwright `browser` feladattal futtatja a `test/browser_test.py` böngészős teszteket is.
+
+### Javítva
+- A `heat` `device_class`-ú `binary_sensor` entitások alapértelmezetten hiba (`fault`) megjelenést kapnak és riasztanak (`src/rules.js`, `src/alarms.js`).
+- A `url` művelet `url_path` mezője a `http(s)://...` címek mellett a biztonságos, `/`-jellel kezdődő helyi útvonalakat is elfogadja (`//`, `\` és szóköz továbbra is tiltva, `src/config.js`).
+- Az `alarm-list` művelet is tiszteletben tartja a `confirmation` megerősítési beállítást, a többi művelethez hasonlóan (`src/actions.js`).
+- Billentyűzetes támogatás kiegészítése az interaktív elemeken: `Shift+Enter` / `Shift+Space` → `hold_action`, `Alt+Enter` / `Alt+Space` → `double_tap_action` (`src/actions.js`).
+- A nyitott riasztáslista (`alarmRenderList`) változatlan aláírás esetén kihagyja a DOM újraépítését, így független `hass` frissítéseknél megőrzi a DOM-elemeket és a fókuszt (`src/render/alarm_ui.js`).
+- A saját SVG szimbólumok csatlakozási pontjainak ellenőrzése (`customPorts`) 8-nál több portnál `too_many`, érvénytelen `dir` esetén `bad_value` (`dir`) hibát jelent, az alapértelmezett `"e"` megtartása mellett (`src/symbols/custom.js`).
+- A szerkesztő YAML/JSON importálójának (`edImportText`) UTF-8 bájtszámlálója a szurrogát párokat helyesen 4 bájtnak számolja 6 helyett (`src/editor/yaml.js`).
+
 ## [1.0.0] – 2026-12-05 (M6 – stabil)
 
 ### Hozzáadva (M6)

@@ -81,7 +81,7 @@ test("defaultLook by domain", () => {
   assert.equal(d("light.a", "off"), "stopped");
   assert.equal(d("binary_sensor.a", "on"), "running");
   assert.equal(d("binary_sensor.a", "off"), "stopped");
-  for (const dc of ["problem", "safety", "smoke", "gas", "moisture"]) {
+  for (const dc of ["problem", "safety", "smoke", "gas", "moisture", "heat"]) {
     assert.equal(d("binary_sensor.a", "on", { device_class: dc }), "fault");
     assert.equal(d("binary_sensor.a", "off", { device_class: dc }), null);
   }

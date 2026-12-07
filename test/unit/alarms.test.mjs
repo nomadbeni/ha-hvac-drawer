@@ -9,7 +9,7 @@ const norm = (raw) => U.normalizeConfig(raw);
 const codes = (r) => r.errors.map((e) => e.path + ":" + e.code);
 
 test("alarmActive: default condition (problem-like binary_sensor on)", () => {
-  for (const dc of ["problem", "safety", "smoke", "gas", "moisture"]) {
+  for (const dc of ["problem", "safety", "smoke", "gas", "moisture", "heat"]) {
     const st = states(S("binary_sensor.x", "on", { device_class: dc }));
     assert.equal(U.alarmActive("binary_sensor.x", st, null), true, dc);
   }

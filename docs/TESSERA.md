@@ -22,7 +22,7 @@ Ez a dokumentum a **HVAC Drawer** (`ha-hvac-drawer`) és a külön tárolóba ke
 3. A szövegmezőben megjelenik a `v1;…` tömörített sémaleírás; alatta látszik:
    - a pontos **UTF-8 bájtkorlát** (`Séma: X B · Összesen: Y / 1280 B`),
    - az **`e1`–`e12` entitás-kiosztás** táblázata (melyik csempe-opcióba melyik HA entitást válaszd ki a Tessera szerkesztőjében),
-   - az esetleges figyelmeztetések (12 entitás feletti kimaradás, saját SVG egyszerűsítése, korlát miatti ritkítás).
+   - az esetleges figyelmeztetések (12 entitás feletti kimaradás, saját SVG egyszerűsítése, korlát miatti ritkítás, kihagyott szövegek, előtagok és egyedi csőstílusok).
 4. A **Másolás vágólapra** a `schema` szöveget másolja, a **Letöltés fájlba** a teljes `hvac-drawer-tessera.json` csomagot menti.
 
 ## 3. Entitás-kiosztás (`e1`–`e12`) és támogatott domainek
@@ -53,6 +53,8 @@ A rekordokat pontosvessző (`;`), a mezőket vessző (`,`) választja el. Minden
 | Szimbólum | `S:<kind>,<x>,<y>,<rot>[,<eIdx>[,<act>[,<alarmIdx>]]]` | Legfeljebb **24 szimbólum**; `<kind>`: 2 betűs kategória; `<rot>`: `0`–`3` (90°-os lépés); `<act>`: `t` (`homeassistant.toggle`) vagy `n` (nincs). Egyedi `perform-action`/`call-service` műveleteket a plugin nem futtat, ezek `n`-ként kerülnek ki `unsupported_action` figyelmeztetéssel |
 | Felirat | `L:<x>,<y>,<eIdx>[,<prec>[,<unit>]]` | Legfeljebb **16 felirat**; entitásindex (kötelező), opcionális tizedesjegy (`0`–`4`) és szűrt mértékegység (legfeljebb 6 elválasztómentes karakter) |
 | Harang | `B:<x>,<y>,<eIdx1>[+<eIdx2>…]` | Legfeljebb **6 harang** egy vagy több entitásindexszel |
+
+A kompakt sémába nem kerülnek át a szabad szövegelemek (`texts_omitted`), a feliratok `prefix` előtagjai (`label_prefix_omitted`), valamint a csövek egyedi színe, szaggatottsága és alapértelmezettől eltérő vastagsága (`pipe_style_omitted`) — ezekről az exportáló kompatibilitási figyelmeztetést ad.
 
 ### Közegkódok (`<med>`)
 

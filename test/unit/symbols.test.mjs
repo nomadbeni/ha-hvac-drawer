@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const src = ["src/symbols/index.js", "src/symbols/kit.js", "src/symbols/heating.js", "src/symbols/library.js", "src/symbols/library3.js", "src/symbols/modern.js"]
+const src = ["src/symbols/index.js", "src/symbols/kit.js", "src/symbols/heating.js", "src/symbols/library.js", "src/symbols/library3.js", "src/symbols/library4.js", "src/symbols/modern.js"]
   .map((f) => fs.readFileSync(path.join(root, f), "utf8"))
   .join("\n");
 const ctx = vm.createContext({});
@@ -33,7 +33,13 @@ const SET3 = [
   "compressor", "vrf_indoor", "district_heating_station", "water_softener", "gas_meter",
   "electricity_meter",
 ];
-const ALL = [...SET1, ...SET2, ...SET3];
+const SET4 = [
+  "valve_4way", "valve_ball", "valve_butterfly", "valve_solenoid", "valve_pressure_reducing",
+  "dirt_separator", "air_separator", "pump_double", "shell_tube_hx", "boiler_solid",
+  "damper_motor", "electric_duct_heater", "dehumidifier", "droplet_eliminator", "mixing_box",
+  "co2_sensor", "humidity_sensor", "level_sensor", "flow_meter", "frost_thermostat",
+];
+const ALL = [...SET1, ...SET2, ...SET3, ...SET4];
 const def = (t) => run(`symbolDef(${JSON.stringify(t)})`);
 
 test("all set-1 and set-2 types are registered", () => {
@@ -90,7 +96,10 @@ test("state colour, animation and structure conventions", () => {
   }
   assert.ok(def("valve_2way_motor").position);
   assert.ok(def("valve_3way_mix").position);
+  assert.ok(def("valve_4way").position);
+  assert.ok(def("valve_butterfly").position);
   assert.ok(def("damper").position);
+  assert.ok(def("damper_motor").position);
   assert.ok(def("vav_box").position);
   assert.ok(!def("pump").position);
   assert.equal(def("valve_3way_mix").ports.map((p) => p.name).join(","), "A,B,AB");
@@ -116,7 +125,7 @@ test("manifold clamps circuits and exposes ports", () => {
   assert.equal(d.ports.length, 2 + 16);
 });
 
-test("modern style covers all 69 types and obeys safety and colour rules", () => {
+test("modern style covers all 89 types and obeys safety and colour rules", () => {
   const drawM = (t, p) => run(`symbolDraw(${JSON.stringify(t)}, ${JSON.stringify(p || {})}, "modern")`);
   for (const type of ALL) {
     const flat = def(type).draw({});

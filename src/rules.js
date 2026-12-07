@@ -6,7 +6,7 @@ const LOOKS = [
 ];
 
 const RULE_PROBLEM_CLASSES = ["problem", "safety", "smoke", "gas", "moisture", "heat"];
-const RULE_POSITION_TYPES = ["valve_2way_motor", "valve_3way_mix", "damper", "vav_box"];
+const RULE_POSITION_TYPES = ["valve_2way_motor", "valve_3way_mix", "valve_4way", "valve_butterfly", "damper", "damper_motor", "vav_box"];
 
 function ruleState(states, entityId) {
   if (!states || typeof entityId !== "string") return undefined;

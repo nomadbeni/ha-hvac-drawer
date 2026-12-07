@@ -160,6 +160,26 @@ const I18N = {
     "sym.water_softener": "Vízlágyító",
     "sym.gas_meter": "Gázmérő",
     "sym.electricity_meter": "Villanyóra",
+    "sym.valve_4way": "Négyutú keverőszelep",
+    "sym.valve_ball": "Golyóscsap",
+    "sym.valve_butterfly": "Pillangószelep",
+    "sym.valve_solenoid": "Mágnesszelep",
+    "sym.valve_pressure_reducing": "Nyomáscsökkentő szelep",
+    "sym.dirt_separator": "Iszapleválasztó",
+    "sym.air_separator": "Mikrobuborék-leválasztó",
+    "sym.pump_double": "Ikerszivattyú",
+    "sym.shell_tube_hx": "Csőköteges hőcserélő",
+    "sym.boiler_solid": "Vegyes tüzelésű / pellet kazán",
+    "sym.damper_motor": "Motoros zsalu",
+    "sym.electric_duct_heater": "Elektromos légcsatorna-fűtő",
+    "sym.dehumidifier": "Párátlanító",
+    "sym.droplet_eliminator": "Cseppfogó",
+    "sym.mixing_box": "Keverőkamra",
+    "sym.co2_sensor": "CO₂ / levegőminőség-érzékelő",
+    "sym.humidity_sensor": "Páratartalom-érzékelő",
+    "sym.level_sensor": "Szintérzékelő",
+    "sym.flow_meter": "Térfogatáram-mérő",
+    "sym.frost_thermostat": "Fagyvédelmi termosztát",
 
     "err.title": "Konfigurációs hiba",
     "err.invalid_config": "A kártya konfigurációja hibás.",
@@ -293,6 +313,26 @@ const I18N = {
     "sym.water_softener": "Water softener",
     "sym.gas_meter": "Gas meter",
     "sym.electricity_meter": "Electricity meter",
+    "sym.valve_4way": "4-way mixing valve",
+    "sym.valve_ball": "Ball valve",
+    "sym.valve_butterfly": "Butterfly valve",
+    "sym.valve_solenoid": "Solenoid valve",
+    "sym.valve_pressure_reducing": "Pressure reducing valve",
+    "sym.dirt_separator": "Dirt separator",
+    "sym.air_separator": "Air / microbubble separator",
+    "sym.pump_double": "Twin-head circulation pump",
+    "sym.shell_tube_hx": "Shell-and-tube heat exchanger",
+    "sym.boiler_solid": "Solid fuel / pellet boiler",
+    "sym.damper_motor": "Motorized damper",
+    "sym.electric_duct_heater": "Electric duct heater",
+    "sym.dehumidifier": "Dehumidifier",
+    "sym.droplet_eliminator": "Droplet eliminator",
+    "sym.mixing_box": "Mixing box",
+    "sym.co2_sensor": "CO₂ / air quality sensor",
+    "sym.humidity_sensor": "Humidity sensor",
+    "sym.level_sensor": "Level sensor",
+    "sym.flow_meter": "Flow meter",
+    "sym.frost_thermostat": "Frost protection thermostat",
 
     "err.title": "Configuration error",
     "err.invalid_config": "The card configuration is invalid.",
@@ -561,6 +601,8 @@ Object.assign(I18N.hu, {
   "ed.tessera.w_texts_omitted": "{count} statikus szöveg elem kimaradt (a Tessera plugin nem jelenít meg szabad szövegeket).",
   "ed.tessera.w_label_prefix_omitted": "{count} felirat előtagja (prefix) kimaradt a Tessera exportból.",
   "ed.tessera.w_pipe_style_omitted": "{count} cső egyedi stílusa (szín, szaggatás vagy vastagság) egyszerűsítve jelenik meg a Tesserán.",
+  "ed.tessera.w_rotation_rounded": "{count} szimbólum forgatása nem 90°-os többszörös; a Tessera plugin a legközelebbi 90°-os szögbe kerekítve jeleníti meg.",
+  "ed.tessera.w_valve_4way_simplified": "{count} négyutú szelep (valve_4way) háromutú szelepként (v3) jelenik meg a Tesserán, mert a jelenlegi Tessera firmware nem tartalmaz külön négyutú szelep rajzot.",
   "ed.err.import_empty": "Üres a szöveg.",
   "ed.err.import_too_big": "Túl nagy (legfeljebb {kb} KiB).",
   "ed.err.import_not_object": "Ez nem kártya-konfiguráció (kulcs–érték objektum kell).",
@@ -606,6 +648,7 @@ Object.assign(I18N.hu, {
   "ed.fhelp.alarm": "Hibajelző entitás: aktív állapotban hibajelzést és harangot aktivál.",
   "ed.fhelp.manual": "Kézi üzemmódot jelző entitás: aktív állapotban kéz ikont mutat.",
   "ed.fhelp.position": "Szelep- vagy zsaluállás kijelzése sávval; a min/max határok százalékra skáláznak.",
+  "ed.fhelp.rotation": "Elforgatás szöge fokban (°), tetszőleges szög megadható (pl. 0, 45, 90, 180, -45).",
   "ed.fhelp.tap_action": "Kattintás művelete. Kritikus vezérlésnél (pl. kapcsolás) kapcsold be a megerősítést.",
   "ed.fhelp.state_rules": "Egyedi állapot→megjelenés szabályok; az első illeszkedő szabály dönt.",
   "ed.fhelp.medium": "Meghatározza a cső alapértelmezett színét és stílusát.",
@@ -810,6 +853,8 @@ Object.assign(I18N.en, {
   "ed.tessera.w_texts_omitted": "{count} static text item(s) omitted (not supported by the Tessera plugin).",
   "ed.tessera.w_label_prefix_omitted": "{count} label prefix(es) omitted from Tessera export.",
   "ed.tessera.w_pipe_style_omitted": "{count} pipe(s) have custom styling (color, dashed, or width) that is simplified on Tessera.",
+  "ed.tessera.w_rotation_rounded": "{count} symbol(s) have a non-90° rotation; the Tessera plugin rounds them to the nearest 90° step.",
+  "ed.tessera.w_valve_4way_simplified": "{count} 4-way valve(s) (valve_4way) are exported as 3-way valves (v3) because the current Tessera firmware has no dedicated 4-way valve glyph.",
   "ed.err.import_empty": "The text is empty.",
   "ed.err.import_too_big": "Too large (at most {kb} KiB).",
   "ed.err.import_not_object": "This is not a card configuration (a key–value object is needed).",
@@ -855,6 +900,7 @@ Object.assign(I18N.en, {
   "ed.fhelp.alarm": "Fault entity: shows an alarm badge and triggers fault state when active.",
   "ed.fhelp.manual": "Manual override entity: displays a hand badge when active.",
   "ed.fhelp.position": "Show valve or damper position bar; min/max map the numeric value to 0–100%.",
+  "ed.fhelp.rotation": "Rotation angle in degrees (°); any angle is accepted (e.g. 0, 45, 90, 180, -45).",
   "ed.fhelp.tap_action": "Action on tap. Enable confirmation below for critical controls (e.g. toggle).",
   "ed.fhelp.state_rules": "Custom state-to-look rules; the first matching rule wins.",
   "ed.fhelp.medium": "Sets the default pipe colour and line style.",
@@ -1204,9 +1250,11 @@ function cfgSymbol(errors, item, path, id) {
   let rotation = 0;
   if (item.rotation !== undefined && item.rotation !== null) {
     const r = toNumber(item.rotation);
-    const m = r === null ? null : ((r % 360) + 360) % 360;
-    if (m === 0 || m === 90 || m === 180 || m === 270) rotation = m;
-    else cfgErr(errors, path + ".rotation", "bad_value", { field: "rotation" });
+    if (r === null) cfgErr(errors, path + ".rotation", "bad_value", { field: "rotation" });
+    else {
+      const m = Math.round((((r % 360) + 360) % 360) * 100) / 100;
+      rotation = m >= 360 ? 0 : m;
+    }
   }
   const entity = cfgEntity(errors, path + ".entity", "entity", item.entity);
   let manual = null;
@@ -1484,7 +1532,7 @@ const LOOKS = [
 ];
 
 const RULE_PROBLEM_CLASSES = ["problem", "safety", "smoke", "gas", "moisture", "heat"];
-const RULE_POSITION_TYPES = ["valve_2way_motor", "valve_3way_mix", "damper", "vav_box"];
+const RULE_POSITION_TYPES = ["valve_2way_motor", "valve_3way_mix", "valve_4way", "valve_butterfly", "damper", "damper_motor", "vav_box"];
 
 function ruleState(states, entityId) {
   if (!states || typeof entityId !== "string") return undefined;
@@ -2786,8 +2834,336 @@ const SYMBOL_KIT = (function () {
   });
 })();
 
+// ---- src/symbols/library4.js ----
+// Set 4: standard DIN 2481 / DIN EN ISO 14617 / DIN 1946 / VDI 3814 / DIN EN 62424
+// HVAC SCADA symbols. Own original SVG drawings made with the flat kit, centred on (0,0).
+(function () {
+  const k = SYMBOL_KIT;
+  const { at, stub, act, paint, K, WH, BD, BD2, LN, INK, fx, swOf, poly, box, ring, vtxt, bowH, damperV, flame } = k;
+  const port = (name, x, y, dir) => ({ name: name, x: x, y: y, dir: dir });
+  const reg = (type, def) => {
+    const [w, h] = def.size;
+    registerSymbol(type, {
+      size: def.size,
+      ports: def.ports || [],
+      position: def.position === true,
+      draw: () => paint((def.under || "") + at(-w / 2, -h / 2, def.body(w, h)) + (def.over || "")),
+    });
+  };
+  const lr = (w, y) => [port("in", -w / 2, y || 0, "w"), port("out", w / 2, y || 0, "e")];
+
+  // ---- Valves & hydraulic fittings (DIN EN ISO 14617-8 / -12, DIN 2481) ----
+
+  // 4-way mixing valve: four opposing triangles meeting at the centre.
+  reg("valve_4way", {
+    size: [40, 40],
+    ports: [port("A", -20, 0, "w"), port("B", 20, 0, "e"), port("C", 0, -20, "n"), port("D", 0, 20, "s")],
+    position: true,
+    body: (w, h) => {
+      const s = swOf(w, h), cx = w / 2, cy = h / 2, a = w * 0.24, b = w * 0.44;
+      const c = act(K.gray);
+      return (
+        bowH(cx, cy, b, a, c, c, s) +
+        `<path d="${poly([[cx - a, cy - b], [cx + a, cy - b], [cx, cy]])}${poly([[cx - a, cy + b], [cx + a, cy + b], [cx, cy]])}" fill="${c}" stroke="${LN}" stroke-width="${s}" stroke-linejoin="round"/>` +
+        `<circle cx="${fx(cx)}" cy="${fx(cy)}" r="${fx(w * 0.08)}" fill="${WH}" stroke="${LN}" stroke-width="${fx(s * 0.9)}"/>`
+      );
+    },
+  });
+
+  // Ball valve (ISO 14617-8): opposing triangles with central ball circle.
+  reg("valve_ball", {
+    size: [40, 30],
+    ports: lr(40),
+    body: (w, h) => k.ballValve(w, h, act(K.gray)),
+  });
+
+  // Butterfly valve (ISO 14617-8): two end flanges with diagonal disc and spindle dot.
+  reg("valve_butterfly", {
+    size: [40, 34],
+    ports: lr(40),
+    position: true,
+    body: (w, h) => {
+      const s = swOf(w, h), cx = w / 2, cy = h / 2;
+      const c = act(K.gray);
+      return (
+        `<path d="M${fx(w * 0.08)} ${fx(h * 0.14)}V${fx(h * 0.86)}M${fx(w * 0.92)} ${fx(h * 0.14)}V${fx(h * 0.86)}" stroke="${LN}" stroke-width="${fx(s * 1.3)}" stroke-linecap="round"/>` +
+        `<path d="M${fx(w * 0.12)} ${fx(h * 0.24)}L${fx(w * 0.88)} ${fx(h * 0.76)}" stroke="${c}" stroke-width="${fx(s * 2.4)}" stroke-linecap="round"/>` +
+        `<path d="M${fx(w * 0.12)} ${fx(h * 0.24)}L${fx(w * 0.88)} ${fx(h * 0.76)}" stroke="${LN}" stroke-width="${fx(s * 0.7)}" stroke-linecap="round"/>` +
+        `<circle cx="${fx(cx)}" cy="${fx(cy)}" r="${fx(Math.min(w, h) * 0.14)}" fill="${WH}" stroke="${LN}" stroke-width="${s}"/>`
+      );
+    },
+  });
+
+  // Solenoid valve (ISO 14617-8): 2-way valve body + electromagnetic coil square on top.
+  reg("valve_solenoid", {
+    size: [40, 50],
+    ports: lr(40, 8),
+    body: (w, h) => {
+      const s = swOf(w, h), cx = w / 2, vy = h * 0.66;
+      const bw = w * 0.46, bh = h * 0.3, bx = cx - bw / 2, by = s / 2;
+      const c = act(K.gray);
+      return (
+        `<path d="M${fx(cx)} ${fx(by + bh)}V${fx(vy)}" stroke="${LN}" stroke-width="${fx(s * 1.3)}"/>` +
+        `<rect x="${fx(bx)}" y="${fx(by)}" width="${fx(bw)}" height="${fx(bh)}" rx="2" fill="${WH}" stroke="${LN}" stroke-width="${s}"/>` +
+        `<path d="M${fx(bx + bw * 0.18)} ${fx(by + bh * 0.82)}L${fx(bx + bw * 0.82)} ${fx(by + bh * 0.18)}" stroke="${LN}" stroke-width="${fx(s * 1.1)}" stroke-linecap="round"/>` +
+        bowH(cx, vy, w * 0.44, h * 0.22, c, c, s)
+      );
+    },
+  });
+
+  // Pressure reducing valve (DIN 2481 / ISO 14617-8): 2-way body, diaphragm dome and downstream impulse line.
+  reg("valve_pressure_reducing", {
+    size: [40, 44],
+    ports: lr(40, 6),
+    body: (w, h) => {
+      const s = swOf(w, h), cx = w / 2, vy = h * 0.64, dy = h * 0.28, r = w * 0.24;
+      const c = act(K.gray);
+      return (
+        `<path d="M${fx(cx)} ${fx(dy)}V${fx(vy)}" stroke="${LN}" stroke-width="${fx(s * 1.2)}"/>` +
+        `<path d="M${fx(cx - r)} ${fx(dy)}A${fx(r)} ${fx(r)} 0 0 1 ${fx(cx + r)} ${fx(dy)}Z" fill="${BD}" stroke="${LN}" stroke-width="${s}"/>` +
+        `<path d="M${fx(cx + r)} ${fx(dy - r * 0.3)}H${fx(w * 0.88)}V${fx(vy)}" fill="none" stroke="${LN}" stroke-width="${fx(s * 0.85)}" stroke-dasharray="${fx(s * 2)} ${fx(s * 1.4)}"/>` +
+        bowH(cx, vy, w * 0.44, h * 0.22, c, c, s)
+      );
+    },
+  });
+
+  // Dirt / sludge separator (DIN 2481 / ISO 14617-12): vertical chamber with internal mesh baffle and drain.
+  reg("dirt_separator", {
+    size: [40, 70],
+    ports: [port("in", -20, -10, "w"), port("out", 20, -10, "e"), port("drain", 0, 35, "s")],
+    under: stub("M-20 -10 H-14 M14 -10 H20 M0 28 V35"),
+    body: (w, h) => {
+      const s = swOf(w, h), c = act(K.gray);
+      return (
+        at(w * 0.14, h * 0.06, k.tank(w * 0.72, h * 0.82, BD)) +
+        `<path d="M${fx(w * 0.24)} ${fx(h * 0.28)}L${fx(w * 0.76)} ${fx(h * 0.52)}" stroke="${LN}" stroke-width="${fx(s * 1.1)}" stroke-dasharray="${fx(s * 2)} ${fx(s * 1.5)}"/>` +
+        `<path d="M${fx(w * 0.24)} ${fx(h * 0.68)}H${fx(w * 0.76)}L${fx(w * 0.5)} ${fx(h * 0.82)}Z" fill="${c}" stroke="${LN}" stroke-width="${fx(s * 0.8)}" stroke-linejoin="round"/>`
+      );
+    },
+  });
+
+  // Air / microbubble separator (DIN 2481 / ISO 14617-12): vertical chamber with bubbles and top vent cap.
+  reg("air_separator", {
+    size: [40, 70],
+    ports: [port("in", -20, 10, "w"), port("out", 20, 10, "e"), port("vent", 0, -35, "n")],
+    under: stub("M-20 10 H-14 M14 10 H20 M0 -35 V-28"),
+    body: (w, h) => {
+      const s = swOf(w, h), c = act(K.water);
+      return (
+        `<rect x="${fx(w * 0.36)}" y="${fx(h * 0.02)}" width="${fx(w * 0.28)}" height="${fx(h * 0.1)}" rx="2" fill="${BD2}" stroke="${LN}" stroke-width="${fx(s * 0.9)}"/>` +
+        at(w * 0.14, h * 0.12, k.tank(w * 0.72, h * 0.82, BD)) +
+        `<circle cx="${fx(w * 0.44)}" cy="${fx(h * 0.56)}" r="${fx(w * 0.06)}" fill="${c}" stroke="${LN}" stroke-width="${fx(s * 0.7)}"/>` +
+        `<circle cx="${fx(w * 0.58)}" cy="${fx(h * 0.42)}" r="${fx(w * 0.07)}" fill="${c}" stroke="${LN}" stroke-width="${fx(s * 0.7)}"/>` +
+        `<circle cx="${fx(w * 0.48)}" cy="${fx(h * 0.28)}" r="${fx(w * 0.08)}" fill="${c}" stroke="${LN}" stroke-width="${fx(s * 0.7)}"/>`
+      );
+    },
+  });
+
+  // ---- Pumps, heat exchangers & heat sources (DIN EN ISO 14617-9 / -11) ----
+
+  // Twin-head (double) circulation pump (DIN 2481 / ISO 14617-9): two pump circles in common housing.
+  reg("pump_double", {
+    size: [60, 40],
+    ports: lr(60),
+    under: stub("M-30 0 H-24 M24 0 H30"),
+    body: (w, h) => {
+      const s = swOf(w, h), r = h * 0.38, c = act(K.green);
+      const one = (cx) => {
+        const rx = r * 0.82;
+        return (
+          `<circle cx="${fx(cx)}" cy="${fx(h / 2)}" r="${fx(r)}" fill="${BD}" stroke="${LN}" stroke-width="${s}"/>` +
+          `<path d="${poly([[cx + rx, h / 2], [cx - rx * 0.5, h / 2 - rx * 0.86], [cx - rx * 0.5, h / 2 + rx * 0.86]])}" fill="${c}" stroke="${LN}" stroke-width="${fx(s * 0.9)}" stroke-linejoin="round"/>`
+        );
+      };
+      return (
+        `<rect x="${fx(w * 0.08)}" y="${fx(h * 0.08)}" width="${fx(w * 0.84)}" height="${fx(h * 0.84)}" rx="${fx(h * 0.42)}" fill="${BD2}" stroke="${LN}" stroke-width="${s}"/>` +
+        one(w * 0.31) + one(w * 0.69)
+      );
+    },
+  });
+
+  // Shell-and-tube heat exchanger (DIN 2481 / ISO 14617-11): horizontal capsule shell with internal coil.
+  reg("shell_tube_hx", {
+    size: [90, 44],
+    ports: [
+      port("primary_in", -45, -10, "w"), port("primary_out", -45, 10, "w"),
+      port("secondary_in", 45, -10, "e"), port("secondary_out", 45, 10, "e"),
+    ],
+    under: stub("M-45 -10 H-38 M-45 10 H-38 M38 -10 H45 M38 10 H45"),
+    body: (w, h) => {
+      const s = swOf(w, h), c = act(K.orange);
+      return (
+        `<rect x="${fx(w * 0.08)}" y="${fx(s / 2)}" width="${fx(w * 0.84)}" height="${fx(h - s)}" rx="${fx(h * 0.44)}" fill="${BD}" stroke="${LN}" stroke-width="${s}"/>` +
+        `<path d="M${fx(w * 0.08)} ${fx(h * 0.27)}H${fx(w * 0.68)}C${fx(w * 0.82)} ${fx(h * 0.27)} ${fx(w * 0.82)} ${fx(h * 0.73)} ${fx(w * 0.68)} ${fx(h * 0.73)}H${fx(w * 0.08)}" fill="none" stroke="${c}" stroke-width="${fx(s * 1.9)}" stroke-linecap="round"/>` +
+        `<path d="M${fx(w * 0.24)} ${fx(s)}V${fx(h - s)}M${fx(w * 0.76)} ${fx(s)}V${fx(h - s)}" stroke="${LN}" stroke-width="${fx(s * 0.9)}"/>`
+      );
+    },
+  });
+
+  // Solid fuel / biomass / pellet boiler (DIN 2481 / ISO 14617-11): boiler cabinet with grate and flame.
+  reg("boiler_solid", {
+    size: [80, 80],
+    ports: [port("flow", 20, -40, "n"), port("return", -20, 40, "s")],
+    body: (w, h) => {
+      const s = swOf(w, h), c = act(K.orange);
+      return (
+        box(w, h, BD, 5) +
+        `<rect x="${fx(w * 0.14)}" y="${fx(h * 0.14)}" width="${fx(w * 0.72)}" height="${fx(h * 0.56)}" rx="3" fill="${WH}" stroke="${LN}" stroke-width="${fx(s * 0.9)}"/>` +
+        `<path d="${flame(w * 0.5, h * 0.58, w * 0.34, h * 0.34)}" fill="${c}" stroke="${LN}" stroke-width="${fx(s * 0.9)}" stroke-linejoin="round"/>` +
+        `<path d="M${fx(w * 0.18)} ${fx(h * 0.64)}H${fx(w * 0.82)}" stroke="${LN}" stroke-width="${fx(s * 1.5)}" stroke-dasharray="${fx(w * 0.07)} ${fx(w * 0.05)}"/>` +
+        `<rect x="${fx(w * 0.22)}" y="${fx(h * 0.76)}" width="${fx(w * 0.56)}" height="${fx(h * 0.12)}" rx="2" fill="${BD2}" stroke="${LN}" stroke-width="${fx(s * 0.8)}"/>`
+      );
+    },
+  });
+
+  // ---- Ventilation / AHU (DIN 1946 / DIN EN 12792 / ISO 14617) ----
+
+  // Motorized damper (DIN 1946 / ISO 14617-8): damper blade with "M" actuator box on top.
+  reg("damper_motor", {
+    size: [34, 96],
+    ports: lr(34, 8),
+    position: true,
+    body: (w, h) => {
+      const s = swOf(w, h), aw = w * 0.72, ah = 18, ax = (w - aw) / 2;
+      return (
+        `<rect x="${fx(ax)}" y="${fx(s / 2)}" width="${fx(aw)}" height="${fx(ah)}" rx="2" fill="${WH}" stroke="${LN}" stroke-width="${s}"/>` +
+        vtxt("M", w / 2, ah / 2 + s / 2, 11, true) +
+        at(2, ah, damperV(w - 4, h - ah, act(K.gray)))
+      );
+    },
+  });
+
+  // Electric duct heater (DIN 1946 / ISO 14617-11): duct box with zigzag heating resistor and lightning mark.
+  reg("electric_duct_heater", {
+    size: [40, 80],
+    ports: lr(40),
+    body: (w, h) => {
+      const s = swOf(w, h), c = act(K.red);
+      const pts = [];
+      const n = 5;
+      for (let i = 0; i <= n; i++) pts.push([i % 2 ? w * 0.72 : w * 0.28, h * 0.14 + (h * 0.52 * i) / n]);
+      const zig = pts.map((p, i) => (i ? "L" : "M") + fx(p[0]) + " " + fx(p[1])).join("");
+      return (
+        box(w, h, BD, 2) +
+        `<path d="${zig}" fill="none" stroke="${c}" stroke-width="${fx(s * 2)}" stroke-linejoin="round" stroke-linecap="round"/>` +
+        `<path d="${poly([[w * 0.54, h * 0.7], [w * 0.34, h * 0.83], [w * 0.5, h * 0.83], [w * 0.44, h * 0.94], [w * 0.66, h * 0.8], [w * 0.5, h * 0.8]])}" fill="${K.yellow}" stroke="${LN}" stroke-width="${fx(s * 0.7)}" stroke-linejoin="round"/>`
+      );
+    },
+  });
+
+  // Dehumidifier (DIN 1946): duct box with cooling triangle and water droplet drain.
+  reg("dehumidifier", {
+    size: [40, 80],
+    ports: [port("in", -20, 0, "w"), port("out", 20, 0, "e"), port("drain", 0, 40, "s")],
+    body: (w, h) => {
+      const s = swOf(w, h), c = act(K.blue);
+      return (
+        box(w, h, BD, 2) +
+        `<path d="${poly([[s / 2, h * 0.58], [s / 2, s / 2], [w - s / 2, s / 2]])}" fill="${c}" stroke="${LN}" stroke-width="${s}"/>` +
+        `<path d="M${fx(w * 0.5)} ${fx(h * 0.62)}C${fx(w * 0.68)} ${fx(h * 0.76)} ${fx(w * 0.68)} ${fx(h * 0.9)} ${fx(w * 0.5)} ${fx(h * 0.9)}C${fx(w * 0.32)} ${fx(h * 0.9)} ${fx(w * 0.32)} ${fx(h * 0.76)} ${fx(w * 0.5)} ${fx(h * 0.62)}Z" fill="${K.water}" stroke="${LN}" stroke-width="${fx(s * 0.8)}"/>`
+      );
+    },
+  });
+
+  // Droplet eliminator (DIN 1946): duct box with parallel chevron baffle plates.
+  reg("droplet_eliminator", {
+    size: [36, 80],
+    ports: lr(36),
+    body: (w, h) => {
+      const s = swOf(w, h);
+      const zig = (dx) => {
+        let d = "";
+        for (let i = 0; i <= 5; i++) {
+          d += (i ? "L" : "M") + fx(dx + (i % 2 ? w * 0.16 : 0)) + " " + fx(h * 0.08 + (h * 0.84 * i) / 5);
+        }
+        return `<path d="${d}" fill="none" stroke="${LN}" stroke-width="${fx(s * 1.15)}" stroke-linejoin="round"/>`;
+      };
+      return box(w, h, BD, 2) + zig(w * 0.2) + zig(w * 0.56);
+    },
+  });
+
+  // Mixing box / chamber (DIN 1946): 3-port AHU chamber with two opposing damper blades.
+  reg("mixing_box", {
+    size: [70, 70],
+    ports: [port("in1", -35, 0, "w"), port("in2", 0, -35, "n"), port("out", 35, 0, "e")],
+    body: (w, h) => {
+      const s = swOf(w, h), c = act(K.gray);
+      return (
+        box(w, h, BD, 3) +
+        `<path d="M${fx(w * 0.12)} ${fx(h * 0.26)}L${fx(w * 0.24)} ${fx(h * 0.74)}" stroke="${c}" stroke-width="${fx(s * 2.2)}" stroke-linecap="round"/>` +
+        `<circle cx="${fx(w * 0.18)}" cy="${fx(h * 0.5)}" r="${fx(s * 1.6)}" fill="${WH}" stroke="${LN}" stroke-width="${s}"/>` +
+        `<path d="M${fx(w * 0.28)} ${fx(h * 0.14)}L${fx(w * 0.72)} ${fx(h * 0.24)}" stroke="${c}" stroke-width="${fx(s * 2.2)}" stroke-linecap="round"/>` +
+        `<circle cx="${fx(w * 0.5)}" cy="${fx(h * 0.19)}" r="${fx(s * 1.6)}" fill="${WH}" stroke="${LN}" stroke-width="${s}"/>` +
+        `<path d="M${fx(w * 0.42)} ${fx(h * 0.58)}H${fx(w * 0.82)}M${fx(w * 0.72)} ${fx(h * 0.48)}L${fx(w * 0.82)} ${fx(h * 0.58)}L${fx(w * 0.72)} ${fx(h * 0.68)}" fill="none" stroke="${INK}" stroke-width="${fx(s * 1.1)}" stroke-linecap="round" stroke-linejoin="round"/>`
+      );
+    },
+  });
+
+  // ---- Measurement & instrumentation (DIN EN 62424 / VDI 3814 / ISO 14617-5) ----
+
+  // Probe sensor helper (circle head + stem).
+  const probeSensor = (type, label, h) =>
+    reg(type, {
+      size: [24, h || 34],
+      ports: [port("tap", 0, (h || 34) / 2, "s")],
+      body: (w, hh) => {
+        const s = swOf(w, hh);
+        return `<path d="M${fx(w / 2)} ${fx(w)}V${fx(hh)}" stroke="${LN}" stroke-width="${fx(s * 1.8)}"/>` +
+          k.lettered(w, w, act(WH), label, true);
+      },
+    });
+
+  // CO2 / air quality sensor (VDI 3814 / DIN EN 62424: Q / CO2).
+  probeSensor("co2_sensor", "CO₂", 34);
+
+  // Humidity sensor (VDI 3814 / DIN EN 62424: % / rH).
+  probeSensor("humidity_sensor", "%", 34);
+
+  // Level sensor (VDI 3814 / DIN EN 62424: L + level ticks on probe).
+  reg("level_sensor", {
+    size: [24, 38],
+    ports: [port("tap", 0, 19, "s")],
+    body: (w, h) => {
+      const s = swOf(w, h);
+      return (
+        `<path d="M${fx(w / 2)} ${fx(w)}V${fx(h)}M${fx(w * 0.34)} ${fx(h * 0.78)}H${fx(w * 0.66)}M${fx(w * 0.34)} ${fx(h * 0.9)}H${fx(w * 0.66)}" stroke="${LN}" stroke-width="${fx(s * 1.4)}" stroke-linecap="round"/>` +
+        k.lettered(w, w, act(WH), "L", true)
+      );
+    },
+  });
+
+  // Flow meter (ISO 14617-5 / DIN EN 62424): inline venturi arcs + "F" circle.
+  reg("flow_meter", {
+    size: [40, 34],
+    ports: lr(40),
+    body: (w, h) => {
+      const s = swOf(w, h), c = act(WH);
+      return (
+        `<path d="M${fx(w * 0.04)} ${fx(h * 0.5)}H${fx(w * 0.96)}" stroke="${LN}" stroke-width="${fx(s * 1.3)}"/>` +
+        `<path d="M${fx(w * 0.14)} ${fx(h * 0.24)}Q${fx(w * 0.26)} ${fx(h * 0.5)} ${fx(w * 0.14)} ${fx(h * 0.76)}M${fx(w * 0.86)} ${fx(h * 0.24)}Q${fx(w * 0.74)} ${fx(h * 0.5)} ${fx(w * 0.86)} ${fx(h * 0.76)}" fill="none" stroke="${LN}" stroke-width="${fx(s * 1.1)}"/>` +
+        at((w - 24) / 2, (h - 24) / 2, k.lettered(24, 24, c, "F", true))
+      );
+    },
+  });
+
+  // Frost protection thermostat (DIN 1946 / VDI 3814): housing with snowflake + capillary line.
+  reg("frost_thermostat", {
+    size: [30, 36],
+    ports: [port("tap", 0, 18, "s")],
+    body: (w, h) => {
+      const s = swOf(w, h), cx = w / 2, cy = w * 0.44, r = w * 0.24;
+      const c = act(K.blue);
+      return (
+        `<path d="M${fx(cx)} ${fx(w * 0.86)}V${fx(h)}" stroke="${LN}" stroke-width="${fx(s * 1.4)}" stroke-dasharray="${fx(s * 1.6)} ${fx(s * 1.2)}"/>` +
+        box(w, w * 0.88, WH, 4) +
+        `<path d="M${fx(cx)} ${fx(cy - r)}V${fx(cy + r)}M${fx(cx - r)} ${fx(cy)}H${fx(cx + r)}M${fx(cx - r * 0.7)} ${fx(cy - r * 0.7)}L${fx(cx + r * 0.7)} ${fx(cy + r * 0.7)}M${fx(cx + r * 0.7)} ${fx(cy - r * 0.7)}L${fx(cx - r * 0.7)} ${fx(cy + r * 0.7)}" stroke="${c}" stroke-width="${fx(s * 1.2)}" stroke-linecap="round"/>`
+      );
+    },
+  });
+})();
+
 // ---- src/symbols/modern.js ----
-// Modern 2.5D layered HMI symbol style for all 69 built-in symbols.
+// Modern 2.5D layered HMI symbol style for all 89 built-in symbols.
 // Pure static SVG markup using CSS custom properties only (no literal hex
 // colours, no url() refs), keeping the exact sizes and ports of the base
 // definitions so switching between "flat" and "modern" never shifts pipes.
@@ -3759,6 +4135,252 @@ const SYMBOL_KIT = (function () {
       `<path d="${poly([[2, -10.5], [-6.5, 1.5], [-0.5, 1.5], [-2.5, 10.5], [6.5, -1.5], [0.5, -1.5]])}" fill="${c}" stroke="${LN}" stroke-width=".9" stroke-linejoin="round"/>`
     );
   });
+
+  // ==========================================================================
+  // SET 4: Standard DIN / EN ISO 14617 / DIN 1946 / VDI 3814 (20 symbols)
+  // ==========================================================================
+
+  regM("valve_4way", () => {
+    const c = act(K.teal);
+    return (
+      flangeH(-20, 0, -1, 8, 6) +
+      flangeH(20, 0, 1, 8, 6) +
+      flangeV(0, -20, -1, 8, 6) +
+      flangeV(0, 20, 1, 8, 6) +
+      mRing(0, 0, 12, 1.3, true) +
+      `<path d="M-9 0 H9 M0 -9 V9" stroke="${c}" stroke-width="3" stroke-linecap="round"/>` +
+      `<circle cx="0" cy="0" r="3.4" fill="${MID}" stroke="${LN}" stroke-width="1"/>`
+    );
+  });
+
+  regM("valve_ball", () => {
+    const c = act(K.teal);
+    return (
+      flangeH(-20, 0, -1, 8, 6) +
+      flangeH(20, 0, 1, 8, 6) +
+      mRing(0, 0, 11, 1.3, true) +
+      `<circle cx="0" cy="0" r="6.2" fill="${c}" stroke="${LN}" stroke-width="1.1"/>` +
+      `<path d="M-5.5 0 H5.5" stroke="${DK}" stroke-width="2.2" stroke-linecap="round"/>` +
+      `<circle cx="-2" cy="-2" r="1.4" fill="${HI}" fill-opacity=".65"/>`
+    );
+  });
+
+  regM("valve_butterfly", () => {
+    const c = act(K.teal);
+    return (
+      flangeH(-20, 0, -1, 10, 5) +
+      flangeH(20, 0, 1, 10, 5) +
+      at(-14, -15, mBox(28, 30, 4, MID)) +
+      `<rect x="-10" y="-11" width="20" height="22" rx="2.5" fill="${DK}" stroke="${LN}" stroke-width="1"/>` +
+      `<path d="M-7 -8 L7 8" stroke="${c}" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<circle cx="0" cy="0" r="3" fill="${HI}" stroke="${LN}" stroke-width="1"/>`
+    );
+  });
+
+  regM("valve_solenoid", () => {
+    const c = act(K.teal);
+    return (
+      flangeH(-20, 8, -1, 8, 6) +
+      flangeH(20, 8, 1, 8, 6) +
+      `<rect x="-2" y="-7" width="4" height="10" fill="${MID}" stroke="${LN}" stroke-width="1"/>` +
+      at(-10, -24, mBox(20, 18, 3, MID)) +
+      ledBar(-7, -21, 14, 4, c) +
+      `<path d="M-5 -10 L5 -15" stroke="${LN}" stroke-width="1.4" stroke-linecap="round"/>` +
+      mRing(0, 8, 9.5, 1.2, true) +
+      `<rect x="-6.5" y="6.2" width="13" height="3.6" rx="1.6" fill="${c}"/>`
+    );
+  });
+
+  regM("valve_pressure_reducing", () => {
+    const c = act(K.teal);
+    return (
+      flangeH(-20, 6, -1, 8, 6) +
+      flangeH(20, 6, 1, 8, 6) +
+      `<rect x="-2" y="-10" width="4" height="12" fill="${MID}" stroke="${LN}" stroke-width="1"/>` +
+      `<path d="M-11 -9 A11 11 0 0 1 11 -9 Z" fill="${MID}" stroke="${LN}" stroke-width="1.3"/>` +
+      `<path d="M-7 -12 A8 8 0 0 1 7 -12" fill="none" stroke="${HI}" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".75"/>` +
+      `<path d="M11 -12 H16 V6" fill="none" stroke="${LN}" stroke-width="1" stroke-dasharray="2.5 1.8"/>` +
+      mRing(0, 6, 9.5, 1.2, true) +
+      `<rect x="-6.5" y="4.2" width="13" height="3.6" rx="1.6" fill="${c}"/>`
+    );
+  });
+
+  regM("dirt_separator", () => {
+    const c = act(K.gray);
+    return (
+      flangeH(-20, -10, -1, 7, 5) +
+      flangeH(20, -10, 1, 7, 5) +
+      flangeV(0, 35, 1, 6, 6) +
+      at(-15, -31, mBox(30, 60, 10, MID)) +
+      `<rect x="-10" y="-23" width="20" height="44" rx="5" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
+      `<path d="M-8 -12 L8 2" stroke="${HI}" stroke-width="1.4" stroke-dasharray="2.5 2"/>` +
+      `<path d="M-8 10 H8 L0 19 Z" fill="${c}" stroke="${LN}" stroke-width=".9"/>`
+    );
+  });
+
+  regM("air_separator", () => {
+    const c = act(CYAN);
+    return (
+      flangeH(-20, 10, -1, 7, 5) +
+      flangeH(20, 10, 1, 7, 5) +
+      flangeV(0, -35, -1, 6, 6) +
+      at(-8, -30, mBox(16, 8, 2, RIM)) +
+      at(-15, -23, mBox(30, 56, 10, MID)) +
+      `<rect x="-10" y="-16" width="20" height="42" rx="5" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
+      `<circle cx="-3" cy="8" r="2.2" fill="${c}"/>` +
+      `<circle cx="3.5" cy="-1" r="2.8" fill="${c}"/>` +
+      `<circle cx="-1" cy="-9.5" r="3.2" fill="${c}"/>`
+    );
+  });
+
+  regM("pump_double", () => {
+    const c = act(K.green);
+    const head = (cx) =>
+      mRing(cx, 0, 12.5, 1.3, true) +
+      `<circle cx="${cx}" cy="0" r="9.2" fill="none" stroke="${c}" stroke-width="1.4" stroke-opacity=".4"/>` +
+      at(cx, 0, `<g class="hd-spin">${impeller(8, c, 6)}</g>`) +
+      `<circle cx="${cx}" cy="0" r="2.8" fill="${MID}" stroke="${LN}" stroke-width=".9"/>`;
+    return (
+      flangeH(-30, 0, -1, 8, 5) +
+      flangeH(30, 0, 1, 8, 5) +
+      at(-26, -17, mBox(52, 34, 15, MID)) +
+      head(-11.5) + head(11.5)
+    );
+  });
+
+  regM("shell_tube_hx", () => {
+    const c = act(WARM);
+    return (
+      flangeH(-45, -10, -1, 7, 6) +
+      flangeH(-45, 10, -1, 7, 6) +
+      flangeH(45, -10, 1, 7, 6) +
+      flangeH(45, 10, 1, 7, 6) +
+      at(-40, -21, mBox(80, 42, 18, MID)) +
+      `<rect x="-32" y="-14" width="64" height="28" rx="11" fill="${DK}" stroke="${LN}" stroke-width="1.2"/>` +
+      `<path d="M-30 -7 H18 C27 -7 27 7 18 7 H-30" fill="none" stroke="${c}" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<path d="M-20 -14 V14 M20 -14 V14" stroke="${RIM}" stroke-width="1.4"/>`
+    );
+  });
+
+  regM("boiler_solid", () => {
+    const c = act(WARM);
+    return (
+      flangeV(20, -40, -1, 8, 6) +
+      flangeV(-20, 40, 1, 8, 6) +
+      at(-37, -36, mBox(74, 72, 6, MID)) +
+      ledBar(-28, -30, 56, 5.5, c) +
+      `<rect x="-26" y="-20" width="52" height="36" rx="4" fill="${DK}" stroke="${LN}" stroke-width="1.2"/>` +
+      `<path d="${flame(0, 10, 22, 24)}" fill="${c}" stroke="${LN}" stroke-width="1" stroke-linejoin="round"/>` +
+      `<path d="M-21 12 H21" stroke="${HI}" stroke-width="2" stroke-dasharray="5 3"/>` +
+      `<rect x="-22" y="21" width="44" height="9" rx="2" fill="${RIM}" stroke="${LN}" stroke-width="1"/>`
+    );
+  });
+
+  regM("damper_motor", () => {
+    const c = act(K.teal);
+    return (
+      mActuator(0, -47, 24, 17, c) +
+      at(-16, -28, mBox(32, 75, 3, MID)) +
+      `<rect x="-11" y="-22" width="22" height="63" rx="2" fill="${DK}" stroke="${LN}" stroke-width="1"/>` +
+      `<path d="M-5 -16 L5 34" stroke="${c}" stroke-width="4" stroke-linecap="round"/>` +
+      `<circle cx="0" cy="9" r="3.4" fill="${HI}" stroke="${LN}" stroke-width="1"/>`
+    );
+  });
+
+  regM("electric_duct_heater", () => {
+    const c = act(HOT);
+    return (
+      at(-19, -39, mBox(38, 78, 3, MID)) +
+      `<rect x="-14" y="-33" width="28" height="48" rx="2" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
+      `<path d="M-8 -28 L8 -20 L-8 -12 L8 -4 L-8 4 L8 11" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` +
+      `<path d="${poly([[2, 18], [-6, 28], [0, 28], [-2, 36], [6, 26], [0, 26]])}" fill="${K.yellow}" stroke="${LN}" stroke-width=".9" stroke-linejoin="round"/>`
+    );
+  });
+
+  regM("dehumidifier", () => {
+    const c = act(COOL);
+    return (
+      flangeV(0, 40, 1, 6, 5) +
+      at(-19, -39, mBox(38, 75, 3, MID)) +
+      `<rect x="-14" y="-33" width="28" height="44" rx="2" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
+      `<path d="${poly([[-12, 9], [-12, -31], [12, -31]])}" fill="${c}" fill-opacity=".85" stroke="${LN}" stroke-width="1"/>` +
+      `<path d="M0 14 C6 22 6 31 0 31 C-6 31 -6 22 0 14 Z" fill="${CYAN}" stroke="${LN}" stroke-width="1"/>`
+    );
+  });
+
+  regM("droplet_eliminator", () => {
+    const zig = (dx) => {
+      let d = "";
+      for (let i = 0; i <= 5; i++) d += (i ? "L" : "M") + fx(dx + (i % 2 ? 5.5 : 0)) + " " + fx(-31 + (62 * i) / 5);
+      return `<path d="${d}" fill="none" stroke="${HI}" stroke-width="2" stroke-linejoin="round"/>`;
+    };
+    return (
+      at(-17, -39, mBox(34, 78, 3, MID)) +
+      `<rect x="-12" y="-33" width="24" height="66" rx="2" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
+      zig(-9) + zig(2)
+    );
+  });
+
+  regM("mixing_box", () => {
+    const c = act(K.teal);
+    return (
+      at(-34, -34, mBox(68, 68, 5, MID)) +
+      `<rect x="-27" y="-27" width="54" height="54" rx="3" fill="${DK}" stroke="${LN}" stroke-width="1.2"/>` +
+      `<path d="M-23 -14 L-15 16" stroke="${c}" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<circle cx="-19" cy="1" r="2.8" fill="${HI}" stroke="${LN}" stroke-width=".9"/>` +
+      `<path d="M-14 -21 L16 -15" stroke="${c}" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<circle cx="1" cy="-18" r="2.8" fill="${HI}" stroke="${LN}" stroke-width=".9"/>` +
+      `<path d="M-4 6 H20 M13 0 L20 6 L13 12" fill="none" stroke="${HI}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
+    );
+  });
+
+  const mProbe = (type, label, h) =>
+    regM(type, () => {
+      const c = act(CYAN);
+      const hh = h || 34;
+      return (
+        `<rect x="-2" y="${fx(12 - hh / 2)}" width="4" height="${fx(hh - 12)}" fill="${MID}" stroke="${LN}" stroke-width="1"/>` +
+        mRing(0, 12 - hh / 2, 11.5, 1.3, true) +
+        `<circle cx="0" cy="${fx(12 - hh / 2)}" r="8.2" fill="none" stroke="${c}" stroke-width="1.4" stroke-opacity=".55"/>` +
+        vtxt(label, 0, 12 - hh / 2, label.length > 2 ? 6.6 : 9.2, true, false, HI)
+      );
+    });
+
+  mProbe("co2_sensor", "CO₂", 34);
+  mProbe("humidity_sensor", "%", 34);
+
+  regM("level_sensor", () => {
+    const c = act(CYAN);
+    return (
+      `<rect x="-2" y="-7" width="4" height="26" fill="${MID}" stroke="${LN}" stroke-width="1"/>` +
+      `<path d="M-5 10 H5 M-5 15 H5" stroke="${HI}" stroke-width="1.6" stroke-linecap="round"/>` +
+      mRing(0, -7, 11.5, 1.3, true) +
+      `<circle cx="0" cy="-7" r="8.2" fill="none" stroke="${c}" stroke-width="1.4" stroke-opacity=".55"/>` +
+      vtxt("L", 0, -7, 9.2, true, false, HI)
+    );
+  });
+
+  regM("flow_meter", () => {
+    const c = act(CYAN);
+    return (
+      flangeH(-20, 0, -1, 7, 5) +
+      flangeH(20, 0, 1, 7, 5) +
+      `<rect x="-15" y="-3" width="30" height="6" fill="${MID}" stroke="${LN}" stroke-width="1"/>` +
+      mRing(0, 0, 12.5, 1.3, true) +
+      `<circle cx="0" cy="0" r="9" fill="none" stroke="${c}" stroke-width="1.5" stroke-opacity=".55"/>` +
+      vtxt("F", 0, 0, 9.5, true, false, HI)
+    );
+  });
+
+  regM("frost_thermostat", () => {
+    const c = act(CYAN);
+    return (
+      `<path d="M0 9 V18" stroke="${LN}" stroke-width="2" stroke-dasharray="2.5 1.5"/>` +
+      at(-14, -17, mBox(28, 26, 4, MID)) +
+      `<rect x="-10" y="-13" width="20" height="18" rx="2" fill="${DK}" stroke="${LN}" stroke-width="1"/>` +
+      `<path d="M0 -10 V2 M-6 -4 H6 M-4.2 -8.2 L4.2 0.2 M4.2 -8.2 L-4.2 0.2" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`
+    );
+  });
 })();
 
 // ---- src/symbols/custom.js ----
@@ -4105,22 +4727,25 @@ const ED_PORT_EPS = 0.5;
 
 // Palette categories. Types missing here fall into "other" (see edPaletteGroups).
 const ED_CATEGORIES = [
-  ["heat_source", ["boiler_gas", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "solar_collector", "pv_panel", "district_heating_station"]],
-  ["storage", ["buffer_tank", "dhw_tank", "chilled_water_tank", "expansion_vessel", "hydraulic_separator", "plate_heat_exchanger", "water_softener"]],
+  ["heat_source", ["boiler_gas", "boiler_solid", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "solar_collector", "pv_panel", "district_heating_station"]],
+  ["storage", ["buffer_tank", "dhw_tank", "chilled_water_tank", "expansion_vessel", "hydraulic_separator", "plate_heat_exchanger", "shell_tube_hx", "water_softener"]],
   ["pump_valve", [
-    "pump", "valve_2way", "valve_2way_motor", "valve_3way_mix", "valve_3way", "valve_check", "valve_bypass",
-    "valve_balancing", "valve_thermostatic", "valve_safety", "strainer", "air_vent"
+    "pump", "pump_double", "valve_2way", "valve_2way_motor", "valve_3way_mix", "valve_3way", "valve_4way",
+    "valve_ball", "valve_butterfly", "valve_solenoid", "valve_pressure_reducing", "valve_check", "valve_bypass",
+    "valve_balancing", "valve_thermostatic", "valve_safety", "strainer", "dirt_separator", "air_separator", "air_vent"
   ]],
   ["emitter", ["radiator", "floor_heating", "manifold", "fan_coil"]],
   ["air", [
-    "fan", "fan_axial", "damper", "filter", "heating_coil", "cooling_coil", "heat_recovery_plate", "heat_recovery_wheel",
-    "runaround_coil", "runaround_system", "humidifier", "silencer", "vav_box", "air_diffuser", "ahu_frame", "fire_damper",
+    "fan", "fan_axial", "damper", "damper_motor", "fire_damper", "filter", "heating_coil", "cooling_coil",
+    "electric_duct_heater", "heat_recovery_plate", "heat_recovery_wheel", "runaround_coil", "runaround_system",
+    "humidifier", "dehumidifier", "droplet_eliminator", "mixing_box", "silencer", "vav_box", "air_diffuser", "ahu_frame",
     "duct_temp_sensor", "duct_humidity_sensor", "duct_pressure_sensor"
   ]],
   ["cooling", ["chiller", "ac_outdoor", "ac_indoor", "cooling_tower", "dry_cooler", "compressor", "vrf_indoor"]],
   ["measure", [
-    "thermostat", "temp_sensor", "thermometer", "pressure_sensor", "dp_sensor", "flow_switch", "heat_meter",
-    "water_meter", "gas_meter", "electricity_meter", "controller", "motor", "service_switch"
+    "thermostat", "frost_thermostat", "temp_sensor", "thermometer", "pressure_sensor", "dp_sensor", "flow_switch",
+    "flow_meter", "co2_sensor", "humidity_sensor", "level_sensor", "heat_meter", "water_meter", "gas_meter",
+    "electricity_meter", "controller", "motor", "service_switch"
   ]]
 ];
 
@@ -4210,8 +4835,9 @@ function edAllRefs(doc) {
 
 function edSymRotation(el) {
   const r = toNumber(el.rotation);
-  const m = r === null ? 0 : ((r % 360) + 360) % 360;
-  return m === 90 || m === 180 || m === 270 ? m : 0;
+  if (r === null) return 0;
+  const m = edRound(((r % 360) + 360) % 360);
+  return m >= 360 ? 0 : m;
 }
 
 function edSymScale(el) {
@@ -4226,18 +4852,11 @@ function edLocalToWorld(el, px, py) {
   const lx = px * (el.mirror === true ? -s : s);
   const ly = py * s;
   const r = edSymRotation(el);
-  let wx = lx;
-  let wy = ly;
-  if (r === 90) {
-    wx = -ly;
-    wy = lx;
-  } else if (r === 180) {
-    wx = -lx;
-    wy = -ly;
-  } else if (r === 270) {
-    wx = ly;
-    wy = -lx;
-  }
+  const rad = (r * Math.PI) / 180;
+  const c = Math.cos(rad);
+  const sn = Math.sin(rad);
+  const wx = lx * c - ly * sn;
+  const wy = lx * sn + ly * c;
   return [edRound((toNumber(el.x) || 0) + wx), edRound((toNumber(el.y) || 0) + wy)];
 }
 
@@ -4260,9 +4879,12 @@ function edBounds(kind, el) {
     const size = def ? def.size : [40, 40];
     const r = edSymRotation(el);
     const s = edSymScale(el);
-    const w = ((r === 90 || r === 270 ? size[1] : size[0]) / 2) * s;
-    const h = ((r === 90 || r === 270 ? size[0] : size[1]) / 2) * s;
-    return { x1: x - w, y1: y - h, x2: x + w, y2: y + h };
+    const rad = (r * Math.PI) / 180;
+    const c = Math.abs(Math.cos(rad));
+    const sn = Math.abs(Math.sin(rad));
+    const w = ((size[0] * c + size[1] * sn) / 2) * s;
+    const h = ((size[0] * sn + size[1] * c) / 2) * s;
+    return { x1: edRound(x - w), y1: edRound(y - h), x2: edRound(x + w), y2: edRound(y + h) };
   }
   if (kind === "pipe") {
     const pts = Array.isArray(el.points) ? el.points.filter(Array.isArray) : [];
@@ -4471,7 +5093,7 @@ function edRotate(doc, refs, grid) {
   for (const r of refs) {
     const el = edFind(doc, r);
     if (!el) continue;
-    if (r.kind === "symbol") el.rotation = (edSymRotation(el) + 90) % 360;
+    if (r.kind === "symbol") el.rotation = edRound((edSymRotation(el) + 90) % 360);
     if (!pivot) continue;
     if (r.kind === "pipe") {
       if (Array.isArray(el.points)) el.points = el.points.filter(Array.isArray).map((p) => rot([toNumber(p[0]) || 0, toNumber(p[1]) || 0]));
@@ -4493,7 +5115,7 @@ function edMirror(doc, refs, grid) {
     if (!el) continue;
     if (r.kind === "symbol") {
       el.mirror = el.mirror !== true;
-      el.rotation = (360 - edSymRotation(el)) % 360;
+      el.rotation = edRound((360 - edSymRotation(el)) % 360);
     }
     if (!pivot) continue;
     if (r.kind === "pipe") {
@@ -5235,12 +5857,14 @@ const TESSERA_MEDIUM_CODE = Object.freeze({
 // Custom or unknown symbols map to "cu".
 const TESSERA_SYMBOL_KIND = Object.freeze({
   boiler_gas: "bo",
+  boiler_solid: "bo",
   district_heating_station: "bo",
   heat_pump_monoblock: "hp",
   heat_pump_indoor: "hp",
   compressor: "hp",
   electric_heater: "eh",
   heating_coil: "eh",
+  electric_duct_heater: "eh",
   pv_panel: "pv",
   solar_collector: "pv",
   dhw_tank: "tk",
@@ -5249,10 +5873,17 @@ const TESSERA_SYMBOL_KIND = Object.freeze({
   expansion_vessel: "tk",
   hydraulic_separator: "tk",
   water_softener: "tk",
+  dirt_separator: "tk",
+  air_separator: "tk",
   pump: "pu",
+  pump_double: "pu",
   motor: "pu",
   valve_2way: "v2",
   valve_2way_motor: "v2",
+  valve_ball: "v2",
+  valve_butterfly: "v2",
+  valve_solenoid: "v2",
+  valve_pressure_reducing: "v2",
   valve_balancing: "v2",
   valve_bypass: "v2",
   valve_check: "v2",
@@ -5262,6 +5893,7 @@ const TESSERA_SYMBOL_KIND = Object.freeze({
   strainer: "v2",
   valve_3way: "v3",
   valve_3way_mix: "v3",
+  valve_4way: "v3",
   radiator: "ra",
   fan_coil: "ra",
   floor_heating: "fh",
@@ -5271,8 +5903,11 @@ const TESSERA_SYMBOL_KIND = Object.freeze({
   ahu_frame: "fn",
   air_diffuser: "fn",
   silencer: "fn",
+  droplet_eliminator: "fl",
   damper: "dm",
+  damper_motor: "dm",
   fire_damper: "dm",
+  mixing_box: "dm",
   vav_box: "dm",
   chiller: "ch",
   cooling_tower: "ch",
@@ -5282,7 +5917,9 @@ const TESSERA_SYMBOL_KIND = Object.freeze({
   ac_outdoor: "ch",
   vrf_indoor: "ch",
   humidifier: "ch",
+  dehumidifier: "ch",
   plate_heat_exchanger: "hx",
+  shell_tube_hx: "hx",
   heat_recovery_plate: "hx",
   heat_recovery_wheel: "hx",
   runaround_coil: "hx",
@@ -5293,14 +5930,19 @@ const TESSERA_SYMBOL_KIND = Object.freeze({
   pressure_sensor: "sn",
   dp_sensor: "sn",
   flow_switch: "sn",
+  co2_sensor: "sn",
+  humidity_sensor: "sn",
+  level_sensor: "sn",
   duct_temp_sensor: "sn",
   duct_humidity_sensor: "sn",
   duct_pressure_sensor: "sn",
   controller: "ct",
   thermostat: "ct",
+  frost_thermostat: "ct",
   service_switch: "ct",
   heat_meter: "mt",
   water_meter: "mt",
+  flow_meter: "mt",
   gas_meter: "mt",
   electricity_meter: "mt",
 });
@@ -5338,6 +5980,12 @@ function tesseraNormCoord(val, span) {
 function tesseraRotStep(deg) {
   const r = Math.round((toNumber(deg) || 0) / 90);
   return ((r % 4) + 4) % 4;
+}
+
+function tesseraRotationRounded(deg) {
+  const r = toNumber(deg) || 0;
+  const rem = ((r % 90) + 90) % 90;
+  return rem > 1e-6 && Math.abs(rem - 90) > 1e-6;
 }
 
 function tesseraSanitizeUnit(raw) {
@@ -5525,6 +6173,8 @@ function edExportTessera(rawConfig) {
   let customCount = 0;
   let unsupportedActionCount = 0;
   let pipeStyleOmittedCount = 0;
+  let rotationRoundedCount = 0;
+  let valve4WayCount = 0;
   const pipes = [];
   for (const p of cfg.pipes) {
     if (p.color || p.dashed === true || p.width !== 6) pipeStyleOmittedCount++;
@@ -5542,6 +6192,8 @@ function edExportTessera(rawConfig) {
   for (const s of cfg.symbols) {
     const kind = tesseraSymbolKind(s.type);
     if (kind === "cu") customCount++;
+    if (s.type === "valve_4way") valve4WayCount++;
+    if (tesseraRotationRounded(s.rotation)) rotationRoundedCount++;
     if (tesseraIsUnsupportedAction(s)) unsupportedActionCount++;
     const eIdx = s.entity && Object.prototype.hasOwnProperty.call(entityMap, s.entity) ? entityMap[s.entity] : -1;
     const alarmIdx = s.alarm && s.alarm.entity && Object.prototype.hasOwnProperty.call(entityMap, s.alarm.entity) ? entityMap[s.alarm.entity] : -1;
@@ -5609,6 +6261,12 @@ function edExportTessera(rawConfig) {
   }
   if (pipeStyleOmittedCount > 0) {
     warnings.push({ code: "pipe_style_omitted", count: pipeStyleOmittedCount });
+  }
+  if (rotationRoundedCount > 0) {
+    warnings.push({ code: "rotation_rounded", count: rotationRoundedCount });
+  }
+  if (valve4WayCount > 0) {
+    warnings.push({ code: "valve_4way_simplified", count: valve4WayCount });
   }
 
   let pruned = 0;
@@ -6130,10 +6788,12 @@ function svgIsInteractive(cfg) {
 // Half extents of a symbol frame after rotation and scale.
 function svgExtents(def, cfg) {
   const size = def && Array.isArray(def.size) ? def.size : [40, 40];
-  const swap = cfg.rotation === 90 || cfg.rotation === 270;
-  const w = swap ? size[1] : size[0];
-  const h = swap ? size[0] : size[1];
-  return { ex: (w / 2) * cfg.scale, ey: (h / 2) * cfg.scale };
+  const rad = ((Number(cfg.rotation) || 0) * Math.PI) / 180;
+  const c = Math.abs(Math.cos(rad));
+  const s = Math.abs(Math.sin(rad));
+  const w = size[0] * c + size[1] * s;
+  const h = size[0] * s + size[1] * c;
+  return { ex: svgNum((w / 2) * cfg.scale), ey: svgNum((h / 2) * cfg.scale) };
 }
 
 function svgBadge(cls, label) {
@@ -7335,9 +7995,14 @@ function edSymbolProps(S, ref, el, out) {
   out.appendChild(edStrField(S, ref, "attribute", t(L, "ed.f.attribute"), el, false, t(L, "ed.fhelp.attribute")));
   out.appendChild(edXY(S, ref, el));
   const pair = edNode("div", "pair");
-  pair.appendChild(edSelectField(t(L, "ed.f.rotation"), String(edSymRotation(el)), [["0", "0"], ["90", "90"], ["180", "180"], ["270", "270"]], (v) => {
-    S.setField(ref, "rotation", v === "0" ? null : Number(v), false);
-  }, "rotation"));
+  pair.appendChild(edTextField(t(L, "ed.f.rotation"), edSymRotation(el), (v) => {
+    const n = edNumOrNull(v);
+    if (String(v).trim() !== "" && n === null) return false;
+    const m = n === null ? 0 : edRound(((n % 360) + 360) % 360);
+    const rot = m >= 360 ? 0 : m;
+    S.setField(ref, "rotation", rot === 0 ? null : rot, false);
+    return true;
+  }, { type: "number", step: "1", key: "rotation", placeholder: "0", hint: t(L, "ed.fhelp.rotation") }));
   pair.appendChild(edNumField(S, ref, "scale", t(L, "ed.f.scale"), el, "0.1"));
   out.appendChild(pair);
   out.appendChild(edCheckField(t(L, "ed.f.mirror"), el.mirror === true, (on) => S.setField(ref, "mirror", on ? true : null, false), "mirror"));

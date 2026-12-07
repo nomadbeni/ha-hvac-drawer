@@ -332,9 +332,11 @@ function cfgSymbol(errors, item, path, id) {
   let rotation = 0;
   if (item.rotation !== undefined && item.rotation !== null) {
     const r = toNumber(item.rotation);
-    const m = r === null ? null : ((r % 360) + 360) % 360;
-    if (m === 0 || m === 90 || m === 180 || m === 270) rotation = m;
-    else cfgErr(errors, path + ".rotation", "bad_value", { field: "rotation" });
+    if (r === null) cfgErr(errors, path + ".rotation", "bad_value", { field: "rotation" });
+    else {
+      const m = Math.round((((r % 360) + 360) % 360) * 100) / 100;
+      rotation = m >= 360 ? 0 : m;
+    }
   }
   const entity = cfgEntity(errors, path + ".entity", "entity", item.entity);
   let manual = null;

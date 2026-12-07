@@ -1,4 +1,4 @@
-// Modern 2.5D layered HMI symbol style for all 69 built-in symbols.
+// Modern 2.5D layered HMI symbol style for all 89 built-in symbols.
 // Pure static SVG markup using CSS custom properties only (no literal hex
 // colours, no url() refs), keeping the exact sizes and ports of the base
 // definitions so switching between "flat" and "modern" never shifts pipes.
@@ -968,6 +968,252 @@
       mRing(0, 0, 16, 1.4, true) +
       `<circle cx="0" cy="0" r="11.5" fill="none" stroke="${c}" stroke-width="1.6" stroke-opacity=".4"/>` +
       `<path d="${poly([[2, -10.5], [-6.5, 1.5], [-0.5, 1.5], [-2.5, 10.5], [6.5, -1.5], [0.5, -1.5]])}" fill="${c}" stroke="${LN}" stroke-width=".9" stroke-linejoin="round"/>`
+    );
+  });
+
+  // ==========================================================================
+  // SET 4: Standard DIN / EN ISO 14617 / DIN 1946 / VDI 3814 (20 symbols)
+  // ==========================================================================
+
+  regM("valve_4way", () => {
+    const c = act(K.teal);
+    return (
+      flangeH(-20, 0, -1, 8, 6) +
+      flangeH(20, 0, 1, 8, 6) +
+      flangeV(0, -20, -1, 8, 6) +
+      flangeV(0, 20, 1, 8, 6) +
+      mRing(0, 0, 12, 1.3, true) +
+      `<path d="M-9 0 H9 M0 -9 V9" stroke="${c}" stroke-width="3" stroke-linecap="round"/>` +
+      `<circle cx="0" cy="0" r="3.4" fill="${MID}" stroke="${LN}" stroke-width="1"/>`
+    );
+  });
+
+  regM("valve_ball", () => {
+    const c = act(K.teal);
+    return (
+      flangeH(-20, 0, -1, 8, 6) +
+      flangeH(20, 0, 1, 8, 6) +
+      mRing(0, 0, 11, 1.3, true) +
+      `<circle cx="0" cy="0" r="6.2" fill="${c}" stroke="${LN}" stroke-width="1.1"/>` +
+      `<path d="M-5.5 0 H5.5" stroke="${DK}" stroke-width="2.2" stroke-linecap="round"/>` +
+      `<circle cx="-2" cy="-2" r="1.4" fill="${HI}" fill-opacity=".65"/>`
+    );
+  });
+
+  regM("valve_butterfly", () => {
+    const c = act(K.teal);
+    return (
+      flangeH(-20, 0, -1, 10, 5) +
+      flangeH(20, 0, 1, 10, 5) +
+      at(-14, -15, mBox(28, 30, 4, MID)) +
+      `<rect x="-10" y="-11" width="20" height="22" rx="2.5" fill="${DK}" stroke="${LN}" stroke-width="1"/>` +
+      `<path d="M-7 -8 L7 8" stroke="${c}" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<circle cx="0" cy="0" r="3" fill="${HI}" stroke="${LN}" stroke-width="1"/>`
+    );
+  });
+
+  regM("valve_solenoid", () => {
+    const c = act(K.teal);
+    return (
+      flangeH(-20, 8, -1, 8, 6) +
+      flangeH(20, 8, 1, 8, 6) +
+      `<rect x="-2" y="-7" width="4" height="10" fill="${MID}" stroke="${LN}" stroke-width="1"/>` +
+      at(-10, -24, mBox(20, 18, 3, MID)) +
+      ledBar(-7, -21, 14, 4, c) +
+      `<path d="M-5 -10 L5 -15" stroke="${LN}" stroke-width="1.4" stroke-linecap="round"/>` +
+      mRing(0, 8, 9.5, 1.2, true) +
+      `<rect x="-6.5" y="6.2" width="13" height="3.6" rx="1.6" fill="${c}"/>`
+    );
+  });
+
+  regM("valve_pressure_reducing", () => {
+    const c = act(K.teal);
+    return (
+      flangeH(-20, 6, -1, 8, 6) +
+      flangeH(20, 6, 1, 8, 6) +
+      `<rect x="-2" y="-10" width="4" height="12" fill="${MID}" stroke="${LN}" stroke-width="1"/>` +
+      `<path d="M-11 -9 A11 11 0 0 1 11 -9 Z" fill="${MID}" stroke="${LN}" stroke-width="1.3"/>` +
+      `<path d="M-7 -12 A8 8 0 0 1 7 -12" fill="none" stroke="${HI}" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".75"/>` +
+      `<path d="M11 -12 H16 V6" fill="none" stroke="${LN}" stroke-width="1" stroke-dasharray="2.5 1.8"/>` +
+      mRing(0, 6, 9.5, 1.2, true) +
+      `<rect x="-6.5" y="4.2" width="13" height="3.6" rx="1.6" fill="${c}"/>`
+    );
+  });
+
+  regM("dirt_separator", () => {
+    const c = act(K.gray);
+    return (
+      flangeH(-20, -10, -1, 7, 5) +
+      flangeH(20, -10, 1, 7, 5) +
+      flangeV(0, 35, 1, 6, 6) +
+      at(-15, -31, mBox(30, 60, 10, MID)) +
+      `<rect x="-10" y="-23" width="20" height="44" rx="5" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
+      `<path d="M-8 -12 L8 2" stroke="${HI}" stroke-width="1.4" stroke-dasharray="2.5 2"/>` +
+      `<path d="M-8 10 H8 L0 19 Z" fill="${c}" stroke="${LN}" stroke-width=".9"/>`
+    );
+  });
+
+  regM("air_separator", () => {
+    const c = act(CYAN);
+    return (
+      flangeH(-20, 10, -1, 7, 5) +
+      flangeH(20, 10, 1, 7, 5) +
+      flangeV(0, -35, -1, 6, 6) +
+      at(-8, -30, mBox(16, 8, 2, RIM)) +
+      at(-15, -23, mBox(30, 56, 10, MID)) +
+      `<rect x="-10" y="-16" width="20" height="42" rx="5" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
+      `<circle cx="-3" cy="8" r="2.2" fill="${c}"/>` +
+      `<circle cx="3.5" cy="-1" r="2.8" fill="${c}"/>` +
+      `<circle cx="-1" cy="-9.5" r="3.2" fill="${c}"/>`
+    );
+  });
+
+  regM("pump_double", () => {
+    const c = act(K.green);
+    const head = (cx) =>
+      mRing(cx, 0, 12.5, 1.3, true) +
+      `<circle cx="${cx}" cy="0" r="9.2" fill="none" stroke="${c}" stroke-width="1.4" stroke-opacity=".4"/>` +
+      at(cx, 0, `<g class="hd-spin">${impeller(8, c, 6)}</g>`) +
+      `<circle cx="${cx}" cy="0" r="2.8" fill="${MID}" stroke="${LN}" stroke-width=".9"/>`;
+    return (
+      flangeH(-30, 0, -1, 8, 5) +
+      flangeH(30, 0, 1, 8, 5) +
+      at(-26, -17, mBox(52, 34, 15, MID)) +
+      head(-11.5) + head(11.5)
+    );
+  });
+
+  regM("shell_tube_hx", () => {
+    const c = act(WARM);
+    return (
+      flangeH(-45, -10, -1, 7, 6) +
+      flangeH(-45, 10, -1, 7, 6) +
+      flangeH(45, -10, 1, 7, 6) +
+      flangeH(45, 10, 1, 7, 6) +
+      at(-40, -21, mBox(80, 42, 18, MID)) +
+      `<rect x="-32" y="-14" width="64" height="28" rx="11" fill="${DK}" stroke="${LN}" stroke-width="1.2"/>` +
+      `<path d="M-30 -7 H18 C27 -7 27 7 18 7 H-30" fill="none" stroke="${c}" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<path d="M-20 -14 V14 M20 -14 V14" stroke="${RIM}" stroke-width="1.4"/>`
+    );
+  });
+
+  regM("boiler_solid", () => {
+    const c = act(WARM);
+    return (
+      flangeV(20, -40, -1, 8, 6) +
+      flangeV(-20, 40, 1, 8, 6) +
+      at(-37, -36, mBox(74, 72, 6, MID)) +
+      ledBar(-28, -30, 56, 5.5, c) +
+      `<rect x="-26" y="-20" width="52" height="36" rx="4" fill="${DK}" stroke="${LN}" stroke-width="1.2"/>` +
+      `<path d="${flame(0, 10, 22, 24)}" fill="${c}" stroke="${LN}" stroke-width="1" stroke-linejoin="round"/>` +
+      `<path d="M-21 12 H21" stroke="${HI}" stroke-width="2" stroke-dasharray="5 3"/>` +
+      `<rect x="-22" y="21" width="44" height="9" rx="2" fill="${RIM}" stroke="${LN}" stroke-width="1"/>`
+    );
+  });
+
+  regM("damper_motor", () => {
+    const c = act(K.teal);
+    return (
+      mActuator(0, -47, 24, 17, c) +
+      at(-16, -28, mBox(32, 75, 3, MID)) +
+      `<rect x="-11" y="-22" width="22" height="63" rx="2" fill="${DK}" stroke="${LN}" stroke-width="1"/>` +
+      `<path d="M-5 -16 L5 34" stroke="${c}" stroke-width="4" stroke-linecap="round"/>` +
+      `<circle cx="0" cy="9" r="3.4" fill="${HI}" stroke="${LN}" stroke-width="1"/>`
+    );
+  });
+
+  regM("electric_duct_heater", () => {
+    const c = act(HOT);
+    return (
+      at(-19, -39, mBox(38, 78, 3, MID)) +
+      `<rect x="-14" y="-33" width="28" height="48" rx="2" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
+      `<path d="M-8 -28 L8 -20 L-8 -12 L8 -4 L-8 4 L8 11" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` +
+      `<path d="${poly([[2, 18], [-6, 28], [0, 28], [-2, 36], [6, 26], [0, 26]])}" fill="${K.yellow}" stroke="${LN}" stroke-width=".9" stroke-linejoin="round"/>`
+    );
+  });
+
+  regM("dehumidifier", () => {
+    const c = act(COOL);
+    return (
+      flangeV(0, 40, 1, 6, 5) +
+      at(-19, -39, mBox(38, 75, 3, MID)) +
+      `<rect x="-14" y="-33" width="28" height="44" rx="2" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
+      `<path d="${poly([[-12, 9], [-12, -31], [12, -31]])}" fill="${c}" fill-opacity=".85" stroke="${LN}" stroke-width="1"/>` +
+      `<path d="M0 14 C6 22 6 31 0 31 C-6 31 -6 22 0 14 Z" fill="${CYAN}" stroke="${LN}" stroke-width="1"/>`
+    );
+  });
+
+  regM("droplet_eliminator", () => {
+    const zig = (dx) => {
+      let d = "";
+      for (let i = 0; i <= 5; i++) d += (i ? "L" : "M") + fx(dx + (i % 2 ? 5.5 : 0)) + " " + fx(-31 + (62 * i) / 5);
+      return `<path d="${d}" fill="none" stroke="${HI}" stroke-width="2" stroke-linejoin="round"/>`;
+    };
+    return (
+      at(-17, -39, mBox(34, 78, 3, MID)) +
+      `<rect x="-12" y="-33" width="24" height="66" rx="2" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
+      zig(-9) + zig(2)
+    );
+  });
+
+  regM("mixing_box", () => {
+    const c = act(K.teal);
+    return (
+      at(-34, -34, mBox(68, 68, 5, MID)) +
+      `<rect x="-27" y="-27" width="54" height="54" rx="3" fill="${DK}" stroke="${LN}" stroke-width="1.2"/>` +
+      `<path d="M-23 -14 L-15 16" stroke="${c}" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<circle cx="-19" cy="1" r="2.8" fill="${HI}" stroke="${LN}" stroke-width=".9"/>` +
+      `<path d="M-14 -21 L16 -15" stroke="${c}" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<circle cx="1" cy="-18" r="2.8" fill="${HI}" stroke="${LN}" stroke-width=".9"/>` +
+      `<path d="M-4 6 H20 M13 0 L20 6 L13 12" fill="none" stroke="${HI}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
+    );
+  });
+
+  const mProbe = (type, label, h) =>
+    regM(type, () => {
+      const c = act(CYAN);
+      const hh = h || 34;
+      return (
+        `<rect x="-2" y="${fx(12 - hh / 2)}" width="4" height="${fx(hh - 12)}" fill="${MID}" stroke="${LN}" stroke-width="1"/>` +
+        mRing(0, 12 - hh / 2, 11.5, 1.3, true) +
+        `<circle cx="0" cy="${fx(12 - hh / 2)}" r="8.2" fill="none" stroke="${c}" stroke-width="1.4" stroke-opacity=".55"/>` +
+        vtxt(label, 0, 12 - hh / 2, label.length > 2 ? 6.6 : 9.2, true, false, HI)
+      );
+    });
+
+  mProbe("co2_sensor", "CO₂", 34);
+  mProbe("humidity_sensor", "%", 34);
+
+  regM("level_sensor", () => {
+    const c = act(CYAN);
+    return (
+      `<rect x="-2" y="-7" width="4" height="26" fill="${MID}" stroke="${LN}" stroke-width="1"/>` +
+      `<path d="M-5 10 H5 M-5 15 H5" stroke="${HI}" stroke-width="1.6" stroke-linecap="round"/>` +
+      mRing(0, -7, 11.5, 1.3, true) +
+      `<circle cx="0" cy="-7" r="8.2" fill="none" stroke="${c}" stroke-width="1.4" stroke-opacity=".55"/>` +
+      vtxt("L", 0, -7, 9.2, true, false, HI)
+    );
+  });
+
+  regM("flow_meter", () => {
+    const c = act(CYAN);
+    return (
+      flangeH(-20, 0, -1, 7, 5) +
+      flangeH(20, 0, 1, 7, 5) +
+      `<rect x="-15" y="-3" width="30" height="6" fill="${MID}" stroke="${LN}" stroke-width="1"/>` +
+      mRing(0, 0, 12.5, 1.3, true) +
+      `<circle cx="0" cy="0" r="9" fill="none" stroke="${c}" stroke-width="1.5" stroke-opacity=".55"/>` +
+      vtxt("F", 0, 0, 9.5, true, false, HI)
+    );
+  });
+
+  regM("frost_thermostat", () => {
+    const c = act(CYAN);
+    return (
+      `<path d="M0 9 V18" stroke="${LN}" stroke-width="2" stroke-dasharray="2.5 1.5"/>` +
+      at(-14, -17, mBox(28, 26, 4, MID)) +
+      `<rect x="-10" y="-13" width="20" height="18" rx="2" fill="${DK}" stroke="${LN}" stroke-width="1"/>` +
+      `<path d="M0 -10 V2 M-6 -4 H6 M-4.2 -8.2 L4.2 0.2 M4.2 -8.2 L-4.2 0.2" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`
     );
   });
 })();

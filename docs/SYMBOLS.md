@@ -113,11 +113,38 @@ Saját rajz, a flat kit (`src/symbols/kit.js`) elemeivel, a `src/symbols/library
 
 A légkezelő keretet a rajzban előbb vegyük fel, mint a benne lévő elemeket (a későbbi elem van felül). A „szűrő szennyezettség-jelzéssel” a meglévő `filter` + `state_rules` (pl. dP-érzékelő `above`) kombinációjával oldható meg, külön típus nem készült.
 
+## 4. készlet: DIN / EN ISO 14617 / DIN 1946 / VDI 3814 szabványos SCADA szimbólumok
+
+Saját rajzú SVG szimbólumok a szabványos európai gépészeti folyamatábra-jelképek (DIN 2481, DIN EN ISO 14617, DIN 1946, VDI 3814 / DIN EN 62424) mintájára, a `src/symbols/library4.js` (`flat`) és a `src/symbols/modern.js` (`modern`) fájlokban. A `valve_4way`, `valve_butterfly` és `damper_motor` alapból 0–100 % állást mutat.
+
+| Típusnév | Magyar név | Méret | Szabványi minta |
+|---|---|---|---|
+| `valve_4way` | Négyutú keverőszelep | 40 × 40 | EN ISO 14617-8 |
+| `valve_ball` | Golyóscsap | 40 × 30 | EN ISO 14617-8 |
+| `valve_butterfly` | Pillangószelep | 40 × 34 | EN ISO 14617-8 |
+| `valve_solenoid` | Mágnesszelep | 40 × 50 | EN ISO 14617-8 |
+| `valve_pressure_reducing` | Nyomáscsökkentő szelep | 40 × 44 | DIN 2481 / EN ISO 14617-8 |
+| `dirt_separator` | Iszapleválasztó | 40 × 70 | DIN 2481 / EN ISO 14617-12 |
+| `air_separator` | Mikrobuborék-leválasztó | 40 × 70 | DIN 2481 / EN ISO 14617-12 |
+| `pump_double` | Ikerszivattyú | 60 × 40 | DIN 2481 / EN ISO 14617-9 |
+| `shell_tube_hx` | Csőköteges hőcserélő | 90 × 44 | DIN 2481 / EN ISO 14617-11 |
+| `boiler_solid` | Vegyes tüzelésű / pellet kazán | 80 × 80 | DIN 2481 / EN ISO 14617-11 |
+| `damper_motor` | Motoros zsalu | 34 × 96 | DIN 1946 / EN ISO 14617-8 |
+| `electric_duct_heater` | Elektromos légcsatorna-fűtő | 40 × 80 | DIN 1946 / EN ISO 14617-11 |
+| `dehumidifier` | Párátlanító | 40 × 80 | DIN 1946 |
+| `droplet_eliminator` | Cseppfogó | 36 × 80 | DIN 1946 |
+| `mixing_box` | Keverőkamra | 70 × 70 | DIN 1946 |
+| `co2_sensor` | CO₂ / levegőminőség-érzékelő | 24 × 34 | VDI 3814 / DIN EN 62424 |
+| `humidity_sensor` | Páratartalom-érzékelő | 24 × 34 | VDI 3814 / DIN EN 62424 |
+| `level_sensor` | Szintérzékelő | 24 × 38 | VDI 3814 / DIN EN 62424 |
+| `flow_meter` | Térfogatáram-mérő | 40 × 34 | EN ISO 14617-5 / DIN EN 62424 |
+| `frost_thermostat` | Fagyvédelmi termosztát | 30 × 36 | DIN 1946 / VDI 3814 |
+
 ## Szimbólumstílusok (`options.symbol_style`)
 
-A kártya két beépített stílust támogat mind a 69 szimbólumra (a méretek, csatlakozási pontok és szabályok változatlanok maradnak):
+A kártya két beépített stílust támogat mind a 89 szimbólumra (a méretek, csatlakozási pontok és szabályok változatlanok maradnak):
 
-- **`flat` (alapértelmezett):** klasszikus lapos műszaki séma (`src/symbols/kit.js`, `heating.js`, `library.js`, `library3.js`).
+- **`flat` (alapértelmezett):** klasszikus lapos műszaki séma (`src/symbols/kit.js`, `heating.js`, `library.js`, `library3.js`, `library4.js`).
 - **`modern`:** 2.5D rétegzett ipari HMI stílus (`src/symbols/modern.js`) — fémes hatású házak, karimás csőcsatlakozások, sötét süllyesztett kamrák, állapot-LED sávok, rétegzett tárolók és forgó szivattyú-járókerék (`hd-spin`). Kizárólag CSS-változókkal (`--hd-m-*`, felülírható: `--hd-symbol-m-*`) rajzol, `url()` és beégetett színek nélkül.
 
 A stílus a kártya `options.symbol_style` mezőjében vagy a szerkesztő (gyorspanel és rajzfelület Kártya beállításai) stílusváltójában állítható.

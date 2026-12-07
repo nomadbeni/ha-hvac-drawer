@@ -210,7 +210,7 @@ A v0.3.0-tól a kártya teljes képernyős grafikus szerkesztőt tartalmaz, amel
 
 ### Felépítés
 
-- **Bal oldali szimbólumpaletta:** **69 beépített szimbólum**, **7 kategóriában** csoportosítva (hőtermelők, tárolók, szivattyúk és szelepek, hőleadók, érzékelők és vezérlés, légtechnika, hűtés és hőcserélők). A paletta tetején lévő kereső **ékezetfüggetlenül** keres magyar névre, angol névre és technikai típusnévre is (pl. `szivattyu`, `pump`).
+- **Bal oldali szimbólumpaletta:** **89 beépített szimbólum**, **7 kategóriában** csoportosítva (hőtermelők, tárolók, szivattyúk és szelepek, hőleadók, érzékelők és vezérlés, légtechnika, hűtés és hőcserélők). A paletta tetején lévő kereső **ékezetfüggetlenül** keres magyar névre, angol névre és technikai típusnévre is (pl. `szivattyu`, `pump`).
   - **Kattintás** (vagy `Enter`) egy szimbólumon: a látható rajzterület közepére helyezi el.
   - **Húzás és ejtés (drag & drop):** pontosan a kívánt helyre teszi a rajzlapon.
 - **Középső rajzlap:** állítható ráccsal (`canvas.grid`, alapértelmezés 10 egység), nagyítással és élő entitásállapot-előnézettel. A szerkesztőben a kattintás csak kijelöl — szolgáltatást soha nem hív.
@@ -621,7 +621,7 @@ A Home Assistant felhasználói nyelvét követi (`hass.locale.language`). Beép
 A nyugtázás tudatosan a böngésző `sessionStorage` tárában él, mert a kártya nem módosít HA entitást és nem hív szolgáltatást nyugtázáskor. Ugyanazon a böngészőlapon lévő több kártya viszont közösen látja a nyugtázást.
 
 **Hol találom az összes szimbólum nevét és csatlakozási pontját?**
-A grafikus szerkesztő bal oldali palettáján keresővel azonnal látod mind a 69 beépített szimbólumot, a pontos típusneveket és port-koordinátákat pedig a referencia tartalmazza.
+A grafikus szerkesztő bal oldali palettáján keresővel azonnal látod mind a 89 beépített szimbólumot, a pontos típusneveket és port-koordinátákat pedig a referencia tartalmazza.
 
 **Importálhatok saját SVG szimbólumot?**
 Igen. A grafikus szerkesztő palettáján az **SVG szimbólum importálása…** gombbal (vagy YAML-ban a `custom_symbols` listában) legfeljebb 30 saját szimbólumot vehetsz fel (egyenként max. 32 KiB). A beépített engedélylistás szűrő minden nem biztonságos részt (`<script>`, eseménykezelők, külső URL-ek, `<foreignObject>`) eltávolít, és az `active` színkulcsszóval a saját rajz is követi az entitás állapotát.
@@ -665,7 +665,7 @@ Welcome to the **HVAC Drawer** (`custom:hvac-drawer-card`) user guide (**schema 
 ### 2. Quick start
 
 1. Edit your dashboard → **+ Add Card** → select **HVAC Drawer** → click **Open drawing editor**.
-2. Drag symbols from the left palette (69 built-in symbols in 7 categories with accent-insensitive search) onto the canvas — for example `boiler_gas`, `valve_3way_mix`, `pump`, `temp_sensor`, and `radiator`.
+2. Drag symbols from the left palette (89 built-in symbols in 7 categories with accent-insensitive search) onto the canvas — for example `boiler_gas`, `valve_3way_mix`, `pump`, `temp_sensor`, and `radiator`.
 3. Press **`P`** to draw right-angled pipes (`supply` red, `return` blue); clicking a green symbol port snaps and finishes the pipe automatically.
 4. Press **`L`** to place a live value label above the temperature sensor.
 5. Switch to Select (**`V`**), click each item, and pick its Home Assistant entity from the property panel suggestions (e.g., `climate.gazkazan`, `switch.kazan_kor1_szivattyu`, `valve.futes_keveroszelep`, `sensor.futes_eloremeno_homerseklet`).

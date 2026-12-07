@@ -43,12 +43,14 @@ const TESSERA_MEDIUM_CODE = Object.freeze({
 // Custom or unknown symbols map to "cu".
 const TESSERA_SYMBOL_KIND = Object.freeze({
   boiler_gas: "bo",
+  boiler_solid: "bo",
   district_heating_station: "bo",
   heat_pump_monoblock: "hp",
   heat_pump_indoor: "hp",
   compressor: "hp",
   electric_heater: "eh",
   heating_coil: "eh",
+  electric_duct_heater: "eh",
   pv_panel: "pv",
   solar_collector: "pv",
   dhw_tank: "tk",
@@ -57,10 +59,17 @@ const TESSERA_SYMBOL_KIND = Object.freeze({
   expansion_vessel: "tk",
   hydraulic_separator: "tk",
   water_softener: "tk",
+  dirt_separator: "tk",
+  air_separator: "tk",
   pump: "pu",
+  pump_double: "pu",
   motor: "pu",
   valve_2way: "v2",
   valve_2way_motor: "v2",
+  valve_ball: "v2",
+  valve_butterfly: "v2",
+  valve_solenoid: "v2",
+  valve_pressure_reducing: "v2",
   valve_balancing: "v2",
   valve_bypass: "v2",
   valve_check: "v2",
@@ -70,6 +79,7 @@ const TESSERA_SYMBOL_KIND = Object.freeze({
   strainer: "v2",
   valve_3way: "v3",
   valve_3way_mix: "v3",
+  valve_4way: "v3",
   radiator: "ra",
   fan_coil: "ra",
   floor_heating: "fh",
@@ -79,8 +89,11 @@ const TESSERA_SYMBOL_KIND = Object.freeze({
   ahu_frame: "fn",
   air_diffuser: "fn",
   silencer: "fn",
+  droplet_eliminator: "fl",
   damper: "dm",
+  damper_motor: "dm",
   fire_damper: "dm",
+  mixing_box: "dm",
   vav_box: "dm",
   chiller: "ch",
   cooling_tower: "ch",
@@ -90,7 +103,9 @@ const TESSERA_SYMBOL_KIND = Object.freeze({
   ac_outdoor: "ch",
   vrf_indoor: "ch",
   humidifier: "ch",
+  dehumidifier: "ch",
   plate_heat_exchanger: "hx",
+  shell_tube_hx: "hx",
   heat_recovery_plate: "hx",
   heat_recovery_wheel: "hx",
   runaround_coil: "hx",
@@ -101,14 +116,19 @@ const TESSERA_SYMBOL_KIND = Object.freeze({
   pressure_sensor: "sn",
   dp_sensor: "sn",
   flow_switch: "sn",
+  co2_sensor: "sn",
+  humidity_sensor: "sn",
+  level_sensor: "sn",
   duct_temp_sensor: "sn",
   duct_humidity_sensor: "sn",
   duct_pressure_sensor: "sn",
   controller: "ct",
   thermostat: "ct",
+  frost_thermostat: "ct",
   service_switch: "ct",
   heat_meter: "mt",
   water_meter: "mt",
+  flow_meter: "mt",
   gas_meter: "mt",
   electricity_meter: "mt",
 });
@@ -146,6 +166,12 @@ function tesseraNormCoord(val, span) {
 function tesseraRotStep(deg) {
   const r = Math.round((toNumber(deg) || 0) / 90);
   return ((r % 4) + 4) % 4;
+}
+
+function tesseraRotationRounded(deg) {
+  const r = toNumber(deg) || 0;
+  const rem = ((r % 90) + 90) % 90;
+  return rem > 1e-6 && Math.abs(rem - 90) > 1e-6;
 }
 
 function tesseraSanitizeUnit(raw) {
@@ -333,6 +359,8 @@ function edExportTessera(rawConfig) {
   let customCount = 0;
   let unsupportedActionCount = 0;
   let pipeStyleOmittedCount = 0;
+  let rotationRoundedCount = 0;
+  let valve4WayCount = 0;
   const pipes = [];
   for (const p of cfg.pipes) {
     if (p.color || p.dashed === true || p.width !== 6) pipeStyleOmittedCount++;
@@ -350,6 +378,8 @@ function edExportTessera(rawConfig) {
   for (const s of cfg.symbols) {
     const kind = tesseraSymbolKind(s.type);
     if (kind === "cu") customCount++;
+    if (s.type === "valve_4way") valve4WayCount++;
+    if (tesseraRotationRounded(s.rotation)) rotationRoundedCount++;
     if (tesseraIsUnsupportedAction(s)) unsupportedActionCount++;
     const eIdx = s.entity && Object.prototype.hasOwnProperty.call(entityMap, s.entity) ? entityMap[s.entity] : -1;
     const alarmIdx = s.alarm && s.alarm.entity && Object.prototype.hasOwnProperty.call(entityMap, s.alarm.entity) ? entityMap[s.alarm.entity] : -1;
@@ -417,6 +447,12 @@ function edExportTessera(rawConfig) {
   }
   if (pipeStyleOmittedCount > 0) {
     warnings.push({ code: "pipe_style_omitted", count: pipeStyleOmittedCount });
+  }
+  if (rotationRoundedCount > 0) {
+    warnings.push({ code: "rotation_rounded", count: rotationRoundedCount });
+  }
+  if (valve4WayCount > 0) {
+    warnings.push({ code: "valve_4way_simplified", count: valve4WayCount });
   }
 
   let pruned = 0;

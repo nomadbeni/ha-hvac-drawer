@@ -193,8 +193,12 @@ test("symbol: rotation, scale, mirror, entity, attribute, name", () => {
   assert.equal(f({ rotation: -90 }).rotation, 270);
   assert.equal(f({ rotation: 360 }).rotation, 0);
   assert.equal(f({ rotation: "180" }).rotation, 180);
-  assert.equal(f({ rotation: 45 }).rotation, 0);
-  assert.deepEqual(codes(sym({ rotation: 45 })), ["bad_value"]);
+  assert.equal(f({ rotation: 45 }).rotation, 45);
+  assert.equal(f({ rotation: -45 }).rotation, 315);
+  assert.equal(f({ rotation: 22.5 }).rotation, 22.5);
+  assert.equal(f({ rotation: 405 }).rotation, 45);
+  assert.equal(f({ rotation: "abc" }).rotation, 0);
+  assert.deepEqual(codes(sym({ rotation: "abc" })), ["bad_value"]);
   assert.equal(f({ scale: 100 }).scale, 10);
   assert.equal(f({ scale: 0 }).scale, 0.1);
   assert.equal(f({ scale: "x" }).scale, 1);

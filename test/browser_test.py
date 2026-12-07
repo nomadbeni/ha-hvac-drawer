@@ -437,7 +437,7 @@ def test_gallery(browser, base):
         p.page.wait_for_timeout(200)
         n_cards = p.js("document.querySelectorAll('hvac-drawer-card').length")
         n_types = p.js("window.galleryTypes")
-        check(n_cards == n_types == 69, name + ": 69 cards, got %d/%d" % (n_cards, n_types))
+        check(n_cards == n_types == 89, name + ": 89 cards, got %d/%d" % (n_cards, n_types))
         n_sym = p.js("[...document.querySelectorAll('hvac-drawer-card')].reduce((a, c) => a + c.shadowRoot.querySelectorAll('.sym').length, 0)")
         check(n_sym == n_cards * 10, name + ": %d symbols, got %d" % (n_cards * 10, n_sym))
         check(not p.js("document.documentElement.scrollWidth > window.innerWidth"), name + ": horizontal overflow")
@@ -706,6 +706,17 @@ def test_editor(browser, base):
     # rotate, mirror, copy/paste, delete with the keyboard
     p.page.keyboard.press("r")
     check([s for s in ed_doc(p)["symbols"] if s["id"] == "k1"][0].get("rotation") == 90, name + ": R rotates")
+    # arbitrary degree rotation via property panel input
+    rot_inp = p.page.locator('hvac-drawer-card-editor .st-props input[data-f="rotation"]')
+    check(rot_inp.get_attribute("type") == "number", name + ": rotation field is numeric degree input")
+    rot_inp.fill("45")
+    rot_inp.press("Tab")
+    check([s for s in ed_doc(p)["symbols"] if s["id"] == "k1"][0].get("rotation") == 45, name + ": arbitrary degree rotation (45) saved")
+    rot_inp.fill("90")
+    rot_inp.press("Tab")
+    p.page.locator("hvac-drawer-card-editor .st-canvas").click(position={"x": 10, "y": 10})
+    cx, cy = ed_node_center(p, "symbols", "k1")
+    p.page.mouse.click(cx, cy)
     p.page.keyboard.press("m")
     check([s for s in ed_doc(p)["symbols"] if s["id"] == "k1"][0].get("mirror") is True, name + ": M mirrors")
     n = ed_count(p, "symbols")
@@ -1397,7 +1408,7 @@ def test_accessibility(browser, base):
 
 
 def test_symbol_style(browser, base):
-    # 1. Gallery in modern style: all 69 symbols render without errors and pump spins.
+    # 1. Gallery in modern style: all 89 symbols render without errors and pump spins.
     p = Page(browser, base, (1366, 900))
     p.open("gallery.html", theme="dark", style="modern")
     p.page.wait_for_function("window.galleryReady === true", timeout=15000)
@@ -1409,7 +1420,7 @@ def test_symbol_style(browser, base):
         return { count: cards.length, pumpSpin };
     }"""
     )
-    check(info["count"] == 69, "modern gallery renders all 69 symbols")
+    check(info["count"] == 89, "modern gallery renders all 89 symbols")
     check(info["pumpSpin"], "modern pump includes spinning impeller (.hd-spin)")
     check(not p.errors, "gallery-modern-dark: no console/page errors: %s" % (p.errors,))
     ext = [u for u in p.requests if not u.startswith(base)]

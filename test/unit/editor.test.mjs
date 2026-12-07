@@ -58,6 +58,13 @@ test("ports follow rotation, mirror and scale", () => {
   // valve_3way_mix B port is at the bottom (0, 20); 270 degrees puts it on the right.
   const v = plain(U.edPortsWorld({ type: "valve_3way_mix", x: 0, y: 0, rotation: 270 }));
   assert.deepEqual(v.find((q) => q.name === "B"), { name: "B", x: 20, y: 0 });
+  // Arbitrary degree rotation (45 deg): pump out port (20, 0) -> (14.14, 14.14).
+  const p45 = p({ rotation: 45 });
+  assert.deepEqual(p45.find((q) => q.name === "out"), { name: "out", x: 114.14, y: 64.14 });
+  assert.deepEqual(p({ rotation: -45 }).find((q) => q.name === "out"), { name: "out", x: 114.14, y: 35.86 });
+  const b45 = U.edBounds("symbol", { type: "pump", x: 0, y: 0, rotation: 45 });
+  assert.equal(b45.x2, 28.28);
+  assert.equal(b45.y2, 28.28);
 });
 
 test("edSnapPoint prefers a port within the radius", () => {

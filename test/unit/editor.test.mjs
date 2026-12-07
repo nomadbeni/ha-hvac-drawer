@@ -292,6 +292,11 @@ test("edImportText: JSON, YAML, size limit, not an object, validation errors", (
   assert.equal(U.edImportText("   ").code, "import_empty");
   const big = "a: " + "x".repeat(600 * 1024);
   assert.equal(U.edImportText(big).code, "import_too_big");
+  // Surrogate-pair emojis count as 4 UTF-8 bytes each (not 6): 8 + 131070 * 4 = 524288 B fits, 131071 exceeds.
+  const exactEmoji = '{"a":"' + "🔥".repeat(131070) + '"}';
+  assert.equal(U.edImportText(exactEmoji).ok, true);
+  const overEmoji = '{"a":"' + "🔥".repeat(131071) + '"}';
+  assert.equal(U.edImportText(overEmoji).code, "import_too_big");
 });
 
 test("edExportText: YAML and JSON, empty lists dropped", () => {

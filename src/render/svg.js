@@ -1,6 +1,6 @@
 // SVG scene construction and per-element updates.
 // All user-controlled text goes through textContent; numbers are validated before use.
-// The only innerHTML use is for built-in symbol markup.
+// The only innerHTML use is for built-in and allow-list-sanitized custom symbol markup.
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const SVG_ACTIVE_LOOKS = ["running", "open", "heating", "cooling", "defrost"];
@@ -63,7 +63,7 @@ function svgBuildSymbol(cfg, def, symbolStyle) {
     "aria-hidden": "true",
     transform: "rotate(" + svgNum(cfg.rotation) + ") scale(" + svgNum(cfg.mirror ? -cfg.scale : cfg.scale, 1) + " " + svgNum(cfg.scale, 1) + ")",
   });
-  art.innerHTML = symbolDraw(cfg.type, cfg.params || {}, symbolStyle); // static-markup: built-in symbol drawing, no user text
+  art.innerHTML = symbolDraw(cfg.type, cfg.params || {}, symbolStyle); // static-markup: built-in or allow-list-sanitized custom symbol
   g.appendChild(art);
   const ovl = svgEl("g", "ovl", { "aria-hidden": "true" });
   ovl.appendChild(svgEl("rect", "ov-outline", { x: -ex, y: -ey, width: ex * 2, height: ey * 2, rx: 4 }));

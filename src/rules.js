@@ -5,7 +5,7 @@ const LOOKS = [
   "open", "closed", "heating", "cooling", "defrost", "idle", "off"
 ];
 
-const RULE_PROBLEM_CLASSES = ["problem", "safety", "smoke", "gas", "moisture"];
+const RULE_PROBLEM_CLASSES = ["problem", "safety", "smoke", "gas", "moisture", "heat"];
 const RULE_POSITION_TYPES = ["valve_2way_motor", "valve_3way_mix", "damper", "vav_box"];
 
 function ruleState(states, entityId) {

@@ -127,7 +127,9 @@ function normalizeAction(raw, defaultAction, onError) {
     out.navigation_path = p;
   } else if (name === "url") {
     const u = raw.url_path;
-    if (typeof u !== "string" || u.length > 2000 || !/^https?:\/\/[^\s]+$/i.test(u)) return reject(name);
+    if (typeof u !== "string" || u.length > 2000) return reject(name);
+    const valid = /^https?:\/\/[^\s]+$/i.test(u) || (u.charAt(0) === "/" && u.charAt(1) !== "/" && !/[\s\\]/.test(u));
+    if (!valid) return reject(name);
     out.url_path = u;
   } else if (name === "fire-dom-event") {
     const extra = safeClone(raw);

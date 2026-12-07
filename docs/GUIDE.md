@@ -283,7 +283,7 @@ Ha egy szimbólumhoz entitást kötsz, `state_rules` nélkül is automatikusan �
 | Entitás domain | Állapot / feltétel | Alapértelmezett megjelenés (`look`) | Tipikus elemek |
 |---|---|---|---|
 | `switch`, `input_boolean`, `fan`, `light` | `on` / `off` | `running` / `stopped` | Szivattyú, ventilátor, égő, fűtőpatron |
-| `binary_sensor` (hibaosztály: `problem`, `safety`, `smoke`, `gas`, `moisture`) | `on` / `off` | `fault` / `stopped` | Hibaérzékelő, gázérzékelő, vízbetörés |
+| `binary_sensor` (hibaosztály: `problem`, `safety`, `smoke`, `gas`, `moisture`, `heat`) | `on` / `off` | `fault` / `stopped` | Hibaérzékelő, gázérzékelő, vízbetörés, túlmelegedés |
 | `binary_sensor` (egyéb osztály) | `on` / `off` | `running` / `stopped` | Áramláskapcsoló, kör aktív jelző |
 | `valve`, `cover` | `open`, `opening` / `closed`, `closing` | `open` / `closed` | Motoros szelep, zsalu, VAV doboz |
 | `climate` | `hvac_action` attribútum (`heating`, `cooling`, `idle`, `off`, `defrosting` → `defrost`), tartalék: `state == "off"` → `off` | A megfelelő `look` | Kazán, hőszivattyú, klíma, termosztát, padlófűtés |
@@ -414,7 +414,7 @@ symbols:
 
 ### Mikor riaszt egy entitás?
 
-- **Alapértelmezés (`alarm_when` nélkül):** akkor riaszt, ha az entitás `binary_sensor`, a `device_class`-a `problem`, `safety`, `smoke`, `gas` vagy `moisture`, és az állapota `on`.
+- **Alapértelmezés (`alarm_when` nélkül):** akkor riaszt, ha az entitás `binary_sensor`, a `device_class`-a `problem`, `safety`, `smoke`, `gas`, `moisture` vagy `heat`, és az állapota `on`.
 - **Egyedi feltételek (`alarm_when`):** egy vagy több feltétel adható meg (bármelyik teljesülése riasztást vált ki, legfeljebb 20 feltétel). **Fontos:** az `alarm_when` **felülírja** az alapértelmezett szabályt, nem kiegészíti.
 - **Elérhetetlenség riasztásként (`alarm_unavailable: true`):** ha bekapcsolod, akkor az `unavailable`, `unknown` vagy hiányzó entitás is riasztást vált ki (alapból `false`).
 
@@ -697,7 +697,7 @@ Welcome to the **HVAC Drawer** (`custom:hvac-drawer-card`) user guide (**schema 
 
 Without `state_rules`, symbols use automatic default looks:
 - `switch`, `input_boolean`, `fan`, `light`: `on` → `running`, `off` → `stopped`
-- `binary_sensor`: safety/fault classes (`problem`, `safety`, `smoke`, `gas`, `moisture`) `on` → `fault`; others `on` → `running`, `off` → `stopped`
+- `binary_sensor`: safety/fault classes (`problem`, `safety`, `smoke`, `gas`, `moisture`, `heat`) `on` → `fault`; others `on` → `running`, `off` → `stopped`
 - `valve`, `cover`: `open`/`opening` → `open`, `closed`/`closing` → `closed`
 - `climate`: uses `hvac_action` (`heating`, `cooling`, `idle`, `off`, `defrosting` → `defrost`), fallback `state == "off"` → `off`
 - `water_heater`: `off` → `off`, otherwise `idle`
@@ -714,7 +714,7 @@ Rules in `state_rules` are evaluated top-to-bottom (first match wins). A symbol'
 ### 6. Alarms & acknowledgement
 
 - Add `bells` to monitor up to 100 entities per bell, enable `options.alarm_summary: true` for a header summary bell, or bind `symbols[].alarm` for an on-symbol red `fault` + `!` badge.
-- **Default alarm condition:** `binary_sensor` with device class `problem`, `safety`, `smoke`, `gas`, or `moisture` in state `on`. Custom `alarm_when` replaces the default; `alarm_unavailable: true` treats unavailable/missing entities as alarms.
+- **Default alarm condition:** `binary_sensor` with device class `problem`, `safety`, `smoke`, `gas`, `moisture`, or `heat` in state `on`. Custom `alarm_when` replaces the default; `alarm_unavailable: true` treats unavailable/missing entities as alarms.
 - **Acknowledgement:** click a bell to open the in-card alarm list and acknowledge alarms to stop blinking (a check mark badge appears). Acknowledgement is stored per browser tab in `sessionStorage`, does **not** clear the fault or call any HA service, and resets if the fault clears and reoccurs.
 
 ### 7. Troubleshooting & error codes

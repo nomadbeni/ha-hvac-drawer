@@ -209,11 +209,25 @@ def test_actions_old(browser, base):
     log = p.log()
     check(len(log) == 1 and log[0]["type"] == "hass-more-info" and log[0]["detail"]["entityId"] == "switch.kazan_kor1_szivattyu",
           "hold -> hass-more-info, got %s" % log)
-    # keyboard
+    # keyboard: Enter -> tap_action, Shift+Enter -> hold_action, Alt+Enter -> double_tap_action
     p.clear_log()
     sym(p, "k1").focus()
     p.page.keyboard.press("Enter")
     check([e["type"] for e in p.log()][:1] == ["callService"], "Enter -> callService")
+    p.clear_log()
+    p.page.keyboard.press("Shift+Enter")
+    log = p.log()
+    check(len(log) == 1 and log[0]["type"] == "hass-more-info" and log[0]["detail"]["entityId"] == "switch.kazan_kor1_szivattyu",
+          "Shift+Enter -> hold_action (hass-more-info), got %s" % log)
+    p.js("""() => { const c = window.harness.card; const cfg = JSON.parse(JSON.stringify(window.harness.config));
+      cfg.symbols.find(s => s.id === 'k1').double_tap_action = { action: 'more-info' };
+      c.setConfig(cfg); c.hass = window.harness.hass; }""")
+    p.clear_log()
+    sym(p, "k1").focus()
+    p.page.keyboard.press("Alt+Enter")
+    log = p.log()
+    check(len(log) == 1 and log[0]["type"] == "hass-more-info" and log[0]["detail"]["entityId"] == "switch.kazan_kor1_szivattyu",
+          "Alt+Enter -> double_tap_action (hass-more-info), got %s" % log)
     # confirmation (internal mode): k2 has confirmation: true
     p.clear_log()
     p.dialog_accept = False
@@ -475,6 +489,13 @@ def test_alarms(browser, base):
     check(sr(p, "r.querySelectorAll('.alarm-list li').length") == 2, "bell list shows its own 2 alarms")
     check(sr(p, "r.activeElement && r.activeElement.classList.contains('al-name')"), "focus moves into the list")
     check(sr(p, "r.querySelector('.alarm-list .al-ack-all') !== null"), "acknowledge-all button with 2 unacked")
+    # unrelated entity and other-bell updates preserve DOM nodes and focus
+    p.js("window.__alNode = window.harness.card.shadowRoot.querySelector('.alarm-list li'); window.__alFocus = window.harness.card.shadowRoot.activeElement;")
+    p.js("window.harness.setState('sensor.not_in_drawing', '123')")
+    p.js("window.harness.setState('binary_sensor.vezerlo_online', 'off')")
+    check(sr(p, "r.querySelector('.alarm-list li') === window.__alNode"), "alarm list preserves DOM nodes when open list is unchanged")
+    check(sr(p, "r.activeElement === window.__alFocus"), "alarm list preserves focus when open list is unchanged")
+    p.js("window.harness.setState('binary_sensor.vezerlo_online', 'on')")
     # list item -> more-info
     p.clear_log()
     p.page.locator('hvac-drawer-card .alarm-list li[data-entity="binary_sensor.gaz_szivargas"] .al-name').click()
@@ -533,6 +554,20 @@ def test_alarms(browser, base):
     check(bell(p, "b_net").get_attribute("data-status") == "none", "link back: no alarm")
     p.js("window.harness.setState('binary_sensor.vezerlo_online', 'off')")
     check(bell(p, "b_net").get_attribute("data-status") == "active", "alarm_when state off raises alarm")
+    # alarm-list with confirmation (canceled vs confirmed)
+    p.js("""() => { const c = window.harness.card; const cfg = JSON.parse(JSON.stringify(window.harness.config));
+      cfg.symbols.find(s => s.id === 'b_net').tap_action = { action: 'alarm-list', confirmation: true };
+      c.setConfig(cfg); c.hass = window.harness.hass; }""")
+    p.dialogs.clear()
+    p.dialog_accept = False
+    sym(p, "b_net").click()
+    check(len(p.dialogs) == 1, "alarm-list confirmation dialog shown")
+    check(sr(p, "r.querySelector('.alarm-list').hidden"), "canceled confirmation keeps alarm list closed")
+    p.dialog_accept = True
+    sym(p, "b_net").click()
+    check(len(p.dialogs) == 2, "alarm-list confirmation dialog shown again")
+    check(sr(p, "!r.querySelector('.alarm-list').hidden"), "confirmed alarm-list opens the list")
+    p.page.keyboard.press("Escape")
     check(not p.errors, "alarm list: errors %s" % p.errors)
     p.close()
 

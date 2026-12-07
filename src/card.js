@@ -248,6 +248,7 @@ class HvacDrawerCard extends HTMLElement {
     if (this._panel) {
       this._panel.hidden = true;
       while (this._panel.firstChild) this._panel.removeChild(this._panel.firstChild);
+      delete this._panel._hdSig;
     }
     if (opener && typeof opener.focus === "function" && opener.isConnected) opener.focus();
   }

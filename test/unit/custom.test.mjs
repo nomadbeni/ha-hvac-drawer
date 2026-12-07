@@ -207,3 +207,15 @@ test("CUSTOM_MAX_BYTES measures UTF-8 byte length, not JS string length (H2)", (
   const underBytes = '<svg viewBox="0 0 40 40"><!-- ' + "€".repeat(10000) + ' --><rect width="10" height="10"/></svg>';
   assert.equal(san(underBytes).ok, true);
 });
+
+test("customPorts: >8 ports reports too_many and invalid dir reports bad_value", () => {
+  const errs = [];
+  const ports = Array.from({ length: 10 }, (_, i) => ({ name: "p" + i, x: i, y: 0, dir: i === 0 ? "invalid" : "n" }));
+  const defs = U.normalizeCustomSymbols(errs, [{ id: "many_ports", svg: GOOD, ports }]);
+  const d = defs.custom_many_ports;
+  assert.equal(d.ports.length, 8);
+  assert.equal(d.ports[0].dir, "e");
+  assert.equal(d.ports[1].dir, "n");
+  assert.ok(errs.some((e) => e.path === "custom_symbols[0].ports" && e.code === "too_many" && e.params && e.params.max === 8));
+  assert.ok(errs.some((e) => e.path.startsWith("custom_symbols[0].ports[0]") && e.code === "bad_value" && e.params && e.params.field === "dir"));
+});

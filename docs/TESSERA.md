@@ -96,7 +96,7 @@ Az exportáló egyszerre ellenőrzi a teljes Tessera `options` JSON (`{ title, s
 4. feliratok (hátulról),
 5. entitás és riasztás nélküli szimbólumok.
 
-Ha ritkítás történt, a `pruned` figyelmeztetés, ha még ezután is túllépi a korlátot, az `over_budget` figyelmeztetés jelzi.
+Ha ritkítás történt, a `pruned` figyelmeztetés, ha még ezután is túllépi a korlátot, az `over_budget` figyelmeztetés jelzi. A nem 90°-os többszörös szimbólumforgatásokra a `rotation_rounded`, a háromutúként (`v3`) exportált négyutú szelepekre pedig a `valve_4way_simplified` figyelmeztetés hívja fel a figyelmet.
 
 ---
 

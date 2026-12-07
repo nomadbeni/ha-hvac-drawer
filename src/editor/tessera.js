@@ -168,6 +168,12 @@ function tesseraRotStep(deg) {
   return ((r % 4) + 4) % 4;
 }
 
+function tesseraRotationRounded(deg) {
+  const r = toNumber(deg) || 0;
+  const rem = ((r % 90) + 90) % 90;
+  return rem > 1e-6 && Math.abs(rem - 90) > 1e-6;
+}
+
 function tesseraSanitizeUnit(raw) {
   if (typeof raw !== "string") return "";
   // Strip wire delimiters and control characters; keep short readable suffix.
@@ -353,6 +359,8 @@ function edExportTessera(rawConfig) {
   let customCount = 0;
   let unsupportedActionCount = 0;
   let pipeStyleOmittedCount = 0;
+  let rotationRoundedCount = 0;
+  let valve4WayCount = 0;
   const pipes = [];
   for (const p of cfg.pipes) {
     if (p.color || p.dashed === true || p.width !== 6) pipeStyleOmittedCount++;
@@ -370,6 +378,8 @@ function edExportTessera(rawConfig) {
   for (const s of cfg.symbols) {
     const kind = tesseraSymbolKind(s.type);
     if (kind === "cu") customCount++;
+    if (s.type === "valve_4way") valve4WayCount++;
+    if (tesseraRotationRounded(s.rotation)) rotationRoundedCount++;
     if (tesseraIsUnsupportedAction(s)) unsupportedActionCount++;
     const eIdx = s.entity && Object.prototype.hasOwnProperty.call(entityMap, s.entity) ? entityMap[s.entity] : -1;
     const alarmIdx = s.alarm && s.alarm.entity && Object.prototype.hasOwnProperty.call(entityMap, s.alarm.entity) ? entityMap[s.alarm.entity] : -1;
@@ -437,6 +447,12 @@ function edExportTessera(rawConfig) {
   }
   if (pipeStyleOmittedCount > 0) {
     warnings.push({ code: "pipe_style_omitted", count: pipeStyleOmittedCount });
+  }
+  if (rotationRoundedCount > 0) {
+    warnings.push({ code: "rotation_rounded", count: rotationRoundedCount });
+  }
+  if (valve4WayCount > 0) {
+    warnings.push({ code: "valve_4way_simplified", count: valve4WayCount });
   }
 
   let pruned = 0;

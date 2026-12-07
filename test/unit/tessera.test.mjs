@@ -320,3 +320,49 @@ test("tessera: emits texts_omitted, label_prefix_omitted, and pipe_style_omitted
   assert.equal(clean.warnings.some((w) => w.code === "label_prefix_omitted"), false);
   assert.equal(clean.warnings.some((w) => w.code === "pipe_style_omitted"), false);
 });
+
+test("tessera: non-90 degree rotations round to nearest quadrant with rotation_rounded warning (P2-01)", () => {
+  const cases = [
+    [22.5, 0, true],
+    [45, 1, true],
+    [90, 1, false],
+    [135, 2, true],
+    [270, 3, false],
+    [315, 0, true],
+  ];
+  for (const [deg, expectedStep, shouldWarn] of cases) {
+    const res = M.edExportTessera({
+      canvas: { width: 1000, height: 500 },
+      symbols: [{ id: "s1", type: "pump", x: 500, y: 250, rotation: deg }],
+    });
+    const parsed = M.edParseTessera(res.schema);
+    assert.equal(parsed.ok, true, `parse ok for ${deg}`);
+    assert.equal(parsed.symbols[0].rot, expectedStep, `rot step for ${deg}`);
+    const w = res.warnings.find((x) => x.code === "rotation_rounded");
+    assert.equal(Boolean(w), shouldWarn, `warning for ${deg}`);
+    if (shouldWarn) assert.equal(w.count, 1);
+  }
+  for (const lang of ["hu", "en"]) {
+    assert.notEqual(M.t(lang, "ed.tessera.w_rotation_rounded", { count: 2 }), "ed.tessera.w_rotation_rounded");
+  }
+});
+
+test("tessera: valve_4way emits explicit valve_4way_simplified warning (P2-02)", () => {
+  const res = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    symbols: [
+      { id: "v1", type: "valve_4way", x: 300, y: 200 },
+      { id: "v2", type: "valve_4way", x: 600, y: 200 },
+      { id: "v3", type: "valve_3way", x: 800, y: 200 },
+    ],
+  });
+  const parsed = M.edParseTessera(res.schema);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.symbols[0].kind, "v3");
+  const w = res.warnings.find((x) => x.code === "valve_4way_simplified");
+  assert.ok(w);
+  assert.equal(w.count, 2);
+  for (const lang of ["hu", "en"]) {
+    assert.notEqual(M.t(lang, "ed.tessera.w_valve_4way_simplified", { count: 2 }), "ed.tessera.w_valve_4way_simplified");
+  }
+});

@@ -559,3 +559,12 @@ Bejegyzés sablon:
 
 **Nyitva maradt:**
 - Független MI-ellenőrzés (`docs/REVIEW.md`), majd tulajdonosi jóváhagyással `v1.1.0` kiadás és beolvasztás a `main`-be.
+
+## 2026-12-07 – Gemini (Google) – feat-din-symbols-rotation – PR #18 független ellenőrzés megjegyzéseinek javítása (P2-01, P2-02, dokumentáció)
+**Állapot:** befejezve
+
+**Elkészült:**
+- **P2-01 (`src/editor/tessera.js`, `src/i18n.js`, `docs/TESSERA.md`):** a nem 90°-os többszörös szimbólumforgatásokra a Tessera exportáló `rotation_rounded` figyelmeztetést ad (`count` darabszámmal, HU/EN fordítással), jelezve a legközelebbi 90°-os lépésre való kerekítést.
+- **P2-02 (`src/editor/tessera.js`, `src/i18n.js`, `docs/TESSERA.md`):** a `valve_4way` exportálásakor explicit `valve_4way_simplified` figyelmeztetés jelenik meg (HU/EN), jelezve, hogy a jelenlegi Tessera firmware-kompatibilitás miatt háromutú szelepként (`v3`) kerül átadásra.
+- **Dokumentáció (`docs/CONFIG.md`):** a 16. szakasz „Amit a szerkesztő nem csinál” és a 17. angol összefoglaló elavult `0/90/180/270` forgatási leírása frissítve a tetszőleges fokos (°) forgatásra.
+- **Tesztek (`test/unit/tessera.test.mjs`):** új egységtesztek a `22.5°`, `45°`, `90°`, `135°`, `270°`, `315°` szögekre és a `valve_4way_simplified` figyelmeztetésre.

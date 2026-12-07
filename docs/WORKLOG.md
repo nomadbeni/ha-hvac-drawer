@@ -568,3 +568,11 @@ Bejegyzés sablon:
 - **P2-02 (`src/editor/tessera.js`, `src/i18n.js`, `docs/TESSERA.md`):** a `valve_4way` exportálásakor explicit `valve_4way_simplified` figyelmeztetés jelenik meg (HU/EN), jelezve, hogy a jelenlegi Tessera firmware-kompatibilitás miatt háromutú szelepként (`v3`) kerül átadásra.
 - **Dokumentáció (`docs/CONFIG.md`):** a 16. szakasz „Amit a szerkesztő nem csinál” és a 17. angol összefoglaló elavult `0/90/180/270` forgatási leírása frissítve a tetszőleges fokos (°) forgatásra.
 - **Tesztek (`test/unit/tessera.test.mjs`):** új egységtesztek a `22.5°`, `45°`, `90°`, `135°`, `270°`, `315°` szögekre és a `valve_4way_simplified` figyelmeztetésre.
+
+## 2026-12-07 – Gemini (Google) – main – v1.1.0 kiadás
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- A PR #18 (`ec30c1b`) a független utóellenőrzés („Merge-re alkalmas”, 3/3 CI zöld: HACS, unit, Playwright) és tulajdonosi jóváhagyás után beolvasztva a `main` ágba.
+- Verziószám `1.1.0`-ra emelve (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.1.0] – 2026-12-07`), `README.md` (HU/EN jelvény és állapot) és `docs/GUIDE.md` (szabad fokos forgatás említése) frissítve.
+- GitHub Release `v1.1.0` kiadva a `main`-ről a `dist/ha-hvac-drawer.js` csatolmánnyal.

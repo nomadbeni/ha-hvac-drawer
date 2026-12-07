@@ -1,10 +1,10 @@
 # HVAC Drawer – gépészeti folyamatábra kártya Home Assistanthoz
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
-![Állapot: v1.0.1 (stabil)](https://img.shields.io/badge/%C3%A1llapot-v1.0.1%20(stabil)-green)
+![Állapot: v1.1.0 (stabil)](https://img.shields.io/badge/%C3%A1llapot-v1.1.0%20(stabil)-green)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-> **Állapot: v1.0.1 (stabil).** A megjelenítő kártya (rögzített `schema: 1`, szabálymotor, 89 beépített szimbólum lapos és modern 2.5D HMI stílusban + saját importált SVG, kattintás, 100+ elemes diff-frissítés), a riasztáskezelés (harang, riasztáslista, nyugtázás), a grafikus szerkesztő (teljes képernyős rajzfelület, beépített súgó, élő stílusváltó) és a Tessera kompakt séma export (`hvac-tessera-v1`, külön C++/LVGL plugin: [`tessera-hvac-drawer`](https://github.com/nomadbeni/tessera-hvac-drawer)) elkészült és független MI-ellenőrzéseken átment. Hol tart: [ROADMAP.md](ROADMAP.md).
+> **Állapot: v1.1.0 (stabil).** A megjelenítő kártya (rögzített `schema: 1`, szabálymotor, 89 beépített szimbólum lapos és modern 2.5D HMI stílusban + saját importált SVG, kattintás, 100+ elemes diff-frissítés), a riasztáskezelés (harang, riasztáslista, nyugtázás), a grafikus szerkesztő (teljes képernyős rajzfelület, beépített súgó, élő stílusváltó) és a Tessera kompakt séma export (`hvac-tessera-v1`, külön C++/LVGL plugin: [`tessera-hvac-drawer`](https://github.com/nomadbeni/tessera-hvac-drawer)) elkészült és független MI-ellenőrzéseken átment. Hol tart: [ROADMAP.md](ROADMAP.md).
 
 Egyedi Lovelace kártya, amellyel gépészeti folyamatábrát (fűtés, hűtés, légtechnika) lehet rajzolni és élőben megjeleníteni a Home Assistantban, az épületfelügyeleti SCADA/HMI rendszerek mintájára, kisebb léptékben.
 
@@ -119,7 +119,7 @@ A tárolóban minden kódot és leírást teljes egészében mesterséges intell
 
 **HVAC Drawer** is a custom Home Assistant Lovelace card (installable through HACS as a custom repository, category *Dashboard*) for drawing and displaying live mechanical schematics (heating, cooling, ventilation), similar to a small SCADA/HMI. Symbols are bound to entities and change appearance according to configurable state rules; tapping a symbol behaves like any HA entity (toggle, more-info, perform action, navigate). An alarm bell shows when bound entities are in a fault state, with an in-card list of active alarms and per-tab acknowledgement (v0.2.0). A full-screen graphical editor (palette, drag and drop, right-angled pipes snapping to ports, property panel, undo, YAML/JSON import/export) came with v0.3.0; 69 built-in symbols and sanitised custom SVG symbol import came with v0.4.0; compact schematic export (`hvac-tessera-v1`) for the companion native LVGL Tessera ESP32 plugin ([`tessera-hvac-drawer`](https://github.com/nomadbeni/tessera-hvac-drawer)) came with v0.5.0; frozen `schema: 1` with migrations, 100+ element performance optimizations, accessibility audit, and selectable **Modern (2.5D HMI)** symbol style (`options.symbol_style`) arrived with **v1.0.0**.
 
-**Status:** v1.0.1 (stable): the display card, alarm handling, graphical editor, 89 built-in symbols (flat and modern 2.5D HMI styles), custom SVG import, Tessera compact schematic export, performance/accessibility audit, and frozen `schema: 1` are done and passed independent AI reviews. See [ROADMAP.md](ROADMAP.md).
+**Status:** v1.1.0 (stable): the display card, alarm handling, graphical editor, 89 built-in symbols (flat and modern 2.5D HMI styles), custom SVG import, Tessera compact schematic export, performance/accessibility audit, and frozen `schema: 1` are done and passed independent AI reviews. See [ROADMAP.md](ROADMAP.md).
 
 **Install:** HACS → Custom repositories → `https://github.com/nomadbeni/ha-hvac-drawer`, category *Dashboard* (HACS downloads the latest GitHub release, first: v0.1.0); or manually copy `dist/ha-hvac-drawer.js` to `config/www/` and add `/local/ha-hvac-drawer.js` as a JavaScript module resource. Then use `type: custom:hvac-drawer-card`.
 

@@ -224,7 +224,7 @@ A v0.3.0-tól a kártya teljes képernyős grafikus szerkesztőt tartalmaz, amel
 ### Elemek szerkesztése és csőrajzolás
 
 - **Mozgatás és portkövetés:** szimbólum mozgatásakor a csatlakozási pontjaira illesztett csővégek **automatikusan követik a szimbólumot**, megtartva a derékszögű csővezetést (kétpontos csőbe szükség esetén töréspontot szúr be a szerkesztő).
-- **Forgatás, tükrözés, méretezés:** forgatás 90°-os lépésekben (`R`), vízszintes tükrözés (`M`), átméretezés (`+` / `-`), másolás (`Ctrl+C`), kivágás (`Ctrl+X`), beillesztés (`Ctrl+V`), duplikálás (`Ctrl+D`).
+- **Forgatás, tükrözés, méretezés:** gyorsforgatás 90°-os lépésekben (`R`) vagy tetszőleges fokos (°) elforgatás a tulajdonságpanelen, vízszintes tükrözés (`M`), átméretezés (`+` / `-`), másolás (`Ctrl+C`), kivágás (`Ctrl+X`), beillesztés (`Ctrl+V`), duplikálás (`Ctrl+D`).
 - **Csőrajzolás (`P`):**
   - Minden szakasz vízszintes vagy függőleges (derékszögű vezetés).
   - A pontok a rácsra és a szimbólumok **csatlakozási pontjaira** (zöld körök, 12 px körzetben) illeszkednek.

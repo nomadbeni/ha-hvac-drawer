@@ -514,8 +514,12 @@ Bejegyzés sablon:
 - `src/render/svg.js`: `innerHTML` kommentek pontosítva (beépített és engedélylistásan szanitizált saját szimbólumok).
 - `src/symbols/custom.js`: `customPorts` >8 port esetén `too_many`, érvénytelen `dir` esetén `bad_value` figyelmeztetést jelez (az `"e"` tartalék megtartásával).
 - `src/editor/yaml.js`: UTF-8 bájtszámláló pontosítva a surrogate párokra (4 bájt).
-- Dokumentáció (`docs/CONFIG.md`, `docs/ARCHITECTURE.md`, `docs/GUIDE.md`, `CHANGELOG.md`), egység- és böngészős tesztek bővítve, `dist/ha-hvac-drawer.js` újraépítve.
-- Lefutott: `python3 tools/build.py`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (**124 egységteszt, 634 böngészős ellenőrzés, 0 hiba**).
+- **2. review kiegészítések (HA-02, HA-01/TES-07, CI):**
+  - `src/actions.js`, `src/card.js`, `src/render/styles.js`, `src/i18n.js`: `internal` módban a sikertelen `hass.callService` hívás (szinkron kivétel vagy elutasított Promise) látható `role="alert"` sávban (`.action-err`, 6 mp után eltűnik) jelenik meg és `hvac-drawer-action-error` eseményt küld, konzolhiba nélkül.
+  - `src/editor/tessera.js`, `src/i18n.js`, `docs/TESSERA.md`: bővített Tessera-export figyelmeztetések az elhagyott statikus szövegekről (`texts_omitted`), felirat-előtagokról (`label_prefix_omitted`) és egyedi csőstílusokról (`pipe_style_omitted`).
+  - `.github/workflows/validate.yml`: Playwright böngészős teszt (`browser` job) bekötve a GitHub Actions munkafolyamatba.
+- Dokumentáció (`docs/CONFIG.md`, `docs/ARCHITECTURE.md`, `docs/GUIDE.md`, `docs/TESSERA.md`, `CHANGELOG.md`), egység- és böngészős tesztek bővítve, `dist/ha-hvac-drawer.js` újraépítve.
+- Lefutott: `python3 tools/build.py`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (**125 egységteszt, 638 böngészős ellenőrzés, 0 hiba**).
 
 **Nyitva maradt:**
 - Független ellenőrzés és beolvasztás / `v1.0.1` kiadás a tulajdonos jóváhagyásával.

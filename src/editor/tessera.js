@@ -332,8 +332,10 @@ function edExportTessera(rawConfig) {
 
   let customCount = 0;
   let unsupportedActionCount = 0;
+  let pipeStyleOmittedCount = 0;
   const pipes = [];
   for (const p of cfg.pipes) {
+    if (p.color || p.dashed === true || p.width !== 6) pipeStyleOmittedCount++;
     const rawPts = (p.points || []).map((pt) => [tesseraNormCoord(pt[0], W), tesseraNormCoord(pt[1], H)]);
     const pts = tesseraSimplifyNormPoints(rawPts);
     if (pts.length < 2) continue;
@@ -363,9 +365,11 @@ function edExportTessera(rawConfig) {
   }
 
   const labels = [];
+  let labelPrefixOmittedCount = 0;
   for (const l of cfg.labels) {
     const eIdx = l.entity && Object.prototype.hasOwnProperty.call(entityMap, l.entity) ? entityMap[l.entity] : -1;
     if (eIdx < 0) continue;
+    if (typeof l.prefix === "string" && l.prefix.length > 0) labelPrefixOmittedCount++;
     const prec = typeof l.precision === "number" && Number.isFinite(l.precision) ? clamp(Math.round(l.precision), 0, 4) : null;
     labels.push({
       x: tesseraNormCoord(l.x, W),
@@ -404,6 +408,15 @@ function edExportTessera(rawConfig) {
   }
   if (customCount > 0) {
     warnings.push({ code: "custom_simplified", count: customCount });
+  }
+  if (cfg.texts && cfg.texts.length > 0) {
+    warnings.push({ code: "texts_omitted", count: cfg.texts.length });
+  }
+  if (labelPrefixOmittedCount > 0) {
+    warnings.push({ code: "label_prefix_omitted", count: labelPrefixOmittedCount });
+  }
+  if (pipeStyleOmittedCount > 0) {
+    warnings.push({ code: "pipe_style_omitted", count: pipeStyleOmittedCount });
   }
 
   let pruned = 0;

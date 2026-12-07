@@ -206,7 +206,8 @@ const I18N = {
     "ai_notice": "A kártya kódját és leírását teljes egészében MI készítette, az ellenőrzést egy másik MI végezte.",
     "state.missing": "entitás nem található",
     "state.unavailable": "nem elérhető",
-    "confirm.default": "Biztosan végrehajtod: {action}?"
+    "confirm.default": "Biztosan végrehajtod: {action}?",
+    "action.service_error": "A művelet sikertelen ({service})."
   },
   en: {
     "look.running": "running",
@@ -338,7 +339,8 @@ const I18N = {
     "ai_notice": "The code and documentation of this card were created entirely by AI; the review was done by another AI.",
     "state.missing": "entity not found",
     "state.unavailable": "unavailable",
-    "confirm.default": "Are you sure you want to run: {action}?"
+    "confirm.default": "Are you sure you want to run: {action}?",
+    "action.service_error": "Action failed ({service})."
   }
 };
 
@@ -556,6 +558,9 @@ Object.assign(I18N.hu, {
   "ed.tessera.w_custom_simplified": "{count} saját SVG szimbólum egyszerűsített (általános) jelölést kapott.",
   "ed.tessera.w_pruned": "A Tessera méret- vagy elemkorlátja miatt {count} elem (cső/felirat/szimbólum/harang) kimaradt.",
   "ed.tessera.w_over_budget": "A csomag ({bytes} B) még egyszerűsítés után is meghaladja a Tessera korlátját ({max} B / séma 1023 B); csökkentsd az elemek vagy entitások számát.",
+  "ed.tessera.w_texts_omitted": "{count} statikus szöveg elem kimaradt (a Tessera plugin nem jelenít meg szabad szövegeket).",
+  "ed.tessera.w_label_prefix_omitted": "{count} felirat előtagja (prefix) kimaradt a Tessera exportból.",
+  "ed.tessera.w_pipe_style_omitted": "{count} cső egyedi stílusa (szín, szaggatás vagy vastagság) egyszerűsítve jelenik meg a Tesserán.",
   "ed.err.import_empty": "Üres a szöveg.",
   "ed.err.import_too_big": "Túl nagy (legfeljebb {kb} KiB).",
   "ed.err.import_not_object": "Ez nem kártya-konfiguráció (kulcs–érték objektum kell).",
@@ -802,6 +807,9 @@ Object.assign(I18N.en, {
   "ed.tessera.w_custom_simplified": "{count} custom SVG symbol(s) were mapped to a generic placeholder.",
   "ed.tessera.w_pruned": "{count} item(s) (pipes/labels/symbols/bells) were omitted to stay within Tessera size or capacity limits.",
   "ed.tessera.w_over_budget": "The payload ({bytes} B) still exceeds the Tessera limit ({max} B / 1023 B schema); reduce the number of elements or entities.",
+  "ed.tessera.w_texts_omitted": "{count} static text item(s) omitted (not supported by the Tessera plugin).",
+  "ed.tessera.w_label_prefix_omitted": "{count} label prefix(es) omitted from Tessera export.",
+  "ed.tessera.w_pipe_style_omitted": "{count} pipe(s) have custom styling (color, dashed, or width) that is simplified on Tessera.",
   "ed.err.import_empty": "The text is empty.",
   "ed.err.import_too_big": "Too large (at most {kb} KiB).",
   "ed.err.import_not_object": "This is not a card configuration (a key–value object is needed).",
@@ -5516,8 +5524,10 @@ function edExportTessera(rawConfig) {
 
   let customCount = 0;
   let unsupportedActionCount = 0;
+  let pipeStyleOmittedCount = 0;
   const pipes = [];
   for (const p of cfg.pipes) {
+    if (p.color || p.dashed === true || p.width !== 6) pipeStyleOmittedCount++;
     const rawPts = (p.points || []).map((pt) => [tesseraNormCoord(pt[0], W), tesseraNormCoord(pt[1], H)]);
     const pts = tesseraSimplifyNormPoints(rawPts);
     if (pts.length < 2) continue;
@@ -5547,9 +5557,11 @@ function edExportTessera(rawConfig) {
   }
 
   const labels = [];
+  let labelPrefixOmittedCount = 0;
   for (const l of cfg.labels) {
     const eIdx = l.entity && Object.prototype.hasOwnProperty.call(entityMap, l.entity) ? entityMap[l.entity] : -1;
     if (eIdx < 0) continue;
+    if (typeof l.prefix === "string" && l.prefix.length > 0) labelPrefixOmittedCount++;
     const prec = typeof l.precision === "number" && Number.isFinite(l.precision) ? clamp(Math.round(l.precision), 0, 4) : null;
     labels.push({
       x: tesseraNormCoord(l.x, W),
@@ -5588,6 +5600,15 @@ function edExportTessera(rawConfig) {
   }
   if (customCount > 0) {
     warnings.push({ code: "custom_simplified", count: customCount });
+  }
+  if (cfg.texts && cfg.texts.length > 0) {
+    warnings.push({ code: "texts_omitted", count: cfg.texts.length });
+  }
+  if (labelPrefixOmittedCount > 0) {
+    warnings.push({ code: "label_prefix_omitted", count: labelPrefixOmittedCount });
+  }
+  if (pipeStyleOmittedCount > 0) {
+    warnings.push({ code: "pipe_style_omitted", count: pipeStyleOmittedCount });
   }
 
   let pruned = 0;
@@ -6043,6 +6064,21 @@ svg.canvas {
 .errors li { overflow-wrap: anywhere; }
 .errors code { font-family: monospace; font-size: 12px; }
 .errors .ai { margin-top: 6px; font-size: 11px; color: var(--secondary-text-color, #727272); }
+
+/* action service error banner */
+.action-err {
+  margin: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--error-color, #db4437);
+  border-left-width: 5px;
+  border-radius: 6px;
+  background: var(--card-background-color, #ffffff);
+  color: var(--primary-text-color, #212121);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.action-err[hidden] { display: none; }
 
 /* animation: only with motion allowed and not disabled by options.animations */
 @keyframes hd-spin { to { transform: rotate(360deg); } }
@@ -6676,12 +6712,15 @@ function actFire(host, name, detail) {
   host.dispatchEvent(new CustomEvent(name, { bubbles: true, composed: true, detail }));
 }
 
-function actCallService(hass, domain, service, data, target) {
+function actCallService(hass, domain, service, data, target, onError) {
+  const report = (err) => {
+    if (typeof onError === "function") onError(domain + "." + service, err);
+  };
   try {
     const r = hass.callService(domain, service, data || {}, target);
-    if (r && typeof r.catch === "function") r.catch(() => {});
+    if (r && typeof r.catch === "function") r.catch((err) => report(err));
   } catch (e) {
-    // The service call failed synchronously; nothing else to do here.
+    report(e);
   }
 }
 
@@ -6717,13 +6756,13 @@ function actRun(ctx, cfg, kind) {
       if (entity) actFire(host, "hass-more-info", { entityId: entity });
       break;
     case "toggle":
-      if (entity) actCallService(hass, "homeassistant", "toggle", { entity_id: entity });
+      if (entity) actCallService(hass, "homeassistant", "toggle", { entity_id: entity }, undefined, ctx.onServiceError);
       break;
     case "perform-action": {
       const parts = String(action.perform_action).split(".");
       let target = action.target;
       if (!target && entity && !(action.data && action.data.entity_id)) target = { entity_id: entity };
-      actCallService(hass, parts[0], parts.slice(1).join("."), action.data, target);
+      actCallService(hass, parts[0], parts.slice(1).join("."), action.data, target, ctx.onServiceError);
       break;
     }
     case "navigate":
@@ -9208,6 +9247,8 @@ class HvacDrawerCard extends HTMLElement {
     this._summary = null;
     this._list = null; // { bell, opener } while the alarm list is open (bell: config object or null)
     this._panel = null;
+    this._actionErr = null;
+    this._actionErrTimer = null;
     this._onAck = () => this._refreshAlarms();
   }
 
@@ -9323,6 +9364,35 @@ class HvacDrawerCard extends HTMLElement {
 
   disconnectedCallback() {
     window.removeEventListener(ACK_EVENT, this._onAck);
+    this._clearActionErrTimer();
+  }
+
+  _clearActionErrTimer() {
+    if (this._actionErrTimer !== null) {
+      clearTimeout(this._actionErrTimer);
+      this._actionErrTimer = null;
+    }
+  }
+
+  _showActionError(service, err) {
+    this._clearActionErrTimer();
+    const detailMsg = err && err.message ? String(err.message) : "";
+    const msg = t(this._lang, "action.service_error", { service }) + (detailMsg ? ": " + detailMsg.slice(0, 120) : "");
+    if (this._actionErr) {
+      this._actionErr.textContent = msg;
+      this._actionErr.hidden = false;
+    }
+    this.dispatchEvent(
+      new CustomEvent("hvac-drawer-action-error", {
+        bubbles: true,
+        composed: true,
+        detail: { service, message: detailMsg },
+      })
+    );
+    this._actionErrTimer = setTimeout(() => {
+      this._actionErrTimer = null;
+      if (this._actionErr) this._actionErr.hidden = true;
+    }, 6000);
   }
 
   _ctx() {
@@ -9332,12 +9402,15 @@ class HvacDrawerCard extends HTMLElement {
       getLang: () => this._lang,
       getOptions: () => (this._config ? this._config.options : {}),
       openAlarmList: (cfg) => this._openAlarmList(cfg),
+      onServiceError: (service, err) => this._showActionError(service, err),
     };
   }
 
   _renderFull() {
     const cfg = this._config;
     if (!cfg) return;
+    this._clearActionErrTimer();
+    this._actionErr = null;
     this._lang = pickLang(this._hass);
     const lang = this._lang;
     this._rendered = true;
@@ -9394,6 +9467,12 @@ class HvacDrawerCard extends HTMLElement {
     });
     card.appendChild(panel);
     this._panel = panel;
+    const actionErr = document.createElement("div");
+    actionErr.className = "action-err";
+    actionErr.setAttribute("role", "alert");
+    actionErr.hidden = true;
+    card.appendChild(actionErr);
+    this._actionErr = actionErr;
     if (this._list) {
       // Re-render (language change): keep the list open, the old opener node is gone.
       this._list.opener = null;

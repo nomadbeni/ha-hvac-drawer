@@ -20,6 +20,8 @@ class HvacDrawerCard extends HTMLElement {
     this._summary = null;
     this._list = null; // { bell, opener } while the alarm list is open (bell: config object or null)
     this._panel = null;
+    this._actionErr = null;
+    this._actionErrTimer = null;
     this._onAck = () => this._refreshAlarms();
   }
 
@@ -135,6 +137,35 @@ class HvacDrawerCard extends HTMLElement {
 
   disconnectedCallback() {
     window.removeEventListener(ACK_EVENT, this._onAck);
+    this._clearActionErrTimer();
+  }
+
+  _clearActionErrTimer() {
+    if (this._actionErrTimer !== null) {
+      clearTimeout(this._actionErrTimer);
+      this._actionErrTimer = null;
+    }
+  }
+
+  _showActionError(service, err) {
+    this._clearActionErrTimer();
+    const detailMsg = err && err.message ? String(err.message) : "";
+    const msg = t(this._lang, "action.service_error", { service }) + (detailMsg ? ": " + detailMsg.slice(0, 120) : "");
+    if (this._actionErr) {
+      this._actionErr.textContent = msg;
+      this._actionErr.hidden = false;
+    }
+    this.dispatchEvent(
+      new CustomEvent("hvac-drawer-action-error", {
+        bubbles: true,
+        composed: true,
+        detail: { service, message: detailMsg },
+      })
+    );
+    this._actionErrTimer = setTimeout(() => {
+      this._actionErrTimer = null;
+      if (this._actionErr) this._actionErr.hidden = true;
+    }, 6000);
   }
 
   _ctx() {
@@ -144,12 +175,15 @@ class HvacDrawerCard extends HTMLElement {
       getLang: () => this._lang,
       getOptions: () => (this._config ? this._config.options : {}),
       openAlarmList: (cfg) => this._openAlarmList(cfg),
+      onServiceError: (service, err) => this._showActionError(service, err),
     };
   }
 
   _renderFull() {
     const cfg = this._config;
     if (!cfg) return;
+    this._clearActionErrTimer();
+    this._actionErr = null;
     this._lang = pickLang(this._hass);
     const lang = this._lang;
     this._rendered = true;
@@ -206,6 +240,12 @@ class HvacDrawerCard extends HTMLElement {
     });
     card.appendChild(panel);
     this._panel = panel;
+    const actionErr = document.createElement("div");
+    actionErr.className = "action-err";
+    actionErr.setAttribute("role", "alert");
+    actionErr.hidden = true;
+    card.appendChild(actionErr);
+    this._actionErr = actionErr;
     if (this._list) {
       // Re-render (language change): keep the list open, the old opener node is gone.
       this._list.opener = null;

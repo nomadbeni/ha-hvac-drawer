@@ -4,6 +4,11 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadás előtt]
 
+### Hozzáadva
+- Belső műveletkezelő (`action_handler: "internal"`) módban a sikertelen vagy elutasított `hass.callService()` hívásoknál a kártya látható figyelmeztetést (`.action-err[role="alert"]`) jelenít meg a szolgáltatás nevével és a hibaüzenettel, valamint `hvac-drawer-action-error` eseményt küld (`console.error` nélkül).
+- Bővített Tessera export kompatibilitási figyelmeztetések (`texts_omitted`, `label_prefix_omitted`, `pipe_style_omitted`) és magyar/angol fordításaik.
+- A GitHub Actions ellenőrző munkafolyamata (`.github/workflows/validate.yml`) önálló Playwright `browser` feladattal futtatja a `test/browser_test.py` böngészős teszteket is.
+
 ### Javítva
 - A `heat` `device_class`-ú `binary_sensor` entitások alapértelmezetten hiba (`fault`) megjelenést kapnak és riasztanak (`src/rules.js`, `src/alarms.js`).
 - A `url` művelet `url_path` mezője a `http(s)://...` címek mellett a biztonságos, `/`-jellel kezdődő helyi útvonalakat is elfogadja (`//`, `\` és szóköz továbbra is tiltva, `src/config.js`).

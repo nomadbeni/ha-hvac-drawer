@@ -39,3 +39,18 @@ jobs:
         run: python3 tools/check.py
       - name: Egységtesztek
         run: python3 tools/test.py --unit-only
+
+  browser:
+    name: Böngészős tesztek (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Playwright telepítése
+        run: |
+          pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Böngészős tesztek futtatása
+        run: python3 test/browser_test.py

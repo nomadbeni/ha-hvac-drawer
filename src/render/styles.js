@@ -253,6 +253,21 @@ svg.canvas {
 .errors code { font-family: monospace; font-size: 12px; }
 .errors .ai { margin-top: 6px; font-size: 11px; color: var(--secondary-text-color, #727272); }
 
+/* action service error banner */
+.action-err {
+  margin: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--error-color, #db4437);
+  border-left-width: 5px;
+  border-radius: 6px;
+  background: var(--card-background-color, #ffffff);
+  color: var(--primary-text-color, #212121);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.action-err[hidden] { display: none; }
+
 /* animation: only with motion allowed and not disabled by options.animations */
 @keyframes hd-spin { to { transform: rotate(360deg); } }
 @keyframes hd-flow { to { stroke-dashoffset: -32; } }

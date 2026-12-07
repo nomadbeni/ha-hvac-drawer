@@ -131,7 +131,8 @@ const I18N = {
     "ai_notice": "A kártya kódját és leírását teljes egészében MI készítette, az ellenőrzést egy másik MI végezte.",
     "state.missing": "entitás nem található",
     "state.unavailable": "nem elérhető",
-    "confirm.default": "Biztosan végrehajtod: {action}?"
+    "confirm.default": "Biztosan végrehajtod: {action}?",
+    "action.service_error": "A művelet sikertelen ({service})."
   },
   en: {
     "look.running": "running",
@@ -263,7 +264,8 @@ const I18N = {
     "ai_notice": "The code and documentation of this card were created entirely by AI; the review was done by another AI.",
     "state.missing": "entity not found",
     "state.unavailable": "unavailable",
-    "confirm.default": "Are you sure you want to run: {action}?"
+    "confirm.default": "Are you sure you want to run: {action}?",
+    "action.service_error": "Action failed ({service})."
   }
 };
 
@@ -481,6 +483,9 @@ Object.assign(I18N.hu, {
   "ed.tessera.w_custom_simplified": "{count} saját SVG szimbólum egyszerűsített (általános) jelölést kapott.",
   "ed.tessera.w_pruned": "A Tessera méret- vagy elemkorlátja miatt {count} elem (cső/felirat/szimbólum/harang) kimaradt.",
   "ed.tessera.w_over_budget": "A csomag ({bytes} B) még egyszerűsítés után is meghaladja a Tessera korlátját ({max} B / séma 1023 B); csökkentsd az elemek vagy entitások számát.",
+  "ed.tessera.w_texts_omitted": "{count} statikus szöveg elem kimaradt (a Tessera plugin nem jelenít meg szabad szövegeket).",
+  "ed.tessera.w_label_prefix_omitted": "{count} felirat előtagja (prefix) kimaradt a Tessera exportból.",
+  "ed.tessera.w_pipe_style_omitted": "{count} cső egyedi stílusa (szín, szaggatás vagy vastagság) egyszerűsítve jelenik meg a Tesserán.",
   "ed.err.import_empty": "Üres a szöveg.",
   "ed.err.import_too_big": "Túl nagy (legfeljebb {kb} KiB).",
   "ed.err.import_not_object": "Ez nem kártya-konfiguráció (kulcs–érték objektum kell).",
@@ -727,6 +732,9 @@ Object.assign(I18N.en, {
   "ed.tessera.w_custom_simplified": "{count} custom SVG symbol(s) were mapped to a generic placeholder.",
   "ed.tessera.w_pruned": "{count} item(s) (pipes/labels/symbols/bells) were omitted to stay within Tessera size or capacity limits.",
   "ed.tessera.w_over_budget": "The payload ({bytes} B) still exceeds the Tessera limit ({max} B / 1023 B schema); reduce the number of elements or entities.",
+  "ed.tessera.w_texts_omitted": "{count} static text item(s) omitted (not supported by the Tessera plugin).",
+  "ed.tessera.w_label_prefix_omitted": "{count} label prefix(es) omitted from Tessera export.",
+  "ed.tessera.w_pipe_style_omitted": "{count} pipe(s) have custom styling (color, dashed, or width) that is simplified on Tessera.",
   "ed.err.import_empty": "The text is empty.",
   "ed.err.import_too_big": "Too large (at most {kb} KiB).",
   "ed.err.import_not_object": "This is not a card configuration (a key–value object is needed).",

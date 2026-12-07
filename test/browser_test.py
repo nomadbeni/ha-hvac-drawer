@@ -246,6 +246,33 @@ def test_actions_old(browser, base):
     check(not p.errors, "actions(old): errors %s" % p.errors)
     p.close()
 
+    # rejected callService in internal mode -> visible alert + event, zero console errors
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", handler="internal")
+    p.js("""() => {
+      window.__actionErrs = [];
+      document.addEventListener('hvac-drawer-action-error', (e) => window.__actionErrs.push(e.detail));
+      const nextHass = Object.assign({}, window.harness.hass, {
+        callService: () => Promise.reject(new Error('Service failed'))
+      });
+      window.harness.hass = nextHass;
+      window.harness.card.hass = nextHass;
+    }""")
+    sym(p, "k1").click()
+    err_alert = p.page.locator('hvac-drawer-card .action-err[role="alert"]')
+    try:
+        err_alert.wait_for(state="visible", timeout=1000)
+    except Exception:
+        pass
+    check(err_alert.is_visible(), "rejected callService shows .action-err[role='alert']")
+    err_txt = (err_alert.text_content() or "") if err_alert.count() else ""
+    check("homeassistant.toggle" in err_txt and "Service failed" in err_txt,
+          "action-err includes service and message, got %r" % err_txt)
+    errs = p.js("window.__actionErrs")
+    check(len(errs) == 1, "hvac-drawer-action-error fired once, got %s" % errs)
+    check(not p.errors, "actions(internal rejected callService): errors %s" % p.errors)
+    p.close()
+
 
 def visible(p, sid, cls):
     return p.js("""([sid, cls]) => {

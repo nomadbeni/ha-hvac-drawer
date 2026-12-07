@@ -44,12 +44,15 @@ function actFire(host, name, detail) {
   host.dispatchEvent(new CustomEvent(name, { bubbles: true, composed: true, detail }));
 }
 
-function actCallService(hass, domain, service, data, target) {
+function actCallService(hass, domain, service, data, target, onError) {
+  const report = (err) => {
+    if (typeof onError === "function") onError(domain + "." + service, err);
+  };
   try {
     const r = hass.callService(domain, service, data || {}, target);
-    if (r && typeof r.catch === "function") r.catch(() => {});
+    if (r && typeof r.catch === "function") r.catch((err) => report(err));
   } catch (e) {
-    // The service call failed synchronously; nothing else to do here.
+    report(e);
   }
 }
 
@@ -85,13 +88,13 @@ function actRun(ctx, cfg, kind) {
       if (entity) actFire(host, "hass-more-info", { entityId: entity });
       break;
     case "toggle":
-      if (entity) actCallService(hass, "homeassistant", "toggle", { entity_id: entity });
+      if (entity) actCallService(hass, "homeassistant", "toggle", { entity_id: entity }, undefined, ctx.onServiceError);
       break;
     case "perform-action": {
       const parts = String(action.perform_action).split(".");
       let target = action.target;
       if (!target && entity && !(action.data && action.data.entity_id)) target = { entity_id: entity };
-      actCallService(hass, parts[0], parts.slice(1).join("."), action.data, target);
+      actCallService(hass, parts[0], parts.slice(1).join("."), action.data, target, ctx.onServiceError);
       break;
     }
     case "navigate":

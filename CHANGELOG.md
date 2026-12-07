@@ -2,7 +2,7 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
-## [Kiadás előtt]
+## [1.0.1] – 2026-12-07
 
 ### Hozzáadva
 - Belső műveletkezelő (`action_handler: "internal"`) módban a sikertelen vagy elutasított `hass.callService()` hívásoknál a kártya látható figyelmeztetést (`.action-err[role="alert"]`) jelenít meg a szolgáltatás nevével és a hibaüzenettel, valamint `hvac-drawer-action-error` eseményt küld (`console.error` nélkül).

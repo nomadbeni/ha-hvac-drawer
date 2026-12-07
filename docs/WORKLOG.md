@@ -524,3 +524,11 @@ Bejegyzés sablon:
 **Nyitva maradt:**
 - Független ellenőrzés és beolvasztás / `v1.0.1` kiadás a tulajdonos jóváhagyásával.
 - A külön tárolóban lévő Tessera plugin (`nomadbeni/tessera-hvac-drawer`) javításai (pl. `rebuild()` parse-hibánál `doc_ = SchemaDoc{}`).
+
+## 2026-12-07 – Gemini (Google) – main – v1.0.1 kiadás
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- A PR #17 (`88f5a27`) beolvasztva a `main` ágba; a második független review (2026-12-07) minden HA-oldali javítást elfogadott (0 új blokkoló hiba, 3/3 CI zöld: HACS, unit, Playwright).
+- Verziószám `1.0.1`-re emelve (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.0.1] – 2026-12-07`) és `README.md` (HU/EN jelvény és állapot) frissítve.
+- GitHub Release `v1.0.1` kiadva a `main`-ről a `dist/ha-hvac-drawer.js` csatolmánnyal.

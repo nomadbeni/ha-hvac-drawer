@@ -974,6 +974,7 @@ class EdStudio {
     if (probe !== null) {
       const ref = this._selRefs()[0];
       this.drag = { mode: "probe", ref, before: edSnapshot(this.doc), moved: false, start: raw };
+      this._capture(ev);
       return;
     }
     const ref = this._refOf(ev.target);
@@ -1042,10 +1043,7 @@ class EdStudio {
     }
     const dist = Math.abs(raw[0] - d.start[0]) + Math.abs(raw[1] - d.start[1]);
     if (!d.moved && dist * this.zoom < 4) return;
-    if (!d.moved) {
-      d.moved = true;
-      if (d.mode === "probe") this._capture(ev);
-    }
+    d.moved = true;
     const free = ev.altKey || !this.snapOn;
     if (d.mode === "move") {
       const g = free ? 0 : this._grid();

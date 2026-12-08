@@ -587,3 +587,11 @@ Bejegyzés sablon:
 - **Grafikus szerkesztő UI (`src/editor/studio.js`, `src/editor/props.js`, `src/editor/styles.js`, `src/i18n.js`):** kijelölt szenzor alján megjelenő narancs húzható fogantyú (`.ed-probe`, illesztéskor zöld `.hot`), vászonhatáron belüli korlátozás, dupla kattintással törlés (visszavonható), valamint `Pont X` / `Pont Y` + törlés gomb a tulajdonságpanelen HU/EN fordítással.
 - **Dokumentáció és tesztek:** `docs/CONFIG.md`, `CHANGELOG.md`, `test/unit/config.test.mjs`, `test/unit/editor.test.mjs`, `test/unit/i18n.test.mjs`, `test/browser_test.py` (`test_sensor_probe`), `dist/ha-hvac-drawer.js`.
 - **Ellenőrzés:** `python3 tools/build.py`, `python3 tools/check.py` OK, `python3 tools/test.py` (**128 egységteszt, 648 Playwright böngészős ellenőrzés, 0 hiba**).
+
+## 2026-12-08 – Gemini (Google) – feat-sensor-probe – PR #19 ellenőrzési megjegyzések javítása (P2-1, P2-2, P3)
+**Állapot:** befejezve
+
+**Elkészült:**
+- **P2-1 (`src/editor/studio.js`):** a mérési pont húzása már a `_down()` eseménynél azonnal meghívja a `_capture(ev)` függvényt (a cső csúcspontokkal azonosan), így gyors, SVG-n kívüli húzásnál sem marad beragadt `drag` állapot.
+- **P2-2 (`src/render/svg.js`):** a mérővezetékek és jelölőpontok külön `g.probes` SVG-rétegbe kerültek közvetlenül a `g.symbols` réteg fölé (`pipes` → `symbols` → `probes` → `labels` → `texts` → `bells`), így később kirajzolt szimbólumok soha nem takarják el a mérési pontot.
+- **P3 (`test/unit/editor.test.mjs`, `test/browser_test.py`):** bővített egységtesztek több objektum együttes forgatására és tükrözésére, skálázott/tükrözött szenzorokra és visszavonás/újraalkalmazásra; bővített Playwright teszt a `g.probes` rétegsorrendre és a vásznon kívüli húzás korlátozására.

@@ -111,6 +111,40 @@ test("sensor probe handle, origin, snapping and transforms", () => {
   // Moving symbol moves probe along
   U.edMove(doc, [{ kind: "symbol", id: "s1" }], 20, -10, true);
   assert.deepEqual(plain(doc.symbols[0].probe), [170, 190]);
+
+  // Scaled & mirrored sensor probe origin
+  assert.deepEqual(plain(U.edSymbolProbeOrigin({ type: "temp_sensor", x: 100, y: 50, scale: 2, mirror: true })), [100, 82]);
+  assert.deepEqual(plain(U.edSymbolProbeOrigin({ type: "temp_sensor", x: 100, y: 50, scale: 2, mirror: true, rotation: 90 })), [68, 50]);
+
+  // Multi-element rotation & mirroring transform probe coordinates around pivot
+  const grp = U.edPrepare({
+    symbols: [
+      { id: "s1", type: "temp_sensor", x: 100, y: 100, probe: [100, 140] },
+      { id: "v1", type: "valve_2way", x: 200, y: 100 }
+    ]
+  });
+  const refs = [{ kind: "symbol", id: "s1" }, { kind: "symbol", id: "v1" }];
+  const pivot = U.edPivot(grp, refs, 10);
+  const pxBefore = grp.symbols[0].probe.slice();
+  U.edRotate(grp, refs, 10);
+  assert.deepEqual(plain(grp.symbols[0].probe), [
+    U.edRound(pivot[0] - (pxBefore[1] - pivot[1])),
+    U.edRound(pivot[1] + (pxBefore[0] - pivot[0]))
+  ]);
+  const pAfterRot = grp.symbols[0].probe.slice();
+  const pivot2 = U.edPivot(grp, refs, 10);
+  U.edMirror(grp, refs, 10);
+  assert.deepEqual(plain(grp.symbols[0].probe), [U.edRound(2 * pivot2[0] - pAfterRot[0]), pAfterRot[1]]);
+
+  // Undo / redo preserves and restores probe changes
+  const h = U.edHistory();
+  U.edRecord(h, doc);
+  delete doc.symbols[0].probe;
+  assert.equal(doc.symbols[0].probe, undefined);
+  const undone = U.edUndo(h, doc);
+  assert.deepEqual(plain(undone.symbols[0].probe), [170, 190]);
+  const redone = U.edRedo(h, undone);
+  assert.equal(redone.symbols[0].probe, undefined);
 });
 
 test("edMove moves elements and connected pipe ends keep right angles", () => {

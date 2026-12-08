@@ -62,6 +62,14 @@ function svgProbeOrigin(def, cfg) {
   return [svgNum(lx * c - ly * s), svgNum(lx * s + ly * c)];
 }
 
+function svgBuildProbe(cfg, def) {
+  const [ox, oy] = svgProbeOrigin(def, cfg);
+  const pg = svgEl("g", "sym-probe", { "data-for": cfg.id, "aria-hidden": "true" });
+  pg.appendChild(svgEl("line", "probe-line", { x1: svgNum(cfg.x + ox), y1: svgNum(cfg.y + oy), x2: svgNum(cfg.probe[0]), y2: svgNum(cfg.probe[1]) }));
+  pg.appendChild(svgEl("circle", "probe-dot", { cx: svgNum(cfg.probe[0]), cy: svgNum(cfg.probe[1]), r: 3.5 }));
+  return pg;
+}
+
 function svgBuildSymbol(cfg, def, symbolStyle) {
   const { ex, ey } = svgExtents(def, cfg);
   const g = svgEl("g", "sym", {
@@ -73,15 +81,6 @@ function svgBuildSymbol(cfg, def, symbolStyle) {
   const item = { kind: "symbol", cfg, def, node: g, ex, ey, interactive: svgIsInteractive(cfg) };
   item.title = svgEl("title");
   g.appendChild(item.title);
-  if (Array.isArray(cfg.probe) && cfg.probe.length >= 2) {
-    const [ox, oy] = svgProbeOrigin(def, cfg);
-    const tx = svgNum(cfg.probe[0] - cfg.x);
-    const ty = svgNum(cfg.probe[1] - cfg.y);
-    const pg = svgEl("g", "sym-probe", { "aria-hidden": "true" });
-    pg.appendChild(svgEl("line", "probe-line", { x1: ox, y1: oy, x2: tx, y2: ty }));
-    pg.appendChild(svgEl("circle", "probe-dot", { cx: tx, cy: ty, r: 3.5 }));
-    g.appendChild(pg);
-  }
   g.appendChild(svgEl("rect", "hit", { x: -ex, y: -ey, width: ex * 2, height: ey * 2, rx: 4 }));
   const art = svgEl("g", "art", {
     "aria-hidden": "true",
@@ -213,6 +212,7 @@ function svgBuildScene(config) {
   const layers = {
     pipes: svgEl("g", "pipes", { "aria-hidden": "true" }),
     symbols: svgEl("g", "symbols"),
+    probes: svgEl("g", "probes", { "aria-hidden": "true" }),
     labels: svgEl("g", "labels"),
     texts: svgEl("g", "texts"),
     bells: svgEl("g", "bells"),
@@ -223,7 +223,10 @@ function svgBuildScene(config) {
   try {
     for (const s of config.symbols) {
       const def = symbolDef(s.type);
-      if (def) items.push(svgBuildSymbol(s, def, symbolStyle));
+      if (def) {
+        items.push(svgBuildSymbol(s, def, symbolStyle));
+        if (Array.isArray(s.probe) && s.probe.length >= 2) layers.probes.appendChild(svgBuildProbe(s, def));
+      }
     }
   } finally {
     useCustomSymbols(prevScope);
@@ -239,7 +242,7 @@ function svgBuildScene(config) {
     if (!list) byId.set(it.cfg.id, (list = []));
     list.push(it);
   }
-  for (const k of ["pipes", "symbols", "labels", "texts", "bells"]) svg.appendChild(layers[k]);
+  for (const k of ["pipes", "symbols", "probes", "labels", "texts", "bells"]) svg.appendChild(layers[k]);
   return { svg, items, byId };
 }
 

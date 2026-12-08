@@ -603,3 +603,15 @@ Bejegyzés sablon:
 - A PR #19 (`a53412a`) a független utóellenőrzés (APPROVE) és a 6/6 zöld CI (HACS, unit, Playwright) után beolvasztva a `main` ágba; a P3 észrevételhez megnyílt az #20-as issue.
 - Verziószám `1.2.0`-ra emelve (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.2.0] – 2026-12-08`) és `README.md` (HU/EN jelvény és állapot) frissítve.
 - GitHub Release `v1.2.0` kiadva a `main`-ről a `dist/ha-hvac-drawer.js` csatolmánnyal.
+
+## 2026-12-08 – Gemini (Google) – fix-issue-20-probe-obb – Mérési pont illesztése forgatott szimbólumok valódi kontúrjára (Issue #20)
+**Állapot:** befejezve (független ellenőrzésre és tulajdonosi jóváhagyásra vár)
+
+**Elkészült:**
+- `src/editor/model.js`: az `edSnapProbe()` 3. lépése a tengelypárhuzamos befoglaló téglalap (`edBounds("symbol", sym)`) helyett a szimbólumok valódi elforgatott (OBB) téglalapjának lokális koordináta-rendszerében számol (`-rad` visszaforgatás, `[-hw, hw] × [-hh, hh]` oldal- és középpont-illesztés vagy legközelebbi él/sarok vetítés, majd `+rad` visszatranszformálás világkoordinátába).
+- `test/unit/editor.test.mjs`: új egységteszt (`edSnapProbe snaps to rotated symbol OBB contour, not AABB corner`) 45°-os, skálázott 45°-os és 90°-os `chiller` szimbólummal, amely igazolja a valódi forgatott kontúrra illesztést és hogy az AABB üres sarkában nem tapad hibásan.
+- `dist/ha-hvac-drawer.js` újraépítve (`python3 tools/build.py`).
+- **Ellenőrzés:** `python3 tools/build.py`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (**129 egységteszt, 650 Playwright böngészős ellenőrzés, 0 hiba**).
+
+**Nyitva maradt:**
+- Független ellenőrzés és PR beolvasztás a tulajdonos jóváhagyásával (`Closes #20`).

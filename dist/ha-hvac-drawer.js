@@ -5013,20 +5013,33 @@ function edSnapProbe(doc, x, y, grid, radius, excludeKeys) {
     }
     // 2. Other symbols' ports.
     for (const p of edAllPorts(doc, excludeKeys)) consider(p.x, p.y, "port");
-    // 3. Other symbols' bounding box perimeter / centre.
+    // 3. Other symbols' oriented bounding box (OBB) perimeter / centre.
     for (const sym of Array.isArray(doc.symbols) ? doc.symbols : []) {
       if (!isPlainObject(sym) || (excludeKeys && excludeKeys.has("symbol:" + sym.id))) continue;
-      const b = edBounds("symbol", sym);
-      if (x >= b.x1 && x <= b.x2 && y >= b.y1 && y <= b.y2) {
-        // Inside the device: snap to nearest edge or centre.
-        const cx = (b.x1 + b.x2) / 2, cy = (b.y1 + b.y2) / 2;
-        consider(cx, cy, "symbol");
-        consider(x, b.y1, "symbol");
-        consider(x, b.y2, "symbol");
-        consider(b.x1, y, "symbol");
-        consider(b.x2, y, "symbol");
+      const def = symbolDef(sym.type);
+      const size = def ? def.size : [40, 40];
+      const cx = toNumber(sym.x) || 0;
+      const cy = toNumber(sym.y) || 0;
+      const s = edSymScale(sym);
+      const hw = (size[0] / 2) * s;
+      const hh = (size[1] / 2) * s;
+      const rad = (edSymRotation(sym) * Math.PI) / 180;
+      const c = Math.cos(rad);
+      const sn = Math.sin(rad);
+      const dx = x - cx;
+      const dy = y - cy;
+      const lx = dx * c + dy * sn;
+      const ly = -dx * sn + dy * c;
+      const toWorld = (px, py) => consider(cx + px * c - py * sn, cy + px * sn + py * c, "symbol");
+      if (lx >= -hw && lx <= hw && ly >= -hh && ly <= hh) {
+        // Inside the device: snap to nearest oriented edge or centre.
+        toWorld(0, 0);
+        toWorld(lx, -hh);
+        toWorld(lx, hh);
+        toWorld(-hw, ly);
+        toWorld(hw, ly);
       } else {
-        consider(clamp(x, b.x1, b.x2), clamp(y, b.y1, b.y2), "symbol");
+        toWorld(clamp(lx, -hw, hw), clamp(ly, -hh, hh));
       }
     }
   }

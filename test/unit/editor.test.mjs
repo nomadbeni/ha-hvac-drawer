@@ -147,6 +147,55 @@ test("sensor probe handle, origin, snapping and transforms", () => {
   assert.equal(redone.symbols[0].probe, undefined);
 });
 
+test("edSnapProbe snaps to rotated symbol OBB contour, not AABB corner", () => {
+  // chiller is 120x60 (hw=60, hh=30), rotated 45 deg around (200, 200).
+  const doc = U.edPrepare({
+    symbols: [
+      { id: "s1", type: "temp_sensor", x: 50, y: 50 },
+      { id: "c1", type: "chiller", x: 200, y: 200, rotation: 45 }
+    ]
+  });
+  const ex = new Set(["symbol:s1"]);
+  const rad = (45 * Math.PI) / 180;
+  const c = Math.cos(rad), sn = Math.sin(rad);
+  const wptRaw = (lx, ly) => [200 + lx * c - ly * sn, 200 + lx * sn + ly * c];
+  const wpt = (lx, ly) => wptRaw(lx, ly).map(U.edRound);
+
+  // Point in the empty top-right corner of the axis-aligned bounding box
+  // (AABB is [136.36, 263.64]^2, so (260, 140) is inside AABB but ~54.85 px outside OBB).
+  const emptyCorner = U.edSnapProbe(doc, 260, 140, 10, 12, ex);
+  assert.deepEqual(plain(emptyCorner), { x: 260, y: 140, target: null });
+
+  // Point 5 px outside the true rotated top edge (local (0, -35) -> snaps to local (0, -30)).
+  const outsideEdge = wptRaw(0, -35);
+  const expEdge = wpt(0, -30);
+  const snapOut = U.edSnapProbe(doc, outsideEdge[0], outsideEdge[1], 10, 12, ex);
+  assert.deepEqual(plain(snapOut), { x: expEdge[0], y: expEdge[1], target: "symbol" });
+
+  // Point 4 px inside the true rotated top edge (local (10, -26) -> snaps to local (10, -30)).
+  const insideEdge = wptRaw(10, -26);
+  const expInsideEdge = wpt(10, -30);
+  const snapIn = U.edSnapProbe(doc, insideEdge[0], insideEdge[1], 10, 12, ex);
+  assert.deepEqual(plain(snapIn), { x: expInsideEdge[0], y: expInsideEdge[1], target: "symbol" });
+
+  // Point near the centre inside the rotated symbol snaps to (200, 200).
+  const snapCentre = U.edSnapProbe(doc, 203, 198, 10, 12, ex);
+  assert.deepEqual(plain(snapCentre), { x: 200, y: 200, target: "symbol" });
+
+  // Scaled rotated symbol (scale: 1.5 -> hw=90, hh=45) snaps to scaled OBB edge.
+  doc.symbols[1].scale = 1.5;
+  const scaledOut = wptRaw(0, -50);
+  const expScaled = wpt(0, -45);
+  const snapScaled = U.edSnapProbe(doc, scaledOut[0], scaledOut[1], 10, 12, ex);
+  assert.deepEqual(plain(snapScaled), { x: expScaled[0], y: expScaled[1], target: "symbol" });
+
+  // 90 deg rotated chiller (scale 1 -> half-extents 30 along X, 60 along Y) matches axis-aligned edges.
+  doc.symbols[1].scale = 1;
+  doc.symbols[1].rotation = 90;
+  const snap90 = U.edSnapProbe(doc, 235, 210, 10, 12, ex);
+  assert.deepEqual(plain(snap90), { x: 230, y: 210, target: "symbol" });
+});
+
 test("edMove moves elements and connected pipe ends keep right angles", () => {
   const doc = U.edPrepare({
     symbols: [{ id: "s1", type: "pump", x: 100, y: 50 }],

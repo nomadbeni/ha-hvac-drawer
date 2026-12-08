@@ -49,6 +49,27 @@ function svgBadge(cls, label) {
   return g;
 }
 
+// Local origin of a symbol's measurement probe (relative to the symbol centre).
+function svgProbeOrigin(def, cfg) {
+  const ports = def && Array.isArray(def.ports) ? def.ports : [];
+  const tap = ports.find((p) => p && p.name === "tap");
+  const size = def && Array.isArray(def.size) ? def.size : [40, 40];
+  const lx = (tap ? tap.x : 0) * (cfg.mirror ? -cfg.scale : cfg.scale);
+  const ly = (tap ? tap.y : size[1] / 2) * cfg.scale;
+  const rad = ((Number(cfg.rotation) || 0) * Math.PI) / 180;
+  const c = Math.cos(rad);
+  const s = Math.sin(rad);
+  return [svgNum(lx * c - ly * s), svgNum(lx * s + ly * c)];
+}
+
+function svgBuildProbe(cfg, def) {
+  const [ox, oy] = svgProbeOrigin(def, cfg);
+  const pg = svgEl("g", "sym-probe", { "data-for": cfg.id, "aria-hidden": "true" });
+  pg.appendChild(svgEl("line", "probe-line", { x1: svgNum(cfg.x + ox), y1: svgNum(cfg.y + oy), x2: svgNum(cfg.probe[0]), y2: svgNum(cfg.probe[1]) }));
+  pg.appendChild(svgEl("circle", "probe-dot", { cx: svgNum(cfg.probe[0]), cy: svgNum(cfg.probe[1]), r: 3.5 }));
+  return pg;
+}
+
 function svgBuildSymbol(cfg, def, symbolStyle) {
   const { ex, ey } = svgExtents(def, cfg);
   const g = svgEl("g", "sym", {
@@ -191,6 +212,7 @@ function svgBuildScene(config) {
   const layers = {
     pipes: svgEl("g", "pipes", { "aria-hidden": "true" }),
     symbols: svgEl("g", "symbols"),
+    probes: svgEl("g", "probes", { "aria-hidden": "true" }),
     labels: svgEl("g", "labels"),
     texts: svgEl("g", "texts"),
     bells: svgEl("g", "bells"),
@@ -201,7 +223,10 @@ function svgBuildScene(config) {
   try {
     for (const s of config.symbols) {
       const def = symbolDef(s.type);
-      if (def) items.push(svgBuildSymbol(s, def, symbolStyle));
+      if (def) {
+        items.push(svgBuildSymbol(s, def, symbolStyle));
+        if (Array.isArray(s.probe) && s.probe.length >= 2) layers.probes.appendChild(svgBuildProbe(s, def));
+      }
     }
   } finally {
     useCustomSymbols(prevScope);
@@ -217,7 +242,7 @@ function svgBuildScene(config) {
     if (!list) byId.set(it.cfg.id, (list = []));
     list.push(it);
   }
-  for (const k of ["pipes", "symbols", "labels", "texts", "bells"]) svg.appendChild(layers[k]);
+  for (const k of ["pipes", "symbols", "probes", "labels", "texts", "bells"]) svg.appendChild(layers[k]);
   return { svg, items, byId };
 }
 

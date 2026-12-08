@@ -9,6 +9,11 @@ const ED_KIND_ORDER = ["pipe", "symbol", "label", "text", "bell"];
 const ED_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const ED_HISTORY_MAX = 100;
 const ED_PORT_EPS = 0.5;
+const ED_PROBE_TYPES = new Set([
+  "temp_sensor", "pressure_sensor", "flow_switch", "thermometer", "dp_sensor", "thermostat",
+  "duct_temp_sensor", "duct_humidity_sensor", "duct_pressure_sensor",
+  "co2_sensor", "humidity_sensor", "level_sensor", "frost_thermostat"
+]);
 
 // Palette categories. Types missing here fall into "other" (see edPaletteGroups).
 const ED_CATEGORIES = [
@@ -154,6 +159,23 @@ function edPortsWorld(el) {
   });
 }
 
+// Whether a symbol exposes the draggable measurement probe handle at its bottom.
+function edHasProbeHandle(el) {
+  if (!isPlainObject(el)) return false;
+  if (Array.isArray(el.probe) && el.probe.length >= 2) return true;
+  if (ED_PROBE_TYPES.has(el.type)) return true;
+  const def = symbolDef(el.type);
+  return !!(def && Array.isArray(def.ports) && def.ports.some((p) => p && p.name === "tap"));
+}
+
+// World [x, y] of a symbol's probe origin (its "tap" port, or bottom centre).
+function edSymbolProbeOrigin(el) {
+  const def = symbolDef(el && el.type);
+  if (!def) return [edRound(toNumber(el && el.x) || 0), edRound(toNumber(el && el.y) || 0)];
+  const tap = Array.isArray(def.ports) ? def.ports.find((p) => p && p.name === "tap") : null;
+  return tap ? edLocalToWorld(el, tap.x, tap.y) : edLocalToWorld(el, 0, def.size[1] / 2);
+}
+
 // Axis-aligned bounds { x1, y1, x2, y2 } of an element (labels and texts:
 // an estimate from the font size; the studio uses the real DOM box instead).
 function edBounds(kind, el) {
@@ -226,6 +248,57 @@ function edSnapPoint(doc, x, y, grid, radius, excludeKeys) {
   }
   if (best) return { x: best.x, y: best.y, port: best };
   return { x: edSnap(x, grid), y: edSnap(y, grid), port: null };
+}
+
+// Snaps a sensor probe tip to the nearest pipe segment, symbol port, or symbol
+// edge/centre within `radius`, else to the grid. Returns { x, y, target }.
+function edSnapProbe(doc, x, y, grid, radius, excludeKeys) {
+  let best = null;
+  let bestD = radius > 0 ? radius * radius : -1;
+  const consider = (px, py, target) => {
+    const d = (px - x) * (px - x) + (py - y) * (py - y);
+    if (d <= bestD) {
+      bestD = d;
+      best = { x: edRound(px), y: edRound(py), target };
+    }
+  };
+  if (bestD >= 0) {
+    // 1. Pipe segments (project onto each segment).
+    for (const pipe of Array.isArray(doc.pipes) ? doc.pipes : []) {
+      if (!isPlainObject(pipe) || !Array.isArray(pipe.points)) continue;
+      for (let i = 0; i + 1 < pipe.points.length; i++) {
+        const a = pipe.points[i];
+        const b = pipe.points[i + 1];
+        if (!Array.isArray(a) || !Array.isArray(b)) continue;
+        const ax = toNumber(a[0]) || 0, ay = toNumber(a[1]) || 0;
+        const bx = toNumber(b[0]) || 0, by = toNumber(b[1]) || 0;
+        const dx = bx - ax, dy = by - ay;
+        const len2 = dx * dx + dy * dy;
+        const u = len2 > 0 ? clamp(((x - ax) * dx + (y - ay) * dy) / len2, 0, 1) : 0;
+        consider(ax + u * dx, ay + u * dy, "pipe");
+      }
+    }
+    // 2. Other symbols' ports.
+    for (const p of edAllPorts(doc, excludeKeys)) consider(p.x, p.y, "port");
+    // 3. Other symbols' bounding box perimeter / centre.
+    for (const sym of Array.isArray(doc.symbols) ? doc.symbols : []) {
+      if (!isPlainObject(sym) || (excludeKeys && excludeKeys.has("symbol:" + sym.id))) continue;
+      const b = edBounds("symbol", sym);
+      if (x >= b.x1 && x <= b.x2 && y >= b.y1 && y <= b.y2) {
+        // Inside the device: snap to nearest edge or centre.
+        const cx = (b.x1 + b.x2) / 2, cy = (b.y1 + b.y2) / 2;
+        consider(cx, cy, "symbol");
+        consider(x, b.y1, "symbol");
+        consider(x, b.y2, "symbol");
+        consider(b.x1, y, "symbol");
+        consider(b.x2, y, "symbol");
+      } else {
+        consider(clamp(x, b.x1, b.x2), clamp(y, b.y1, b.y2), "symbol");
+      }
+    }
+  }
+  if (best) return best;
+  return { x: edSnap(x, grid), y: edSnap(y, grid), target: null };
 }
 
 // Constrains p to a horizontal or vertical line from prev (the larger delta wins).
@@ -308,6 +381,9 @@ function edMove(doc, refs, dx, dy, follow) {
     } else {
       el.x = edRound((toNumber(el.x) || 0) + dx);
       el.y = edRound((toNumber(el.y) || 0) + dy);
+      if (r.kind === "symbol" && Array.isArray(el.probe) && el.probe.length >= 2) {
+        el.probe = edMovePoint(el.probe, dx, dy);
+      }
     }
   }
   if (!before.length || (!dx && !dy)) return;
@@ -386,6 +462,9 @@ function edRotate(doc, refs, grid) {
       const np = rot([toNumber(el.x) || 0, toNumber(el.y) || 0]);
       el.x = np[0];
       el.y = np[1];
+      if (r.kind === "symbol" && Array.isArray(el.probe) && el.probe.length >= 2) {
+        el.probe = rot([toNumber(el.probe[0]) || 0, toNumber(el.probe[1]) || 0]);
+      }
     }
   }
   edTidy(doc, refs);
@@ -407,6 +486,9 @@ function edMirror(doc, refs, grid) {
       if (Array.isArray(el.points)) el.points = el.points.filter(Array.isArray).map((p) => [edRound(2 * pivot[0] - (toNumber(p[0]) || 0)), toNumber(p[1]) || 0]);
     } else {
       el.x = edRound(2 * pivot[0] - (toNumber(el.x) || 0));
+      if (r.kind === "symbol" && Array.isArray(el.probe) && el.probe.length >= 2) {
+        el.probe = [edRound(2 * pivot[0] - (toNumber(el.probe[0]) || 0)), edRound(toNumber(el.probe[1]) || 0)];
+      }
       if (r.kind === "label" || r.kind === "text") {
         const a = el.anchor || (r.kind === "text" ? "start" : "middle");
         if (a === "start") el.anchor = "end";

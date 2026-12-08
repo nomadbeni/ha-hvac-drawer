@@ -2,6 +2,11 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
+## [1.2.0] – kiadatlan
+
+### Hozzáadva
+- **Szenzor mérési pont (`symbols[].probe: [x, y]`):** a szenzorok alján megjelenő húzható ponttal (`.ed-probe`) a grafikus szerkesztőben ráhúzható egy vékony mérővezeték és jelölőpont bármely csőre, eszközre vagy elemre (automatikus illesztéssel csőszakaszra, portra, elem szélére/közepére vagy rácsra; dupla kattintással törölhető; a tulajdonságpanelen `Pont X` / `Pont Y` mezőkkel is szerkeszthető).
+
 ## [1.1.0] – 2026-12-07
 
 ### Hozzáadva

@@ -118,6 +118,20 @@ svg.canvas {
 }
 .flow.on { display: inline; }
 
+/* sensor mounting probe */
+.sym-probe { pointer-events: none; }
+.probe-line {
+  stroke: var(--hd-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 3 2;
+}
+.probe-dot {
+  fill: var(--hd-ink);
+  stroke: var(--hd-white);
+  stroke-width: 1.4;
+}
+
 /* symbols */
 .sym { color: var(--hd-stroke); outline: none; }
 .sym[data-look="running"] { color: var(--hd-c-running); }

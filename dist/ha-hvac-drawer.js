@@ -513,6 +513,10 @@ Object.assign(I18N.hu, {
   "ed.f.alarm": "Riasztás entitás",
   "ed.f.manual": "Kézi üzem entitás",
   "ed.f.position": "Állás kijelzése (0–100 %)",
+  "ed.f.probe": "Mérési pont (beépítés helye)",
+  "ed.f.probe_x": "Pont X",
+  "ed.f.probe_y": "Pont Y",
+  "ed.f.probe_clear": "Mérési pont törlése",
   "ed.f.pos_min": "Állás min.",
   "ed.f.pos_max": "Állás max.",
   "ed.f.alarm_unavailable": "Riaszt, ha nem elérhető",
@@ -649,6 +653,7 @@ Object.assign(I18N.hu, {
   "ed.fhelp.manual": "Kézi üzemmódot jelző entitás: aktív állapotban kéz ikont mutat.",
   "ed.fhelp.position": "Szelep- vagy zsaluállás kijelzése sávval; a min/max határok százalékra skáláznak.",
   "ed.fhelp.rotation": "Elforgatás szöge fokban (°), tetszőleges szög megadható (pl. 0, 45, 90, 180, -45).",
+  "ed.fhelp.probe": "Húzd a szenzor alján lévő pontot egy csőre, eszközre vagy elemre a beépítés helyének jelöléséhez; dupla kattintással törölhető.",
   "ed.fhelp.tap_action": "Kattintás művelete. Kritikus vezérlésnél (pl. kapcsolás) kapcsold be a megerősítést.",
   "ed.fhelp.state_rules": "Egyedi állapot→megjelenés szabályok; az első illeszkedő szabály dönt.",
   "ed.fhelp.medium": "Meghatározza a cső alapértelmezett színét és stílusát.",
@@ -765,6 +770,10 @@ Object.assign(I18N.en, {
   "ed.f.alarm": "Alarm entity",
   "ed.f.manual": "Manual mode entity",
   "ed.f.position": "Show position (0–100 %)",
+  "ed.f.probe": "Measurement probe point",
+  "ed.f.probe_x": "Probe X",
+  "ed.f.probe_y": "Probe Y",
+  "ed.f.probe_clear": "Clear probe point",
   "ed.f.pos_min": "Position min",
   "ed.f.pos_max": "Position max",
   "ed.f.alarm_unavailable": "Alarm when unavailable",
@@ -901,6 +910,7 @@ Object.assign(I18N.en, {
   "ed.fhelp.manual": "Manual override entity: displays a hand badge when active.",
   "ed.fhelp.position": "Show valve or damper position bar; min/max map the numeric value to 0–100%.",
   "ed.fhelp.rotation": "Rotation angle in degrees (°); any angle is accepted (e.g. 0, 45, 90, 180, -45).",
+  "ed.fhelp.probe": "Drag the dot at the bottom of the sensor onto a pipe, device, or element to mark where it is mounted; double-click to clear.",
   "ed.fhelp.tap_action": "Action on tap. Enable confirmation below for critical controls (e.g. toggle).",
   "ed.fhelp.state_rules": "Custom state-to-look rules; the first matching rule wins.",
   "ed.fhelp.medium": "Sets the default pipe colour and line style.",
@@ -1280,6 +1290,13 @@ function cfgSymbol(errors, item, path, id) {
     }
   }
   const params = isPlainObject(item.params) ? safeClone(item.params) : {};
+  let probe = null;
+  if (item.probe !== undefined && item.probe !== null) {
+    const px = Array.isArray(item.probe) ? cfgCoord(item.probe[0]) : null;
+    const py = Array.isArray(item.probe) ? cfgCoord(item.probe[1]) : null;
+    if (px !== null && py !== null) probe = [px, py];
+    else cfgErr(errors, path + ".probe", "bad_value", { field: "probe" });
+  }
   return Object.assign(
     {
       id,
@@ -1296,6 +1313,7 @@ function cfgSymbol(errors, item, path, id) {
       manual,
       position,
       alarm: cfgSymbolAlarm(errors, path + ".alarm", item.alarm),
+      probe,
       params
     },
     cfgActions(errors, path, item, !!entity, "symbol")
@@ -4724,6 +4742,11 @@ const ED_KIND_ORDER = ["pipe", "symbol", "label", "text", "bell"];
 const ED_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const ED_HISTORY_MAX = 100;
 const ED_PORT_EPS = 0.5;
+const ED_PROBE_TYPES = new Set([
+  "temp_sensor", "pressure_sensor", "flow_switch", "thermometer", "dp_sensor", "thermostat",
+  "duct_temp_sensor", "duct_humidity_sensor", "duct_pressure_sensor",
+  "co2_sensor", "humidity_sensor", "level_sensor", "frost_thermostat"
+]);
 
 // Palette categories. Types missing here fall into "other" (see edPaletteGroups).
 const ED_CATEGORIES = [
@@ -4869,6 +4892,23 @@ function edPortsWorld(el) {
   });
 }
 
+// Whether a symbol exposes the draggable measurement probe handle at its bottom.
+function edHasProbeHandle(el) {
+  if (!isPlainObject(el)) return false;
+  if (Array.isArray(el.probe) && el.probe.length >= 2) return true;
+  if (ED_PROBE_TYPES.has(el.type)) return true;
+  const def = symbolDef(el.type);
+  return !!(def && Array.isArray(def.ports) && def.ports.some((p) => p && p.name === "tap"));
+}
+
+// World [x, y] of a symbol's probe origin (its "tap" port, or bottom centre).
+function edSymbolProbeOrigin(el) {
+  const def = symbolDef(el && el.type);
+  if (!def) return [edRound(toNumber(el && el.x) || 0), edRound(toNumber(el && el.y) || 0)];
+  const tap = Array.isArray(def.ports) ? def.ports.find((p) => p && p.name === "tap") : null;
+  return tap ? edLocalToWorld(el, tap.x, tap.y) : edLocalToWorld(el, 0, def.size[1] / 2);
+}
+
 // Axis-aligned bounds { x1, y1, x2, y2 } of an element (labels and texts:
 // an estimate from the font size; the studio uses the real DOM box instead).
 function edBounds(kind, el) {
@@ -4941,6 +4981,57 @@ function edSnapPoint(doc, x, y, grid, radius, excludeKeys) {
   }
   if (best) return { x: best.x, y: best.y, port: best };
   return { x: edSnap(x, grid), y: edSnap(y, grid), port: null };
+}
+
+// Snaps a sensor probe tip to the nearest pipe segment, symbol port, or symbol
+// edge/centre within `radius`, else to the grid. Returns { x, y, target }.
+function edSnapProbe(doc, x, y, grid, radius, excludeKeys) {
+  let best = null;
+  let bestD = radius > 0 ? radius * radius : -1;
+  const consider = (px, py, target) => {
+    const d = (px - x) * (px - x) + (py - y) * (py - y);
+    if (d <= bestD) {
+      bestD = d;
+      best = { x: edRound(px), y: edRound(py), target };
+    }
+  };
+  if (bestD >= 0) {
+    // 1. Pipe segments (project onto each segment).
+    for (const pipe of Array.isArray(doc.pipes) ? doc.pipes : []) {
+      if (!isPlainObject(pipe) || !Array.isArray(pipe.points)) continue;
+      for (let i = 0; i + 1 < pipe.points.length; i++) {
+        const a = pipe.points[i];
+        const b = pipe.points[i + 1];
+        if (!Array.isArray(a) || !Array.isArray(b)) continue;
+        const ax = toNumber(a[0]) || 0, ay = toNumber(a[1]) || 0;
+        const bx = toNumber(b[0]) || 0, by = toNumber(b[1]) || 0;
+        const dx = bx - ax, dy = by - ay;
+        const len2 = dx * dx + dy * dy;
+        const u = len2 > 0 ? clamp(((x - ax) * dx + (y - ay) * dy) / len2, 0, 1) : 0;
+        consider(ax + u * dx, ay + u * dy, "pipe");
+      }
+    }
+    // 2. Other symbols' ports.
+    for (const p of edAllPorts(doc, excludeKeys)) consider(p.x, p.y, "port");
+    // 3. Other symbols' bounding box perimeter / centre.
+    for (const sym of Array.isArray(doc.symbols) ? doc.symbols : []) {
+      if (!isPlainObject(sym) || (excludeKeys && excludeKeys.has("symbol:" + sym.id))) continue;
+      const b = edBounds("symbol", sym);
+      if (x >= b.x1 && x <= b.x2 && y >= b.y1 && y <= b.y2) {
+        // Inside the device: snap to nearest edge or centre.
+        const cx = (b.x1 + b.x2) / 2, cy = (b.y1 + b.y2) / 2;
+        consider(cx, cy, "symbol");
+        consider(x, b.y1, "symbol");
+        consider(x, b.y2, "symbol");
+        consider(b.x1, y, "symbol");
+        consider(b.x2, y, "symbol");
+      } else {
+        consider(clamp(x, b.x1, b.x2), clamp(y, b.y1, b.y2), "symbol");
+      }
+    }
+  }
+  if (best) return best;
+  return { x: edSnap(x, grid), y: edSnap(y, grid), target: null };
 }
 
 // Constrains p to a horizontal or vertical line from prev (the larger delta wins).
@@ -5023,6 +5114,9 @@ function edMove(doc, refs, dx, dy, follow) {
     } else {
       el.x = edRound((toNumber(el.x) || 0) + dx);
       el.y = edRound((toNumber(el.y) || 0) + dy);
+      if (r.kind === "symbol" && Array.isArray(el.probe) && el.probe.length >= 2) {
+        el.probe = edMovePoint(el.probe, dx, dy);
+      }
     }
   }
   if (!before.length || (!dx && !dy)) return;
@@ -5101,6 +5195,9 @@ function edRotate(doc, refs, grid) {
       const np = rot([toNumber(el.x) || 0, toNumber(el.y) || 0]);
       el.x = np[0];
       el.y = np[1];
+      if (r.kind === "symbol" && Array.isArray(el.probe) && el.probe.length >= 2) {
+        el.probe = rot([toNumber(el.probe[0]) || 0, toNumber(el.probe[1]) || 0]);
+      }
     }
   }
   edTidy(doc, refs);
@@ -5122,6 +5219,9 @@ function edMirror(doc, refs, grid) {
       if (Array.isArray(el.points)) el.points = el.points.filter(Array.isArray).map((p) => [edRound(2 * pivot[0] - (toNumber(p[0]) || 0)), toNumber(p[1]) || 0]);
     } else {
       el.x = edRound(2 * pivot[0] - (toNumber(el.x) || 0));
+      if (r.kind === "symbol" && Array.isArray(el.probe) && el.probe.length >= 2) {
+        el.probe = [edRound(2 * pivot[0] - (toNumber(el.probe[0]) || 0)), edRound(toNumber(el.probe[1]) || 0)];
+      }
       if (r.kind === "label" || r.kind === "text") {
         const a = el.anchor || (r.kind === "text" ? "start" : "middle");
         if (a === "start") el.anchor = "end";
@@ -6588,6 +6688,20 @@ svg.canvas {
 }
 .flow.on { display: inline; }
 
+/* sensor mounting probe */
+.sym-probe { pointer-events: none; }
+.probe-line {
+  stroke: var(--hd-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 3 2;
+}
+.probe-dot {
+  fill: var(--hd-ink);
+  stroke: var(--hd-white);
+  stroke-width: 1.4;
+}
+
 /* symbols */
 .sym { color: var(--hd-stroke); outline: none; }
 .sym[data-look="running"] { color: var(--hd-c-running); }
@@ -6803,6 +6917,27 @@ function svgBadge(cls, label) {
   return g;
 }
 
+// Local origin of a symbol's measurement probe (relative to the symbol centre).
+function svgProbeOrigin(def, cfg) {
+  const ports = def && Array.isArray(def.ports) ? def.ports : [];
+  const tap = ports.find((p) => p && p.name === "tap");
+  const size = def && Array.isArray(def.size) ? def.size : [40, 40];
+  const lx = (tap ? tap.x : 0) * (cfg.mirror ? -cfg.scale : cfg.scale);
+  const ly = (tap ? tap.y : size[1] / 2) * cfg.scale;
+  const rad = ((Number(cfg.rotation) || 0) * Math.PI) / 180;
+  const c = Math.cos(rad);
+  const s = Math.sin(rad);
+  return [svgNum(lx * c - ly * s), svgNum(lx * s + ly * c)];
+}
+
+function svgBuildProbe(cfg, def) {
+  const [ox, oy] = svgProbeOrigin(def, cfg);
+  const pg = svgEl("g", "sym-probe", { "data-for": cfg.id, "aria-hidden": "true" });
+  pg.appendChild(svgEl("line", "probe-line", { x1: svgNum(cfg.x + ox), y1: svgNum(cfg.y + oy), x2: svgNum(cfg.probe[0]), y2: svgNum(cfg.probe[1]) }));
+  pg.appendChild(svgEl("circle", "probe-dot", { cx: svgNum(cfg.probe[0]), cy: svgNum(cfg.probe[1]), r: 3.5 }));
+  return pg;
+}
+
 function svgBuildSymbol(cfg, def, symbolStyle) {
   const { ex, ey } = svgExtents(def, cfg);
   const g = svgEl("g", "sym", {
@@ -6945,6 +7080,7 @@ function svgBuildScene(config) {
   const layers = {
     pipes: svgEl("g", "pipes", { "aria-hidden": "true" }),
     symbols: svgEl("g", "symbols"),
+    probes: svgEl("g", "probes", { "aria-hidden": "true" }),
     labels: svgEl("g", "labels"),
     texts: svgEl("g", "texts"),
     bells: svgEl("g", "bells"),
@@ -6955,7 +7091,10 @@ function svgBuildScene(config) {
   try {
     for (const s of config.symbols) {
       const def = symbolDef(s.type);
-      if (def) items.push(svgBuildSymbol(s, def, symbolStyle));
+      if (def) {
+        items.push(svgBuildSymbol(s, def, symbolStyle));
+        if (Array.isArray(s.probe) && s.probe.length >= 2) layers.probes.appendChild(svgBuildProbe(s, def));
+      }
     }
   } finally {
     useCustomSymbols(prevScope);
@@ -6971,7 +7110,7 @@ function svgBuildScene(config) {
     if (!list) byId.set(it.cfg.id, (list = []));
     list.push(it);
   }
-  for (const k of ["pipes", "symbols", "labels", "texts", "bells"]) svg.appendChild(layers[k]);
+  for (const k of ["pipes", "symbols", "probes", "labels", "texts", "bells"]) svg.appendChild(layers[k]);
   return { svg, items, byId };
 }
 
@@ -7606,6 +7745,8 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 .ed-sel { fill: none; stroke: var(--primary-color, #03a9f4); stroke-dasharray: 5 3; pointer-events: none; }
 .ed-band { fill: rgba(3, 169, 244, 0.08); stroke: var(--primary-color, #03a9f4); stroke-dasharray: 4 3; pointer-events: none; }
 .ed-vtx { fill: var(--card-background-color, #fff); stroke: var(--primary-color, #03a9f4); cursor: move; }
+.ed-probe { fill: var(--warning-color, #e68a00); stroke: var(--card-background-color, #fff); cursor: crosshair; }
+.ed-probe.hot { fill: var(--success-color, #2e7d32); }
 .ed-port { fill: var(--card-background-color, #fff); stroke: #2e7d32; pointer-events: none; }
 .ed-port.hot { fill: #2e7d32; }
 .ed-draft { fill: none; stroke: var(--primary-color, #03a9f4); stroke-dasharray: 6 4; pointer-events: none; }
@@ -8006,6 +8147,41 @@ function edSymbolProps(S, ref, el, out) {
   pair.appendChild(edNumField(S, ref, "scale", t(L, "ed.f.scale"), el, "0.1"));
   out.appendChild(pair);
   out.appendChild(edCheckField(t(L, "ed.f.mirror"), el.mirror === true, (on) => S.setField(ref, "mirror", on ? true : null, false), "mirror"));
+  if (edHasProbeHandle(el)) {
+    const pbox = edNode("div", "box");
+    pbox.appendChild(edNode("div", "cap", t(L, "ed.f.probe")));
+    const pHelp = edNode("div", "fld-help", t(L, "ed.fhelp.probe"));
+    pHelp.id = "ed-fh-probe";
+    pbox.appendChild(pHelp);
+    const has = Array.isArray(el.probe) && el.probe.length >= 2;
+    const pp = edNode("div", "pair");
+    const setCoord = (idx) => (v) => {
+      const n = edNumOrNull(v);
+      if (String(v).trim() !== "" && n === null) return false;
+      S.apply(() => {
+        const e = edFind(S.doc, ref);
+        if (n === null) {
+          delete e.probe;
+        } else {
+          const base = Array.isArray(e.probe) && e.probe.length >= 2 ? e.probe.slice(0, 2) : edSymbolProbeOrigin(e);
+          base[idx] = edRound(n);
+          e.probe = base;
+        }
+      }, true);
+      return true;
+    };
+    pp.appendChild(edTextField(t(L, "ed.f.probe_x"), has ? el.probe[0] : "", setCoord(0), { type: "number", step: "any", key: "probe.x" }));
+    pp.appendChild(edTextField(t(L, "ed.f.probe_y"), has ? el.probe[1] : "", setCoord(1), { type: "number", step: "any", key: "probe.y" }));
+    pbox.appendChild(pp);
+    if (has) {
+      const clr = edNode("button", "ed-btn", t(L, "ed.f.probe_clear"));
+      clr.type = "button";
+      clr.setAttribute("data-f", "probe.clear");
+      clr.addEventListener("click", () => S.setField(ref, "probe", null, true));
+      pbox.appendChild(clr);
+    }
+    out.appendChild(pbox);
+  }
   const alarmEntity = typeof el.alarm === "string" ? el.alarm : isPlainObject(el.alarm) ? el.alarm.entity : "";
   out.appendChild(edEntityField(S, t(L, "ed.f.alarm"), alarmEntity, (v) => {
     S.apply(() => {
@@ -9023,6 +9199,15 @@ class EdStudio {
         o.appendChild(c);
       });
     }
+    if (sel.length === 1 && sel[0].kind === "symbol" && this.tool === "select") {
+      const el = edFind(this.doc, sel[0]);
+      if (edHasProbeHandle(el)) {
+        const pt = Array.isArray(el.probe) && el.probe.length >= 2 ? el.probe : edSymbolProbeOrigin(el);
+        const hot = this.drag && this.drag.mode === "probe" && this.hover && this.hover.target;
+        const c = svgEl("circle", "ed-probe" + (hot ? " hot" : ""), { cx: svgNum(pt[0]), cy: svgNum(pt[1]), r: svgNum(6 / z), "stroke-width": svgNum(2 / z), "data-probe": "1" });
+        o.appendChild(c);
+      }
+    }
     const showPorts = this.tool === "pipe" || (this.drag && this.drag.mode === "vertex");
     if (showPorts) {
       for (const p of edAllPorts(this.doc)) {
@@ -9209,6 +9394,13 @@ class EdStudio {
       this._capture(ev);
       return;
     }
+    const probe = ev.target && ev.target.getAttribute ? ev.target.getAttribute("data-probe") : null;
+    if (probe !== null) {
+      const ref = this._selRefs()[0];
+      this.drag = { mode: "probe", ref, before: edSnapshot(this.doc), moved: false, start: raw };
+      this._capture(ev);
+      return;
+    }
     const ref = this._refOf(ev.target);
     const additive = ev.shiftKey || ev.ctrlKey || ev.metaKey || this.multi;
     if (ref) {
@@ -9291,6 +9483,16 @@ class EdStudio {
       this.hover = s;
       if (el && Array.isArray(el.points) && el.points[d.index]) el.points[d.index] = [s.x, s.y];
       this._renderSoon();
+    } else if (d.mode === "probe") {
+      this.doc = JSON.parse(d.before);
+      const el = edFind(this.doc, d.ref);
+      const cv = this.cfg ? this.cfg.canvas : { width: 800, height: 450 };
+      const cx = clamp(raw[0], 0, cv.width);
+      const cy = clamp(raw[1], 0, cv.height);
+      const s = free ? { x: edRound(cx), y: edRound(cy), target: null } : edSnapProbe(this.doc, cx, cy, this._grid(), 12 / this.zoom, new Set([edKey(d.ref)]));
+      this.hover = s;
+      if (el) el.probe = [clamp(s.x, 0, cv.width), clamp(s.y, 0, cv.height)];
+      this._renderSoon();
     }
     this._status();
   }
@@ -9316,7 +9518,7 @@ class EdStudio {
       if (!d.moved) this.select([], false);
       return;
     }
-    if ((d.mode === "move" || d.mode === "vertex") && d.moved) {
+    if ((d.mode === "move" || d.mode === "vertex" || d.mode === "probe") && d.moved) {
       if (d.mode === "vertex") {
         const el = edFind(this.doc, d.ref);
         if (el && Array.isArray(el.points)) {
@@ -9325,7 +9527,7 @@ class EdStudio {
         }
       }
       this._commit(d.before, true);
-    } else {
+    } else if (d.mode !== "probe" && d.mode !== "vertex") {
       this._overlay();
     }
   }
@@ -9346,6 +9548,21 @@ class EdStudio {
       return;
     }
     const sel = this._selRefs();
+    if (sel.length === 1 && sel[0].kind === "symbol") {
+      const el = edFind(this.doc, sel[0]);
+      if (el && Array.isArray(el.probe) && el.probe.length >= 2) {
+        const probeAttr = ev.target && ev.target.getAttribute ? ev.target.getAttribute("data-probe") : null;
+        const p = this._pt(ev);
+        const r = 10 / this.zoom;
+        const nearProbe = (p[0] - el.probe[0]) * (p[0] - el.probe[0]) + (p[1] - el.probe[1]) * (p[1] - el.probe[1]) <= r * r;
+        if (probeAttr !== null || nearProbe) {
+          this._apply(() => {
+            delete el.probe;
+          }, true);
+          return;
+        }
+      }
+    }
     if (sel.length !== 1 || sel[0].kind !== "pipe") return;
     const ref = sel[0];
     const vtx = ev.target && ev.target.getAttribute ? ev.target.getAttribute("data-vtx") : null;

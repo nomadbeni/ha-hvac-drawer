@@ -775,6 +775,15 @@ class EdStudio {
         o.appendChild(c);
       });
     }
+    if (sel.length === 1 && sel[0].kind === "symbol" && this.tool === "select") {
+      const el = edFind(this.doc, sel[0]);
+      if (edHasProbeHandle(el)) {
+        const pt = Array.isArray(el.probe) && el.probe.length >= 2 ? el.probe : edSymbolProbeOrigin(el);
+        const hot = this.drag && this.drag.mode === "probe" && this.hover && this.hover.target;
+        const c = svgEl("circle", "ed-probe" + (hot ? " hot" : ""), { cx: svgNum(pt[0]), cy: svgNum(pt[1]), r: svgNum(6 / z), "stroke-width": svgNum(2 / z), "data-probe": "1" });
+        o.appendChild(c);
+      }
+    }
     const showPorts = this.tool === "pipe" || (this.drag && this.drag.mode === "vertex");
     if (showPorts) {
       for (const p of edAllPorts(this.doc)) {
@@ -961,6 +970,13 @@ class EdStudio {
       this._capture(ev);
       return;
     }
+    const probe = ev.target && ev.target.getAttribute ? ev.target.getAttribute("data-probe") : null;
+    if (probe !== null) {
+      const ref = this._selRefs()[0];
+      this.drag = { mode: "probe", ref, before: edSnapshot(this.doc), moved: false, start: raw };
+      this._capture(ev);
+      return;
+    }
     const ref = this._refOf(ev.target);
     const additive = ev.shiftKey || ev.ctrlKey || ev.metaKey || this.multi;
     if (ref) {
@@ -1043,6 +1059,16 @@ class EdStudio {
       this.hover = s;
       if (el && Array.isArray(el.points) && el.points[d.index]) el.points[d.index] = [s.x, s.y];
       this._renderSoon();
+    } else if (d.mode === "probe") {
+      this.doc = JSON.parse(d.before);
+      const el = edFind(this.doc, d.ref);
+      const cv = this.cfg ? this.cfg.canvas : { width: 800, height: 450 };
+      const cx = clamp(raw[0], 0, cv.width);
+      const cy = clamp(raw[1], 0, cv.height);
+      const s = free ? { x: edRound(cx), y: edRound(cy), target: null } : edSnapProbe(this.doc, cx, cy, this._grid(), 12 / this.zoom, new Set([edKey(d.ref)]));
+      this.hover = s;
+      if (el) el.probe = [clamp(s.x, 0, cv.width), clamp(s.y, 0, cv.height)];
+      this._renderSoon();
     }
     this._status();
   }
@@ -1068,7 +1094,7 @@ class EdStudio {
       if (!d.moved) this.select([], false);
       return;
     }
-    if ((d.mode === "move" || d.mode === "vertex") && d.moved) {
+    if ((d.mode === "move" || d.mode === "vertex" || d.mode === "probe") && d.moved) {
       if (d.mode === "vertex") {
         const el = edFind(this.doc, d.ref);
         if (el && Array.isArray(el.points)) {
@@ -1077,7 +1103,7 @@ class EdStudio {
         }
       }
       this._commit(d.before, true);
-    } else {
+    } else if (d.mode !== "probe" && d.mode !== "vertex") {
       this._overlay();
     }
   }
@@ -1098,6 +1124,21 @@ class EdStudio {
       return;
     }
     const sel = this._selRefs();
+    if (sel.length === 1 && sel[0].kind === "symbol") {
+      const el = edFind(this.doc, sel[0]);
+      if (el && Array.isArray(el.probe) && el.probe.length >= 2) {
+        const probeAttr = ev.target && ev.target.getAttribute ? ev.target.getAttribute("data-probe") : null;
+        const p = this._pt(ev);
+        const r = 10 / this.zoom;
+        const nearProbe = (p[0] - el.probe[0]) * (p[0] - el.probe[0]) + (p[1] - el.probe[1]) * (p[1] - el.probe[1]) <= r * r;
+        if (probeAttr !== null || nearProbe) {
+          this._apply(() => {
+            delete el.probe;
+          }, true);
+          return;
+        }
+      }
+    }
     if (sel.length !== 1 || sel[0].kind !== "pipe") return;
     const ref = sel[0];
     const vtx = ev.target && ev.target.getAttribute ? ev.target.getAttribute("data-vtx") : null;

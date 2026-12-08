@@ -1487,6 +1487,61 @@ def screenshots(browser, base):
         p.close()
 
 
+def test_sensor_probe(browser, base):
+    name = "sensor probe drag and render"
+    print(name)
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", theme="light", editor="1", lang="hu")
+    ed_open(p)
+    # Add a temp_sensor via palette click so it appears centred and selected
+    p.page.locator('hvac-drawer-card-editor .st-pal button[data-type="temp_sensor"]').click()
+    sel_id = p.js("%s.sel[0] && %s.sel[0].id" % (STUDIO, STUDIO))
+    check(bool(sel_id), name + ": temp_sensor added and selected")
+    # Probe handle circle should be visible at the bottom of the sensor
+    handle = p.page.locator('hvac-drawer-card-editor circle.ed-probe[data-probe="1"]')
+    check(handle.count() == 1, name + ": probe handle rendered at bottom of sensor")
+    box = handle.bounding_box()
+    check(box is not None, name + ": probe handle has bounding box")
+    hx = box["x"] + box["width"] / 2
+    hy = box["y"] + box["height"] / 2
+    # Drag probe dot inside the canvas (right and up)
+    p.page.mouse.move(hx, hy)
+    p.page.mouse.down()
+    p.page.mouse.move(hx + 30, hy - 40, steps=6)
+    p.page.mouse.up()
+    sym = [s for s in ed_doc(p)["symbols"] if s["id"] == sel_id][0]
+    check(isinstance(sym.get("probe"), list) and len(sym["probe"]) == 2, name + ": probe saved after drag")
+    # Verify rendered probe line and dot live in dedicated g.probes layer ABOVE g.symbols
+    probe_nodes = p.page.locator('hvac-drawer-card-editor g.probes g.sym-probe[data-for="%s"]' % sel_id)
+    check(probe_nodes.count() == 1, name + ": sym-probe rendered in dedicated g.probes layer")
+    layer_ok = p.js(
+        """(() => {
+        const kids = Array.from(%s.sceneG.children).map((el) => el.getAttribute('class'));
+        return kids.indexOf('probes') > kids.indexOf('symbols');
+    })()""" % STUDIO
+    )
+    check(layer_ok is True, name + ": g.probes layer sits above g.symbols")
+    # Verify property panel fields show probe.x / probe.y and clear button
+    check(p.page.locator('hvac-drawer-card-editor .st-props input[data-f="probe.x"]').count() == 1, name + ": probe.x field shown")
+    # Double-click the probe handle to clear it
+    box2 = handle.bounding_box()
+    p.page.mouse.dblclick(box2["x"] + box2["width"] / 2, box2["y"] + box2["height"] / 2)
+    sym2 = [s for s in ed_doc(p)["symbols"] if s["id"] == sel_id][0]
+    check("probe" not in sym2, name + ": double-click clears probe")
+    # Drag probe past the canvas edge: verify coordinates are clamped within canvas bounds
+    box_edge = handle.bounding_box()
+    p.page.mouse.move(box_edge["x"] + box_edge["width"] / 2, box_edge["y"] + box_edge["height"] / 2)
+    p.page.mouse.down()
+    p.page.mouse.move(box_edge["x"] + 2000, box_edge["y"] + 2000, steps=4)
+    p.page.mouse.up()
+    sym_clamped = [s for s in ed_doc(p)["symbols"] if s["id"] == sel_id][0]
+    cv_w = ed_doc(p).get("canvas", {}).get("width", 1200)
+    cv_h = ed_doc(p).get("canvas", {}).get("height", 700)
+    check(0 <= sym_clamped["probe"][0] <= cv_w and 0 <= sym_clamped["probe"][1] <= cv_h, name + ": probe clamped within canvas bounds on out-of-bounds drag")
+    check(not p.errors, name + ": no console errors: %s" % p.errors)
+    p.close()
+
+
 def main():
     srv = start_server()
     base = "http://127.0.0.1:%d" % srv.server_address[1]
@@ -1512,6 +1567,7 @@ def main():
             test_performance_stress(browser, base)
             test_accessibility(browser, base)
             test_symbol_style(browser, base)
+            test_sensor_probe(browser, base)
             if UPDATE:
                 screenshots(browser, base)
         finally:

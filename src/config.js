@@ -362,6 +362,13 @@ function cfgSymbol(errors, item, path, id) {
     }
   }
   const params = isPlainObject(item.params) ? safeClone(item.params) : {};
+  let probe = null;
+  if (item.probe !== undefined && item.probe !== null) {
+    const px = Array.isArray(item.probe) ? cfgCoord(item.probe[0]) : null;
+    const py = Array.isArray(item.probe) ? cfgCoord(item.probe[1]) : null;
+    if (px !== null && py !== null) probe = [px, py];
+    else cfgErr(errors, path + ".probe", "bad_value", { field: "probe" });
+  }
   return Object.assign(
     {
       id,
@@ -378,6 +385,7 @@ function cfgSymbol(errors, item, path, id) {
       manual,
       position,
       alarm: cfgSymbolAlarm(errors, path + ".alarm", item.alarm),
+      probe,
       params
     },
     cfgActions(errors, path, item, !!entity, "symbol")

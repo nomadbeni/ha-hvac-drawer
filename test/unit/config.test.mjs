@@ -168,7 +168,7 @@ test("symbol defaults", () => {
     { ...s, tap_action: s.tap_action, hold_action: s.hold_action, double_tap_action: s.double_tap_action },
     {
       id: "s1", type: "pump", x: 10, y: 20, rotation: 0, scale: 1, mirror: false, entity: null, name: null,
-      attribute: null, state_rules: [], manual: null, position: null, alarm: null, params: {},
+      attribute: null, state_rules: [], manual: null, position: null, alarm: null, probe: null, params: {},
       tap_action: { action: "none" }, hold_action: { action: "none" }, double_tap_action: { action: "none" }
     }
   );
@@ -212,6 +212,11 @@ test("symbol: rotation, scale, mirror, entity, attribute, name", () => {
   assert.equal(f({ name: "K1 szivattyú" }).name, "K1 szivattyú");
   assert.equal(f({ name: 5 }).name, null);
   assert.equal(f({ name: "x".repeat(500) }).name.length, 100);
+  assert.deepEqual(f({ probe: [120, 240] }).probe, [120, 240]);
+  assert.equal(f({ probe: "bad" }).probe, null);
+  assert.deepEqual(codes(sym({ probe: "bad" })), ["bad_value"]);
+  assert.equal(f({ probe: [10] }).probe, null);
+  assert.deepEqual(codes(sym({ probe: [10] })), ["bad_value"]);
 });
 
 test("symbol: manual and position scaling", () => {

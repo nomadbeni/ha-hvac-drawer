@@ -318,6 +318,41 @@ function edSymbolProps(S, ref, el, out) {
   pair.appendChild(edNumField(S, ref, "scale", t(L, "ed.f.scale"), el, "0.1"));
   out.appendChild(pair);
   out.appendChild(edCheckField(t(L, "ed.f.mirror"), el.mirror === true, (on) => S.setField(ref, "mirror", on ? true : null, false), "mirror"));
+  if (edHasProbeHandle(el)) {
+    const pbox = edNode("div", "box");
+    pbox.appendChild(edNode("div", "cap", t(L, "ed.f.probe")));
+    const pHelp = edNode("div", "fld-help", t(L, "ed.fhelp.probe"));
+    pHelp.id = "ed-fh-probe";
+    pbox.appendChild(pHelp);
+    const has = Array.isArray(el.probe) && el.probe.length >= 2;
+    const pp = edNode("div", "pair");
+    const setCoord = (idx) => (v) => {
+      const n = edNumOrNull(v);
+      if (String(v).trim() !== "" && n === null) return false;
+      S.apply(() => {
+        const e = edFind(S.doc, ref);
+        if (n === null) {
+          delete e.probe;
+        } else {
+          const base = Array.isArray(e.probe) && e.probe.length >= 2 ? e.probe.slice(0, 2) : edSymbolProbeOrigin(e);
+          base[idx] = edRound(n);
+          e.probe = base;
+        }
+      }, true);
+      return true;
+    };
+    pp.appendChild(edTextField(t(L, "ed.f.probe_x"), has ? el.probe[0] : "", setCoord(0), { type: "number", step: "any", key: "probe.x" }));
+    pp.appendChild(edTextField(t(L, "ed.f.probe_y"), has ? el.probe[1] : "", setCoord(1), { type: "number", step: "any", key: "probe.y" }));
+    pbox.appendChild(pp);
+    if (has) {
+      const clr = edNode("button", "ed-btn", t(L, "ed.f.probe_clear"));
+      clr.type = "button";
+      clr.setAttribute("data-f", "probe.clear");
+      clr.addEventListener("click", () => S.setField(ref, "probe", null, true));
+      pbox.appendChild(clr);
+    }
+    out.appendChild(pbox);
+  }
   const alarmEntity = typeof el.alarm === "string" ? el.alarm : isPlainObject(el.alarm) ? el.alarm.entity : "";
   out.appendChild(edEntityField(S, t(L, "ed.f.alarm"), alarmEntity, (v) => {
     S.apply(() => {

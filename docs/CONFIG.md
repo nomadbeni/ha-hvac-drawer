@@ -154,6 +154,7 @@ symbols:
 | `position.min` | szám | `0` | Az érték, amely 0 %-nak felel meg. |
 | `position.max` | szám | `100` | Az érték, amely 100 %-nak felel meg. Ha `min` = `max`: `bad_value`, 0 és 100 lép életbe. Az eredmény 0–100 % közé vágott. |
 | `params` | objektum | `{}` | Szimbólumspecifikus paraméterek. Jelenleg csak a `manifold` használja: `circuits` (2 … 8, alapérték 4). Más kulcsok tárolódnak, de nincs hatásuk. |
+| `probe` | `[x, y]` | nincs | Szenzor mérési (beépítési) pontja rajzlap-koordinátában: vékony szaggatott mérővezeték és pont jelzi a szenzor aljától a csőre, eszközre vagy elemre mutatva. A grafikus szerkesztőben a szenzor alján lévő narancs pont húzásával helyezhető el (dupla kattintással törölhető). |
 | `tap_action` | művelet | `more-info` (ha van `entity`), különben `none` | Kattintás / koppintás. Lásd a 10. pontot. |
 | `hold_action` | művelet | `more-info` (ha van `entity`), különben `none` | Hosszú nyomás. |
 | `double_tap_action` | művelet | `none` | Dupla koppintás. |

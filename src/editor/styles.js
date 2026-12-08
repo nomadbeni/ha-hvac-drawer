@@ -73,6 +73,8 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 .ed-sel { fill: none; stroke: var(--primary-color, #03a9f4); stroke-dasharray: 5 3; pointer-events: none; }
 .ed-band { fill: rgba(3, 169, 244, 0.08); stroke: var(--primary-color, #03a9f4); stroke-dasharray: 4 3; pointer-events: none; }
 .ed-vtx { fill: var(--card-background-color, #fff); stroke: var(--primary-color, #03a9f4); cursor: move; }
+.ed-probe { fill: var(--warning-color, #e68a00); stroke: var(--card-background-color, #fff); cursor: crosshair; }
+.ed-probe.hot { fill: var(--success-color, #2e7d32); }
 .ed-port { fill: var(--card-background-color, #fff); stroke: #2e7d32; pointer-events: none; }
 .ed-port.hot { fill: #2e7d32; }
 .ed-draft { fill: none; stroke: var(--primary-color, #03a9f4); stroke-dasharray: 6 4; pointer-events: none; }

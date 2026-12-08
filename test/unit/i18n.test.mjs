@@ -67,7 +67,7 @@ test("editor help and field-level help keys exist in hu and en", () => {
     "ed.help.k_esc", "ed.help.k_help",
     "ed.help.guide_title", "ed.help.guide_link", "ed.help.guide_note",
     "ed.fhelp.sym_entity", "ed.fhelp.lbl_entity", "ed.fhelp.attribute",
-    "ed.fhelp.alarm", "ed.fhelp.manual", "ed.fhelp.position", "ed.fhelp.rotation",
+    "ed.fhelp.alarm", "ed.fhelp.manual", "ed.fhelp.position", "ed.fhelp.rotation", "ed.fhelp.probe",
     "ed.fhelp.tap_action", "ed.fhelp.state_rules",
     "ed.fhelp.medium", "ed.fhelp.flow",
     "ed.fhelp.precision", "ed.fhelp.suffix",

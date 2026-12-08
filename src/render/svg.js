@@ -49,6 +49,19 @@ function svgBadge(cls, label) {
   return g;
 }
 
+// Local origin of a symbol's measurement probe (relative to the symbol centre).
+function svgProbeOrigin(def, cfg) {
+  const ports = def && Array.isArray(def.ports) ? def.ports : [];
+  const tap = ports.find((p) => p && p.name === "tap");
+  const size = def && Array.isArray(def.size) ? def.size : [40, 40];
+  const lx = (tap ? tap.x : 0) * (cfg.mirror ? -cfg.scale : cfg.scale);
+  const ly = (tap ? tap.y : size[1] / 2) * cfg.scale;
+  const rad = ((Number(cfg.rotation) || 0) * Math.PI) / 180;
+  const c = Math.cos(rad);
+  const s = Math.sin(rad);
+  return [svgNum(lx * c - ly * s), svgNum(lx * s + ly * c)];
+}
+
 function svgBuildSymbol(cfg, def, symbolStyle) {
   const { ex, ey } = svgExtents(def, cfg);
   const g = svgEl("g", "sym", {
@@ -60,6 +73,15 @@ function svgBuildSymbol(cfg, def, symbolStyle) {
   const item = { kind: "symbol", cfg, def, node: g, ex, ey, interactive: svgIsInteractive(cfg) };
   item.title = svgEl("title");
   g.appendChild(item.title);
+  if (Array.isArray(cfg.probe) && cfg.probe.length >= 2) {
+    const [ox, oy] = svgProbeOrigin(def, cfg);
+    const tx = svgNum(cfg.probe[0] - cfg.x);
+    const ty = svgNum(cfg.probe[1] - cfg.y);
+    const pg = svgEl("g", "sym-probe", { "aria-hidden": "true" });
+    pg.appendChild(svgEl("line", "probe-line", { x1: ox, y1: oy, x2: tx, y2: ty }));
+    pg.appendChild(svgEl("circle", "probe-dot", { cx: tx, cy: ty, r: 3.5 }));
+    g.appendChild(pg);
+  }
   g.appendChild(svgEl("rect", "hit", { x: -ex, y: -ey, width: ex * 2, height: ey * 2, rx: 4 }));
   const art = svgEl("g", "art", {
     "aria-hidden": "true",

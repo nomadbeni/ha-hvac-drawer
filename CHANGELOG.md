@@ -2,6 +2,11 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
+## [1.2.1] – 2026-12-08
+
+### Javítva
+- **Forgatott szimbólumok valódi kontúrjára illesztés (`edSnapProbe`, #20):** a grafikus szerkesztőben a szenzor mérési pontjának húzása nem 90°-os többszörös szögben elforgatott szimbólumoknál (pl. 45°) mostantól a tengelypárhuzamos befoglaló helyett a valódi elforgatott (OBB) téglalap 4 oldalára és középpontjára illeszt (`src/editor/model.js`, `test/unit/editor.test.mjs`).
+
 ## [1.2.0] – 2026-12-08
 
 ### Hozzáadva

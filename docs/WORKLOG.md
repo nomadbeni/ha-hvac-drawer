@@ -615,3 +615,11 @@ Bejegyzés sablon:
 
 **Nyitva maradt:**
 - Független ellenőrzés és PR beolvasztás a tulajdonos jóváhagyásával (`Closes #20`).
+
+## 2026-12-08 – Gemini (Google) – main – v1.2.1 patch kiadás
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- A PR #21 (`d85c83f`) a független ellenőrzés (APPROVE, P1/P2/P3: 0) és a 3/3 zöld CI után beolvasztva a `main` ágba (Issue #20 automatikusan lezárva).
+- Verziószám `1.2.1`-re emelve (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.2.1] – 2026-12-08`) és `README.md` (HU/EN jelvény és állapot) frissítve.
+- GitHub Release `v1.2.1` kiadva a `main`-ről a `dist/ha-hvac-drawer.js` csatolmánnyal.

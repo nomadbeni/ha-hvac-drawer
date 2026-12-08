@@ -595,3 +595,11 @@ Bejegyzés sablon:
 - **P2-1 (`src/editor/studio.js`):** a mérési pont húzása már a `_down()` eseménynél azonnal meghívja a `_capture(ev)` függvényt (a cső csúcspontokkal azonosan), így gyors, SVG-n kívüli húzásnál sem marad beragadt `drag` állapot.
 - **P2-2 (`src/render/svg.js`):** a mérővezetékek és jelölőpontok külön `g.probes` SVG-rétegbe kerültek közvetlenül a `g.symbols` réteg fölé (`pipes` → `symbols` → `probes` → `labels` → `texts` → `bells`), így később kirajzolt szimbólumok soha nem takarják el a mérési pontot.
 - **P3 (`test/unit/editor.test.mjs`, `test/browser_test.py`):** bővített egységtesztek több objektum együttes forgatására és tükrözésére, skálázott/tükrözött szenzorokra és visszavonás/újraalkalmazásra; bővített Playwright teszt a `g.probes` rétegsorrendre és a vásznon kívüli húzás korlátozására.
+
+## 2026-12-08 – Gemini (Google) – main – v1.2.0 kiadás
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- A PR #19 (`a53412a`) a független utóellenőrzés (APPROVE) és a 6/6 zöld CI (HACS, unit, Playwright) után beolvasztva a `main` ágba; a P3 észrevételhez megnyílt az #20-as issue.
+- Verziószám `1.2.0`-ra emelve (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.2.0] – 2026-12-08`) és `README.md` (HU/EN jelvény és állapot) frissítve.
+- GitHub Release `v1.2.0` kiadva a `main`-ről a `dist/ha-hvac-drawer.js` csatolmánnyal.

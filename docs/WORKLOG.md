@@ -695,3 +695,16 @@ Bejegyzés sablon:
 - Tesztek: új egységteszt (geometria, darabszám), a böngészős előnézeti teszt (világos és sötét) a réteget, a kapcsolót és a jelmagyarázatot is ellenőrzi.
 
 **Nyitva maradt:** a csempe/szimbólum pixelméreteinek egyeztetése a pluginnal (tulajdonos); a szellemréteg szövege a szabad szövegek nominális szélességével aláhúzott.
+
+## 2026-12-09 – Claude (Anthropic) – main – v1.3.0 kiadás
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- A PR #28 (Tessera export javítások #22–#24, `hvac-tessera-v2` #25, élő előnézet #27, dokumentáció #26) és a PR #29 (kimaradt elemek kiemelése az előnézeten, #27) független ellenőrzés (`docs/reviews/kiadatlan-2026-12-09.md`, `docs/reviews/kiadatlan-2026-12-09-pr29.md`: elfogadva megjegyzésekkel) és zöld CI után beolvasztva.
+- Verziószám `1.3.0` (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.3.0] – 2026-12-09`), `README.md` (HU/EN állapot).
+- GitHub Release `v1.3.0` a `dist/ha-hvac-drawer.js` csatolmánnyal.
+
+**Nyitva maradt:**
+- #25: a kijelzős elfogadási feltétel a `tessera-hvac-drawer` plugin v2 olvasójára (tessera-hvac-drawer#2, #4) és eszközös próbára vár.
+- A #29 ellenőrzés P3 észrevételei (szakaszonkénti `kept` darabolt csövekre, szellemszöveg aláhúzás szélessége, 2 pontnál rövidebb cső szellemképe) nincsenek javítva; a `kept` a letöltött JSON-ból már kimarad.
+- A tulajdonos jóváhagyta: `climate` nem kapcsolható a panelen; a csempe/szimbólum pixelméretek, a `multiple` szöveglista átadási alakja és a 64-es korlát (karakter vagy bájt) a pluginnal egyeztetendő.

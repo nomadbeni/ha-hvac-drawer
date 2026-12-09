@@ -4,6 +4,8 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
+## [1.3.0] – 2026-12-09
+
 ### Hozzáadva
 - **Kimaradt elemek a Tessera-előnézet rajzán (#27):** a kijelzőn nem megjelenő elemek (ritkítás, kapacitás, nem támogatott entitás/attribútum, szabad szövegek) halvány, szaggatott „szellemrétegként” látszanak ugyanazzal a koordináta-leképezéssel, × jellel (nem csak színnel), jelmagyarázattal és „Kimaradt elemek mutatása” kapcsolóval (alapból be). A kimaradt csövek száma már konfigurációs csövenként pontos (nem szakaszonként). `edExportTessera().kept`, `tesseraOmittedGhosts`; egység- és böngészős teszt (világos és sötét).
 - **Élő Tessera-előnézet a szerkesztőben (#27):** az Import / Export → Tessera nézetben a kompakt séma kirajzolódik (cső, szimbólumdoboz, felirat, harang) a plugin leképezésével (egységes, középre igazított léptékű, a fejléc `r` értékéből), méretválasztóval (2 × 2, 3 × 2, 4 × 3 csempe, teljes képernyő; becsült csempeméret: 120 px + 8 px köz, teljes képernyő 480 × 320 px), az érinthető szimbólumok szaggatott kerettel és a kimaradt elemek darabszámával. Tiszta függvények: `tesseraPreviewModel`, `tesseraPreviewOmitted`; egység- és böngészős teszt.

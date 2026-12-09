@@ -1,6 +1,6 @@
-# Tessera kijelzők – kompakt séma specifikáció (`hvac-tessera-v1`)
+# Tessera kijelzők – kompakt séma specifikáció (`hvac-tessera-v2`)
 
-Ez a dokumentum a **HVAC Drawer** (`ha-hvac-drawer`) és a külön tárolóba kerülő **Tessera HVAC Plugin** (`tessera-hvac-drawer`, natív C++/LVGL) közötti kompakt átviteli formátumot (`hvac-tessera-v1`) rögzíti.
+Ez a dokumentum a **HVAC Drawer** (`ha-hvac-drawer`) és a külön tárolóba kerülő **Tessera HVAC Plugin** (`tessera-hvac-drawer`, natív C++/LVGL) közötti kompakt átviteli formátumot rögzíti. Az aktuális formátum a **`hvac-tessera-v2`** (4. pont); a régi `hvac-tessera-v1` csak örökölt (legacy) formátum, a szerkesztő már nem exportálja (6. pont).
 
 > Nem hivatalos bővítmény. Nem áll kapcsolatban a Home Assistant / Open Home Foundation, sem a Tessera projekt készítőivel. A Tessera licence AGPL-3.0: kódot nem másolunk belőle, kizárólag a nyilvános Plugin API (`0.31`) szerződésére építünk.
 
@@ -11,50 +11,113 @@ Ez a dokumentum a **HVAC Drawer** (`ha-hvac-drawer`) és a külön tárolóba ke
 - A Tessera ESP32 érintőkijelzőkön natív LVGL felületet futtat; böngésző nincs rajta.
 - A Tessera Plugin rendszerében (`MaxGramser/tessera-plugins`, Plugin API `0.31`, a `0.4.87` óta minden alkalmazásban aktív) egy plugin-csempe:
   - legfeljebb **1280 bájt** (`OPTIONS_BYTES`) összméretű beállítás-csomagot (`options`, JSON-ként szerializálva) kaphat a képernyőtől,
-  - több Home Assistant entitást köthet `kind: entity` opciókon keresztül (`e1`…`e12`),
+  - egy szöveges (`kind: text`) opció értéke legfeljebb **64 karakter**; `multiple` szöveglistával egy opció több ilyen elemet kaphat (a séma: legfeljebb **16** elem),
+  - több Home Assistant entitást köthet `kind: entity` opciókon keresztül (`e1`…`e12`); egy opció domainlistája (`domains`) legfeljebb 8 elemű (opciónként, nem csempénként), és a Plugin API `0.26` óta egy csempén legfeljebb 24 opció lehet,
   - saját LVGL rajzot jelenít meg csempén és teljes képernyős kártyán (`tessera::Card`),
   - érintésre `tessera::action(...)` vagy `tessera::wish(...)` hívással közvetlenül vezérelheti a HA entitásokat.
 
 ## 2. Exportálás a grafikus szerkesztőből
 
 1. Nyisd meg a kártya grafikus szerkesztőjét, majd az **Import / Export** panelt.
-2. A **Formátum** legördülőben válaszd a **Tessera (kompakt séma)** opciót.
-3. A szövegmezőben megjelenik a `v1;…` tömörített sémaleírás; alatta látszik:
-   - a pontos **UTF-8 bájtkorlát** (`Séma: X B · Összesen: Y / 1280 B`),
+2. A **Formátum** legördülőben válaszd a **Tessera (kompakt séma, v2)** opciót.
+3. A szövegmezőben megjelenik a `v2;r=…` kezdetű tömörített séma, **soronként egy legfeljebb 64 karakteres darab**; alatta látszik:
+   - a méretkeret (`Séma: N karakter, K / 16 darab · Összesen: Y / 1280 B`),
    - az **`e1`–`e12` entitás-kiosztás** táblázata (melyik csempe-opcióba melyik HA entitást válaszd ki a Tessera szerkesztőjében),
-   - az esetleges figyelmeztetések (12 entitás feletti kimaradás, saját SVG egyszerűsítése, korlát miatti ritkítás, kihagyott szövegek, előtagok és egyedi csőstílusok).
-4. A **Másolás vágólapra** a `schema` szöveget másolja, a **Letöltés fájlba** a teljes `hvac-drawer-tessera.json` csomagot menti.
+   - az esetleges figyelmeztetések (12 entitás feletti kimaradás, saját SVG egyszerűsítése, korlát miatti ritkítás, kihagyott szövegek, előtagok, egyedi csőstílusok stb.).
+4. A Tessera szerkesztőjében a `schema` lista elemeibe a sorokat **sorrendben**, soronként egy elemként kell bemásolni. A **Másolás vágólapra** az összes sort másolja, a **Letöltés fájlba** a teljes `hvac-drawer-tessera.json` csomagot menti (benne az `options` objektum pontosan úgy, ahogy a Tessera kapja).
+
+A csomagban **nincs `title`** opció: a plugin leírójában (`tessera-plugin.yaml`) ilyen opció nincs, így a Tessera eldobná.
 
 ## 3. Entitás-kiosztás (`e1`–`e12`) és támogatott domainek
 
 Egy csempéhez legfeljebb **12 egyedi HA entitás** tartozik (`0`–`11` index, a sémában egyetlen 36-os számrendszerű karakter: `0`–`9`, `a`, `b`; a Tessera opciónevei: `e1`–`e12`).
 
-A Tessera Plugin API `kind: entity` opciói legfeljebb 8 domaint engedélyeznek. A kísérő plugin (`tessera-hvac-drawer`) pontosan ezt a 8 gépészeti domaint fogadja el:
+A Tessera Plugin API `kind: entity` opcióinál a domainlista **opciónként** legfeljebb 8 domaint (`domains`, 1–8 elem) tartalmazhat; ez nem a csempére vonatkozó korlát. Egy csempén a Plugin API `0.26` óta legfeljebb **24** opció lehet (jelen terv 12 entitásrekeszt használ, `e1`–`e12`). A kísérő plugin (`tessera-hvac-drawer`) mindegyik entitás-opcióján ugyanazt a 8 gépészeti domaint fogadja el:
 `switch`, `binary_sensor`, `sensor`, `climate`, `fan`, `valve`, `water_heater`, `input_boolean`.
-Más domainű entitás (pl. `light`, `automation`) nem kerül kiosztásra, és az exportáló `unsupported_domain` figyelmeztetést ad.
+Más domainű entitás (pl. `light`, `automation`) nem kerül kiosztásra, és az exportáló `unsupported_domain` figyelmeztetést ad. Egy `kind: text` opció értéke legfeljebb 64 karakter (ezért darabolt a séma, lásd 4.2).
 
 Prioritási sorrend deduplikálással:
-1. Interaktív szimbólumok (`toggle` művelettel, illetve alapból kapcsolható domainnel: `switch`, `fan`, `input_boolean`).
+1. Interaktív szimbólumok (kifejezett `tap_action: toggle` kapcsolható domainű entitáson: `switch`, `fan`, `input_boolean`, `valve`).
 2. Riasztó entitások (`bells[].entities` és `symbols[].alarm.entity`).
 3. Egyéb entitáshoz kötött szimbólumok.
-4. Feliratok (`labels[].entity`).
+4. Feliratok (`labels[].entity`, attribútum nélkül).
 5. Csövek áramlás-entitásai (`pipes[].flow`).
 
 A 12 feletti entitások kimaradnak, és az exportáló `entity_limit` figyelmeztetést ad.
 
-## 4. Kompakt séma formátum (`hvac-tessera-v1`)
+## 4. Kompakt séma formátum (`hvac-tessera-v2`)
 
-A rekordokat pontosvessző (`;`), a mezőket vessző (`,`) választja el. Minden koordináta **0–100 egész szám** a rajzlap (`canvas.width` × `canvas.height`) arányában, így a Tessera C++ plugin tetszőleges ESP32 kijelzőméretre (2,8″–10,1″) arányosan skálázza.
+### 4.1 Csomag (`options`)
 
-| Rekord | Alak | Mezők és kapacitás |
+A Tessera ezt az `options` objektumot kapja (JSON, UTF-8):
+
+```json
+{ "schema": ["v2;r=171;Ps607m9l7m9leebeee,0;Pr608u6w8u,0;Pr838u908u90hhbehh,0;", "Ps5emm…"], "e1": "switch.kazan_kor1_szivattyu", "e2": "binary_sensor.kazan_hiba" }
+```
+
+- `schema`: szövegek listája (a plugin leírójában `kind: text`, `multiple: 16`). Minden elem **1–64 karakter** (Unicode kódpont, nem bájt; **feltételezés**: a Tessera szöveges opciójának 64-es korlátja karakterben értendő, ez eszközön még nem volt ellenőrizve; ha bájtot számol, a `°` 2 bájtos, és az ilyen darab túllépheti), legfeljebb **16** elem.
+- `e1`…`e12`: csak a ténylegesen kiosztott rekeszek szerepelnek, sorrendben.
+- **Méretkorlát:** a teljes `options` objektum `JSON.stringify` alakjának UTF-8 hossza ≤ **1280 B** — a darabok idézőjelei és elválasztó vesszői is beleszámítanak. Külön sémabájt-korlát nincs (a v1 1023 B korlátja megszűnt); a darabszám-korlát miatt a séma legfeljebb 16 × 64 = **1024 karakter**.
+
+### 4.2 Darabolás és összefűzés
+
+- **Exportáló:** a teljes sémaszöveget kódpontonként 64 karakteres darabokra vágja (az utolsó rövidebb lehet). A határ rekord közepére is eshet; kódpontot (pl. `°`) soha nem vág ketté.
+- **Értelmező (plugin):** a lista elemeit **sorrendben, elválasztó nélkül** összefűzi, majd az így kapott szöveget értelmezi. Ha a `schema` nem lista, hanem egyetlen szöveg, a referencia-értelmező (`edParseTessera()`) azt már összefűzött sémaként értelmezi (darabhossz-ellenőrzés nélkül, legfeljebb 1024 karakter); a Tessera szöveglistája a kijelzőn mindig lista, a plugin tehát listát vár, és a darabokat külön ellenőrzi. Nem szöveges vagy üres (`""`) elem → `bad_chunk`; 64 karakternél hosszabb elem → `chunk_too_long`; 16-nál több elem → `too_many_chunks`; üres eredmény → `empty`.
+- A séma ábécéje nem tartalmaz szóközt (a mértékegységből is törlődik), így egy szerkesztő által levágott szóköz sem ronthatja el a darabhatárt.
+
+### 4.3 Nyelvtan
+
+Rekordelválasztó: `;`. Az első két rekord a fejléc, ezután tetszőleges sorrendben jönnek az elemrekordok (az exportáló sorrendje: csövek, szimbólumok, feliratok, harangok). Üres rekord (pl. `;;` vagy záró `;`) figyelmen kívül marad.
+
+```
+schema   = "v2" ";" ratio *( ";" [ record ] )
+ratio    = "r=" 1*4DIGIT                 ; 1–9999, vezető nulla nélkül
+record   = pipe / symbol / label / bell
+pipe     = "P" med 2*8point [ "," idx ]
+symbol   = "S" kind xy rot [ "," [idx] [ "," [act] [ "," [idx] [ "," ["u"] ] ] ] ]
+label    = "L" xy idx [ "," [prec] [ "," unit ] ]
+bell     = "B" xy 1*12idx [ ",u" ]
+point    = xy
+xy       = c36 c36                       ; x, majd y
+c36      = 2( DIGIT / %x61-7A )          ; két kisbetűs 36-os jegy: "00"–"zz" = 0–1295
+med      = %x61-7A                       ; egy kisbetű (lásd közegkódok)
+kind     = 2( DIGIT / %x61-7A )          ; kétjegyű kategória (lásd szimbólum-kategóriák)
+rot      = "0" / "1" / "2" / "3"         ; 90°-os lépés az óramutató irányában
+idx      = DIGIT / "a" / "b"             ; entitásindex 0–11 → e1–e12
+act      = "t" / "n"
+prec     = "0" / "1" / "2" / "3" / "4"
+unit     = 0*6( bármely kódpont, kivéve ";" és "," )
+```
+
+Mezők és szabályok:
+
+| Rekord | Mezők | Megjegyzés |
 |---|---|---|
-| Fejléc | `v1` | Formátumverzió (mindig első rekord) |
-| Cső | `P:<med>,<x1>.<y1>-<x2>.<y2>[-…][,<flowIdx>]` | Legfeljebb **24 cső**, csövenként legfeljebb **8 pont** (a hosszabb töröttvonalakat az exportáló automatikusan átfedő, ≤ 8 pontos szakaszokra bontja); opcionális áramlás entitásindex |
-| Szimbólum | `S:<kind>,<x>,<y>,<rot>[,<eIdx>[,<act>[,<alarmIdx>]]]` | Legfeljebb **24 szimbólum**; `<kind>`: 2 betűs kategória; `<rot>`: `0`–`3` (90°-os lépés); `<act>`: `t` (`homeassistant.toggle`) vagy `n` (nincs). Egyedi `perform-action`/`call-service` műveleteket a plugin nem futtat, ezek `n`-ként kerülnek ki `unsupported_action` figyelmeztetéssel |
-| Felirat | `L:<x>,<y>,<eIdx>[,<prec>[,<unit>]]` | Legfeljebb **16 felirat**; entitásindex (kötelező), opcionális tizedesjegy (`0`–`4`) és szűrt mértékegység (legfeljebb 6 elválasztómentes karakter) |
-| Harang | `B:<x>,<y>,<eIdx1>[+<eIdx2>…]` | Legfeljebb **6 harang** egy vagy több entitásindexszel |
+| Fejléc | `v2` | Formátumverzió, mindig az első rekord. Ismeretlen verzió → `bad_version`. |
+| Képarány | `r=<n>` | `n = round(canvas.width × 100 / canvas.height)`, 1–9999 közé vágva (pl. 800 × 300 → `r=267`). Mindig a második rekord; hiányzó vagy hibás → `bad_ratio`. |
+| Cső | `P<med><pont>…[,<flowIdx>]` | 2–8 pont, pontonként 4 karakter (`xxyy`). A hosszabb töröttvonalakat az exportáló átfedő, ≤ 8 pontos szakaszokra bontja. Opcionális áramlás-entitásindex. Legfeljebb **24 cső**. |
+| Szimbólum | `S<kind><xy><rot>[,<eIdx>[,<act>[,<alarmIdx>[,u]]]]` | Az opcionális mezők pozicionálisak, üresen is állhatnak; a záró alapértékű mezők elmaradnak. `eIdx`: állapot-entitás. `act`: `t` = érintésre `homeassistant.toggle` az `eIdx` entitáson, `n` vagy üres = nem kattintható; `t` csak `eIdx`-szel érvényes (különben `bad_act`). `alarmIdx`: riasztó entitás. `u`: az `alarmIdx` entitás elérhetetlensége (`unavailable`/`unknown`) is riasztás (`alarm.alarm_unavailable`); csak `alarmIdx`-szel érvényes (különben `bad_flag`). Legfeljebb **24 szimbólum**. |
+| Felirat | `L<xy><eIdx>[,<prec>[,<unit>]]` | Az entitás állapotát írja ki; `prec`: tizedesjegyek (üres = ahogy jön), `unit`: legfeljebb 6 karakteres utótag. Legfeljebb **16 felirat**. |
+| Harang | `B<xy><eIdx>…[,u]` | 1–12 entitásindex elválasztó nélkül (pl. `B0a1b012` → indexek 0, 1, 2). `,u`: bármely entitás elérhetetlensége is riasztás (`alarm_unavailable`). Legfeljebb **6 harang**. |
 
-A kompakt sémába nem kerülnek át a szabad szövegelemek (`texts_omitted`), a feliratok `prefix` előtagjai (`label_prefix_omitted`), valamint a csövek egyedi színe, szaggatottsága és alapértelmezettől eltérő vastagsága (`pipe_style_omitted`) — ezekről az exportáló kompatibilitási figyelmeztetést ad.
+Ismeretlen rekordbetű → `unknown_record`; formailag hibás rekord → `bad_pipe`, `bad_pipe_pts`, `bad_symbol`, `bad_label`, `bad_bell`; kapacitás-túllépés → `too_many_pipes`, `too_many_symbols`, `too_many_labels`, `too_many_bells`; 1024 karakternél hosszabb séma → `too_big`. Hibás sémánál a plugin semmit nem rajzol, hanem hibaüzenetet mutat.
+
+Példa (kézzel ellenőrizhető, 1295 × 1295-ös rajzlap, így a koordináták egyeznek):
+
+```
+v2;r=100;Ps0000zz00;Spu10201,0,t;L2s5k2,1,°C;Bzzzz1,u
+```
+
+= előremenő cső (0,0)→(1295,0); szivattyú (36,72)-ben 90°-kal, `e1`-hez kötve, érintésre kapcsol; `e3` felirat (100,200)-ban 1 tizedessel, `°C` utótaggal; harang a jobb alsó sarokban `e2`-re, kiesés is riaszt.
+
+### 4.4 Koordináták és képarány
+
+- Minden koordináta a saját tengelyének arányában normált egész: `x' = round(x / canvas.width × 1295)`, `y' = round(y / canvas.height × 1295)`, 0–1295 közé vágva, két kisbetűs 36-os jeggyel (`00`–`zz`).
+- A plugin **egységes léptékkel** rajzol: a rajzterület szélesség/magasság aránya `r / 100`; ezt a csempe (vagy kártya) belső területébe középre igazítva illeszti (letterbox), és `X = ox + x' / 1295 × dw`, `Y = oy + y' / 1295 × dh`, ahol `dw / dh = r / 100`. Az érintés-vizsgálat (hit-test) ugyanezt a leképezést használja.
+
+### 4.5 Riasztás
+
+Riasztó entitás: harang entitásai és a szimbólum `alarmIdx` entitása. Riaszt, ha az entitás hibát jelez (a plugin jelenlegi szabálya: probléma jellegű `device_class`-ú `binary_sensor` `on` állapotban), és — ha az `u` jelző be van állítva — akkor is, ha az állapota `unavailable` vagy `unknown`. Az `alarm_when` feltételek nem kerülnek át (`alarm_when_omitted`).
 
 ### Közegkódok (`<med>`)
 
@@ -62,34 +125,38 @@ A kompakt sémába nem kerülnek át a szabad szövegelemek (`texts_omitted`), a
 
 ### Szimbólum-kategóriák (`<kind>`)
 
-A 69 beépített szimbólum 19 kompakt LVGL rajzkategóriába képeződik le, a saját (`custom_*`) vagy ismeretlen típusok `cu` kódot kapnak:
+A 89 beépített szimbólum (a `TESSERA_SYMBOL_KIND` tábla a mérvadó, `src/editor/tessera.js`; az alábbi táblázatot egységteszt veti össze vele) 19 kompakt LVGL rajzkategóriába képeződik le, a saját (`custom_*`) vagy ismeretlen típusok `cu` kódot kapnak:
 
 | Kód | Szimbólumtípusok |
 |---|---|
-| `bo` | `boiler_gas`, `district_heating_station` |
+| `bo` | `boiler_gas`, `boiler_solid`, `district_heating_station` |
 | `hp` | `heat_pump_monoblock`, `heat_pump_indoor`, `compressor` |
-| `eh` | `electric_heater`, `heating_coil` |
+| `eh` | `electric_heater`, `heating_coil`, `electric_duct_heater` |
 | `pv` | `pv_panel`, `solar_collector` |
-| `tk` | `dhw_tank`, `buffer_tank`, `chilled_water_tank`, `expansion_vessel`, `hydraulic_separator`, `water_softener` |
-| `pu` | `pump`, `motor` |
-| `v2` | `valve_2way`, `valve_2way_motor`, `valve_balancing`, `valve_bypass`, `valve_check`, `valve_safety`, `valve_thermostatic`, `air_vent`, `strainer` |
-| `v3` | `valve_3way`, `valve_3way_mix` |
+| `tk` | `dhw_tank`, `buffer_tank`, `chilled_water_tank`, `expansion_vessel`, `hydraulic_separator`, `water_softener`, `dirt_separator`, `air_separator` |
+| `pu` | `pump`, `pump_double`, `motor` |
+| `v2` | `valve_2way`, `valve_2way_motor`, `valve_ball`, `valve_butterfly`, `valve_solenoid`, `valve_pressure_reducing`, `valve_balancing`, `valve_bypass`, `valve_check`, `valve_safety`, `valve_thermostatic`, `air_vent`, `strainer` |
+| `v3` | `valve_3way`, `valve_3way_mix`, `valve_4way` |
 | `ra` | `radiator`, `fan_coil` |
 | `fh` | `floor_heating` |
 | `mf` | `manifold` |
 | `fn` | `fan`, `fan_axial`, `ahu_frame`, `air_diffuser`, `silencer` |
-| `dm` | `damper`, `fire_damper`, `vav_box` |
-| `ch` | `chiller`, `cooling_tower`, `dry_cooler`, `cooling_coil`, `ac_indoor`, `ac_outdoor`, `vrf_indoor`, `humidifier` |
-| `hx` | `plate_heat_exchanger`, `heat_recovery_plate`, `heat_recovery_wheel`, `runaround_coil`, `runaround_system` |
-| `fl` | `filter` |
-| `sn` | `temp_sensor`, `thermometer`, `pressure_sensor`, `dp_sensor`, `flow_switch`, `duct_temp_sensor`, `duct_humidity_sensor`, `duct_pressure_sensor` |
-| `ct` | `controller`, `thermostat`, `service_switch` |
-| `mt` | `heat_meter`, `water_meter`, `gas_meter`, `electricity_meter` |
+| `dm` | `damper`, `damper_motor`, `fire_damper`, `mixing_box`, `vav_box` |
+| `ch` | `chiller`, `cooling_tower`, `dry_cooler`, `cooling_coil`, `ac_indoor`, `ac_outdoor`, `vrf_indoor`, `humidifier`, `dehumidifier` |
+| `hx` | `plate_heat_exchanger`, `shell_tube_hx`, `heat_recovery_plate`, `heat_recovery_wheel`, `runaround_coil`, `runaround_system` |
+| `fl` | `droplet_eliminator`, `filter` |
+| `sn` | `temp_sensor`, `thermometer`, `pressure_sensor`, `dp_sensor`, `flow_switch`, `co2_sensor`, `humidity_sensor`, `level_sensor`, `duct_temp_sensor`, `duct_humidity_sensor`, `duct_pressure_sensor` |
+| `ct` | `controller`, `thermostat`, `frost_thermostat`, `service_switch` |
+| `mt` | `heat_meter`, `water_meter`, `flow_meter`, `gas_meter`, `electricity_meter` |
 | `cu` | Saját SVG (`custom_*`) vagy ismeretlen típus |
 
-## 5. 1280 B korlát, 1023 B sémakorlát és automatikus ritkítás
+### Elhagyott funkciók (figyelmeztetéssel)
 
-Az exportáló egyszerre ellenőrzi a teljes Tessera `options` JSON (`{ title, schema, e1, … }`) UTF-8 bájthosszát (**≤ 1280 B**), a `schema` szöveg saját UTF-8 hosszát (**≤ 1023 B**), valamint a kísérő C++ plugin fix elemkapacitásait (`24` cső, `24` szimbólum, `16` felirat, `6` harang). Túllépéskor fokozatosan elhagyja az alacsonyabb prioritású részeket:
+A kompakt sémába nem kerülnek át a szabad szövegelemek (`texts_omitted`), a feliratok `prefix` előtagjai (`label_prefix_omitted`), a csövek egyedi színe, szaggatottsága és alapértelmezettől eltérő vastagsága (`pipe_style_omitted`), az attribútumot mutató feliratok (`label_attribute_omitted`; entitásrekeszt sem foglalnak), a riasztási feltételek (`alarm_when_omitted`), az állapotszabályok (`state_rules_omitted`), a szelepállás (`position_omitted`; a plugin leírója nem kéri a `current_position` attribútumot), a kézi üzem (`manual_omitted`) és a másodlagos műveletek (`secondary_action_omitted`). A nem támogatott érintési műveletek `unsupported_action`, az elveszett megerősítés `confirmation_dropped` figyelmeztetést kap. A `v2` óta az `alarm_unavailable` átkerül (`u` jelző), ezért az `alarm_unavailable_omitted` figyelmeztetés megszűnt.
+
+## 5. Méretkorlát és automatikus ritkítás
+
+Az exportáló egyszerre ellenőrzi a teljes Tessera `options` JSON (`{ schema: [...], e1, … }`) UTF-8 bájthosszát (**≤ 1280 B**), a darabszámot (**≤ 16**, darabonként ≤ 64 karakter), valamint a kísérő C++ plugin fix elemkapacitásait (`24` cső, `24` szimbólum, `16` felirat, `6` harang). Túllépéskor fokozatosan elhagyja az alacsonyabb prioritású részeket:
 1. elemkapacitás feletti rekordok (szimbólumoknál előbb a nem kötött elemek),
 2. csövek áramlás-hivatkozásai,
 3. csövek (hátulról),
@@ -98,8 +165,23 @@ Az exportáló egyszerre ellenőrzi a teljes Tessera `options` JSON (`{ title, s
 
 Ha ritkítás történt, a `pruned` figyelmeztetés, ha még ezután is túllépi a korlátot, az `over_budget` figyelmeztetés jelzi. A nem 90°-os többszörös szimbólumforgatásokra a `rotation_rounded`, a háromutúként (`v3`) exportált négyutú szelepekre pedig a `valve_4way_simplified` figyelmeztetés hívja fel a figyelmet.
 
+Elfogadási mérce: az `examples/hybrid-heating.yaml` exportja 10 darab (596 karakter), 1043 B `options` JSON — befér (egységteszt őrzi).
+
+## 6. Közös tesztvektorok
+
+`test/fixtures/tessera-v2-vectors.json` — a kártya egységtesztjei (`test/unit/tessera.test.mjs`) és a C++ plugin értelmezője ugyanazokat használja:
+
+- `export[]`: bemenet (`config`, vagy `config_file` a tárolóbeli példára) → elvárt `expect.ratio`, `expect.chunks`, `expect.options` (pontosan a Tessera csomag), `expect.warnings` (kódok) és `expect.parsed` (az `options.schema` értelmezése, nyers 0–1295 koordinátákkal).
+- `parse_errors[]`: darablista (`schema`) → az elvárt hibakód (`error`).
+
+A C++ oldalnak elég a `expect.options.schema` → `expect.parsed`, illetve a `parse_errors` vektorokat futtatnia. Szándékos formátumváltozás után az elvárt értékek újragenerálhatók: `UPDATE_TESSERA_VECTORS=1 node --test test/unit/tessera.test.mjs`.
+
+## 7. Örökölt formátum: `hvac-tessera-v1` (legacy)
+
+A `v1` egyetlen, legfeljebb 1023 bájtos szöveg volt (`v1;P:<med>,<x>.<y>-…[,<flowIdx>];S:<kind>,<x>,<y>,<rot>[,<eIdx>[,<act>[,<alarmIdx>]]];L:<x>,<y>,<eIdx>[,<prec>[,<unit>]];B:<x>,<y>,<eIdx>[+<eIdx>…]`, koordináták 0–100 egészek, tengelyenként külön skálázva, képarány nélkül). A Tessera 64 karakteres szövegopció-korlátja miatt a gyakorlatban nem jut el a kijelzőre (tessera-hvac-drawer#2), és a rajz torzul (tessera-hvac-drawer#4). A szerkesztő már nem exportálja; az `edParseTessera()` visszafelé kompatibilitásból még értelmezi.
+
 ---
 
 ## English summary
 
-**HVAC Drawer** exports any schematic as a compact, versioned wire string (`hvac-tessera-v1`) designed for a companion **Tessera** ESP32 native LVGL plugin (separate repository, Plugin API 0.31, no AGPL code copied). Open the editor's **Import / Export** dialog and select **Tessera (compact schematic)** to copy the `v1;…` schema string, inspect the UTF-8 byte budget (against Tessera's 1280 B `OPTIONS_BYTES` cap), and view the `e1`–`e12` Home Assistant entity slot assignments.
+**HVAC Drawer** exports any schematic as a compact, versioned wire string (`hvac-tessera-v2`) for a companion **Tessera** ESP32 native LVGL plugin (separate repository, Plugin API 0.31, no AGPL code copied). The schema is split into ≤ 64-character chunks for the plugin's `schema` text list (`multiple: 16`); the full `options` JSON (`{ "schema": [chunks…], "e1": …, … }`, no `title`) must stay ≤ 1280 bytes. Header `v2;r=<round(width*100/height)>` carries the aspect ratio; coordinates are two lowercase base36 digits (0–1295) per axis; records: `P` pipe, `S` symbol (with optional `u` = unavailable also alarms), `L` label, `B` bell (optional `,u`). Grammar, error codes and the scaling rule are in section 4; shared test vectors in `test/fixtures/tessera-v2-vectors.json`. The legacy `hvac-tessera-v1` is parse-only.

@@ -623,3 +623,64 @@ Bejegyzés sablon:
 - A PR #21 (`d85c83f`) a független ellenőrzés (APPROVE, P1/P2/P3: 0) és a 3/3 zöld CI után beolvasztva a `main` ágba (Issue #20 automatikusan lezárva).
 - Verziószám `1.2.1`-re emelve (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.2.1] – 2026-12-08`) és `README.md` (HU/EN jelvény és állapot) frissítve.
 - GitHub Release `v1.2.1` kiadva a `main`-ről a `dist/ha-hvac-drawer.js` csatolmánnyal.
+
+## 2026-12-09 – Claude (Anthropic) – m5-tessera-javitasok – Tessera export javítások (#22, #23, #24)
+**Állapot:** befejezve (független ellenőrzésre és tulajdonosi jóváhagyásra vár)
+
+**Elkészült:**
+- `src/editor/tessera.js`: `tesseraActionCode()` csak kifejezett `tap_action: toggle` + kapcsolható domain (`switch`, `fan`, `input_boolean`, `valve`) esetén ad `t`-t; az alapértelmezett `more-info` és minden más `n`. `unsupported_action` a nem támogatott műveletekre (a `more-info` alapértelmezés nem figyelmeztet, hogy ne zajoljon minden szimbólumnál); új `confirmation_dropped` (#22).
+- Attribútumos felirat kimarad `label_attribute_omitted` figyelmeztetéssel, entitásrekeszt sem foglal (#23).
+- Új figyelmeztetések: `alarm_when_omitted`, `alarm_unavailable_omitted`, `state_rules_omitted`, `position_omitted`, `manual_omitted`, `secondary_action_omitted` (hold: ha nem `more-info`/`none`; double_tap: ha nem `none`) (#24). Formátumváltozás nincs.
+- `src/i18n.js` (HU/EN szövegek), `docs/TESSERA.md`, `CHANGELOG.md` (`[Kiadatlan]`), `test/unit/tessera.test.mjs` (új tesztek; a korábbi, alapértelmezett-toggle-ra épülő teszt kifejezett `toggle`-re módosítva), `dist/` újraépítve.
+
+**Döntések:** `climate` nem kapcsolható domain (a toggle az egész eszközt ki/bekapcsolná); az alapértelmezett viselkedés változása (több szimbólum `n`) szándékos.
+
+**Nyitva maradt:** formátum `v2` (harang kiesés-jelző, szelepállás, attribútumos felirat) külön feladat; tessera-hvac-drawer#6 (megerősítés a pluginban).
+
+## 2026-12-09 – Claude (Anthropic) – m5-tessera-javitasok – Tessera kompakt séma v2 (#25)
+**Állapot:** befejezve (független ellenőrzésre és tulajdonosi jóváhagyásra vár)
+
+**Elkészült:**
+- `src/editor/tessera.js`: új `hvac-tessera-v2` exportáló és értelmező. Fejléc `v2;r=<round(W*100/H)>` (1–9999); koordináták két kisbetűs 36-os jeggyel (0–1295, tengelyenként normálva); rekordok elválasztó nélkül: `P<med><xxyy>…[,flow]`, `S<kind><xxyy><rot>[,eIdx[,act[,alarmIdx[,u]]]]`, `L<xxyy><eIdx>[,prec[,unit]]`, `B<xxyy><idx…>[,u]`. A séma 64 karakteres darabokra vágva (`tesseraChunk`, kódpont-biztos), `options = { schema: [darabok], e1…e12 }`, `title` nélkül. Keret: teljes `options` JSON ≤ 1280 B és ≤ 16 darab (a v1 1023 B-os korlátja megszűnt); a ritkítási sorrend változatlan. Az `alarm_unavailable` exportálva (`u`), az `alarm_unavailable_omitted` figyelmeztetés és szövege törölve. A mértékegységből a szóköz is törlődik (darabhatáron ne legyen levágható szóköz). `edParseTessera()` darablistát vagy szöveget fogad, `v2`-t és örökölt `v1`-et értelmez.
+- `src/editor/studio.js`, `src/i18n.js`: a Tessera nézet soronként egy darabot mutat; keretkijelzés karakter/darab/bájt (HU/EN); `over_budget` a darabszámot is mutatja.
+- `test/fixtures/tessera-v2-vectors.json`: közös tesztvektorok (4 export: kézzel ellenőrzött 1:1-es, széles képarány + opcionális mezők, többdarabos, `examples/hybrid-heating.yaml`; 27 hibás bemenet hibakóddal). Újragenerálás csak szándékos formátumváltozás után: `UPDATE_TESSERA_VECTORS=1 node --test test/unit/tessera.test.mjs`.
+- `test/unit/tessera.test.mjs`: v2-re átírt és új tesztek (vektorok, elfogadási teszt a hibrid példára: 10 darab, mind ≤ 64 karakter, 1043 B ≤ 1280 B; képarány, base36, darabolás, v1 visszafelé kompatibilitás); `test/browser_test.py`: `v2;r=` kezdet és ≤ 16 × 64 karakteres sorok.
+- `docs/TESSERA.md` (v2 nyelvtan, fejléc, darabolás, koordináták és léptékezés, hibakódok, tesztvektorok, v1 örökölt), `docs/ARCHITECTURE.md`, `README.md` (v2 említés), `CHANGELOG.md`, `dist/` újraépítve.
+- Ellenőrzés: `python tools/build.py`, `python tools/check.py` (minden szabály zöld), `python tools/test.py` (140 egységteszt, 652 böngészős ellenőrzés, 0 hiba).
+
+**Döntések:** képarány decimálisan, századokban (`r=267` = 2,67:1), a hívó javaslata szerint; a darabhatár rekord közepére is eshet (a plugin elválasztó nélkül fűz össze, így jobb a kihasználtság). Szelepállás (`position`) nem került a formátumba: a plugin leírója nem kéri a `current_position` attribútumot, ez új attribútum-jogosultságot igényelne; marad a `position_omitted` figyelmeztetés.
+
+**A pluginnak (`nomadbeni/tessera-hvac-drawer`) meg kell valósítania:**
+- `tessera-plugin.yaml`: `schema` opció `kind: text`, `multiple: 16`; a beolvasás a listaelemeket sorrendben, elválasztó nélkül fűzi össze (egyetlen szöveget egy darabnak tekint).
+- `v2` értelmező a `docs/TESSERA.md` 4. pontja szerint (hibakódok ugyanazok), kapacitások változatlanok (24/24/16/6, 8 pont/cső).
+- Egységes léptékű, középre igazított rajzolás az `r` alapján, ugyanazzal a leképezéssel a hit-testben (tessera-hvac-drawer#4).
+- `u` jelző: szimbólumriasztásnál és harangnál az `unavailable`/`unknown` állapot is riaszt.
+- C++ egységtesztek a `test/fixtures/tessera-v2-vectors.json` alapján (`expect.options.schema` → `expect.parsed`, `parse_errors`).
+- A `v1` támogatás a pluginból elhagyható (a kártya már nem exportálja).
+
+**Nyitva maradt / döntésre vár:**
+- Ellenőrizni kell a Tessera Screen Managerben, hogy a `multiple` szöveglista az `options` JSON-ban valóban szöveg-tömbként (`"schema": ["…", "…"]`) érkezik-e; ha más alakban, az exportáló `tesseraBuildOptionsObj()` és a mérés igazítandó.
+- Próba valós Tessera kijelzőn (ROADMAP M5, tulajdonos).
+- A hibrid példa 23 entitásából csak 12 fér a csempébe (`entity_limit`): ez a Tessera korlátja, nem a formátumé.
+
+## 2026-12-09 – Claude (Anthropic) – m5-tessera-javitasok – Élő Tessera-előnézet (#27) és Tessera-dokumentáció (#26)
+**Állapot:** befejezve (független ellenőrzésre és tulajdonosi jóváhagyásra vár)
+
+**Elkészült:**
+- #27: `src/editor/tessera.js`: tiszta `tesseraPreviewModel(parsed, méret, entitások)` (v2 séma → SVG-leírás: cső, szimbólumdoboz, felirat, harang; egységes, középre igazított lépték az `r` fejlécből, `x/1295`), `tesseraPreviewSizePx`, `tesseraPreviewOmitted` (forrás- és exportált elemszám különbsége). Becsült méretek: csempe 120 px + 8 px köz (2×2 = 248×248, 3×2 = 376×248, 4×3 = 504×376), teljes képernyő 480×320; szimbólumdoboz névleges, a rövidebb rajzoldal 9 %-a (min. 14 px). `src/editor/studio.js`: az Import/Export → Tessera nézetben méretválasztó és SVG (`createElementNS`/`textContent`), érinthető szimbólumok szaggatott kerettel, kimaradt elemek számával; `styles.js`, `i18n.js` (HU/EN). Egységteszt és böngészős teszt (390 px sötét/EN, 1366 px világos/HU).
+- #26: README (HU/EN) a Tessera exportot kísérletinek jelöli; `docs/TESSERA.md` 1. és 3. pont javítva (domain korlát opciónként, 24 opció/csempe 0.26 óta, 64 karakteres szövegopció), teljes kategóriatábla (89 szimbólum) és új egységteszt, amely a markdown táblát veti össze a `TESSERA_SYMBOL_KIND`-del.
+
+**Nyitva maradt:** a kimaradt elemek csak darabszámmal látszanak (nem kiemelve a rajzon, a ritkítás nem követi nyomon az egyes elemeket); a csövek száma alsó becslés (hosszú cső több szakaszra bomlik). A tényleges plugin szimbólumméretét és a kijelző csempeméretét a tulajdonosnak kell megerősítenie.
+
+## 2026-12-09 – Claude (Anthropic) – m5-tessera-javitasok – Ellenőrzési megjegyzések javítása (H1, H3–H8)
+**Állapot:** befejezve
+
+**Elkészült:**
+- H1: a CRLF-re átírt fájlok (WORKLOG, i18n.js, CHANGELOG, TESSERA.md, tessera.js) visszaállítva LF-re; új `.gitattributes` (`* text=auto eol=lf`, képek binárisak).
+- H3: `docs/CONFIG.md` (HU/EN) a `hvac-tessera-v2`-t írja (darabok, élő előnézet, kísérleti).
+- H4: az `edParseTessera()` üres darabot `bad_chunk`-kal elutasít; a `TESSERA.md` kimondja, hogy az egyetlen szöveg összefűzött sémaként értelmezett (referencia-viselkedés). Új egységteszt és vektor a `parse_errors`-ban.
+- H5: CHANGELOG `alarm_unavailable_omitted` megjegyzés (a `v2` `u` jelzője megszüntette). H6: döntésnapló-sor az ARCHITECTURE.md-ben.
+- H7: entitás nélküli riasztós szimbólum `act` mezője üres (`,,,<idx>`); a nyelvtan ezt már megengedte.
+- H8: a `TESSERA.md` kimondja a feltételezést (64 = karakter, nem bájt, eszközön nem ellenőrzött).
+
+**Nyitva maradt:** H2 (PR-leírás `Closes` → `Refs`) a PR-t érinti, nem ebben a commitban. A karakter/bájt kérdés és a darablista JSON-alakja a Screen Managerben ellenőrzendő.

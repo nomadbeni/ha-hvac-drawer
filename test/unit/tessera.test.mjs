@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { load } from "./load.mjs";
 
 const M = load();
@@ -48,30 +51,38 @@ test("tessera: basic schematic export and round-trip parse", () => {
   };
 
   const out = M.edExportTessera(cfg);
-  assert.equal(out.format, "hvac-tessera-v1");
-  assert.equal(out.title, "Kazánkör");
+  assert.equal(out.format, "hvac-tessera-v2");
+  assert.equal(out.ratio, 200);
+  assert.ok(out.schema.startsWith("v2;r=200;"));
   assert.equal(out.bytes.fits, true);
-  assert.ok(out.bytes.schemaBytes > 0 && out.bytes.schemaBytes <= 1023);
+  assert.ok(out.bytes.schemaChars > 0 && out.bytes.schemaChars <= 1024);
   assert.ok(out.bytes.totalOptionBytes <= 1280);
   assert.equal(out.warnings.length, 0);
 
+  // No title option in the Tessera package (the plugin descriptor has none).
+  assert.equal(Object.prototype.hasOwnProperty.call(out.options, "title"), false);
   assert.equal(out.entities[0].slot, "e1");
   assert.equal(out.entities[0].entity, "switch.kazan_szivattyu");
   assert.equal(out.options.e1, "switch.kazan_szivattyu");
-  assert.equal(out.options.schema, out.schema);
+  assert.deepStrictEqual(out.options.schema, out.chunks);
+  assert.equal(out.chunks.join(""), out.schema);
+  assert.equal(out.bytes.totalOptionBytes, Buffer.byteLength(JSON.stringify(out.options), "utf8"));
 
-  const parsed = M.edParseTessera(out.schema);
+  const parsed = M.edParseTessera(out.options.schema);
   assert.equal(parsed.ok, true);
-  assert.equal(parsed.version, 1);
+  assert.equal(parsed.version, 2);
+  assert.equal(parsed.ratio, 200);
+  assert.deepStrictEqual(M.edParseTessera(out.schema), parsed);
   assert.equal(parsed.pipes.length, 1);
   assert.equal(parsed.pipes[0].med, "s");
-  assert.deepStrictEqual(parsed.pipes[0].pts, [[10, 50], [50, 50], [50, 20]]);
+  // 100/1000*1295 = 129.5 -> 130; 250/500 -> 648; 100/500 -> 259.
+  assert.deepStrictEqual(parsed.pipes[0].pts, [[130, 648], [648, 648], [648, 259]]);
   assert.ok(parsed.pipes[0].flowIdx >= 0);
 
   assert.equal(parsed.symbols.length, 2);
   assert.equal(parsed.symbols[0].kind, "pu");
-  assert.equal(parsed.symbols[0].x, 50);
-  assert.equal(parsed.symbols[0].y, 50);
+  assert.equal(parsed.symbols[0].x, 648);
+  assert.equal(parsed.symbols[0].y, 648);
   assert.equal(parsed.symbols[0].rot, 1);
   assert.equal(parsed.symbols[0].eIdx, 0);
   assert.equal(parsed.symbols[0].act, "t");
@@ -108,6 +119,7 @@ test("tessera: pipe with 9+ non-collinear points splits into <=8-point segments 
     M.edParseTessera("v1;P:s,0.10-10.20-20.10-30.20-40.10-50.20-60.10-70.20-80.10").ok,
     false,
   );
+  assert.equal(M.edParseTessera("v2;r=100;Ps" + "0a0b".repeat(9)).error, "bad_pipe_pts");
 });
 
 test("tessera: record count caps enforced with pruned warning (P1)", () => {
@@ -175,6 +187,7 @@ test("tessera: perform-action emits unsupported_action warning and never emits '
   assert.equal(parsed.ok, true);
   assert.equal(parsed.symbols[0].act, "n");
   assert.equal(M.edParseTessera("v1;S:bo,30,50,0,0,p").ok, false);
+  assert.equal(M.edParseTessera("v2;r=100;Sbo0a0b0,0,p").ok, false);
 });
 
 test("tessera: unsupported domains (e.g. light) are omitted with warning (P1)", () => {
@@ -182,7 +195,7 @@ test("tessera: unsupported domains (e.g. light) are omitted with warning (P1)", 
     canvas: { width: 1000, height: 500 },
     symbols: [
       { id: "s1", type: "controller", x: 200, y: 200, entity: "light.kazanhaz", tap_action: { action: "toggle" } },
-      { id: "s2", type: "pump", x: 500, y: 200, entity: "switch.kazan_szivattyu" },
+      { id: "s2", type: "pump", x: 500, y: 200, entity: "switch.kazan_szivattyu", tap_action: { action: "toggle" } },
     ],
   });
   const w = out.warnings.find((x) => x.code === "unsupported_domain");
@@ -227,34 +240,41 @@ test("tessera: custom symbol simplified warning and delimiter sanitization", () 
   assert.equal(parsed.pipes.length, 0);
   assert.equal(parsed.labels.length, 1);
   assert.ok(parsed.labels[0].unit.length <= 6);
-  assert.ok(!/[;,:.\-+\r\n]/.test(parsed.labels[0].unit));
+  assert.ok(!/[;,:.\-+\s]/.test(parsed.labels[0].unit));
 });
 
-test("tessera: enforces 1023 B schema cap and 1280 B options cap via pruning (P2)", () => {
-  // 24 long 8-point pipes with 0 entities would exceed 1023 B schema while total JSON < 1280 B.
+test("tessera: enforces the 16-chunk and 1280 B options caps via pruning (#25)", () => {
+  // 24 zigzag 8-point pipes (~35 characters each) plus 12 long entity ids exceed 1280 B.
   const pipes = [];
   for (let i = 0; i < 24; i++) {
     const pts = [];
     for (let k = 0; k < 8; k++) pts.push([110 + k * 110, 110 + ((k + i) % 2) * 300 + i * 10]);
     pipes.push({ id: "p" + i, medium: "supply", points: pts });
   }
-  const out = M.edExportTessera({
-    canvas: { width: 1000, height: 1000 },
-    pipes,
-    symbols: [{ id: "s1", type: "pump", x: 500, y: 500, entity: "switch.fo_szivattyu" }],
-  });
+  const symbols = Array.from({ length: 12 }, (_, i) => ({
+    id: "s" + i, type: "temp_sensor", x: 50 + i * 70, y: 900, entity: "sensor.nagyon_hosszu_kitalalt_homerseklet_nev_" + i,
+  }));
+  const out = M.edExportTessera({ canvas: { width: 1000, height: 1000 }, pipes, symbols });
   assert.equal(out.bytes.fits, true);
-  assert.ok(out.bytes.schemaBytes <= 1023, `schemaBytes ${out.bytes.schemaBytes} must be <= 1023`);
+  assert.ok(out.bytes.chunks <= 16, `chunks ${out.bytes.chunks} must be <= 16`);
+  assert.ok(out.chunks.every((c) => c.length <= 64));
   assert.ok(out.bytes.totalOptionBytes <= 1280);
   assert.ok(out.warnings.some((w) => w.code === "pruned" && w.count > 0));
-  const parsed = M.edParseTessera(out.schema);
+  const parsed = M.edParseTessera(out.options.schema);
   assert.equal(parsed.ok, true);
-  assert.equal(parsed.symbols.length, 1);
+  assert.equal(parsed.symbols.length, 12);
+  assert.ok(parsed.pipes.length < 24);
 });
 
 test("tessera: edParseTessera rejects malformed wire strings and matches C++ bounds (P2)", () => {
   assert.equal(M.edParseTessera("").ok, false);
   assert.equal(M.edParseTessera("v2;S:pu,10,10,0").ok, false);
+  // legacy v1 strings still parse (backward compatibility)
+  const v1 = M.edParseTessera("v1;P:s,10.20-30.40,0;S:pu,50,50,1,0,t,1;L:10,10,2,1,C;B:90,5,1+2");
+  assert.equal(v1.ok, true);
+  assert.equal(v1.version, 1);
+  assert.deepStrictEqual(v1.pipes[0].pts, [[10, 20], [30, 40]]);
+  assert.deepStrictEqual(v1.bells[0].eIdxs, [1, 2]);
   assert.equal(M.edParseTessera("v1;X:1,2").ok, false);
   assert.equal(M.edParseTessera("v1;P:s,10.20").ok, false);
   assert.equal(M.edParseTessera("v1;P:ss,10.20-30.40").ok, false);
@@ -365,4 +385,261 @@ test("tessera: valve_4way emits explicit valve_4way_simplified warning (P2-02)",
   for (const lang of ["hu", "en"]) {
     assert.notEqual(M.t(lang, "ed.tessera.w_valve_4way_simplified", { count: 2 }), "ed.tessera.w_valve_4way_simplified");
   }
+});
+
+const wcode = (out, code) => out.warnings.find((w) => w.code === code);
+const acts = (out) => M.edParseTessera(out.schema).symbols.map((s) => s.act);
+
+test("tessera: toggle only for explicit toggle on toggleable domains; more-info stays non-interactive (#22)", () => {
+  const out = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    symbols: [
+      { id: "a", type: "pump", x: 100, y: 100, entity: "switch.p1" },
+      { id: "b", type: "pump", x: 200, y: 100, entity: "switch.p2", tap_action: { action: "more-info" } },
+      { id: "c", type: "pump", x: 300, y: 100, entity: "switch.p3", tap_action: { action: "toggle", confirmation: true } },
+      { id: "d", type: "temp_sensor", x: 400, y: 100, entity: "sensor.t", tap_action: { action: "toggle" } },
+      { id: "e", type: "pump", x: 500, y: 100, entity: "fan.v", tap_action: { action: "toggle" } },
+      { id: "f", type: "pump", x: 600, y: 100, entity: "switch.p4", tap_action: { action: "navigate", navigation_path: "/lovelace/x" } },
+    ],
+  });
+  assert.deepStrictEqual(acts(out), ["n", "n", "t", "n", "t", "n"]);
+  // default / explicit more-info do not warn; toggle on sensor and navigate do.
+  assert.equal(wcode(out, "unsupported_action").count, 2);
+  assert.equal(wcode(out, "confirmation_dropped").count, 1);
+});
+
+test("tessera: confirmation_dropped only for exported toggle with confirmation (#22)", () => {
+  const out = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    symbols: [
+      { id: "a", type: "pump", x: 100, y: 100, entity: "switch.p1", tap_action: { action: "toggle" } },
+      { id: "b", type: "pump", x: 200, y: 100, entity: "switch.p2", tap_action: { action: "more-info", confirmation: true } },
+    ],
+  });
+  assert.equal(wcode(out, "confirmation_dropped"), undefined);
+  assert.equal(wcode(out, "unsupported_action"), undefined);
+});
+
+test("tessera: attribute labels are omitted with label_attribute_omitted (#23)", () => {
+  const out = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    labels: [
+      { id: "l1", x: 100, y: 50, entity: "climate.hoszivattyu", attribute: "current_temperature", precision: 1 },
+      { id: "l2", x: 200, y: 50, entity: "sensor.t" },
+    ],
+  });
+  const parsed = M.edParseTessera(out.schema);
+  assert.equal(parsed.labels.length, 1);
+  assert.equal(wcode(out, "label_attribute_omitted").count, 1);
+  // the omitted label must not take an entity slot
+  assert.deepStrictEqual(out.entities.map((e) => e.entity), ["sensor.t"]);
+});
+
+test("tessera: omitted alarm/state/position/manual/secondary features warn (#24)", () => {
+  const out = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    symbols: [
+      {
+        id: "s1", type: "pump", x: 100, y: 100, entity: "switch.p1",
+        state_rules: [{ when: { state: "on" }, look: "running" }],
+        manual: { entity: "input_boolean.kezi" },
+        hold_action: { action: "toggle" },
+        alarm: { entity: "sensor.nyomas", alarm_when: { below: 1 }, alarm_unavailable: true },
+      },
+      { id: "s2", type: "valve_3way", x: 200, y: 100, entity: "sensor.pos", position: { attribute: "current_position", min: 0, max: 100 } },
+    ],
+    labels: [{ id: "l1", x: 100, y: 50, entity: "sensor.t", state_rules: [{ when: { above: 50 }, look: "warning" }], double_tap_action: { action: "toggle" } }],
+    bells: [
+      { id: "b1", x: 10, y: 10, entities: ["sensor.nyomas2"], alarm_when: { below: 1 } },
+      { id: "b2", x: 20, y: 10, entities: ["binary_sensor.err"], alarm_unavailable: true },
+    ],
+  });
+  assert.equal(wcode(out, "alarm_when_omitted").count, 2);
+  // alarm_unavailable is exported in v2 (symbol alarm flag and bell flag), no warning.
+  assert.equal(wcode(out, "alarm_unavailable_omitted"), undefined);
+  const parsed = M.edParseTessera(out.schema);
+  assert.equal(parsed.symbols[0].alarmUnavail, true);
+  assert.deepStrictEqual(parsed.bells.map((b) => b.unavail), [false, true]);
+  assert.equal(wcode(out, "state_rules_omitted").count, 2);
+  assert.equal(wcode(out, "position_omitted").count, 1);
+  assert.equal(wcode(out, "manual_omitted").count, 1);
+  assert.equal(wcode(out, "secondary_action_omitted").count, 2);
+  for (const lang of ["hu", "en"]) {
+    for (const code of ["alarm_when_omitted", "state_rules_omitted", "position_omitted", "manual_omitted", "secondary_action_omitted", "label_attribute_omitted", "confirmation_dropped", "unsupported_action"]) {
+      const key = "ed.tessera.w_" + code;
+      assert.notEqual(M.t(lang, key, { count: 1 }), key);
+    }
+  }
+});
+
+test("tessera: default config produces none of the omission warnings (#24)", () => {
+  const out = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    symbols: [{ id: "a", type: "pump", x: 100, y: 100, entity: "switch.p1" }],
+    labels: [{ id: "l1", x: 100, y: 50, entity: "sensor.t" }],
+    bells: [{ id: "b1", x: 10, y: 10, entities: ["binary_sensor.err"] }],
+  });
+  assert.deepStrictEqual(out.warnings, []);
+});
+
+// ---- hvac-tessera-v2 (#25): shared vectors, chunking, ratio, acceptance ----
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const VECTORS_FILE = path.join(ROOT, "test", "fixtures", "tessera-v2-vectors.json");
+const VECTORS = JSON.parse(fs.readFileSync(VECTORS_FILE, "utf8"));
+
+function vectorConfig(v) {
+  if (v.config) return v.config;
+  const r = M.edImportText(fs.readFileSync(path.join(ROOT, v.config_file), "utf8"));
+  assert.equal(r.ok, true, "example config imports");
+  return r.config;
+}
+
+function vectorExpect(cfg) {
+  const out = M.edExportTessera(cfg);
+  return {
+    ratio: out.ratio,
+    chunks: out.chunks,
+    options: out.options,
+    warnings: out.warnings.map((w) => w.code),
+    parsed: M.edParseTessera(out.options.schema),
+  };
+}
+
+if (process.env.UPDATE_TESSERA_VECTORS === "1") {
+  if (!VECTORS.parse_errors.some((v) => v.error === "bad_chunk" && Array.isArray(v.schema) && v.schema.includes(""))) {
+    VECTORS.parse_errors.push({ error: "bad_chunk", schema: ["v2;r=100;", ""] });
+  }
+  for (const v of VECTORS.export) v.expect = vectorExpect(vectorConfig(v));
+  for (const v of VECTORS.parse_errors) assert.equal(M.edParseTessera(v.schema).error, v.error, v.schema.join(""));
+  fs.writeFileSync(VECTORS_FILE, JSON.stringify(VECTORS, null, 2) + "\n");
+}
+
+test("tessera v2: shared export vectors match exactly (test/fixtures/tessera-v2-vectors.json)", () => {
+  assert.equal(VECTORS.format, "hvac-tessera-v2");
+  assert.ok(VECTORS.export.length >= 4);
+  for (const v of VECTORS.export) {
+    assert.ok(v.expect, v.name + ": expect present");
+    assert.deepStrictEqual(vectorExpect(vectorConfig(v)), v.expect, v.name);
+    assert.equal(v.expect.parsed.ok, true, v.name + ": parses");
+  }
+});
+
+test("tessera v2: shared parse-error vectors are rejected with the given code", () => {
+  assert.ok(VECTORS.parse_errors.length >= 20);
+  for (const v of VECTORS.parse_errors) {
+    const r = M.edParseTessera(v.schema);
+    assert.equal(r.ok, false, JSON.stringify(v.schema));
+    assert.equal(r.error, v.error, JSON.stringify(v.schema));
+  }
+});
+
+test("tessera v2: empty chunk is rejected, entity-less alarm symbol uses an empty act field", () => {
+  assert.equal(M.edParseTessera(["v2;r=100;", ""]).error, "bad_chunk");
+  assert.equal(M.edParseTessera(["", "v2;r=100"]).error, "bad_chunk");
+  assert.equal(M.edParseTessera(["v2;r=100"]).ok, true);
+  // Single string = already joined schema (reference behaviour, docs/TESSERA.md 4.2).
+  assert.equal(M.edParseTessera("v2;r=100;" + "Ps0000zz00;".repeat(8)).ok, true);
+  assert.equal(M.edParseTessera("v2;r=100;Spu10201,,,0").ok, true);
+});
+
+test("tessera v2: hand-checked minimal vector (1:1 canvas)", () => {
+  const v = VECTORS.export.find((x) => x.name === "minimal_1to1");
+  assert.deepStrictEqual(v.expect.chunks, ["v2;r=100;Ps0000zz00;Spu10201,0,t;L2s5k2,1,°C;Bzzzz1,u"]);
+  assert.deepStrictEqual(Object.keys(v.expect.options), ["schema", "e1", "e2", "e3"]);
+  assert.equal(v.expect.options.e2, "binary_sensor.kazan_hiba");
+});
+
+test("tessera v2: examples/hybrid-heating.yaml export fits the Tessera budget (#25 acceptance)", () => {
+  const r = M.edImportText(fs.readFileSync(path.join(ROOT, "examples", "hybrid-heating.yaml"), "utf8"));
+  assert.equal(r.ok, true);
+  const out = M.edExportTessera(r.config);
+  assert.equal(out.bytes.fits, true);
+  assert.ok(out.chunks.length >= 1 && out.chunks.length <= 16, "chunks: " + out.chunks.length);
+  for (const c of out.chunks) assert.ok(Array.from(c).length <= 64, "chunk too long: " + c);
+  const bytes = Buffer.byteLength(JSON.stringify(out.options), "utf8");
+  assert.equal(out.bytes.totalOptionBytes, bytes);
+  assert.ok(bytes <= 1280, "options JSON bytes: " + bytes);
+  assert.equal(out.warnings.some((w) => w.code === "over_budget"), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(out.options, "title"), false);
+  const parsed = M.edParseTessera(out.options.schema);
+  assert.equal(parsed.ok, true);
+  assert.ok(parsed.symbols.length > 0 && parsed.pipes.length > 0);
+});
+
+test("tessera v2: aspect ratio header and base36 coordinates", () => {
+  assert.equal(M.tesseraAspectRatio(800, 300), 267);
+  assert.equal(M.tesseraAspectRatio(300, 800), 38);
+  assert.equal(M.tesseraAspectRatio(10000, 10), 9999);
+  assert.equal(M.tesseraAspectRatio(10, 10000), 1);
+  assert.equal(M.tesseraCoord36(0), "00");
+  assert.equal(M.tesseraCoord36(35), "0z");
+  assert.equal(M.tesseraCoord36(36), "10");
+  assert.equal(M.tesseraCoord36(1295), "zz");
+  assert.equal(M.tesseraNormCoord(800, 800), 1295);
+  assert.equal(M.tesseraNormCoord(-5, 800), 0);
+  const out = M.edExportTessera({ canvas: { width: 300, height: 800 } });
+  assert.deepStrictEqual(out.chunks, ["v2;r=38"]);
+  assert.deepStrictEqual(M.edParseTessera(out.chunks), { ok: true, version: 2, ratio: 38, pipes: [], symbols: [], labels: [], bells: [] });
+});
+
+test("tessera v2: chunking never splits a code point and the 64-character limit counts characters", () => {
+  const s = "a".repeat(63) + "°" + "😀" + "b";
+  const chunks = M.tesseraChunk(s, 64);
+  assert.deepStrictEqual(chunks, ["a".repeat(63) + "°", "😀b"]);
+  assert.equal(M.edParseTessera(["v2;r=100;L0000", "0,,°C"]).labels[0].unit, "°C");
+  // over 16 chunks is never produced: the exporter prunes instead
+  const pipes = Array.from({ length: 24 }, (_, i) => ({ id: "p" + i, medium: "supply", points: Array.from({ length: 8 }, (_, k) => [k * 100, (k % 2) * 300 + i * 10]) }));
+  const out = M.edExportTessera({ canvas: { width: 1000, height: 1000 }, pipes });
+  assert.ok(out.chunks.length <= 16);
+  assert.equal(out.bytes.fits, true);
+});
+
+test("tessera preview: uniform centred scale from r, base36 coordinates, tappable and omitted", () => {
+  // 1295 x 1295 canvas -> r=100: square drawing centred in a wide 'full' screen (480 x 320).
+  const parsed = M.edParseTessera(["v2;r=100;Ps0000zz00;Spu10201,0,t;L2s5k2,1,°C;Bzzzz1,u"]);
+  assert.ok(parsed.ok);
+  const m = M.tesseraPreviewModel(parsed, "full", [{ slot: "e1", entity: "switch.a" }, { slot: "e2", entity: "sensor.b" }, { slot: "e3", entity: "sensor.c" }]);
+  assert.ok(m.ok);
+  assert.deepEqual([m.width, m.height], [480, 320]);
+  assert.deepEqual(m.frame, { x: 80, y: 0, w: 320, h: 320 });
+  const pipe = m.items.find((i) => i.type === "pipe");
+  assert.deepEqual(pipe.points, [[80, 0], [400, 0]]);
+  const sym = m.items.find((i) => i.type === "symbol");
+  assert.equal(sym.kind, "pu");
+  assert.equal(sym.rot, 90);
+  assert.equal(sym.tappable, true);
+  assert.equal(m.tappable, 1);
+  const bell = m.items.find((i) => i.type === "bell");
+  assert.deepEqual([bell.x, bell.y], [400, 320]);
+  const lbl = m.items.find((i) => i.type === "label");
+  assert.equal(lbl.text, "sensor.c °C");
+  // tile sizes
+  assert.deepEqual(M.tesseraPreviewSizePx("2x2"), { w: 248, h: 248 });
+  assert.deepEqual(M.tesseraPreviewSizePx("4x3"), { w: 504, h: 376 });
+  // wide drawing (r=300) in a 2x2 tile: full width, letterboxed vertically
+  const w = M.tesseraPreviewModel(M.edParseTessera(["v2;r=300;Ps0000zz00"]), "2x2");
+  assert.ok(Math.abs(w.frame.h - 248 / 3) < 0.1 && Math.abs(w.frame.y - (248 - 248 / 3) / 2) < 0.1);
+  assert.equal(M.tesseraPreviewModel({ ok: false, error: "x" }, "2x2").ok, false);
+  const om = M.tesseraPreviewOmitted({ pipes: [1, 2], symbols: [1, 2, 3], labels: [], bells: [1], texts: [1] }, parsed);
+  assert.deepEqual(om, { pipes: 1, symbols: 2, labels: 0, bells: 0, texts: 1 });
+});
+
+test("tessera: docs/TESSERA.md category table matches TESSERA_SYMBOL_KIND exactly (#26)", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const md = fs.readFileSync(path.join(root, "docs", "TESSERA.md"), "utf8");
+  const start = md.indexOf("| Kód | Szimbólumtípusok");
+  assert.ok(start >= 0, "category table not found");
+  const docMap = {};
+  for (const line of md.slice(start).split(/\r?\n/).slice(2)) {
+    const m = /^\| `(\w\w)` \| (.+) \|$/.exec(line);
+    if (!m) break;
+    if (m[1] === "cu") continue;
+    for (const tp of m[2].matchAll(/`([a-z0-9_]+)`/g)) {
+      assert.equal(docMap[tp[1]], undefined, `duplicate in doc table: ${tp[1]}`);
+      docMap[tp[1]] = m[1];
+    }
+  }
+  assert.deepEqual(docMap, { ...M.TESSERA_SYMBOL_KIND });
+  assert.ok(md.includes(`A ${Object.keys(M.TESSERA_SYMBOL_KIND).length} beépített szimbólum`), "symbol count in doc is stale");
 });

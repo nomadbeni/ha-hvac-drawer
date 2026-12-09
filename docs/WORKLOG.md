@@ -684,3 +684,14 @@ Bejegyzés sablon:
 - H8: a `TESSERA.md` kimondja a feltételezést (64 = karakter, nem bájt, eszközön nem ellenőrzött).
 
 **Nyitva maradt:** H2 (PR-leírás `Closes` → `Refs`) a PR-t érinti, nem ebben a commitban. A karakter/bájt kérdés és a darablista JSON-alakja a Screen Managerben ellenőrzendő.
+
+## 2026-12-09 – Claude (Anthropic) – fix-27-preview-omitted – Kimaradt elemek kiemelése az előnézeten (#27)
+**Állapot:** befejezve (független ellenőrzésre vár)
+
+**Elkészült:**
+- `edExportTessera()` minden exportált elemhez forrásindexet (`src`) tart, és `kept` mezőben adja vissza a ténylegesen a sémába került konfigurációs elemek indexeit (ritkítás és méretkeret-vágás után is).
+- Tiszta `tesseraOmittedGhosts()` (a `tesseraPreviewModel` 4–5. paramétere: `cfg`, `kept`): a kimaradt szimbólumok, feliratok (attribútumos is), harangok, csövek és szabad szövegek ugyanazzal az X/Y leképezéssel; `tesseraPreviewOmitted` a `kept` alapján konfigurációs csövenként számol (a „alsó becslés” hiba megszűnt).
+- Szerkesztő: szellemréteg (szaggatott, halvány, × jel; téma-CSS-változók), jelmagyarázat, „Kimaradt elemek mutatása” kapcsoló (alapból be); HU/EN szótár; CHANGELOG, CONFIG.md.
+- Tesztek: új egységteszt (geometria, darabszám), a böngészős előnézeti teszt (világos és sötét) a réteget, a kapcsolót és a jelmagyarázatot is ellenőrzi.
+
+**Nyitva maradt:** a csempe/szimbólum pixelméreteinek egyeztetése a pluginnal (tulajdonos); a szellemréteg szövege a szabad szövegek nominális szélességével aláhúzott.

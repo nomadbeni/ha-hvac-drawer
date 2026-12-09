@@ -123,6 +123,10 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 .io-ts-prev .pv-txt { fill: var(--primary-text-color, #212121); font-size: 8px; text-anchor: middle; dominant-baseline: central; }
 .io-ts-prev .pv-lbl { fill: var(--primary-text-color, #212121); font-size: 9px; font-family: monospace; }
 .io-ts-prev .pv-bell { fill: var(--warning-color, #ffa600); stroke: var(--primary-text-color, #212121); stroke-width: 1; }
+.io-ts-prev .pv-ghost { fill: none; stroke: var(--secondary-text-color, #727272); stroke-width: 1.2; stroke-dasharray: 4 2; opacity: 0.55; }
+.io-ts-prev .pv-gpipe { stroke-width: 2; stroke-linecap: round; }
+.io-ts-prev .pv-gtxt { fill: var(--secondary-text-color, #727272); stroke: none; stroke-dasharray: none; font-size: 9px; font-family: monospace; }
+.io-ts-prev .pv-gx { fill: none; stroke: var(--error-color, #db4437); stroke-width: 1.5; opacity: 0.8; }
 .io-ts-prev .pv-frame { fill: none; stroke: var(--divider-color, #999); stroke-dasharray: 2 3; }
 .io-ts-omitted { color: var(--error-color, #db4437); font-size: 12px; }
 .io-ts-warns { margin: 0; padding-left: 18px; color: var(--error-color, #db4437); font-size: 12px; }

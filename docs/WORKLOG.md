@@ -719,3 +719,14 @@ Bejegyzés sablon:
 - Tesztek: új egységteszt (ütközés, ismétlődő rajz exportja, parser), közös vektorok (`repetitive_unique_chunks` export, `duplicate_chunk` parse_errors); a meglévő vektorok változatlanul igazak.
 
 **Nyitva maradt:** a C++ pluginnak (tessera-hvac-drawer) ugyanígy kell kezelnie a `duplicate_chunk` esetet (elutasítás), és a vektorokat át kell vennie.
+
+## 2026-12-09 – Claude (Anthropic) – main – v1.3.1 kiadás és plugin 0.2.0
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- PR #30 (egyedi Tessera-sémadarabok, `duplicate_chunk`) független ellenőrzés (`docs/reviews/kiadatlan-2026-12-09-pr30.md`: elfogadva) és zöld CI után beolvasztva; verzió `1.3.1`, GitHub Release `v1.3.1`.
+- A `tessera-hvac-drawer` plugin v2 olvasója (nomadbeni/tessera-hvac-drawer#7, lezárta a plugin #2 és #4 issue-ját) két ellenőrzési kör után beolvasztva, kiadva `v0.2.0`-ként.
+
+**Nyitva maradt:**
+- #25: eszközös próba (a `examples/hybrid-heating.yaml` exportja a Tessera szerkesztőben és a kijelzőn).
+- Plugin: #3 (Tessera kódszabályok), #5 (hivatalos ellenőrző a CI-ban), #6 (kijelzőfunkciók); a plugin `.cpp` fájlját a CI nem fordítja.

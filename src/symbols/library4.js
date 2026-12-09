@@ -323,4 +323,43 @@
       );
     },
   });
+
+  // ---- Set 5: domestic heating additions (owner request, 2026-12-09) ----
+
+  // Fireplace with water jacket (back boiler): hood, mantel, firebox with flame;
+  // flow and return leave on the right side.
+  reg("fireplace_water", {
+    size: [80, 100],
+    ports: [port("flow", 40, -10, "e"), port("return", 40, 10, "e")],
+    under: stub("M28 -10H40M28 10H40"),
+    body: (w, h) => {
+      const s = swOf(w, h), c = act(K.orange);
+      return (
+        `<rect x="34" y="2" width="12" height="10" fill="${BD2}" stroke="${LN}" stroke-width="${s}"/>` +
+        `<path d="${poly([[24, 12], [56, 12], [66, 36], [14, 36]])}" fill="${BD}" stroke="${LN}" stroke-width="${s}" stroke-linejoin="round"/>` +
+        `<rect x="6" y="36" width="68" height="7" rx="1.5" fill="${BD2}" stroke="${LN}" stroke-width="${s}"/>` +
+        `<rect x="12" y="43" width="56" height="44" fill="${BD}" stroke="${LN}" stroke-width="${s}"/>` +
+        `<rect x="19" y="49" width="42" height="30" rx="2" fill="${WH}" stroke="${LN}" stroke-width="${fx(s * 0.9)}"/>` +
+        `<path d="${flame(40, 76, 22, 22)}" fill="${c}" stroke="${LN}" stroke-width="${fx(s * 0.8)}" stroke-linejoin="round"/>` +
+        `<rect x="6" y="87" width="68" height="10" rx="1.5" fill="${BD2}" stroke="${LN}" stroke-width="${s}"/>`
+      );
+    },
+  });
+
+  // Water tap (draw-off point): supply from the right, spout bending down.
+  reg("water_tap", {
+    size: [30, 30],
+    ports: [port("in", 15, 0, "e")],
+    under: stub("M4 0H15"),
+    body: (w, h) => {
+      const c = act(K.blue);
+      return (
+        `<path d="M9 15H5Q3 15 3 17V22" fill="none" stroke="${LN}" stroke-width="4.4" stroke-linecap="round"/>` +
+        `<path d="M9 15H5Q3 15 3 17V22" fill="none" stroke="${BD}" stroke-width="2.4" stroke-linecap="round"/>` +
+        `<path d="M15 15V7M10 6.5H20" stroke="${LN}" stroke-width="1.6" stroke-linecap="round"/>` +
+        `<rect x="9" y="10" width="11" height="10" rx="2.5" fill="${c}" stroke="${LN}" stroke-width="1.2"/>` +
+        `<circle cx="3" cy="26.5" r="1.8" fill="${K.water}" stroke="${LN}" stroke-width=".6"/>`
+      );
+    },
+  });
 })();

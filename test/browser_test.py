@@ -437,7 +437,7 @@ def test_gallery(browser, base):
         p.page.wait_for_timeout(200)
         n_cards = p.js("document.querySelectorAll('hvac-drawer-card').length")
         n_types = p.js("window.galleryTypes")
-        check(n_cards == n_types == 89, name + ": 89 cards, got %d/%d" % (n_cards, n_types))
+        check(n_cards == n_types == 91, name + ": 91 cards, got %d/%d" % (n_cards, n_types))
         n_sym = p.js("[...document.querySelectorAll('hvac-drawer-card')].reduce((a, c) => a + c.shadowRoot.querySelectorAll('.sym').length, 0)")
         check(n_sym == n_cards * 10, name + ": %d symbols, got %d" % (n_cards * 10, n_sym))
         check(not p.js("document.documentElement.scrollWidth > window.innerWidth"), name + ": horizontal overflow")
@@ -1440,7 +1440,7 @@ def test_accessibility(browser, base):
 
 
 def test_symbol_style(browser, base):
-    # 1. Gallery in modern style: all 89 symbols render without errors and pump spins.
+    # 1. Gallery in modern style: all 91 symbols render without errors and pump spins.
     p = Page(browser, base, (1366, 900))
     p.open("gallery.html", theme="dark", style="modern")
     p.page.wait_for_function("window.galleryReady === true", timeout=15000)
@@ -1452,7 +1452,7 @@ def test_symbol_style(browser, base):
         return { count: cards.length, pumpSpin };
     }"""
     )
-    check(info["count"] == 89, "modern gallery renders all 89 symbols")
+    check(info["count"] == 91, "modern gallery renders all 91 symbols")
     check(info["pumpSpin"], "modern pump includes spinning impeller (.hd-spin)")
     check(not p.errors, "gallery-modern-dark: no console/page errors: %s" % (p.errors,))
     ext = [u for u in p.requests if not u.startswith(base)]
@@ -1482,8 +1482,8 @@ def test_symbol_style(browser, base):
                   overflow: document.documentElement.scrollWidth > window.innerWidth };
             }"""
             )
-            check(info["count"] == 89, name + ": renders all 89 symbols")
-            check(info["syms"] == 890 and info["illustrated"] == info["syms"], name + ": every symbol uses the illustrated drawing (%d/%d)" % (info["illustrated"], info["syms"]))
+            check(info["count"] == 91, name + ": renders all 91 symbols")
+            check(info["syms"] == 910 and info["illustrated"] == info["syms"], name + ": every symbol uses the illustrated drawing (%d/%d)" % (info["illustrated"], info["syms"]))
             check(info["fanSpin"], name + ": heat pump fans spin (.hd-spin)")
             check(not info["overflow"], name + ": no horizontal overflow")
             check(not p.errors, name + ": no console/page errors: %s" % (p.errors,))

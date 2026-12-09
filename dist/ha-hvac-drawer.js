@@ -170,6 +170,8 @@ const I18N = {
     "sym.pump_double": "Ikerszivattyú",
     "sym.shell_tube_hx": "Csőköteges hőcserélő",
     "sym.boiler_solid": "Vegyes tüzelésű / pellet kazán",
+    "sym.fireplace_water": "Vízteres kandalló",
+    "sym.water_tap": "Vízcsap",
     "sym.damper_motor": "Motoros zsalu",
     "sym.electric_duct_heater": "Elektromos légcsatorna-fűtő",
     "sym.dehumidifier": "Párátlanító",
@@ -323,6 +325,8 @@ const I18N = {
     "sym.pump_double": "Twin-head circulation pump",
     "sym.shell_tube_hx": "Shell-and-tube heat exchanger",
     "sym.boiler_solid": "Solid fuel / pellet boiler",
+    "sym.fireplace_water": "Fireplace with water jacket",
+    "sym.water_tap": "Water tap",
     "sym.damper_motor": "Motorized damper",
     "sym.electric_duct_heater": "Electric duct heater",
     "sym.dehumidifier": "Dehumidifier",
@@ -3214,10 +3218,49 @@ const SYMBOL_KIT = (function () {
       );
     },
   });
+
+  // ---- Set 5: domestic heating additions (owner request, 2026-12-09) ----
+
+  // Fireplace with water jacket (back boiler): hood, mantel, firebox with flame;
+  // flow and return leave on the right side.
+  reg("fireplace_water", {
+    size: [80, 100],
+    ports: [port("flow", 40, -10, "e"), port("return", 40, 10, "e")],
+    under: stub("M28 -10H40M28 10H40"),
+    body: (w, h) => {
+      const s = swOf(w, h), c = act(K.orange);
+      return (
+        `<rect x="34" y="2" width="12" height="10" fill="${BD2}" stroke="${LN}" stroke-width="${s}"/>` +
+        `<path d="${poly([[24, 12], [56, 12], [66, 36], [14, 36]])}" fill="${BD}" stroke="${LN}" stroke-width="${s}" stroke-linejoin="round"/>` +
+        `<rect x="6" y="36" width="68" height="7" rx="1.5" fill="${BD2}" stroke="${LN}" stroke-width="${s}"/>` +
+        `<rect x="12" y="43" width="56" height="44" fill="${BD}" stroke="${LN}" stroke-width="${s}"/>` +
+        `<rect x="19" y="49" width="42" height="30" rx="2" fill="${WH}" stroke="${LN}" stroke-width="${fx(s * 0.9)}"/>` +
+        `<path d="${flame(40, 76, 22, 22)}" fill="${c}" stroke="${LN}" stroke-width="${fx(s * 0.8)}" stroke-linejoin="round"/>` +
+        `<rect x="6" y="87" width="68" height="10" rx="1.5" fill="${BD2}" stroke="${LN}" stroke-width="${s}"/>`
+      );
+    },
+  });
+
+  // Water tap (draw-off point): supply from the right, spout bending down.
+  reg("water_tap", {
+    size: [30, 30],
+    ports: [port("in", 15, 0, "e")],
+    under: stub("M4 0H15"),
+    body: (w, h) => {
+      const c = act(K.blue);
+      return (
+        `<path d="M9 15H5Q3 15 3 17V22" fill="none" stroke="${LN}" stroke-width="4.4" stroke-linecap="round"/>` +
+        `<path d="M9 15H5Q3 15 3 17V22" fill="none" stroke="${BD}" stroke-width="2.4" stroke-linecap="round"/>` +
+        `<path d="M15 15V7M10 6.5H20" stroke="${LN}" stroke-width="1.6" stroke-linecap="round"/>` +
+        `<rect x="9" y="10" width="11" height="10" rx="2.5" fill="${c}" stroke="${LN}" stroke-width="1.2"/>` +
+        `<circle cx="3" cy="26.5" r="1.8" fill="${K.water}" stroke="${LN}" stroke-width=".6"/>`
+      );
+    },
+  });
 })();
 
 // ---- src/symbols/modern.js ----
-// Modern 2.5D layered HMI symbol style for all 89 built-in symbols.
+// Modern 2.5D layered HMI symbol style for all 91 built-in symbols.
 // Pure static SVG markup using CSS custom properties only (no literal hex
 // colours, no url() refs), keeping the exact sizes and ports of the base
 // definitions so switching between "flat" and "modern" never shifts pipes.
@@ -4435,10 +4478,46 @@ const SYMBOL_KIT = (function () {
       `<path d="M0 -10 V2 M-6 -4 H6 M-4.2 -8.2 L4.2 0.2 M4.2 -8.2 L-4.2 0.2" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`
     );
   });
+
+  // ==========================================================================
+  // SET 5: domestic heating additions
+  // ==========================================================================
+
+  regM("fireplace_water", () => {
+    const c = act(K.orange);
+    return (
+      flangeH(40, -10, 1, 7, 10) +
+      flangeH(40, 10, 1, 7, 10) +
+      `<rect x="-6" y="-48" width="12" height="10" fill="${MID}" stroke="${LN}" stroke-width="1.3"/>` +
+      `<path d="M-16 -38H16L26 -14H-26Z" fill="${MID}" stroke="${LN}" stroke-width="1.4" stroke-linejoin="round"/>` +
+      `<path d="M-14 -36H-2L-8 -16H-23Z" fill="${HI}" fill-opacity=".45"/>` +
+      `<rect x="-34" y="-14" width="68" height="7" rx="2" fill="${HI}" stroke="${LN}" stroke-width="1.3"/>` +
+      at(-28, -7, mBox(56, 44, 3, MID)) +
+      `<rect x="-21" y="-2" width="42" height="30" rx="3" fill="${DK}" stroke="${LN}" stroke-width="1.3"/>` +
+      `<circle cx="0" cy="16" r="12" fill="${c}" fill-opacity=".2"/>` +
+      `<path d="${flame(0, 25, 20, 22)}" fill="${c}"/>` +
+      `<path d="${flame(0, 25, 9, 11)}" fill="${WH}" fill-opacity=".55"/>` +
+      `<rect x="-34" y="37" width="68" height="10" rx="2" fill="${HI}" stroke="${LN}" stroke-width="1.3"/>` +
+      ledBar(-18, 41, 36, 3, c)
+    );
+  });
+
+  regM("water_tap", () => {
+    const c = act(K.blue);
+    return (
+      flangeH(15, 0, 1, 6, 6) +
+      `<path d="M-6 0H-10Q-12 0 -12 2V7" fill="none" stroke="${LN}" stroke-width="5" stroke-linecap="round"/>` +
+      `<path d="M-6 0H-10Q-12 0 -12 2V7" fill="none" stroke="${MID}" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="M0 -4V-9M-5 -9.5H5" stroke="${LN}" stroke-width="1.8" stroke-linecap="round"/>` +
+      at(-6, -5, mBox(13, 10, 3, MID)) +
+      ledBar(-4, -1.5, 9, 3, c) +
+      `<circle cx="-12" cy="11.5" r="1.8" fill="${CYAN}"/>`
+    );
+  });
 })();
 
 // ---- src/symbols/illustrated.js ----
-// Illustrated symbol style for all 89 built-in symbols: soft, lightly shaded
+// Illustrated symbol style for all 91 built-in symbols: soft, lightly shaded
 // light bodies with rounded corners and a gentle drop shadow, round pumps with
 // a chevron, round "T"/"P" probes, metal storage cylinders with inspection
 // flanges and red-to-blue heat exchanger coils, as in a hand-drawn building
@@ -5327,6 +5406,41 @@ const SYMBOL_KIT = (function () {
     `<path d="M0 18V12" stroke="${STEM}" stroke-width="1.2"/>` +
     panel(-12, -16, 24, 19, 4) + tintRect(-10.6, -14.6, 21.2, 16.2, 3, 0.35) +
     snow(0, -6.5, 6.5, COLD));
+
+  // ==========================================================================
+  // SET 5: domestic heating additions
+  // ==========================================================================
+
+  // Fireplace with water jacket: chimney, shaded hood with vent grille,
+  // mantel, firebox window with flame, ledge and arched log store.
+  regI("fireplace_water", () =>
+    stub("M28 -10H40M28 10H40") +
+    panel(-6, -50, 12, 8, 1.5) +
+    shadowRect(-28, -42, 56, 20, 2) +
+    `<path d="M-17 -42H17L28 -22H-28Z" fill="${BODY}" stroke="${LN}" stroke-width="1.3" stroke-linejoin="round"/>` +
+    `<path d="M-15 -40.6H-2L-9 -23.4H-24Z" fill="${HI}" fill-opacity=".6"/>` +
+    `<path d="M10 -40.6H15.6L25.6 -23.4H17Z" fill="${SH}" fill-opacity=".5"/>` +
+    rectO(-8, -38, 16, 9, 1.5, SH, 1) + grille(-6, -37, 12, 7, 3, SH2) +
+    panel(-34, -22, 68, 6, 1.5) +
+    panel(-28, -16, 56, 44, 2) +
+    `<rect x="-21" y="-11" width="42" height="31" rx="2.5" fill="${SH}" stroke="${LN}" stroke-width="1.2"/>` +
+    `<rect x="-17.5" y="-7.5" width="35" height="24" rx="1.5" fill="${DK}" stroke="${LN}" stroke-width="1"/>` +
+    `<rect x="-16" y="-6" width="32" height="21" rx="1" fill="${act(DK)}" fill-opacity=".25"/>` +
+    `<path d="${flame(-3, 15, 12, 17)}" fill="${act(SH2)}"/><path d="${flame(6, 15, 8, 11)}" fill="${act(SH2)}"/>` +
+    `<path d="M-14 -4L-9 1" stroke="${HI}" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".6"/>` +
+    panel(-34, 28, 68, 6, 1.5) +
+    panel(-29, 34, 58, 15, 1.5) +
+    `<path d="M-10 49V42A10 6 0 0 1 10 42V49Z" fill="${SH2}" fill-opacity=".7" stroke="${LN}" stroke-width="1"/>`);
+
+  // Water tap: supply from the right, chrome body, handle, spout and a drop.
+  regI("water_tap", () =>
+    stub("M4 0H15") +
+    `<path d="M-6 0H-10Q-12 0 -12 2V7" fill="none" stroke="${LN}" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M-6 0H-10Q-12 0 -12 2V7" fill="none" stroke="${MET}" stroke-width="3" stroke-linecap="round"/>` +
+    `<path d="M0 -4V-9" stroke="${STEM}" stroke-width="1.6"/>` +
+    `<rect x="-5" y="-11" width="10" height="3" rx="1.5" fill="${act(SH)}" stroke="${LN}" stroke-width=".9"/>` +
+    cylH(-6, -5, 13, 10, 3, MET) +
+    drop(-12, 12, 2, act(COLD)));
 })();
 
 // ---- src/symbols/custom.js ----
@@ -5678,12 +5792,12 @@ const ED_PROBE_TYPES = new Set([
 
 // Palette categories. Types missing here fall into "other" (see edPaletteGroups).
 const ED_CATEGORIES = [
-  ["heat_source", ["boiler_gas", "boiler_solid", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "solar_collector", "pv_panel", "district_heating_station"]],
+  ["heat_source", ["boiler_gas", "boiler_solid", "fireplace_water", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "solar_collector", "pv_panel", "district_heating_station"]],
   ["storage", ["buffer_tank", "dhw_tank", "chilled_water_tank", "expansion_vessel", "hydraulic_separator", "plate_heat_exchanger", "shell_tube_hx", "water_softener"]],
   ["pump_valve", [
     "pump", "pump_double", "valve_2way", "valve_2way_motor", "valve_3way_mix", "valve_3way", "valve_4way",
     "valve_ball", "valve_butterfly", "valve_solenoid", "valve_pressure_reducing", "valve_check", "valve_bypass",
-    "valve_balancing", "valve_thermostatic", "valve_safety", "strainer", "dirt_separator", "air_separator", "air_vent"
+    "valve_balancing", "valve_thermostatic", "valve_safety", "strainer", "dirt_separator", "air_separator", "air_vent", "water_tap"
   ]],
   ["emitter", ["radiator", "floor_heating", "manifold", "fan_coil"]],
   ["air", [
@@ -6911,6 +7025,7 @@ const TESSERA_MEDIUM_CODE = Object.freeze({
 const TESSERA_SYMBOL_KIND = Object.freeze({
   boiler_gas: "bo",
   boiler_solid: "bo",
+  fireplace_water: "bo",
   district_heating_station: "bo",
   heat_pump_monoblock: "hp",
   heat_pump_indoor: "hp",
@@ -6932,6 +7047,7 @@ const TESSERA_SYMBOL_KIND = Object.freeze({
   pump_double: "pu",
   motor: "pu",
   valve_2way: "v2",
+  water_tap: "v2",
   valve_2way_motor: "v2",
   valve_ball: "v2",
   valve_butterfly: "v2",

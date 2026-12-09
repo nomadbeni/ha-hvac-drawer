@@ -39,7 +39,8 @@ const SET4 = [
   "damper_motor", "electric_duct_heater", "dehumidifier", "droplet_eliminator", "mixing_box",
   "co2_sensor", "humidity_sensor", "level_sensor", "flow_meter", "frost_thermostat",
 ];
-const ALL = [...SET1, ...SET2, ...SET3, ...SET4];
+const SET5 = ["fireplace_water", "water_tap"];
+const ALL = [...SET1, ...SET2, ...SET3, ...SET4, ...SET5];
 const def = (t) => run(`symbolDef(${JSON.stringify(t)})`);
 
 test("all set-1 and set-2 types are registered", () => {
@@ -125,7 +126,7 @@ test("manifold clamps circuits and exposes ports", () => {
   assert.equal(d.ports.length, 2 + 16);
 });
 
-test("modern style covers all 89 types and obeys safety and colour rules", () => {
+test("modern style covers all 91 types and obeys safety and colour rules", () => {
   const drawM = (t, p) => run(`symbolDraw(${JSON.stringify(t)}, ${JSON.stringify(p || {})}, "modern")`);
   for (const type of ALL) {
     const flat = def(type).draw({});
@@ -149,9 +150,9 @@ test("modern style covers all 89 types and obeys safety and colour rules", () =>
   assert.equal(run(`symbolDraw("pump", {}, "unknown")`), def("pump").draw({}));
 });
 
-test("illustrated style covers all 89 types and obeys safety and colour rules", () => {
+test("illustrated style covers all 91 types and obeys safety and colour rules", () => {
   const drawI = (t, p) => run(`symbolDraw(${JSON.stringify(t)}, ${JSON.stringify(p || {})}, "illustrated")`);
-  assert.equal(ALL.length, 89);
+  assert.equal(ALL.length, 91);
   for (const type of ALL) {
     const flat = def(type).draw({});
     const modern = run(`symbolDraw(${JSON.stringify(type)}, {}, "modern")`);

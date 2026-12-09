@@ -760,3 +760,16 @@ Bejegyzés sablon:
 - H4 (P3): a README `v1.3.1` állapotsora visszaállítva; **a következő kiadás verzióemelésekor** az állapotsorba (HU/EN) bekerül az illusztrált stílus.
 - Galériaképek újragenerálva.
 - Ellenőrzés: `python3 tools/build.py`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (egységtesztek és 708 böngészős ellenőrzés, 0 hiba).
+
+## 2026-12-09 – Claude (Anthropic) – feat-fireplace-tap – Vízteres kandalló és vízcsap
+**Állapot:** befejezve (független ellenőrzésre vár; utána a tulajdonos kérésére v1.4.0 kiadás)
+
+**Elkészült:**
+- Tulajdonosi döntés (2026-12-09): a PR #31 „Döntésre vár” pontja szerint a mintakép két hiányzó eleme új típusként bekerül.
+- `fireplace_water` (Vízteres kandalló, 80 × 100; `flow`: 40, −10, kelet; `return`: 40, 10, kelet) és `water_tap` (Vízcsap, 30 × 30; `in`: 15, 0, kelet). Rajz: `flat` (`src/symbols/library4.js`, 5. készlet szakasz), `modern` (`src/symbols/modern.js`), `illustrated` (`src/symbols/illustrated.js`). Állapotszínes rész: láng, illetve szeleptest/fogantyú és csepp.
+- Bejegyzés: `src/i18n.js` (HU/EN), `src/editor/model.js` (paletta: hőtermelő, illetve szivattyú/szelep), `src/editor/tessera.js` (`bo`, `v2`), `docs/TESSERA.md` kategóriatábla, `docs/SYMBOLS.md` (5. készlet), `docs/CONFIG.md` (csatlakozási pontok, darabszám), `docs/GUIDE.md` (darabszám), `test/gallery.html`.
+- Tesztek: típuslisták és darabszámok 89 → 91 (egység és böngészős); a csonk–port teszt és a stílusok biztonsági tesztje az új típusokra is fut. Galériaképek (lapos és illusztrált, világos/sötét) újragenerálva; a `modern` galériáról nincs kép a tárolóban.
+- A ROADMAP-ben az illusztrált stílus (PR #31, beolvasztva) `[x]`.
+- Ellenőrzés: `python3 tools/build.py`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (148 egységteszt, 708 böngészős ellenőrzés, 0 hiba).
+
+**Nyitva maradt:** a README darabszáma (89) és állapotsora a v1.4.0 kiadás verzióemelésével frissül. A Tessera C++ plugin a két új típust a meglévő `bo`/`v2` kategóriával rajzolja, plugin-módosítás nem kell.

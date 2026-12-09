@@ -1,4 +1,4 @@
-// Modern 2.5D layered HMI symbol style for all 89 built-in symbols.
+// Modern 2.5D layered HMI symbol style for all 91 built-in symbols.
 // Pure static SVG markup using CSS custom properties only (no literal hex
 // colours, no url() refs), keeping the exact sizes and ports of the base
 // definitions so switching between "flat" and "modern" never shifts pipes.
@@ -1214,6 +1214,42 @@
       at(-14, -17, mBox(28, 26, 4, MID)) +
       `<rect x="-10" y="-13" width="20" height="18" rx="2" fill="${DK}" stroke="${LN}" stroke-width="1"/>` +
       `<path d="M0 -10 V2 M-6 -4 H6 M-4.2 -8.2 L4.2 0.2 M4.2 -8.2 L-4.2 0.2" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`
+    );
+  });
+
+  // ==========================================================================
+  // SET 5: domestic heating additions
+  // ==========================================================================
+
+  regM("fireplace_water", () => {
+    const c = act(K.orange);
+    return (
+      flangeH(40, -10, 1, 7, 10) +
+      flangeH(40, 10, 1, 7, 10) +
+      `<rect x="-6" y="-48" width="12" height="10" fill="${MID}" stroke="${LN}" stroke-width="1.3"/>` +
+      `<path d="M-16 -38H16L26 -14H-26Z" fill="${MID}" stroke="${LN}" stroke-width="1.4" stroke-linejoin="round"/>` +
+      `<path d="M-14 -36H-2L-8 -16H-23Z" fill="${HI}" fill-opacity=".45"/>` +
+      `<rect x="-34" y="-14" width="68" height="7" rx="2" fill="${HI}" stroke="${LN}" stroke-width="1.3"/>` +
+      at(-28, -7, mBox(56, 44, 3, MID)) +
+      `<rect x="-21" y="-2" width="42" height="30" rx="3" fill="${DK}" stroke="${LN}" stroke-width="1.3"/>` +
+      `<circle cx="0" cy="16" r="12" fill="${c}" fill-opacity=".2"/>` +
+      `<path d="${flame(0, 25, 20, 22)}" fill="${c}"/>` +
+      `<path d="${flame(0, 25, 9, 11)}" fill="${WH}" fill-opacity=".55"/>` +
+      `<rect x="-34" y="37" width="68" height="10" rx="2" fill="${HI}" stroke="${LN}" stroke-width="1.3"/>` +
+      ledBar(-18, 41, 36, 3, c)
+    );
+  });
+
+  regM("water_tap", () => {
+    const c = act(K.blue);
+    return (
+      flangeH(15, 0, 1, 6, 6) +
+      `<path d="M-6 0H-10Q-12 0 -12 2V7" fill="none" stroke="${LN}" stroke-width="5" stroke-linecap="round"/>` +
+      `<path d="M-6 0H-10Q-12 0 -12 2V7" fill="none" stroke="${MID}" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="M0 -4V-9M-5 -9.5H5" stroke="${LN}" stroke-width="1.8" stroke-linecap="round"/>` +
+      at(-6, -5, mBox(13, 10, 3, MID)) +
+      ledBar(-4, -1.5, 9, 3, c) +
+      `<circle cx="-12" cy="11.5" r="1.8" fill="${CYAN}"/>`
     );
   });
 })();

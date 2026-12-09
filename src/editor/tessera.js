@@ -56,6 +56,7 @@ const TESSERA_MEDIUM_CODE = Object.freeze({
 const TESSERA_SYMBOL_KIND = Object.freeze({
   boiler_gas: "bo",
   boiler_solid: "bo",
+  fireplace_water: "bo",
   district_heating_station: "bo",
   heat_pump_monoblock: "hp",
   heat_pump_indoor: "hp",
@@ -77,6 +78,7 @@ const TESSERA_SYMBOL_KIND = Object.freeze({
   pump_double: "pu",
   motor: "pu",
   valve_2way: "v2",
+  water_tap: "v2",
   valve_2way_motor: "v2",
   valve_ball: "v2",
   valve_butterfly: "v2",

@@ -120,7 +120,8 @@ Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont, formátum: `docs/TES
 
 ## Kiegészítések 1.x alatt
 
-- [~] Illusztrált szimbólumstílus (`options.symbol_style: "illustrated"`) mind a 89 szimbólumra, a tulajdonos mintaképe alapján (tulajdonosi kérés, 2026-12-09; ág: `feat-illustrated-style`) — független ellenőrzésre vár
+- [x] Illusztrált szimbólumstílus (`options.symbol_style: "illustrated"`) mind a 89 szimbólumra, a tulajdonos mintaképe alapján (tulajdonosi kérés, 2026-12-09; PR #31, független ellenőrzés: `docs/reviews/kiadatlan-2026-12-09-pr31.md`, elfogadva)
+- [~] Vízteres kandalló (`fireplace_water`) és vízcsap (`water_tap`) szimbólum mindhárom stílusban (tulajdonosi döntés, 2026-12-09; ág: `feat-fireplace-tap`) — független ellenőrzésre vár
 
 ## Ötletek (nem ütemezett)
 

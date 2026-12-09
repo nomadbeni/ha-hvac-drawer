@@ -1,4 +1,4 @@
-// Illustrated symbol style for all 89 built-in symbols: soft, lightly shaded
+// Illustrated symbol style for all 91 built-in symbols: soft, lightly shaded
 // light bodies with rounded corners and a gentle drop shadow, round pumps with
 // a chevron, round "T"/"P" probes, metal storage cylinders with inspection
 // flanges and red-to-blue heat exchanger coils, as in a hand-drawn building
@@ -887,4 +887,39 @@
     `<path d="M0 18V12" stroke="${STEM}" stroke-width="1.2"/>` +
     panel(-12, -16, 24, 19, 4) + tintRect(-10.6, -14.6, 21.2, 16.2, 3, 0.35) +
     snow(0, -6.5, 6.5, COLD));
+
+  // ==========================================================================
+  // SET 5: domestic heating additions
+  // ==========================================================================
+
+  // Fireplace with water jacket: chimney, shaded hood with vent grille,
+  // mantel, firebox window with flame, ledge and arched log store.
+  regI("fireplace_water", () =>
+    stub("M28 -10H40M28 10H40") +
+    panel(-6, -50, 12, 8, 1.5) +
+    shadowRect(-28, -42, 56, 20, 2) +
+    `<path d="M-17 -42H17L28 -22H-28Z" fill="${BODY}" stroke="${LN}" stroke-width="1.3" stroke-linejoin="round"/>` +
+    `<path d="M-15 -40.6H-2L-9 -23.4H-24Z" fill="${HI}" fill-opacity=".6"/>` +
+    `<path d="M10 -40.6H15.6L25.6 -23.4H17Z" fill="${SH}" fill-opacity=".5"/>` +
+    rectO(-8, -38, 16, 9, 1.5, SH, 1) + grille(-6, -37, 12, 7, 3, SH2) +
+    panel(-34, -22, 68, 6, 1.5) +
+    panel(-28, -16, 56, 44, 2) +
+    `<rect x="-21" y="-11" width="42" height="31" rx="2.5" fill="${SH}" stroke="${LN}" stroke-width="1.2"/>` +
+    `<rect x="-17.5" y="-7.5" width="35" height="24" rx="1.5" fill="${DK}" stroke="${LN}" stroke-width="1"/>` +
+    `<rect x="-16" y="-6" width="32" height="21" rx="1" fill="${act(DK)}" fill-opacity=".25"/>` +
+    `<path d="${flame(-3, 15, 12, 17)}" fill="${act(SH2)}"/><path d="${flame(6, 15, 8, 11)}" fill="${act(SH2)}"/>` +
+    `<path d="M-14 -4L-9 1" stroke="${HI}" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".6"/>` +
+    panel(-34, 28, 68, 6, 1.5) +
+    panel(-29, 34, 58, 15, 1.5) +
+    `<path d="M-10 49V42A10 6 0 0 1 10 42V49Z" fill="${SH2}" fill-opacity=".7" stroke="${LN}" stroke-width="1"/>`);
+
+  // Water tap: supply from the right, chrome body, handle, spout and a drop.
+  regI("water_tap", () =>
+    stub("M4 0H15") +
+    `<path d="M-6 0H-10Q-12 0 -12 2V7" fill="none" stroke="${LN}" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M-6 0H-10Q-12 0 -12 2V7" fill="none" stroke="${MET}" stroke-width="3" stroke-linecap="round"/>` +
+    `<path d="M0 -4V-9" stroke="${STEM}" stroke-width="1.6"/>` +
+    `<rect x="-5" y="-11" width="10" height="3" rx="1.5" fill="${act(SH)}" stroke="${LN}" stroke-width=".9"/>` +
+    cylH(-6, -5, 13, 10, 3, MET) +
+    drop(-12, 12, 2, act(COLD)));
 })();

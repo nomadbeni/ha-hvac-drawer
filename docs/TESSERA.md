@@ -126,17 +126,17 @@ Riasztó entitás: harang entitásai és a szimbólum `alarmIdx` entitása. Rias
 
 ### Szimbólum-kategóriák (`<kind>`)
 
-A 89 beépített szimbólum (a `TESSERA_SYMBOL_KIND` tábla a mérvadó, `src/editor/tessera.js`; az alábbi táblázatot egységteszt veti össze vele) 19 kompakt LVGL rajzkategóriába képeződik le, a saját (`custom_*`) vagy ismeretlen típusok `cu` kódot kapnak:
+A 91 beépített szimbólum (a `TESSERA_SYMBOL_KIND` tábla a mérvadó, `src/editor/tessera.js`; az alábbi táblázatot egységteszt veti össze vele) 19 kompakt LVGL rajzkategóriába képeződik le, a saját (`custom_*`) vagy ismeretlen típusok `cu` kódot kapnak:
 
 | Kód | Szimbólumtípusok |
 |---|---|
-| `bo` | `boiler_gas`, `boiler_solid`, `district_heating_station` |
+| `bo` | `boiler_gas`, `boiler_solid`, `fireplace_water`, `district_heating_station` |
 | `hp` | `heat_pump_monoblock`, `heat_pump_indoor`, `compressor` |
 | `eh` | `electric_heater`, `heating_coil`, `electric_duct_heater` |
 | `pv` | `pv_panel`, `solar_collector` |
 | `tk` | `dhw_tank`, `buffer_tank`, `chilled_water_tank`, `expansion_vessel`, `hydraulic_separator`, `water_softener`, `dirt_separator`, `air_separator` |
 | `pu` | `pump`, `pump_double`, `motor` |
-| `v2` | `valve_2way`, `valve_2way_motor`, `valve_ball`, `valve_butterfly`, `valve_solenoid`, `valve_pressure_reducing`, `valve_balancing`, `valve_bypass`, `valve_check`, `valve_safety`, `valve_thermostatic`, `air_vent`, `strainer` |
+| `v2` | `valve_2way`, `valve_2way_motor`, `valve_ball`, `valve_butterfly`, `valve_solenoid`, `valve_pressure_reducing`, `valve_balancing`, `valve_bypass`, `valve_check`, `valve_safety`, `valve_thermostatic`, `air_vent`, `strainer`, `water_tap` |
 | `v3` | `valve_3way`, `valve_3way_mix`, `valve_4way` |
 | `ra` | `radiator`, `fan_coil` |
 | `fh` | `floor_heating` |

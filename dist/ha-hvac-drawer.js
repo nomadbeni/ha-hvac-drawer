@@ -6307,11 +6307,11 @@ function tesseraSerializeV2(ratio, pipes, symbols, labels, bells, includeFlow) {
     const hasA = s.alarmIdx >= 0;
     const fields = [
       hasE ? tesseraIdxChar(s.eIdx) : "",
-      hasE ? s.act : "n",
+      hasE ? s.act : "",
       hasA ? tesseraIdxChar(s.alarmIdx) : "",
       hasA && s.alarmUnavail ? "u" : "",
     ];
-    parts.push("S" + s.kind + xy(s.x, s.y) + s.rot + tesseraTrimFields(fields, ["", "n", "", ""]));
+    parts.push("S" + s.kind + xy(s.x, s.y) + s.rot + tesseraTrimFields(fields, ["", hasE ? "n" : "", "", ""]));
   }
   for (const l of labels) {
     const fields = [l.prec !== null ? String(l.prec) : "", l.unit];
@@ -6808,13 +6808,14 @@ function tesseraParseV2(schema) {
 }
 
 // Parse a Tessera schema: a v2 chunk list (as stored in the options JSON), a joined v2
-// string, or a legacy v1 string. Chunks must be <= 64 characters, at most 16.
+// string (reference behaviour: parsed as the already joined schema), or a legacy v1 string.
+// List chunks must be 1-64 characters (empty or non-string -> bad_chunk), at most 16.
 function edParseTessera(schema) {
   let str = schema;
   if (Array.isArray(schema)) {
     if (schema.length > TESSERA_MAX_CHUNKS) return TESSERA_ERR("too_many_chunks");
     for (const c of schema) {
-      if (typeof c !== "string") return TESSERA_ERR("bad_chunk");
+      if (typeof c !== "string" || c.length === 0) return TESSERA_ERR("bad_chunk");
       if (tesseraCharLen(c) > TESSERA_CHUNK_CHARS) return TESSERA_ERR("chunk_too_long");
     }
     str = schema.join("");

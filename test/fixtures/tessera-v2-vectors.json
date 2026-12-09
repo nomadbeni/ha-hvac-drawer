@@ -228,13 +228,13 @@
       "expect": {
         "ratio": 267,
         "chunks": [
-          "v2;r=267;Pr00i0i0i0i0zz,1;Pe0g17zj17;Sv3i0i02,2;Sbo4ii00,,n,0,u;",
-          "Sflvh173;Lqzxl3,,bar;Bz32e01"
+          "v2;r=267;Pr00i0i0i0i0zz,1;Pe0g17zj17;Sv3i0i02,2;Sbo4ii00,,,0,u;S",
+          "flvh173;Lqzxl3,,bar;Bz32e01"
         ],
         "options": {
           "schema": [
-            "v2;r=267;Pr00i0i0i0i0zz,1;Pe0g17zj17;Sv3i0i02,2;Sbo4ii00,,n,0,u;",
-            "Sflvh173;Lqzxl3,,bar;Bz32e01"
+            "v2;r=267;Pr00i0i0i0i0zz,1;Pe0g17zj17;Sv3i0i02,2;Sbo4ii00,,,0,u;S",
+            "flvh173;Lqzxl3,,bar;Bz32e01"
           ],
           "e1": "binary_sensor.kazan_hiba",
           "e2": "binary_sensor.kor1_aramlas",
@@ -1563,6 +1563,13 @@
     {
       "error": "empty",
       "schema": []
+    },
+    {
+      "error": "bad_chunk",
+      "schema": [
+        "v2;r=100;",
+        ""
+      ]
     }
   ]
 }

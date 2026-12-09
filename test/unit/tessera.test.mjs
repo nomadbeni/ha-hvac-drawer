@@ -507,6 +507,9 @@ function vectorExpect(cfg) {
 }
 
 if (process.env.UPDATE_TESSERA_VECTORS === "1") {
+  if (!VECTORS.parse_errors.some((v) => v.error === "bad_chunk" && Array.isArray(v.schema) && v.schema.includes(""))) {
+    VECTORS.parse_errors.push({ error: "bad_chunk", schema: ["v2;r=100;", ""] });
+  }
   for (const v of VECTORS.export) v.expect = vectorExpect(vectorConfig(v));
   for (const v of VECTORS.parse_errors) assert.equal(M.edParseTessera(v.schema).error, v.error, v.schema.join(""));
   fs.writeFileSync(VECTORS_FILE, JSON.stringify(VECTORS, null, 2) + "\n");
@@ -529,6 +532,15 @@ test("tessera v2: shared parse-error vectors are rejected with the given code", 
     assert.equal(r.ok, false, JSON.stringify(v.schema));
     assert.equal(r.error, v.error, JSON.stringify(v.schema));
   }
+});
+
+test("tessera v2: empty chunk is rejected, entity-less alarm symbol uses an empty act field", () => {
+  assert.equal(M.edParseTessera(["v2;r=100;", ""]).error, "bad_chunk");
+  assert.equal(M.edParseTessera(["", "v2;r=100"]).error, "bad_chunk");
+  assert.equal(M.edParseTessera(["v2;r=100"]).ok, true);
+  // Single string = already joined schema (reference behaviour, docs/TESSERA.md 4.2).
+  assert.equal(M.edParseTessera("v2;r=100;" + "Ps0000zz00;".repeat(8)).ok, true);
+  assert.equal(M.edParseTessera("v2;r=100;Spu10201,,,0").ok, true);
 });
 
 test("tessera v2: hand-checked minimal vector (1:1 canvas)", () => {

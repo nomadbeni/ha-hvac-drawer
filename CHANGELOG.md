@@ -16,7 +16,7 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 ### Javítva
 - **Tessera export: kapcsolás csak kifejezett `toggle` esetén (#22):** az exportáló már nem tesz `t` (toggle) műveletet az alapértelmezett vagy `more-info` szimbólumokra, és `sensor`/`binary_sensor`/`climate`/`water_heater` entitáson sem; `t` csak kifejezett `tap_action: toggle` + `switch`/`fan`/`input_boolean`/`valve` esetén. Nem támogatott művelet (`navigate`, `url`, `perform-action`, nem kapcsolható entitáson kért `toggle`) `unsupported_action`, az elveszett `confirmation` új `confirmation_dropped` figyelmeztetést ad.
 - **Tessera export: attribútumos felirat (#23):** az `attribute`-ot mutató feliratok kimaradnak (`label_attribute_omitted` figyelmeztetés), nem az entitás állapotát jelenítik meg, és entitásrekeszt sem foglalnak.
-- **Tessera export: figyelmeztetések az elhagyott funkciókra (#24):** új `alarm_when_omitted`, `alarm_unavailable_omitted`, `state_rules_omitted`, `position_omitted`, `manual_omitted` és `secondary_action_omitted` figyelmeztetések (HU/EN) a szerkesztő Tessera nézetében; a formátum nem változott.
+- **Tessera export: figyelmeztetések az elhagyott funkciókra (#24):** új `alarm_when_omitted`, `alarm_unavailable_omitted` (a `v2` `u` jelzője később megszüntette), `state_rules_omitted`, `position_omitted`, `manual_omitted` és `secondary_action_omitted` figyelmeztetések (HU/EN) a szerkesztő Tessera nézetében; a formátum nem változott.
 
 ## [1.2.1] – 2026-12-08
 

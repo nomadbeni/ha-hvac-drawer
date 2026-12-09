@@ -671,3 +671,16 @@ Bejegyzés sablon:
 - #26: README (HU/EN) a Tessera exportot kísérletinek jelöli; `docs/TESSERA.md` 1. és 3. pont javítva (domain korlát opciónként, 24 opció/csempe 0.26 óta, 64 karakteres szövegopció), teljes kategóriatábla (89 szimbólum) és új egységteszt, amely a markdown táblát veti össze a `TESSERA_SYMBOL_KIND`-del.
 
 **Nyitva maradt:** a kimaradt elemek csak darabszámmal látszanak (nem kiemelve a rajzon, a ritkítás nem követi nyomon az egyes elemeket); a csövek száma alsó becslés (hosszú cső több szakaszra bomlik). A tényleges plugin szimbólumméretét és a kijelző csempeméretét a tulajdonosnak kell megerősítenie.
+
+## 2026-12-09 – Claude (Anthropic) – m5-tessera-javitasok – Ellenőrzési megjegyzések javítása (H1, H3–H8)
+**Állapot:** befejezve
+
+**Elkészült:**
+- H1: a CRLF-re átírt fájlok (WORKLOG, i18n.js, CHANGELOG, TESSERA.md, tessera.js) visszaállítva LF-re; új `.gitattributes` (`* text=auto eol=lf`, képek binárisak).
+- H3: `docs/CONFIG.md` (HU/EN) a `hvac-tessera-v2`-t írja (darabok, élő előnézet, kísérleti).
+- H4: az `edParseTessera()` üres darabot `bad_chunk`-kal elutasít; a `TESSERA.md` kimondja, hogy az egyetlen szöveg összefűzött sémaként értelmezett (referencia-viselkedés). Új egységteszt és vektor a `parse_errors`-ban.
+- H5: CHANGELOG `alarm_unavailable_omitted` megjegyzés (a `v2` `u` jelzője megszüntette). H6: döntésnapló-sor az ARCHITECTURE.md-ben.
+- H7: entitás nélküli riasztós szimbólum `act` mezője üres (`,,,<idx>`); a nyelvtan ezt már megengedte.
+- H8: a `TESSERA.md` kimondja a feltételezést (64 = karakter, nem bájt, eszközön nem ellenőrzött).
+
+**Nyitva maradt:** H2 (PR-leírás `Closes` → `Refs`) a PR-t érinti, nem ebben a commitban. A karakter/bájt kérdés és a darablista JSON-alakja a Screen Managerben ellenőrzendő.

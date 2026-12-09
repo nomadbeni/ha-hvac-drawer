@@ -4,6 +4,9 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
+### Javítva
+- **Tessera export: egyedi sémadarabok:** a Tessera a `multiple` szöveglistában az ismétlődő értékeket elutasítja vagy eldobja, ezért két azonos darab (ismétlődő elemekből álló rajznál) az egész sémát elveszítette. A `tesseraChunk()` mostantól garantálja, hogy minden darab különbözik: az ütköző darabot rövidebbre (63, majd kevesebb kódpont) vágja, és onnan folytatja; az `edParseTessera()` az azonos darabokat `duplicate_chunk` hibával elutasítja. A 64 karakteres korlát a Tessera forrásából ellenőrizve kódpontban értendő (`docs/TESSERA.md`). Új egységteszt és közös vektorok.
+
 ## [1.3.0] – 2026-12-09
 
 ### Hozzáadva

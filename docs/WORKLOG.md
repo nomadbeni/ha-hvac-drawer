@@ -708,3 +708,14 @@ Bejegyzés sablon:
 - #25: a kijelzős elfogadási feltétel a `tessera-hvac-drawer` plugin v2 olvasójára (tessera-hvac-drawer#2, #4) és eszközös próbára vár.
 - A #29 ellenőrzés P3 észrevételei (szakaszonkénti `kept` darabolt csövekre, szellemszöveg aláhúzás szélessége, 2 pontnál rövidebb cső szellemképe) nincsenek javítva; a `kept` a letöltött JSON-ból már kimarad.
 - A tulajdonos jóváhagyta: `climate` nem kapcsolható a panelen; a csempe/szimbólum pixelméretek, a `multiple` szöveglista átadási alakja és a 64-es korlát (karakter vagy bájt) a pluginnal egyeztetendő.
+
+## 2026-12-09 – Claude (Anthropic) – fix-tessera-unique-chunks – Egyedi Tessera-sémadarabok
+**Állapot:** befejezve (független ellenőrzésre vár)
+
+**Elkészült:**
+- A Tessera a `multiple` szöveglistában az ismétlődő értékeket elutasítja vagy eldobja, ezért két azonos sémadarab az egész sémát elveszítené. `tesseraChunk()` mostantól páronként különböző darabokat ad (ütközésnél 63, majd kevesebb kódpontra vág és onnan folytat); az összefűzött séma változatlan, a 16 darabos / 1280 B keretet a szokásos ritkítás tartja.
+- `edParseTessera()`: lista bemenetnél azonos darabok → új `duplicate_chunk` hiba.
+- `docs/TESSERA.md` 4.1/4.2: a 64-es korlát kódpontban értendő, **a Tessera forrásából ellenőrizve** (Python `len`); az „eszközön nem ellenőrzött” megjegyzés kikerült; egyediségi szabály és `duplicate_chunk` rögzítve.
+- Tesztek: új egységteszt (ütközés, ismétlődő rajz exportja, parser), közös vektorok (`repetitive_unique_chunks` export, `duplicate_chunk` parse_errors); a meglévő vektorok változatlanul igazak.
+
+**Nyitva maradt:** a C++ pluginnak (tessera-hvac-drawer) ugyanígy kell kezelnie a `duplicate_chunk` esetet (elutasítás), és a vektorokat át kell vennie.

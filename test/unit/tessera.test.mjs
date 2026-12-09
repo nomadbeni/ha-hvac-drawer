@@ -506,7 +506,20 @@ function vectorExpect(cfg) {
   };
 }
 
+// Deliberately repetitive drawing: 16 identical labels of 16 wire characters each, so
+// plain 64-character chunking would emit identical chunks (docs/TESSERA.md 4.2).
+const REPETITIVE_CONFIG = {
+  canvas: { width: 1295, height: 1295 },
+  labels: Array.from({ length: 16 }, (_, i) => ({ id: "l" + i, x: 10, y: 10, entity: "sensor.puffer_felso_homerseklet", precision: 1, suffix: "abcdef" })),
+};
+
 if (process.env.UPDATE_TESSERA_VECTORS === "1") {
+  if (!VECTORS.export.some((v) => v.name === "repetitive_unique_chunks")) {
+    VECTORS.export.push({ name: "repetitive_unique_chunks", note: "16 identical labels: naive 64-character chunking repeats a chunk; the exporter must shorten the colliding chunk so all chunks are distinct.", config: REPETITIVE_CONFIG });
+  }
+  if (!VECTORS.parse_errors.some((v) => v.error === "duplicate_chunk")) {
+    VECTORS.parse_errors.push({ error: "duplicate_chunk", schema: ["v2;r=100;Ps0000zz00;", "Ps0000zz00;", "Ps0000zz00;"] });
+  }
   if (!VECTORS.parse_errors.some((v) => v.error === "bad_chunk" && Array.isArray(v.schema) && v.schema.includes(""))) {
     VECTORS.parse_errors.push({ error: "bad_chunk", schema: ["v2;r=100;", ""] });
   }
@@ -532,6 +545,30 @@ test("tessera v2: shared parse-error vectors are rejected with the given code", 
     assert.equal(r.ok, false, JSON.stringify(v.schema));
     assert.equal(r.error, v.error, JSON.stringify(v.schema));
   }
+});
+
+test("tessera v2: all chunks are distinct; a would-be collision is shortened, joined schema unchanged (docs 4.2)", () => {
+  // Plain chunking of a repetitive string collides; tesseraChunk shortens instead.
+  const rep = "abcdefghijklmnop".repeat(16);
+  const naive = rep.match(/.{1,64}/g);
+  assert.ok(new Set(naive).size < naive.length, "naive chunking collides");
+  const chunks = M.tesseraChunk(rep, 64);
+  assert.equal(new Set(chunks).size, chunks.length);
+  assert.equal(chunks.join(""), rep);
+  assert.ok(chunks.every((c) => c.length >= 1 && c.length <= 64));
+  assert.ok(chunks.some((c) => c.length === 63), "colliding chunk shortened to 63");
+  // Export of the repetitive drawing: distinct chunks, parses back, 16-chunk / 1280 B budget kept.
+  const out = M.edExportTessera(REPETITIVE_CONFIG);
+  assert.equal(new Set(out.chunks).size, out.chunks.length);
+  assert.ok(out.chunks.length <= 16);
+  assert.ok(Buffer.byteLength(JSON.stringify(out.options)) <= 1280);
+  const parsed = M.edParseTessera(out.options.schema);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.labels.length, 16);
+  // Parser: duplicate chunks are rejected (array input only).
+  assert.equal(M.edParseTessera(["v2;r=100;Ps0000zz00;", "Ps0000zz00;", "Ps0000zz00;"]).error, "duplicate_chunk");
+  assert.equal(M.edParseTessera(["v2;r=100", "v2;r=100"]).error, "duplicate_chunk");
+  assert.equal(M.edParseTessera("v2;r=100;Ps0000zz00;Ps0000zz00").ok, true);
 });
 
 test("tessera v2: empty chunk is rejected, entity-less alarm symbol uses an empty act field", () => {

@@ -55,14 +55,15 @@ A Tessera ezt az `options` objektumot kapja (JSON, UTF-8):
 { "schema": ["v2;r=171;Ps607m9l7m9leebeee,0;Pr608u6w8u,0;Pr838u908u90hhbehh,0;", "Ps5emm…"], "e1": "switch.kazan_kor1_szivattyu", "e2": "binary_sensor.kazan_hiba" }
 ```
 
-- `schema`: szövegek listája (a plugin leírójában `kind: text`, `multiple: 16`). Minden elem **1–64 karakter** (Unicode kódpont, nem bájt; **feltételezés**: a Tessera szöveges opciójának 64-es korlátja karakterben értendő, ez eszközön még nem volt ellenőrizve; ha bájtot számol, a `°` 2 bájtos, és az ilyen darab túllépheti), legfeljebb **16** elem.
+- `schema`: szövegek listája (a plugin leírójában `kind: text`, `multiple: 16`). Minden elem **1–64 karakter** (Unicode kódpont, nem bájt; **a Tessera forrásából ellenőrizve**: a szöveges opció hosszát kódpontban méri, Python `len`), a darabok **páronként különbözők** (lásd 4.2), legfeljebb **16** elem.
 - `e1`…`e12`: csak a ténylegesen kiosztott rekeszek szerepelnek, sorrendben.
 - **Méretkorlát:** a teljes `options` objektum `JSON.stringify` alakjának UTF-8 hossza ≤ **1280 B** — a darabok idézőjelei és elválasztó vesszői is beleszámítanak. Külön sémabájt-korlát nincs (a v1 1023 B korlátja megszűnt); a darabszám-korlát miatt a séma legfeljebb 16 × 64 = **1024 karakter**.
 
 ### 4.2 Darabolás és összefűzés
 
 - **Exportáló:** a teljes sémaszöveget kódpontonként 64 karakteres darabokra vágja (az utolsó rövidebb lehet). A határ rekord közepére is eshet; kódpontot (pl. `°`) soha nem vág ketté.
-- **Értelmező (plugin):** a lista elemeit **sorrendben, elválasztó nélkül** összefűzi, majd az így kapott szöveget értelmezi. Ha a `schema` nem lista, hanem egyetlen szöveg, a referencia-értelmező (`edParseTessera()`) azt már összefűzött sémaként értelmezi (darabhossz-ellenőrzés nélkül, legfeljebb 1024 karakter); a Tessera szöveglistája a kijelzőn mindig lista, a plugin tehát listát vár, és a darabokat külön ellenőrzi. Nem szöveges vagy üres (`""`) elem → `bad_chunk`; 64 karakternél hosszabb elem → `chunk_too_long`; 16-nál több elem → `too_many_chunks`; üres eredmény → `empty`.
+- **Egyedi darabok (kötelező):** a Tessera a `multiple` szöveglistában az ismétlődő értékeket elutasítja vagy csendben eldobja, ezért két azonos darab az egész sémát elveszítené. Az exportáló ezért garantálja, hogy minden darab különbözik az összes korábbitól: ha a soron következő darab megegyezne egy korábbival, rövidebbre vágja (63 kódpont, szükség esetén még rövidebb), és a darabolást onnan folytatja. Az összefűzött séma így változatlan, de eggyel több darab keletkezhet; ha ez a 16 darabos vagy 1280 B keretet túllépi, a szokásos ritkítás következik. Az értelmező a lista két azonos elemét `duplicate_chunk` hibával utasítja el (csak lista bemenetnél).
+- **Értelmező (plugin):** a lista elemeit **sorrendben, elválasztó nélkül** összefűzi, majd az így kapott szöveget értelmezi. Ha a `schema` nem lista, hanem egyetlen szöveg, a referencia-értelmező (`edParseTessera()`) azt már összefűzött sémaként értelmezi (darabhossz-ellenőrzés nélkül, legfeljebb 1024 karakter); a Tessera szöveglistája a kijelzőn mindig lista, a plugin tehát listát vár, és a darabokat külön ellenőrzi. Nem szöveges vagy üres (`""`) elem → `bad_chunk`; 64 karakternél hosszabb elem → `chunk_too_long`; két azonos elem → `duplicate_chunk`; 16-nál több elem → `too_many_chunks`; üres eredmény → `empty`.
 - A séma ábécéje nem tartalmaz szóközt (a mértékegységből is törlődik), így egy szerkesztő által levágott szóköz sem ronthatja el a darabhatárt.
 
 ### 4.3 Nyelvtan

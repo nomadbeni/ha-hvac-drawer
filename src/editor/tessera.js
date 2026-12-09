@@ -190,10 +190,25 @@ function tesseraAspectRatio(w, h) {
 
 // Split a string into chunks of at most `size` Unicode code points (never splits a
 // surrogate pair, so every chunk is valid UTF-8 and <= size characters for Tessera).
+// All chunks are distinct: Tessera drops or rejects repeated values in a `multiple` text
+// list, so a chunk equal to an earlier one is shortened (size - 1, then fewer) and the
+// chunking continues from the shorter cut. The joined string is unchanged.
 function tesseraChunk(str, size) {
   const cps = Array.from(str);
   const out = [];
-  for (let i = 0; i < cps.length; i += size) out.push(cps.slice(i, i + size).join(""));
+  const seen = new Set();
+  let i = 0;
+  while (i < cps.length) {
+    let n = Math.min(size, cps.length - i);
+    let chunk = cps.slice(i, i + n).join("");
+    while (n > 1 && seen.has(chunk)) {
+      n--;
+      chunk = cps.slice(i, i + n).join("");
+    }
+    seen.add(chunk);
+    out.push(chunk);
+    i += n;
+  }
   return out;
 }
 
@@ -873,14 +888,18 @@ function tesseraParseV2(schema) {
 
 // Parse a Tessera schema: a v2 chunk list (as stored in the options JSON), a joined v2
 // string (reference behaviour: parsed as the already joined schema), or a legacy v1 string.
-// List chunks must be 1-64 characters (empty or non-string -> bad_chunk), at most 16.
+// List chunks must be 1-64 characters (empty or non-string -> bad_chunk), at most 16,
+// and pairwise distinct (duplicate_chunk).
 function edParseTessera(schema) {
   let str = schema;
   if (Array.isArray(schema)) {
     if (schema.length > TESSERA_MAX_CHUNKS) return TESSERA_ERR("too_many_chunks");
+    const seen = new Set();
     for (const c of schema) {
       if (typeof c !== "string" || c.length === 0) return TESSERA_ERR("bad_chunk");
       if (tesseraCharLen(c) > TESSERA_CHUNK_CHARS) return TESSERA_ERR("chunk_too_long");
+      if (seen.has(c)) return TESSERA_ERR("duplicate_chunk");
+      seen.add(c);
     }
     str = schema.join("");
   }

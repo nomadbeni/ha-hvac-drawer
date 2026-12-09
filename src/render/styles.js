@@ -55,6 +55,20 @@ const CARD_CSS = `
   --hd-m-amber: var(--hd-symbol-m-amber, #fbbf24);
   --hd-m-cool: var(--hd-symbol-m-cool, #3b82f6);
   --hd-m-cyan: var(--hd-symbol-m-cyan, #06b6d4);
+  /* illustrated symbol palette (overridable by HA theme) */
+  --hd-i-line: var(--hd-symbol-i-line, #4a5058);
+  --hd-i-body: var(--hd-symbol-i-body, #eef0f2);
+  --hd-i-hi: var(--hd-symbol-i-hi, #ffffff);
+  --hd-i-shade: var(--hd-symbol-i-shade, #c9ced4);
+  --hd-i-shade2: var(--hd-symbol-i-shade2, #8e959d);
+  --hd-i-dark: var(--hd-symbol-i-dark, #3a3f45);
+  --hd-i-metal: var(--hd-symbol-i-metal, #c4c9cf);
+  --hd-i-hot: var(--hd-symbol-i-hot, #e53935);
+  --hd-i-mix: var(--hd-symbol-i-mix, #8e44ad);
+  --hd-i-cold: var(--hd-symbol-i-cold, #2c56d8);
+  --hd-i-green: var(--hd-symbol-i-green, #2fa84f);
+  --hd-i-shadow: var(--hd-symbol-i-shadow, #1d232a);
+  --hd-i-text: var(--hd-symbol-i-text, #2f343a);
 }
 * { box-sizing: border-box; }
 .card {

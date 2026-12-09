@@ -599,7 +599,7 @@ function normalizeConfig(raw) {
       cfg.options[k] = cfgBool(op[k], cfg.options[k]);
     }
     cfg.options.action_handler = cfgEnum(errors, "options.action_handler", "action_handler", op.action_handler, ["auto", "hass", "internal"], "auto");
-    cfg.options.symbol_style = cfgEnum(errors, "options.symbol_style", "symbol_style", op.symbol_style, ["flat", "modern"], "flat");
+    cfg.options.symbol_style = cfgEnum(errors, "options.symbol_style", "symbol_style", op.symbol_style, ["flat", "modern", "illustrated"], "flat");
 
     cfg.pipes = cfgList(errors, src.pipes, "pipes", "p", (it, p, id) => cfgPipe(errors, it, p, id));
     cfg.symbols = cfgList(errors, src.symbols, "symbols", "s", (it, p, id) => cfgSymbol(errors, it, p, id));

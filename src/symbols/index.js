@@ -1,7 +1,7 @@
 // Symbol registry. Symbols are original SVG drawings (static markup only).
 // A def: { size:[w,h], ports:[{name,x,y,dir}], position:boolean, draw(params) -> markup string }.
 const SYMBOLS = Object.create(null);
-const SYMBOL_STYLES = ["flat", "modern"];
+const SYMBOL_STYLES = ["flat", "modern", "illustrated"];
 const SYMBOL_STYLE_DRAWS = Object.create(null);
 
 function registerSymbol(type, def) {

@@ -510,8 +510,8 @@ function edCanvasProps(S, out) {
   }, "canvas.background"));
   box.appendChild(pair2);
   const op = isPlainObject(doc.options) ? doc.options : {};
-  const curStyle = op.symbol_style === "modern" ? "modern" : "flat";
-  box.appendChild(edSelectField(t(L, "ed.opt.symbol_style"), curStyle, [["flat", t(L, "ed.style.flat")], ["modern", t(L, "ed.style.modern")]], (v) => {
+  const curStyle = SYMBOL_STYLES.indexOf(op.symbol_style) >= 0 ? op.symbol_style : "flat";
+  box.appendChild(edSelectField(t(L, "ed.opt.symbol_style"), curStyle, [["flat", t(L, "ed.style.flat")], ["modern", t(L, "ed.style.modern")], ["illustrated", t(L, "ed.style.illustrated")]], (v) => {
     setRoot((d) => {
       if (!isPlainObject(d.options)) d.options = {};
       if (v === "flat") delete d.options.symbol_style;

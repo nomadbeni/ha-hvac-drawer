@@ -17,12 +17,12 @@ const ED_PROBE_TYPES = new Set([
 
 // Palette categories. Types missing here fall into "other" (see edPaletteGroups).
 const ED_CATEGORIES = [
-  ["heat_source", ["boiler_gas", "boiler_solid", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "solar_collector", "pv_panel", "district_heating_station"]],
+  ["heat_source", ["boiler_gas", "boiler_solid", "fireplace_water", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "solar_collector", "pv_panel", "district_heating_station"]],
   ["storage", ["buffer_tank", "dhw_tank", "chilled_water_tank", "expansion_vessel", "hydraulic_separator", "plate_heat_exchanger", "shell_tube_hx", "water_softener"]],
   ["pump_valve", [
     "pump", "pump_double", "valve_2way", "valve_2way_motor", "valve_3way_mix", "valve_3way", "valve_4way",
     "valve_ball", "valve_butterfly", "valve_solenoid", "valve_pressure_reducing", "valve_check", "valve_bypass",
-    "valve_balancing", "valve_thermostatic", "valve_safety", "strainer", "dirt_separator", "air_separator", "air_vent"
+    "valve_balancing", "valve_thermostatic", "valve_safety", "strainer", "dirt_separator", "air_separator", "air_vent", "water_tap"
   ]],
   ["emitter", ["radiator", "floor_heating", "manifold", "fan_coil"]],
   ["air", [

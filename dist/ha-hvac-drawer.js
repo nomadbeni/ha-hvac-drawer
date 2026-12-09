@@ -10453,7 +10453,10 @@ class EdStudio {
       if (!ta.value) exportNow();
       const isTs = fmtSel.value === "tessera";
       const json = fmtSel.value === "json" || isTs;
-      const content = isTs ? JSON.stringify(lastTessera || edExportTessera(this.doc), null, 2) + "\n" : ta.value;
+      // `kept` is editor-internal (preview ghosts), not part of the exported package.
+      const tsOut = isTs ? Object.assign({}, lastTessera || edExportTessera(this.doc)) : null;
+      if (tsOut) delete tsOut.kept;
+      const content = isTs ? JSON.stringify(tsOut, null, 2) + "\n" : ta.value;
       const blob = new Blob([content], { type: json ? "application/json" : "text/yaml" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");

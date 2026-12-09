@@ -99,11 +99,14 @@ test("unknown keys are ignored silently", () => {
   assert.equal("foo" in r.config, false);
 });
 
-test("options.symbol_style validates flat and modern", () => {
+test("options.symbol_style validates flat, modern and illustrated", () => {
   assert.equal(U.normalizeConfig({}).config.options.symbol_style, "flat");
   const m = U.normalizeConfig({ options: { symbol_style: "modern" } });
   assert.deepEqual(m.errors, []);
   assert.equal(m.config.options.symbol_style, "modern");
+  const i = U.normalizeConfig({ options: { symbol_style: "illustrated" } });
+  assert.deepEqual(i.errors, []);
+  assert.equal(i.config.options.symbol_style, "illustrated");
   const bad = U.normalizeConfig({ options: { symbol_style: "neon" } });
   assert.deepEqual(codes(bad), ["bad_value"]);
   assert.equal(bad.config.options.symbol_style, "flat");

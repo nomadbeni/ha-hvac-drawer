@@ -730,3 +730,21 @@ Bejegyzés sablon:
 **Nyitva maradt:**
 - #25: eszközös próba (a `examples/hybrid-heating.yaml` exportja a Tessera szerkesztőben és a kijelzőn).
 - Plugin: #3 (Tessera kódszabályok), #5 (hivatalos ellenőrző a CI-ban), #6 (kijelzőfunkciók); a plugin `.cpp` fájlját a CI nem fordítja.
+
+## 2026-12-09 – Claude (Anthropic) – feat-illustrated-style – Illusztrált szimbólumstílus
+**Állapot:** befejezve (független ellenőrzésre és tulajdonosi jóváhagyásra vár)
+
+**Feladat:** a tulajdonos egy gépészeti sémaképet adott mintának (kandalló, falikazán, kültéri hőszivattyú, HMV- és puffertároló, radiátor, padlófűtés, keverőszelep), és azt kérte, hogy a tároló szimbólumai ebben a stílusban is elkészüljenek. A kép nem került a tárolóba, belőle semmi nincs átmásolva, csak a stílusát követi a saját rajz.
+
+**Elkészült:**
+- `src/symbols/illustrated.js`: harmadik stílus (`illustrated`) mind a 89 beépített szimbólumra a `registerSymbolStyle()`-lal. Rajzkészlet: árnyalt panel (vetett árnyék, bal fény, jobb árnyék), domború végű fémhenger függőlegesen/vízszintesen, árnyalt korong, „>” nyilas szivattyúfej, betűs érzékelőfej szárral, szelepháromszögek, „M” hajtómű, kézikerék, rugó, színátmenetes csőkígyó (piros → lila → kék), villámjeles fűtőpatron, forgó ventilátorkerék, rács, kijelző, tisztítónyílás-perem csavarkörrel, zsalulap, hópehely, vízcsepp. Méret és csatlakozási pont változatlan.
+- Színek csak CSS-változóból: új paletta `--hd-i-*` (`src/render/styles.js`, felülírható: `--hd-symbol-i-*`). Nincs `url()`, `id`, beégetett szín; színátmenet helyett áttetsző sávok. Állapotszín: aktív rész + áttetsző tónus (`act(BODY)`, állapot nélkül láthatatlan). A testen kívüli szárak `--hd-stub` színűek (sötét témán a `--hd-i-line` nem látszott).
+- Bekötés: `SYMBOL_STYLES`, `config.js` (enum: `flat` | `modern` | `illustrated`; nem sémaváltozás, a régi konfiguráció változatlanul érvényes), `tools/build.py` (ORDER és PURE), szerkesztő gyorspanel és rajzfelület-beállítás választója (`SYMBOL_STYLES` alapján), `ed.style.illustrated` HU/EN, `test/gallery.html` `style=illustrated`.
+- Tesztek: `test/unit/symbols.test.mjs` (mind a 89 típus, biztonsági és színszabályok, eltér a `flat`-tól és a `modern`-től, állapotszínes rész, forgás, elosztó feliratszáma 2/6/8/99/„x”), `test/unit/config.test.mjs`, `test/browser_test.py` (illusztrált galéria 390 és 1366 px, világos és sötét: 890 szimbólum, hiba, külső kérés, túlcsordulás; szerkesztő stílusváltó → paletta és rajzfelület).
+- Dokumentáció: `docs/SYMBOLS.md`, `docs/CONFIG.md` (HU/EN), README (HU/EN állapotsor), CHANGELOG `[Kiadatlan]`, ROADMAP (Kiegészítések 1.x alatt), galériaképek `docs/img/symbols/gallery-illustrated-{light,dark}.png`.
+- **Ellenőrzés:** `python3 tools/build.py`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (egységtesztek és 708 böngészős ellenőrzés, 0 hiba).
+
+**Nyitva maradt / döntésre vár:**
+- A mintaképen két elem van, amelyhez nincs típus: **vízteres kandalló** és **vízcsap / HMV kifolyó**. Új szimbólumtípus a tulajdonos döntése (ROADMAP-on kívüli bővítés).
+- A Tessera exportot a stílus nem érinti (a kijelző saját rajzot használ).
+- Valós Home Assistantban és falitableten a stílust nem próbáltuk.

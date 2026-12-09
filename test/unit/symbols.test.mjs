@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const src = ["src/symbols/index.js", "src/symbols/kit.js", "src/symbols/heating.js", "src/symbols/library.js", "src/symbols/library3.js", "src/symbols/library4.js", "src/symbols/modern.js"]
+const src = ["src/symbols/index.js", "src/symbols/kit.js", "src/symbols/heating.js", "src/symbols/library.js", "src/symbols/library3.js", "src/symbols/library4.js", "src/symbols/modern.js", "src/symbols/illustrated.js"]
   .map((f) => fs.readFileSync(path.join(root, f), "utf8"))
   .join("\n");
 const ctx = vm.createContext({});
@@ -147,4 +147,35 @@ test("modern style covers all 89 types and obeys safety and colour rules", () =>
   assert.equal((drawM("manifold", { circuits: 6 }).match(/<text /g) || []).length, 6);
   assert.equal(run(`symbolDraw("pump", {}, "flat")`), def("pump").draw({}));
   assert.equal(run(`symbolDraw("pump", {}, "unknown")`), def("pump").draw({}));
+});
+
+test("illustrated style covers all 89 types and obeys safety and colour rules", () => {
+  const drawI = (t, p) => run(`symbolDraw(${JSON.stringify(t)}, ${JSON.stringify(p || {})}, "illustrated")`);
+  assert.equal(ALL.length, 89);
+  for (const type of ALL) {
+    const flat = def(type).draw({});
+    const modern = run(`symbolDraw(${JSON.stringify(type)}, {}, "modern")`);
+    const m = drawI(type);
+    assert.equal(typeof m, "string");
+    assert.ok(m.length > 20, type + " illustrated markup");
+    assert.notEqual(m, flat, type + " illustrated differs from flat");
+    assert.notEqual(m, modern, type + " illustrated differs from modern");
+    assert.ok(!/<script/i.test(m), type);
+    assert.ok(!/\son[a-z]+\s*=/i.test(m), type);
+    assert.ok(!/href/i.test(m), type);
+    assert.ok(!/foreignObject/i.test(m), type);
+    assert.ok(!/url\(/i.test(m), type + " no url()");
+    assert.ok(!/#[0-9a-f]{3,6}\b/i.test(m), type + " hard-coded colour");
+    assert.ok(!/\s(fill|stroke)="var\(/.test(m), type + " var() left in presentation attribute");
+    assert.ok(!/NaN|undefined|Infinity/.test(m), type + " bad number");
+    assert.ok(/var\(--hd-i-/.test(m), type + " uses the illustrated palette");
+  }
+  for (const type of ["pump", "valve_2way", "radiator", "boiler_gas", "buffer_tank", "temp_sensor"]) {
+    assert.match(drawI(type), /--hd-act/, type + " has a state-coloured part");
+  }
+  assert.match(drawI("heat_pump_monoblock"), /class="hd-spin"/, "illustrated heat pump fans spin");
+  assert.match(drawI("fan"), /class="hd-spin"/, "illustrated fan spins");
+  for (const n of [2, 6, 8]) assert.equal((drawI("manifold", { circuits: n }).match(/<text /g) || []).length, n);
+  assert.equal((drawI("manifold", { circuits: 99 }).match(/<text /g) || []).length, 8);
+  assert.equal((drawI("manifold", { circuits: "x" }).match(/<text /g) || []).length, 4);
 });

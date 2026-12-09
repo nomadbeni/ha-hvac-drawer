@@ -4,6 +4,9 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
+### Hozzáadva
+- **Illusztrált szimbólumstílus (`options.symbol_style: "illustrated"`, `src/symbols/illustrated.js`) mind a 89 beépített szimbólumra:** a tulajdonos által mintának adott gépészeti séma hangulatában (saját rajz, nem másolat): világos, finoman árnyalt, lekerekített testek enyhe vetett árnyékkal, kör alakú szivattyú „>” nyíllal, kerek „T”/„P” érzékelőfejek szárral, fém tárolóhengerek tisztítónyílás-peremmel, pirosból kékbe váltó hőcserélő csőkígyó, ventilátoros kültéri egységek forgó lapáttal, falikazán és beltéri egység kijelzővel. A méretek és csatlakozási pontok változatlanok, a stílusok között váltva a csövek nem mozdulnak. Színátmenet `url()` nélkül, áttetsző sávokkal; minden szín CSS-változó (`--hd-i-*`, felülírható: `--hd-symbol-i-*`). Az állapotszín áttetsző tónusként és a szivattyúnyíl, láng, lapát, szelepháromszög színeként jelenik meg; a vékony külső szárak a csonk középtónusával sötét témán is látszanak. Stílusváltó a szerkesztő gyorspanelén és a rajzfelület kártyabeállításainál; HU/EN szótár; galériaképek: `docs/img/symbols/gallery-illustrated-{light,dark}.png`; egység- és böngészős tesztek (390 és 1366 px, világos és sötét).
+
 ## [1.3.1] – 2026-12-09
 
 ### Javítva

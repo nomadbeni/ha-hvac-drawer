@@ -118,6 +118,10 @@ Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont, formátum: `docs/TES
 
 ---
 
+## Kiegészítések 1.x alatt
+
+- [~] Illusztrált szimbólumstílus (`options.symbol_style: "illustrated"`) mind a 89 szimbólumra, a tulajdonos mintaképe alapján (tulajdonosi kérés, 2026-12-09; ág: `feat-illustrated-style`) — független ellenőrzésre vár
+
 ## Ötletek (nem ütemezett)
 
 - Trend mini-grafikon felirat mellett (HA előzményekből)

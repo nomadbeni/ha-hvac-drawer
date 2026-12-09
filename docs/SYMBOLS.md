@@ -142,9 +142,10 @@ Saját rajzú SVG szimbólumok a szabványos európai gépészeti folyamatábra-
 
 ## Szimbólumstílusok (`options.symbol_style`)
 
-A kártya két beépített stílust támogat mind a 89 szimbólumra (a méretek, csatlakozási pontok és szabályok változatlanok maradnak):
+A kártya három beépített stílust támogat mind a 89 szimbólumra (a méretek, csatlakozási pontok és szabályok változatlanok maradnak):
 
 - **`flat` (alapértelmezett):** klasszikus lapos műszaki séma (`src/symbols/kit.js`, `heating.js`, `library.js`, `library3.js`, `library4.js`).
+- **`illustrated`:** illusztrált, finoman árnyalt rajz (`src/symbols/illustrated.js`) a tulajdonos által mintának adott gépészeti séma hangulatában (saját rajz, a mintából semmi nincs átmásolva): világos, lekerekített testek enyhe vetett árnyékkal és bal oldali fénnyel, kör alakú szivattyú „>” nyíllal, kerek „T”/„P”/„FS” érzékelőfej szárral, fém tárolóhenger tisztítónyílás-peremmel, pirosból lilán át kékbe váltó csőkígyó, falikazán és beltéri egység kijelzővel, kültéri egység forgó ventilátorlapáttal (`hd-spin`). Színátmenet helyett egymásra rakott áttetsző sávok (nincs `url()`, nincs `id`), minden szín CSS-változó (`--hd-i-*`, felülírható: `--hd-symbol-i-*`). Az állapotszín (`--hd-act`) az aktív részen (szivattyúnyíl, láng, lapát, szelepháromszög, zsalulap) és áttetsző tónusként a testen jelenik meg; állapot nélkül a tónus a testszínnel egyezik, ezért nem látszik. A testen kívüli vékony szárak a `--hd-stub` középtónusát kapják, hogy sötét témán is látsszanak. Galéria: `docs/img/symbols/gallery-illustrated-light.png`, `gallery-illustrated-dark.png`.
 - **`modern`:** 2.5D rétegzett ipari HMI stílus (`src/symbols/modern.js`) — fémes hatású házak, karimás csőcsatlakozások, sötét süllyesztett kamrák, állapot-LED sávok, rétegzett tárolók és forgó szivattyú-járókerék (`hd-spin`). Kizárólag CSS-változókkal (`--hd-m-*`, felülírható: `--hd-symbol-m-*`) rajzol, `url()` és beégetett színek nélkül.
 
 A stílus a kártya `options.symbol_style` mezőjében vagy a szerkesztő (gyorspanel és rajzfelület Kártya beállításai) stílusváltójában állítható.

@@ -1459,6 +1459,42 @@ def test_symbol_style(browser, base):
     check(not ext, "gallery-modern-dark: no external requests: %s" % (ext,))
     p.close()
 
+    # 1b. Gallery in illustrated style: light and dark, phone and desktop width.
+    for theme in THEMES:
+        for vp in ((390, 844), (1366, 900)):
+            name = "gallery-illustrated-%s-%d" % (theme, vp[0])
+            p = Page(browser, base, vp)
+            p.open("gallery.html", theme=theme, style="illustrated")
+            p.page.wait_for_function("window.galleryReady === true", timeout=15000)
+            info = p.page.evaluate(
+                """() => {
+                const cards = Array.from(document.querySelectorAll('hvac-drawer-card'));
+                let illustrated = 0, syms = 0;
+                for (const c of cards) {
+                  for (const s of c.shadowRoot.querySelectorAll('.sym')) {
+                    syms++;
+                    if (s.innerHTML.indexOf('--hd-i-') >= 0) illustrated++;
+                  }
+                }
+                const hp = cards.find((c) => c.shadowRoot.querySelector('[data-type="heat_pump_monoblock"]'));
+                const fanSpin = hp ? !!hp.shadowRoot.querySelector('[data-type="heat_pump_monoblock"] .hd-spin') : false;
+                return { count: cards.length, syms, illustrated, fanSpin,
+                  overflow: document.documentElement.scrollWidth > window.innerWidth };
+            }"""
+            )
+            check(info["count"] == 89, name + ": renders all 89 symbols")
+            check(info["syms"] == 890 and info["illustrated"] == info["syms"], name + ": every symbol uses the illustrated drawing (%d/%d)" % (info["illustrated"], info["syms"]))
+            check(info["fanSpin"], name + ": heat pump fans spin (.hd-spin)")
+            check(not info["overflow"], name + ": no horizontal overflow")
+            check(not p.errors, name + ": no console/page errors: %s" % (p.errors,))
+            ext = [u for u in p.requests if not u.startswith(base)]
+            check(not ext, name + ": no external requests: %s" % (ext,))
+            if UPDATE and vp[0] == 1366:
+                out = os.path.join(ROOT, "docs", "img", "symbols", "gallery-illustrated-%s.png" % theme)
+                p.page.screenshot(path=out, full_page=True)
+                print("  wrote " + os.path.relpath(out, ROOT))
+            p.close()
+
     # 2. Editor quick panel + studio style switcher updates card and palette live.
     p = Page(browser, base, (1366, 900))
     p.open("harness.html", fixture="hybrid", theme="light", editor="1", lang="hu")
@@ -1480,17 +1516,31 @@ def test_symbol_style(browser, base):
         const sel = ed.shadowRoot.querySelector('.st-props select[data-f="options.symbol_style"]');
         const palPumpModern = !!ed.shadowRoot.querySelector('.pal-item[data-type="pump"] .hd-spin');
         const canvasPumpModern = !!ed.shadowRoot.querySelector('.ed-scene [data-type="pump"] .hd-spin');
-        if (sel) {
+        const hasIllustrated = !!(sel && Array.from(sel.options).some((o) => o.value === 'illustrated'));
+        let palPumpIll = false, canvasPumpIll = false;
+        if (sel && hasIllustrated) {
+          sel.value = 'illustrated';
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          const s2 = ed.shadowRoot.querySelector('.st-props select[data-f="options.symbol_style"]') || sel;
+          const pal = ed.shadowRoot.querySelector('.pal-item[data-type="pump"]');
+          const cv = ed.shadowRoot.querySelector('.ed-scene [data-type="pump"]');
+          palPumpIll = !!pal && pal.innerHTML.indexOf('--hd-i-') >= 0;
+          canvasPumpIll = !!cv && cv.innerHTML.indexOf('--hd-i-') >= 0;
+          s2.value = 'flat';
+          s2.dispatchEvent(new Event('change', { bubbles: true }));
+        } else if (sel) {
           sel.value = 'flat';
           sel.dispatchEvent(new Event('change', { bubbles: true }));
         }
         const palPumpFlat = !ed.shadowRoot.querySelector('.pal-item[data-type="pump"] .hd-spin');
         const canvasPumpFlat = !ed.shadowRoot.querySelector('.ed-scene [data-type="pump"] .hd-spin');
-        return { hasSel: !!sel, palPumpModern, canvasPumpModern, palPumpFlat, canvasPumpFlat };
+        return { hasSel: !!sel, palPumpModern, canvasPumpModern, palPumpFlat, canvasPumpFlat, hasIllustrated, palPumpIll, canvasPumpIll };
     }"""
     )
     check(st_info["hasSel"], "studio card props has options.symbol_style select")
     check(st_info["palPumpModern"] and st_info["canvasPumpModern"], "studio palette and canvas render modern style")
+    check(st_info["hasIllustrated"], "studio style select offers illustrated")
+    check(st_info["palPumpIll"] and st_info["canvasPumpIll"], "studio palette and canvas render illustrated style")
     check(st_info["palPumpFlat"] and st_info["canvasPumpFlat"], "switching back to flat updates palette and canvas")
     check(not p.errors, "editor-symbol-style: no console/page errors: %s" % (p.errors,))
     ext = [u for u in p.requests if not u.startswith(base)]

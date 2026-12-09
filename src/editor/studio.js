@@ -1456,7 +1456,10 @@ class EdStudio {
         "div",
         "io-ts-budget" + (res.bytes.fits ? "" : " over"),
         t(L, res.bytes.fits ? "ed.tessera.budget_ok" : "ed.tessera.budget_over", {
-          schema: res.bytes.schemaBytes,
+          chars: res.bytes.schemaChars,
+          chunks: res.bytes.chunks,
+          maxChunks: res.bytes.maxChunks,
+          chunkChars: res.bytes.chunkChars,
           total: res.bytes.totalOptionBytes,
           max: res.bytes.maxOptionBytes,
         }),
@@ -1494,7 +1497,8 @@ class EdStudio {
       noteEl.textContent = t(L, isTs ? "ed.tessera.note" : "ed.io.note");
       if (isTs) {
         lastTessera = edExportTessera(this.doc);
-        ta.value = lastTessera.schema;
+        // One chunk per line: each line is one item of the Tessera "schema" text list.
+        ta.value = lastTessera.chunks.join("\n");
         renderTesseraPanel(lastTessera);
       } else {
         lastTessera = null;

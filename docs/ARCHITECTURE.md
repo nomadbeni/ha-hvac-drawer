@@ -46,7 +46,7 @@ src/
   editor/            M3: grafikus szerkesztő
     model.js         tiszta függvények: munkapéldány, műveletek, illesztés, csőútvonal, előzmények, paletta
     yaml.js          tiszta függvények: korlátozott YAML-olvasó, YAML/JSON kiírás, import ellenőrzéssel
-    tessera.js       tiszta függvények: Tessera kompakt séma export (`hvac-tessera-v1`, 1280 B korlát, e1–e12) (M5)
+    tessera.js       tiszta függvények: Tessera kompakt séma export (`hvac-tessera-v2`: ≤ 64 karakteres darabok, 1280 B korlát, e1–e12; a `v1` csak értelmezés) (M5)
     styles.js        a szerkesztő stíluslapja
     props.js         tulajdonságpanel (createElement / textContent)
     studio.js        teljes képernyős rajzfelület (<dialog>, mutató- és billentyűkezelés)

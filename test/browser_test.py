@@ -987,7 +987,10 @@ def test_editor_tessera_export(browser, base):
         sel.select_option("tessera")
         ta = p.page.locator("hvac-drawer-card-editor .io textarea")
         val = ta.input_value()
-        check(val.startswith("v1;"), tag + ": compact schema starts with v1; (got %r)" % val[:30])
+        check(val.startswith("v2;r="), tag + ": compact schema starts with v2;r= (got %r)" % val[:30])
+        lines = val.splitlines()
+        check(1 <= len(lines) <= 16 and all(0 < len(x) <= 64 for x in lines),
+              tag + ": schema shown as 1..16 chunks of <= 64 characters (%d)" % len(lines))
         check(ta.evaluate("el => el.readOnly") is True, tag + ": textarea is readOnly in tessera mode")
         panel = p.page.locator("hvac-drawer-card-editor .io-tessera")
         check(panel.is_visible(), tag + ": tessera info panel visible")

@@ -4,6 +4,9 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
+### Módosítva
+- **Tessera kompakt séma `hvac-tessera-v2` (#25):** a séma ≤ 64 karakteres darabokban kerül a Tessera `schema` szöveglistájába (legfeljebb 16 darab; a Tessera szöveges opciója legfeljebb 64 karakter, ezért a `v1` nem jutott el a kijelzőre). A méretkeret a teljes `options` JSON (≤ 1280 B, a darabok idézőjeleivel és vesszőivel együtt); a külön 1023 B sémakorlát megszűnt. Kétkarakteres 36-os koordináták (0–1295, finomabb felbontás, kevesebb bájt), képarány a fejlécben (`v2;r=<szélesség×100/magasság>`), elválasztók nélküli rekordok (`P`, `S`, `L`, `B`). Az `alarm_unavailable` átkerül (`u` jelző szimbólumriasztáson és harangon), ezért az `alarm_unavailable_omitted` figyelmeztetés megszűnt. A csomagból kikerült a `title` (a pluginnak nincs ilyen opciója). A szerkesztő a darabokat soronként mutatja, a `v1`-et már nem exportálja; az `edParseTessera()` a `v1`-et visszafelé kompatibilitásból még értelmezi. Pontos leírás: `docs/TESSERA.md`; közös tesztvektorok a C++ pluginhoz: `test/fixtures/tessera-v2-vectors.json`. **A kijelzőn csak a `v2`-t értelmező pluginnal működik** (tessera-hvac-drawer#2, #4).
+
 ### Javítva
 - **Tessera export: kapcsolás csak kifejezett `toggle` esetén (#22):** az exportáló már nem tesz `t` (toggle) műveletet az alapértelmezett vagy `more-info` szimbólumokra, és `sensor`/`binary_sensor`/`climate`/`water_heater` entitáson sem; `t` csak kifejezett `tap_action: toggle` + `switch`/`fan`/`input_boolean`/`valve` esetén. Nem támogatott művelet (`navigate`, `url`, `perform-action`, nem kapcsolható entitáson kért `toggle`) `unsupported_action`, az elveszett `confirmation` új `confirmation_dropped` figyelmeztetést ad.
 - **Tessera export: attribútumos felirat (#23):** az `attribute`-ot mutató feliratok kimaradnak (`label_attribute_omitted` figyelmeztetés), nem az entitás állapotát jelenítik meg, és entitásrekeszt sem foglalnak.

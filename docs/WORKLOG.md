@@ -637,3 +637,28 @@ Bejegyzés sablon:
 
 **Nyitva maradt:** formátum `v2` (harang kiesés-jelző, szelepállás, attribútumos felirat) külön feladat; tessera-hvac-drawer#6 (megerősítés a pluginban).
 
+## 2026-12-09 – Claude (Anthropic) – m5-tessera-javitasok – Tessera kompakt séma v2 (#25)
+**Állapot:** befejezve (független ellenőrzésre és tulajdonosi jóváhagyásra vár)
+
+**Elkészült:**
+- `src/editor/tessera.js`: új `hvac-tessera-v2` exportáló és értelmező. Fejléc `v2;r=<round(W*100/H)>` (1–9999); koordináták két kisbetűs 36-os jeggyel (0–1295, tengelyenként normálva); rekordok elválasztó nélkül: `P<med><xxyy>…[,flow]`, `S<kind><xxyy><rot>[,eIdx[,act[,alarmIdx[,u]]]]`, `L<xxyy><eIdx>[,prec[,unit]]`, `B<xxyy><idx…>[,u]`. A séma 64 karakteres darabokra vágva (`tesseraChunk`, kódpont-biztos), `options = { schema: [darabok], e1…e12 }`, `title` nélkül. Keret: teljes `options` JSON ≤ 1280 B és ≤ 16 darab (a v1 1023 B-os korlátja megszűnt); a ritkítási sorrend változatlan. Az `alarm_unavailable` exportálva (`u`), az `alarm_unavailable_omitted` figyelmeztetés és szövege törölve. A mértékegységből a szóköz is törlődik (darabhatáron ne legyen levágható szóköz). `edParseTessera()` darablistát vagy szöveget fogad, `v2`-t és örökölt `v1`-et értelmez.
+- `src/editor/studio.js`, `src/i18n.js`: a Tessera nézet soronként egy darabot mutat; keretkijelzés karakter/darab/bájt (HU/EN); `over_budget` a darabszámot is mutatja.
+- `test/fixtures/tessera-v2-vectors.json`: közös tesztvektorok (4 export: kézzel ellenőrzött 1:1-es, széles képarány + opcionális mezők, többdarabos, `examples/hybrid-heating.yaml`; 27 hibás bemenet hibakóddal). Újragenerálás csak szándékos formátumváltozás után: `UPDATE_TESSERA_VECTORS=1 node --test test/unit/tessera.test.mjs`.
+- `test/unit/tessera.test.mjs`: v2-re átírt és új tesztek (vektorok, elfogadási teszt a hibrid példára: 10 darab, mind ≤ 64 karakter, 1043 B ≤ 1280 B; képarány, base36, darabolás, v1 visszafelé kompatibilitás); `test/browser_test.py`: `v2;r=` kezdet és ≤ 16 × 64 karakteres sorok.
+- `docs/TESSERA.md` (v2 nyelvtan, fejléc, darabolás, koordináták és léptékezés, hibakódok, tesztvektorok, v1 örökölt), `docs/ARCHITECTURE.md`, `README.md` (v2 említés), `CHANGELOG.md`, `dist/` újraépítve.
+- Ellenőrzés: `python tools/build.py`, `python tools/check.py` (minden szabály zöld), `python tools/test.py` (140 egységteszt, 652 böngészős ellenőrzés, 0 hiba).
+
+**Döntések:** képarány decimálisan, századokban (`r=267` = 2,67:1), a hívó javaslata szerint; a darabhatár rekord közepére is eshet (a plugin elválasztó nélkül fűz össze, így jobb a kihasználtság). Szelepállás (`position`) nem került a formátumba: a plugin leírója nem kéri a `current_position` attribútumot, ez új attribútum-jogosultságot igényelne; marad a `position_omitted` figyelmeztetés.
+
+**A pluginnak (`nomadbeni/tessera-hvac-drawer`) meg kell valósítania:**
+- `tessera-plugin.yaml`: `schema` opció `kind: text`, `multiple: 16`; a beolvasás a listaelemeket sorrendben, elválasztó nélkül fűzi össze (egyetlen szöveget egy darabnak tekint).
+- `v2` értelmező a `docs/TESSERA.md` 4. pontja szerint (hibakódok ugyanazok), kapacitások változatlanok (24/24/16/6, 8 pont/cső).
+- Egységes léptékű, középre igazított rajzolás az `r` alapján, ugyanazzal a leképezéssel a hit-testben (tessera-hvac-drawer#4).
+- `u` jelző: szimbólumriasztásnál és harangnál az `unavailable`/`unknown` állapot is riaszt.
+- C++ egységtesztek a `test/fixtures/tessera-v2-vectors.json` alapján (`expect.options.schema` → `expect.parsed`, `parse_errors`).
+- A `v1` támogatás a pluginból elhagyható (a kártya már nem exportálja).
+
+**Nyitva maradt / döntésre vár:**
+- Ellenőrizni kell a Tessera Screen Managerben, hogy a `multiple` szöveglista az `options` JSON-ban valóban szöveg-tömbként (`"schema": ["…", "…"]`) érkezik-e; ha más alakban, az exportáló `tesseraBuildOptionsObj()` és a mérés igazítandó.
+- Próba valós Tessera kijelzőn (ROADMAP M5, tulajdonos).
+- A hibrid példa 23 entitásából csak 12 fér a csempébe (`entity_limit`): ez a Tessera korlátja, nem a formátumé.

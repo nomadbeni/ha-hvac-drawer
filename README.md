@@ -20,7 +20,7 @@ Egyedi Lovelace kártya, amellyel gépészeti folyamatábrát (fűtés, hűtés,
 - **Grafikus szerkesztő (M3, v0.3.0):** teljes képernyős rajzfelület a kártya szerkesztőablakából: szimbólumpaletta, húzd-és-ejtsd, derékszögű csőrajzolás rács- és csatlakozásipont-illesztéssel, tulajdonságpanel entitásválasztóval, visszavonás, YAML/JSON import–export, érintéssel és billentyűzettel is. Leírás: [docs/CONFIG.md 16.](docs/CONFIG.md#16-grafikus-szerkesztő).
 
 ![A rajzszerkesztő (kitalált adatok)](docs/img/editor-light.png)
-- **Tessera kijelzők (M5, v0.5.0):** kompakt séma export (`hvac-tessera-v1`, 1280 B korlát, `e1`–`e12` kiosztás) a szerkesztőből a külön tárolóban elérhető natív LVGL Tessera pluginhez ([`tessera-hvac-drawer`](https://github.com/nomadbeni/tessera-hvac-drawer), leírás: [docs/TESSERA.md](docs/TESSERA.md)).
+- **Tessera kijelzők (M5, v0.5.0):** kompakt séma export (`hvac-tessera-v2`: ≤ 64 karakteres darabok, 1280 B korlát, `e1`–`e12` kiosztás) a szerkesztőből a külön tárolóban elérhető natív LVGL Tessera pluginhez ([`tessera-hvac-drawer`](https://github.com/nomadbeni/tessera-hvac-drawer), leírás: [docs/TESSERA.md](docs/TESSERA.md)).
 - Világos és sötét HA téma, magyar és angol felület, billentyűzettel és képernyőolvasóval is kezelhető. Nincs külső hálózati kérés.
 
 ## Telepítés
@@ -89,7 +89,7 @@ A képek kitalált adatokkal készültek. A hozzájuk tartozó teljes konfigurá
 | [ROADMAP.md](ROADMAP.md) | Ütemterv, mérföldkövek, állapot |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Felépítés, konfigurációs séma, döntések |
 | [docs/SYMBOLS.md](docs/SYMBOLS.md) | Szimbólumkönyvtár |
-| [docs/TESSERA.md](docs/TESSERA.md) | Tessera ESP32 kijelzők – kompakt séma specifikáció (`hvac-tessera-v1`) |
+| [docs/TESSERA.md](docs/TESSERA.md) | Tessera ESP32 kijelzők – kompakt séma specifikáció (`hvac-tessera-v2`, örökölt `v1`) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Hibajelentés, ötlet, közreműködés |
 | [AGENTS.md](AGENTS.md) | Szabályok a fejlesztő MI-ügynököknek |
 | [docs/REVIEW.md](docs/REVIEW.md) | A független ellenőrzés rendje |

@@ -780,3 +780,13 @@ Bejegyzés sablon:
 - P3-1: a `water_tap` fogantyúja a `flat` és a `modern` stílusban is a csonk középtónusú szárát (`--hd-stub`) és kitöltött, körvonalas fogantyút kapott, sötét kártyán is látszik (mint az `illustrated` változatban).
 - P3-2: a fenti bejegyzésben az egységtesztek száma javítva 147-re (a `tools/test.py` ennyit futtat; a korábbi 148 egy másik futtatási mód száma volt).
 - Ellenőrzés: `python3 tools/build.py`, `python3 tools/check.py`, `python3 tools/test.py` (147 egységteszt, 708 böngészős ellenőrzés, 0 hiba).
+
+## 2026-12-09 – Claude (Anthropic) – main – v1.4.0 kiadás
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- PR #31 (illusztrált szimbólumstílus; `docs/reviews/kiadatlan-2026-12-09-pr31.md`: elfogadva az utóellenőrzés után) és PR #32 (vízteres kandalló, vízcsap; `docs/reviews/kiadatlan-2026-12-09-pr32.md`: elfogadva megjegyzésekkel, a két P3 javítva) zöld CI után beolvasztva.
+- Verziószám `1.4.0` (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.4.0] – 2026-12-09`), `README.md` (HU/EN állapot: 91 szimbólum, három stílus; a PR #31 ellenőrzésének H4 pontja itt rendezve), ROADMAP.
+- GitHub Release `v1.4.0` a `dist/ha-hvac-drawer.js` csatolmánnyal.
+
+**Nyitva maradt:** valós Home Assistantban és falitableten az illusztrált stílus és a két új szimbólum nincs kipróbálva (tulajdonos).

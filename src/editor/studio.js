@@ -1447,6 +1447,60 @@ class EdStudio {
       return b;
     };
     let lastTessera = null;
+    let previewSize = "2x2";
+    const SVGNS = "http://www.w3.org/2000/svg";
+    const svgEl = (name, attrs, text) => {
+      const el = document.createElementNS(SVGNS, name);
+      for (const k of Object.keys(attrs || {})) el.setAttribute(k, String(attrs[k]));
+      if (text != null) el.textContent = text;
+      return el;
+    };
+    // Live preview of the compact schema (pure model: tesseraPreviewModel); SVG built with DOM calls only.
+    const renderTesseraPreview = (res) => {
+      const box = edNode("div", "box io-ts-prev");
+      box.appendChild(edNode("div", "cap", t(L, "ed.tessera.preview_title")));
+      const sizes = [["2x2", "2 × 2"], ["3x2", "3 × 2"], ["4x3", "4 × 3"], ["full", t(L, "ed.tessera.preview_full")]];
+      box.appendChild(edSelectField(t(L, "ed.tessera.preview_size"), previewSize, sizes, (v) => {
+        previewSize = v;
+        renderTesseraPanel(res);
+      }, "io.tessera_preview_size"));
+      const parsed = edParseTessera(res.chunks);
+      const model = tesseraPreviewModel(parsed, previewSize, res.entities);
+      if (!model.ok) {
+        box.appendChild(edNode("div", "ed-muted", t(L, "ed.tessera.preview_error")));
+        return box;
+      }
+      const svg = svgEl("svg", { viewBox: "0 0 " + model.width + " " + model.height, width: model.width, height: model.height, role: "img", "aria-label": t(L, "ed.tessera.preview_title") });
+      svg.appendChild(svgEl("rect", { class: "pv-frame", x: model.frame.x, y: model.frame.y, width: model.frame.w, height: model.frame.h }));
+      for (const it of model.items) {
+        if (it.type === "pipe") {
+          svg.appendChild(svgEl("polyline", { class: "pv-pipe", "data-med": it.med, points: it.points.map((q) => q.join(",")).join(" ") }));
+        }
+      }
+      for (const it of model.items) {
+        if (it.type === "symbol") {
+          const g = svgEl("g", { class: "pv-symbol" + (it.tappable ? " tappable" : ""), transform: "translate(" + it.x + " " + it.y + ")" });
+          g.appendChild(svgEl("rect", { class: "pv-sym" + (it.tappable ? " pv-tap" : ""), x: -it.w / 2, y: -it.h / 2, width: it.w, height: it.h, rx: 2, transform: "rotate(" + it.rot + ")" }));
+          g.appendChild(svgEl("text", { class: "pv-txt" }, it.kind));
+          svg.appendChild(g);
+        } else if (it.type === "label") {
+          svg.appendChild(svgEl("text", { class: "pv-lbl", x: it.x, y: it.y }, it.text));
+        } else if (it.type === "bell") {
+          const g = svgEl("g", { class: "pv-bellg", transform: "translate(" + it.x + " " + it.y + ")" });
+          g.appendChild(svgEl("circle", { class: "pv-bell", r: it.r }));
+          g.appendChild(svgEl("text", { class: "pv-txt" }, "!"));
+          svg.appendChild(g);
+        }
+      }
+      box.appendChild(svg);
+      box.appendChild(edNode("div", "ed-muted", t(L, "ed.tessera.preview_tappable", { count: model.tappable })));
+      const om = tesseraPreviewOmitted(normalizeConfig(this.doc || {}).config, parsed);
+      const omTotal = om.pipes + om.symbols + om.labels + om.bells + om.texts;
+      const omEl = edNode("div", omTotal ? "io-ts-omitted" : "ed-muted", omTotal ? t(L, "ed.tessera.preview_omitted", om) : t(L, "ed.tessera.preview_none_omitted"));
+      box.appendChild(omEl);
+      box.appendChild(edNode("div", "ed-muted", t(L, "ed.tessera.preview_note")));
+      return box;
+    };
     let fileBtn = null;
     let importBtn = null;
     const noteEl = edNode("div", "ed-muted", t(L, "ed.io.note"));
@@ -1487,6 +1541,7 @@ class EdStudio {
         entBox.appendChild(ul);
       }
       tsBox.appendChild(entBox);
+      tsBox.appendChild(renderTesseraPreview(res));
     };
     const exportNow = () => {
       const isTs = fmtSel.value === "tessera";

@@ -998,6 +998,20 @@ def test_editor_tessera_export(browser, base):
         check("/ 1280 B" in budget_txt, tag + ": byte budget shown: %r" % budget_txt)
         slots = panel.locator(".io-ts-slot").all_text_contents()
         check(len(slots) >= 1 and slots[0] == "e1", tag + ": entity slots listed: %s" % slots[:4])
+        # live preview (#27): SVG in the assumed tile size, size selector, tappable/omitted info
+        prev = panel.locator(".io-ts-prev")
+        check(prev.is_visible(), tag + ": preview visible")
+        svg = prev.locator("svg")
+        check(svg.get_attribute("viewBox") == "0 0 248 248", tag + ": 2x2 preview viewBox (%s)" % svg.get_attribute("viewBox"))
+        check(prev.locator("polyline.pv-pipe").count() >= 1 and prev.locator("g.pv-symbol").count() >= 1,
+              tag + ": preview draws pipes and symbols")
+        prev.locator('select[data-f="io.tessera_preview_size"]').select_option("4x3")
+        check(panel.locator(".io-ts-prev svg").get_attribute("viewBox") == "0 0 504 376", tag + ": 4x3 preview viewBox")
+        panel.locator('.io-ts-prev select[data-f="io.tessera_preview_size"]').select_option("full")
+        check(panel.locator(".io-ts-prev svg").get_attribute("viewBox") == "0 0 480 320", tag + ": full preview viewBox")
+        check(panel.locator(".io-ts-prev svg").evaluate("el => el.getBoundingClientRect().width") > 50, tag + ": preview has size")
+        stroke = panel.locator(".io-ts-prev polyline.pv-pipe").first.evaluate("el => getComputedStyle(el).stroke")
+        check(stroke and stroke != "none", tag + ": preview pipe stroke themed (%s)" % stroke)
         # Switching back to YAML hides tessera panel and unlocks textarea
         sel.select_option("yaml")
         check(not panel.is_visible(), tag + ": tessera panel hidden in yaml mode")

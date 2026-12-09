@@ -867,3 +867,88 @@ function edParseTessera(schema) {
   if (str === "v2" || str.startsWith("v2;")) return tesseraParseV2(str);
   return TESSERA_ERR("bad_version");
 }
+
+// ---- Live preview (pure): parsed compact schema -> simple SVG description --------------
+// Mirrors the plugin mapping of docs/TESSERA.md 4.4: one uniform scale, centred
+// (letterbox), X = ox + x / 1295 * dw with dw / dh = r / 100. Assumed (not measured)
+// tile geometry: one tile unit is 120 x 120 px with an 8 px gap between tiles, so an
+// N x M tile is (N * 120 + (N - 1) * 8) x (M * 120 + (M - 1) * 8); "full" is a
+// 480 x 320 px landscape screen. Symbol boxes use a nominal size of 9 % of the shorter
+// drawing side (min 14 px); the real plugin glyph size may differ.
+const TESSERA_PREVIEW_TILE_PX = 120;
+const TESSERA_PREVIEW_GAP_PX = 8;
+const TESSERA_PREVIEW_SIZES = Object.freeze({
+  "2x2": { cols: 2, rows: 2 },
+  "3x2": { cols: 3, rows: 2 },
+  "4x3": { cols: 4, rows: 3 },
+  full: { w: 480, h: 320 },
+});
+
+function tesseraPreviewSizePx(sizeKey) {
+  const s = Object.prototype.hasOwnProperty.call(TESSERA_PREVIEW_SIZES, sizeKey) ? TESSERA_PREVIEW_SIZES[sizeKey] : TESSERA_PREVIEW_SIZES["2x2"];
+  if (s.w) return { w: s.w, h: s.h };
+  return {
+    w: s.cols * TESSERA_PREVIEW_TILE_PX + (s.cols - 1) * TESSERA_PREVIEW_GAP_PX,
+    h: s.rows * TESSERA_PREVIEW_TILE_PX + (s.rows - 1) * TESSERA_PREVIEW_GAP_PX,
+  };
+}
+
+// parsed: result of edParseTessera() (v2, ok). entities: optional [{slot, entity}] for labels.
+function tesseraPreviewModel(parsed, sizeKey, entities) {
+  const size = tesseraPreviewSizePx(sizeKey);
+  if (!parsed || !parsed.ok || parsed.version !== 2) return { ok: false, error: parsed && parsed.error ? parsed.error : "bad_version", width: size.w, height: size.h };
+  const aspect = parsed.ratio / 100;
+  let dw = size.w;
+  let dh = dw / aspect;
+  if (dh > size.h) {
+    dh = size.h;
+    dw = dh * aspect;
+  }
+  const ox = (size.w - dw) / 2;
+  const oy = (size.h - dh) / 2;
+  const X = (v) => Math.round((ox + (v / TESSERA_COORD_MAX) * dw) * 10) / 10;
+  const Y = (v) => Math.round((oy + (v / TESSERA_COORD_MAX) * dh) * 10) / 10;
+  const box = Math.max(14, Math.round(Math.min(dw, dh) * 0.09));
+  const slotName = (i) => {
+    const e = (entities || []).find((x) => x.slot === "e" + (i + 1));
+    return e ? e.entity : "e" + (i + 1);
+  };
+  const items = [];
+  for (const p of parsed.pipes) {
+    items.push({ type: "pipe", med: p.med, points: p.pts.map((q) => [X(q[0]), Y(q[1])]) });
+  }
+  for (const s of parsed.symbols) {
+    items.push({ type: "symbol", kind: s.kind, x: X(s.x), y: Y(s.y), w: box, h: box, rot: s.rot * 90, tappable: s.act === "t", alarm: s.alarmIdx >= 0 });
+  }
+  for (const l of parsed.labels) {
+    items.push({ type: "label", x: X(l.x), y: Y(l.y), text: slotName(l.eIdx) + (l.unit ? " " + l.unit : "") });
+  }
+  for (const b of parsed.bells) {
+    items.push({ type: "bell", x: X(b.x), y: Y(b.y), r: Math.round(box / 2) });
+  }
+  return {
+    ok: true,
+    width: size.w,
+    height: size.h,
+    frame: { x: Math.round(ox * 10) / 10, y: Math.round(oy * 10) / 10, w: Math.round(dw * 10) / 10, h: Math.round(dh * 10) / 10 },
+    box,
+    items,
+    tappable: items.filter((i) => i.type === "symbol" && i.tappable).length,
+  };
+}
+
+// Counts of source elements that did not reach the compact schema (pruning, capacity,
+// omitted entity domain/attribute, free texts). Pipes are compared by count (a long pipe
+// may be split into several segments, so this is a lower bound).
+function tesseraPreviewOmitted(cfg, parsed) {
+  const n = (a) => (Array.isArray(a) ? a.length : 0);
+  const d = (src, got) => Math.max(0, src - got);
+  const ok = parsed && parsed.ok;
+  return {
+    pipes: d(n(cfg && cfg.pipes), ok ? parsed.pipes.length : 0),
+    symbols: d(n(cfg && cfg.symbols), ok ? parsed.symbols.length : 0),
+    labels: d(n(cfg && cfg.labels), ok ? parsed.labels.length : 0),
+    bells: d(n(cfg && cfg.bells), ok ? parsed.bells.length : 0),
+    texts: n(cfg && cfg.texts),
+  };
+}

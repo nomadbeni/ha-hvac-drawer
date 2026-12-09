@@ -593,6 +593,14 @@ Object.assign(I18N.hu, {
   "ed.io.note": "Legfeljebb 512 KiB. YAML horgony, alias, tag és több dokumentum nem támogatott. A „type” sor megmarad.",
   "ed.tessera.budget_ok": "Séma: {chars} karakter, {chunks} / {maxChunks} darab (darabonként ≤ {chunkChars} karakter) · Összesen: {total} / {max} B (befér a Tessera korlátba)",
   "ed.tessera.budget_over": "Séma: {chars} karakter, {chunks} / {maxChunks} darab (darabonként ≤ {chunkChars} karakter) · Összesen: {total} / {max} B (túllépi a Tessera korlátját!)",
+  "ed.tessera.preview_title": "Élő előnézet (becsült csempeméret)",
+  "ed.tessera.preview_size": "Méret",
+  "ed.tessera.preview_full": "Teljes képernyő",
+  "ed.tessera.preview_note": "Becsült méretek: egy csempe 120 × 120 px, 8 px közzel; teljes képernyő 480 × 320 px. A szimbólumdobozok névleges méretűek, a valódi plugin rajza eltérhet.",
+  "ed.tessera.preview_tappable": "{count} érinthető szimbólum (szaggatott keret)",
+  "ed.tessera.preview_omitted": "Kimaradt: {pipes} cső, {symbols} szimbólum, {labels} felirat, {bells} harang, {texts} szöveg.",
+  "ed.tessera.preview_none_omitted": "Nem maradt ki elem.",
+  "ed.tessera.preview_error": "Az előnézet nem rajzolható (hibás séma).",
   "ed.tessera.entities_title": "Entitás-kiosztás a Tessera csempéhez (e1–e12)",
   "ed.tessera.no_entities": "Nincs kötött entitás a rajzon.",
   "ed.tessera.note": "A fenti kompakt séma (hvac-tessera-v2) minden sora egy darab: a Tessera HVAC plugin „schema” listájába soronként, sorrendben egy-egy elemként másold be, majd állítsd be az e1–e12 entitásokat az alábbi táblázat alapján. A „Letöltés” a teljes JSON csomagot menti. A Tessera export csak egyirányú (importáláshoz használj YAML-t vagy JSON-t).",
@@ -857,6 +865,14 @@ Object.assign(I18N.en, {
   "ed.io.note": "At most 512 KiB. YAML anchors, aliases, tags and multiple documents are not supported. The “type” line is kept.",
   "ed.tessera.budget_ok": "Schema: {chars} characters, {chunks} / {maxChunks} chunks (≤ {chunkChars} characters each) · Total: {total} / {max} B (fits within Tessera limit)",
   "ed.tessera.budget_over": "Schema: {chars} characters, {chunks} / {maxChunks} chunks (≤ {chunkChars} characters each) · Total: {total} / {max} B (exceeds the Tessera limit!)",
+  "ed.tessera.preview_title": "Live preview (estimated tile size)",
+  "ed.tessera.preview_size": "Size",
+  "ed.tessera.preview_full": "Full screen",
+  "ed.tessera.preview_note": "Estimated sizes: one tile is 120 × 120 px with an 8 px gap; full screen is 480 × 320 px. Symbol boxes have a nominal size; the real plugin glyphs may differ.",
+  "ed.tessera.preview_tappable": "{count} tappable symbol(s) (dashed outline)",
+  "ed.tessera.preview_omitted": "Omitted: {pipes} pipe(s), {symbols} symbol(s), {labels} label(s), {bells} bell(s), {texts} text(s).",
+  "ed.tessera.preview_none_omitted": "No element was omitted.",
+  "ed.tessera.preview_error": "The preview cannot be drawn (invalid schema).",
   "ed.tessera.entities_title": "Entity slot mapping for Tessera tile (e1–e12)",
   "ed.tessera.no_entities": "No bound entities in the drawing.",
   "ed.tessera.note": "Each line of the compact schema above (hvac-tessera-v2) is one chunk: paste them in order, one line per item, into the Tessera HVAC plugin “schema” list, then bind e1–e12 according to the list below. “Download” saves the complete JSON bundle. Tessera export is one-way (use YAML or JSON to import).",
@@ -6809,6 +6825,91 @@ function edParseTessera(schema) {
   return TESSERA_ERR("bad_version");
 }
 
+// ---- Live preview (pure): parsed compact schema -> simple SVG description --------------
+// Mirrors the plugin mapping of docs/TESSERA.md 4.4: one uniform scale, centred
+// (letterbox), X = ox + x / 1295 * dw with dw / dh = r / 100. Assumed (not measured)
+// tile geometry: one tile unit is 120 x 120 px with an 8 px gap between tiles, so an
+// N x M tile is (N * 120 + (N - 1) * 8) x (M * 120 + (M - 1) * 8); "full" is a
+// 480 x 320 px landscape screen. Symbol boxes use a nominal size of 9 % of the shorter
+// drawing side (min 14 px); the real plugin glyph size may differ.
+const TESSERA_PREVIEW_TILE_PX = 120;
+const TESSERA_PREVIEW_GAP_PX = 8;
+const TESSERA_PREVIEW_SIZES = Object.freeze({
+  "2x2": { cols: 2, rows: 2 },
+  "3x2": { cols: 3, rows: 2 },
+  "4x3": { cols: 4, rows: 3 },
+  full: { w: 480, h: 320 },
+});
+
+function tesseraPreviewSizePx(sizeKey) {
+  const s = Object.prototype.hasOwnProperty.call(TESSERA_PREVIEW_SIZES, sizeKey) ? TESSERA_PREVIEW_SIZES[sizeKey] : TESSERA_PREVIEW_SIZES["2x2"];
+  if (s.w) return { w: s.w, h: s.h };
+  return {
+    w: s.cols * TESSERA_PREVIEW_TILE_PX + (s.cols - 1) * TESSERA_PREVIEW_GAP_PX,
+    h: s.rows * TESSERA_PREVIEW_TILE_PX + (s.rows - 1) * TESSERA_PREVIEW_GAP_PX,
+  };
+}
+
+// parsed: result of edParseTessera() (v2, ok). entities: optional [{slot, entity}] for labels.
+function tesseraPreviewModel(parsed, sizeKey, entities) {
+  const size = tesseraPreviewSizePx(sizeKey);
+  if (!parsed || !parsed.ok || parsed.version !== 2) return { ok: false, error: parsed && parsed.error ? parsed.error : "bad_version", width: size.w, height: size.h };
+  const aspect = parsed.ratio / 100;
+  let dw = size.w;
+  let dh = dw / aspect;
+  if (dh > size.h) {
+    dh = size.h;
+    dw = dh * aspect;
+  }
+  const ox = (size.w - dw) / 2;
+  const oy = (size.h - dh) / 2;
+  const X = (v) => Math.round((ox + (v / TESSERA_COORD_MAX) * dw) * 10) / 10;
+  const Y = (v) => Math.round((oy + (v / TESSERA_COORD_MAX) * dh) * 10) / 10;
+  const box = Math.max(14, Math.round(Math.min(dw, dh) * 0.09));
+  const slotName = (i) => {
+    const e = (entities || []).find((x) => x.slot === "e" + (i + 1));
+    return e ? e.entity : "e" + (i + 1);
+  };
+  const items = [];
+  for (const p of parsed.pipes) {
+    items.push({ type: "pipe", med: p.med, points: p.pts.map((q) => [X(q[0]), Y(q[1])]) });
+  }
+  for (const s of parsed.symbols) {
+    items.push({ type: "symbol", kind: s.kind, x: X(s.x), y: Y(s.y), w: box, h: box, rot: s.rot * 90, tappable: s.act === "t", alarm: s.alarmIdx >= 0 });
+  }
+  for (const l of parsed.labels) {
+    items.push({ type: "label", x: X(l.x), y: Y(l.y), text: slotName(l.eIdx) + (l.unit ? " " + l.unit : "") });
+  }
+  for (const b of parsed.bells) {
+    items.push({ type: "bell", x: X(b.x), y: Y(b.y), r: Math.round(box / 2) });
+  }
+  return {
+    ok: true,
+    width: size.w,
+    height: size.h,
+    frame: { x: Math.round(ox * 10) / 10, y: Math.round(oy * 10) / 10, w: Math.round(dw * 10) / 10, h: Math.round(dh * 10) / 10 },
+    box,
+    items,
+    tappable: items.filter((i) => i.type === "symbol" && i.tappable).length,
+  };
+}
+
+// Counts of source elements that did not reach the compact schema (pruning, capacity,
+// omitted entity domain/attribute, free texts). Pipes are compared by count (a long pipe
+// may be split into several segments, so this is a lower bound).
+function tesseraPreviewOmitted(cfg, parsed) {
+  const n = (a) => (Array.isArray(a) ? a.length : 0);
+  const d = (src, got) => Math.max(0, src - got);
+  const ok = parsed && parsed.ok;
+  return {
+    pipes: d(n(cfg && cfg.pipes), ok ? parsed.pipes.length : 0),
+    symbols: d(n(cfg && cfg.symbols), ok ? parsed.symbols.length : 0),
+    labels: d(n(cfg && cfg.labels), ok ? parsed.labels.length : 0),
+    bells: d(n(cfg && cfg.bells), ok ? parsed.bells.length : 0),
+    texts: n(cfg && cfg.texts),
+  };
+}
+
 // ---- src/render/styles.js ----
 // Card stylesheet. Colours come from Home Assistant theme variables with fallbacks.
 // Animations live only inside a no-preference media query and only without .no-anim.
@@ -8030,6 +8131,15 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 .io-ts-list { margin: 4px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; }
 .io-ts-list li { display: flex; gap: 6px; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
 .io-ts-slot { font-family: monospace; font-weight: 700; min-width: 28px; color: var(--primary-color, #03a9f4); }
+.io-ts-prev svg { display: block; max-width: 100%; height: auto; background: var(--card-background-color, #fff); border: 1px solid var(--divider-color, #d0d0d0); border-radius: 6px; }
+.io-ts-prev .pv-pipe { fill: none; stroke: var(--primary-text-color, #212121); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.7; }
+.io-ts-prev .pv-sym { fill: var(--secondary-background-color, #eee); stroke: var(--primary-text-color, #212121); stroke-width: 1.2; }
+.io-ts-prev .pv-tap { stroke: var(--primary-color, #03a9f4); stroke-width: 2; stroke-dasharray: 3 2; }
+.io-ts-prev .pv-txt { fill: var(--primary-text-color, #212121); font-size: 8px; text-anchor: middle; dominant-baseline: central; }
+.io-ts-prev .pv-lbl { fill: var(--primary-text-color, #212121); font-size: 9px; font-family: monospace; }
+.io-ts-prev .pv-bell { fill: var(--warning-color, #ffa600); stroke: var(--primary-text-color, #212121); stroke-width: 1; }
+.io-ts-prev .pv-frame { fill: none; stroke: var(--divider-color, #999); stroke-dasharray: 2 3; }
+.io-ts-omitted { color: var(--error-color, #db4437); font-size: 12px; }
 .io-ts-warns { margin: 0; padding-left: 18px; color: var(--error-color, #db4437); font-size: 12px; }
 .help { position: absolute; inset: 0; z-index: 5; background: var(--card-background-color, #fff); color: var(--primary-text-color, #212121); padding: 12px 16px; overflow: auto; box-sizing: border-box; }
 .help-inner { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
@@ -10113,6 +10223,60 @@ class EdStudio {
       return b;
     };
     let lastTessera = null;
+    let previewSize = "2x2";
+    const SVGNS = "http://www.w3.org/2000/svg";
+    const svgEl = (name, attrs, text) => {
+      const el = document.createElementNS(SVGNS, name);
+      for (const k of Object.keys(attrs || {})) el.setAttribute(k, String(attrs[k]));
+      if (text != null) el.textContent = text;
+      return el;
+    };
+    // Live preview of the compact schema (pure model: tesseraPreviewModel); SVG built with DOM calls only.
+    const renderTesseraPreview = (res) => {
+      const box = edNode("div", "box io-ts-prev");
+      box.appendChild(edNode("div", "cap", t(L, "ed.tessera.preview_title")));
+      const sizes = [["2x2", "2 × 2"], ["3x2", "3 × 2"], ["4x3", "4 × 3"], ["full", t(L, "ed.tessera.preview_full")]];
+      box.appendChild(edSelectField(t(L, "ed.tessera.preview_size"), previewSize, sizes, (v) => {
+        previewSize = v;
+        renderTesseraPanel(res);
+      }, "io.tessera_preview_size"));
+      const parsed = edParseTessera(res.chunks);
+      const model = tesseraPreviewModel(parsed, previewSize, res.entities);
+      if (!model.ok) {
+        box.appendChild(edNode("div", "ed-muted", t(L, "ed.tessera.preview_error")));
+        return box;
+      }
+      const svg = svgEl("svg", { viewBox: "0 0 " + model.width + " " + model.height, width: model.width, height: model.height, role: "img", "aria-label": t(L, "ed.tessera.preview_title") });
+      svg.appendChild(svgEl("rect", { class: "pv-frame", x: model.frame.x, y: model.frame.y, width: model.frame.w, height: model.frame.h }));
+      for (const it of model.items) {
+        if (it.type === "pipe") {
+          svg.appendChild(svgEl("polyline", { class: "pv-pipe", "data-med": it.med, points: it.points.map((q) => q.join(",")).join(" ") }));
+        }
+      }
+      for (const it of model.items) {
+        if (it.type === "symbol") {
+          const g = svgEl("g", { class: "pv-symbol" + (it.tappable ? " tappable" : ""), transform: "translate(" + it.x + " " + it.y + ")" });
+          g.appendChild(svgEl("rect", { class: "pv-sym" + (it.tappable ? " pv-tap" : ""), x: -it.w / 2, y: -it.h / 2, width: it.w, height: it.h, rx: 2, transform: "rotate(" + it.rot + ")" }));
+          g.appendChild(svgEl("text", { class: "pv-txt" }, it.kind));
+          svg.appendChild(g);
+        } else if (it.type === "label") {
+          svg.appendChild(svgEl("text", { class: "pv-lbl", x: it.x, y: it.y }, it.text));
+        } else if (it.type === "bell") {
+          const g = svgEl("g", { class: "pv-bellg", transform: "translate(" + it.x + " " + it.y + ")" });
+          g.appendChild(svgEl("circle", { class: "pv-bell", r: it.r }));
+          g.appendChild(svgEl("text", { class: "pv-txt" }, "!"));
+          svg.appendChild(g);
+        }
+      }
+      box.appendChild(svg);
+      box.appendChild(edNode("div", "ed-muted", t(L, "ed.tessera.preview_tappable", { count: model.tappable })));
+      const om = tesseraPreviewOmitted(normalizeConfig(this.doc || {}).config, parsed);
+      const omTotal = om.pipes + om.symbols + om.labels + om.bells + om.texts;
+      const omEl = edNode("div", omTotal ? "io-ts-omitted" : "ed-muted", omTotal ? t(L, "ed.tessera.preview_omitted", om) : t(L, "ed.tessera.preview_none_omitted"));
+      box.appendChild(omEl);
+      box.appendChild(edNode("div", "ed-muted", t(L, "ed.tessera.preview_note")));
+      return box;
+    };
     let fileBtn = null;
     let importBtn = null;
     const noteEl = edNode("div", "ed-muted", t(L, "ed.io.note"));
@@ -10153,6 +10317,7 @@ class EdStudio {
         entBox.appendChild(ul);
       }
       tsBox.appendChild(entBox);
+      tsBox.appendChild(renderTesseraPreview(res));
     };
     const exportNow = () => {
       const isTs = fmtSel.value === "tessera";

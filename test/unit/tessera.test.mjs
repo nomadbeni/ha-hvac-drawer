@@ -582,3 +582,33 @@ test("tessera v2: chunking never splits a code point and the 64-character limit 
   assert.ok(out.chunks.length <= 16);
   assert.equal(out.bytes.fits, true);
 });
+
+test("tessera preview: uniform centred scale from r, base36 coordinates, tappable and omitted", () => {
+  // 1295 x 1295 canvas -> r=100: square drawing centred in a wide 'full' screen (480 x 320).
+  const parsed = M.edParseTessera(["v2;r=100;Ps0000zz00;Spu10201,0,t;L2s5k2,1,°C;Bzzzz1,u"]);
+  assert.ok(parsed.ok);
+  const m = M.tesseraPreviewModel(parsed, "full", [{ slot: "e1", entity: "switch.a" }, { slot: "e2", entity: "sensor.b" }, { slot: "e3", entity: "sensor.c" }]);
+  assert.ok(m.ok);
+  assert.deepEqual([m.width, m.height], [480, 320]);
+  assert.deepEqual(m.frame, { x: 80, y: 0, w: 320, h: 320 });
+  const pipe = m.items.find((i) => i.type === "pipe");
+  assert.deepEqual(pipe.points, [[80, 0], [400, 0]]);
+  const sym = m.items.find((i) => i.type === "symbol");
+  assert.equal(sym.kind, "pu");
+  assert.equal(sym.rot, 90);
+  assert.equal(sym.tappable, true);
+  assert.equal(m.tappable, 1);
+  const bell = m.items.find((i) => i.type === "bell");
+  assert.deepEqual([bell.x, bell.y], [400, 320]);
+  const lbl = m.items.find((i) => i.type === "label");
+  assert.equal(lbl.text, "sensor.c °C");
+  // tile sizes
+  assert.deepEqual(M.tesseraPreviewSizePx("2x2"), { w: 248, h: 248 });
+  assert.deepEqual(M.tesseraPreviewSizePx("4x3"), { w: 504, h: 376 });
+  // wide drawing (r=300) in a 2x2 tile: full width, letterboxed vertically
+  const w = M.tesseraPreviewModel(M.edParseTessera(["v2;r=300;Ps0000zz00"]), "2x2");
+  assert.ok(Math.abs(w.frame.h - 248 / 3) < 0.1 && Math.abs(w.frame.y - (248 - 248 / 3) / 2) < 0.1);
+  assert.equal(M.tesseraPreviewModel({ ok: false, error: "x" }, "2x2").ok, false);
+  const om = M.tesseraPreviewOmitted({ pipes: [1, 2], symbols: [1, 2, 3], labels: [], bells: [1], texts: [1] }, parsed);
+  assert.deepEqual(om, { pipes: 1, symbols: 2, labels: 0, bells: 0, texts: 1 });
+});

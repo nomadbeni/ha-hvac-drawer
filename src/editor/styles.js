@@ -116,6 +116,15 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 .io-ts-list { margin: 4px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; }
 .io-ts-list li { display: flex; gap: 6px; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
 .io-ts-slot { font-family: monospace; font-weight: 700; min-width: 28px; color: var(--primary-color, #03a9f4); }
+.io-ts-prev svg { display: block; max-width: 100%; height: auto; background: var(--card-background-color, #fff); border: 1px solid var(--divider-color, #d0d0d0); border-radius: 6px; }
+.io-ts-prev .pv-pipe { fill: none; stroke: var(--primary-text-color, #212121); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.7; }
+.io-ts-prev .pv-sym { fill: var(--secondary-background-color, #eee); stroke: var(--primary-text-color, #212121); stroke-width: 1.2; }
+.io-ts-prev .pv-tap { stroke: var(--primary-color, #03a9f4); stroke-width: 2; stroke-dasharray: 3 2; }
+.io-ts-prev .pv-txt { fill: var(--primary-text-color, #212121); font-size: 8px; text-anchor: middle; dominant-baseline: central; }
+.io-ts-prev .pv-lbl { fill: var(--primary-text-color, #212121); font-size: 9px; font-family: monospace; }
+.io-ts-prev .pv-bell { fill: var(--warning-color, #ffa600); stroke: var(--primary-text-color, #212121); stroke-width: 1; }
+.io-ts-prev .pv-frame { fill: none; stroke: var(--divider-color, #999); stroke-dasharray: 2 3; }
+.io-ts-omitted { color: var(--error-color, #db4437); font-size: 12px; }
 .io-ts-warns { margin: 0; padding-left: 18px; color: var(--error-color, #db4437); font-size: 12px; }
 .help { position: absolute; inset: 0; z-index: 5; background: var(--card-background-color, #fff); color: var(--primary-text-color, #212121); padding: 12px 16px; overflow: auto; box-sizing: border-box; }
 .help-inner { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }

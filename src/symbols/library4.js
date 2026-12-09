@@ -356,7 +356,8 @@
       return (
         `<path d="M9 15H5Q3 15 3 17V22" fill="none" stroke="${LN}" stroke-width="4.4" stroke-linecap="round"/>` +
         `<path d="M9 15H5Q3 15 3 17V22" fill="none" stroke="${BD}" stroke-width="2.4" stroke-linecap="round"/>` +
-        `<path d="M15 15V7M10 6.5H20" stroke="${LN}" stroke-width="1.6" stroke-linecap="round"/>` +
+        `<path d="M15 15V8" stroke="var(--hd-stub)" stroke-width="1.6"/>` +
+        `<rect x="10" y="5.2" width="10" height="3" rx="1.5" fill="${BD}" stroke="${LN}" stroke-width=".9"/>` +
         `<rect x="9" y="10" width="11" height="10" rx="2.5" fill="${c}" stroke="${LN}" stroke-width="1.2"/>` +
         `<circle cx="3" cy="26.5" r="1.8" fill="${K.water}" stroke="${LN}" stroke-width=".6"/>`
       );

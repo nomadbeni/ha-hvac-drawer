@@ -770,6 +770,13 @@ Bejegyzés sablon:
 - Bejegyzés: `src/i18n.js` (HU/EN), `src/editor/model.js` (paletta: hőtermelő, illetve szivattyú/szelep), `src/editor/tessera.js` (`bo`, `v2`), `docs/TESSERA.md` kategóriatábla, `docs/SYMBOLS.md` (5. készlet), `docs/CONFIG.md` (csatlakozási pontok, darabszám), `docs/GUIDE.md` (darabszám), `test/gallery.html`.
 - Tesztek: típuslisták és darabszámok 89 → 91 (egység és böngészős); a csonk–port teszt és a stílusok biztonsági tesztje az új típusokra is fut. Galériaképek (lapos és illusztrált, világos/sötét) újragenerálva; a `modern` galériáról nincs kép a tárolóban.
 - A ROADMAP-ben az illusztrált stílus (PR #31, beolvasztva) `[x]`.
-- Ellenőrzés: `python3 tools/build.py`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (148 egységteszt, 708 böngészős ellenőrzés, 0 hiba).
+- Ellenőrzés: `python3 tools/build.py`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (147 egységteszt, 708 böngészős ellenőrzés, 0 hiba).
 
 **Nyitva maradt:** a README darabszáma (89) és állapotsora a v1.4.0 kiadás verzióemelésével frissül. A Tessera C++ plugin a két új típust a meglévő `bo`/`v2` kategóriával rajzolja, plugin-módosítás nem kell.
+
+## 2026-12-09 – Claude (Anthropic) – feat-fireplace-tap – Ellenőrzési megjegyzések (PR #32)
+**Állapot:** befejezve
+
+- P3-1: a `water_tap` fogantyúja a `flat` és a `modern` stílusban is a csonk középtónusú szárát (`--hd-stub`) és kitöltött, körvonalas fogantyút kapott, sötét kártyán is látszik (mint az `illustrated` változatban).
+- P3-2: a fenti bejegyzésben az egységtesztek száma javítva 147-re (a `tools/test.py` ennyit futtat; a korábbi 148 egy másik futtatási mód száma volt).
+- Ellenőrzés: `python3 tools/build.py`, `python3 tools/check.py`, `python3 tools/test.py` (147 egységteszt, 708 böngészős ellenőrzés, 0 hiba).

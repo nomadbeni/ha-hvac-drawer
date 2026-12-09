@@ -1246,7 +1246,8 @@
       flangeH(15, 0, 1, 6, 6) +
       `<path d="M-6 0H-10Q-12 0 -12 2V7" fill="none" stroke="${LN}" stroke-width="5" stroke-linecap="round"/>` +
       `<path d="M-6 0H-10Q-12 0 -12 2V7" fill="none" stroke="${MID}" stroke-width="3" stroke-linecap="round"/>` +
-      `<path d="M0 -4V-9M-5 -9.5H5" stroke="${LN}" stroke-width="1.8" stroke-linecap="round"/>` +
+      `<path d="M0 -4V-8.5" stroke="var(--hd-stub)" stroke-width="1.8"/>` +
+      `<rect x="-5" y="-11" width="10" height="3" rx="1.5" fill="${HI}" stroke="${LN}" stroke-width=".9"/>` +
       at(-6, -5, mBox(13, 10, 3, MID)) +
       ledBar(-4, -1.5, 9, 3, c) +
       `<circle cx="-12" cy="11.5" r="1.8" fill="${CYAN}"/>`

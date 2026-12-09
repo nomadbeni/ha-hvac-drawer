@@ -600,6 +600,8 @@ Object.assign(I18N.hu, {
   "ed.tessera.preview_tappable": "{count} érinthető szimbólum (szaggatott keret)",
   "ed.tessera.preview_omitted": "Kimaradt: {pipes} cső, {symbols} szimbólum, {labels} felirat, {bells} harang, {texts} szöveg.",
   "ed.tessera.preview_none_omitted": "Nem maradt ki elem.",
+  "ed.tessera.preview_show_omitted": "Kimaradt elemek mutatása",
+  "ed.tessera.preview_legend": "Jelmagyarázat: szaggatott, halvány körvonal és × jel = a kijelzőn nem megjelenő elem (kimaradt vagy ritkított); folytonos vonal = megjelenő elem.",
   "ed.tessera.preview_error": "Az előnézet nem rajzolható (hibás séma).",
   "ed.tessera.entities_title": "Entitás-kiosztás a Tessera csempéhez (e1–e12)",
   "ed.tessera.no_entities": "Nincs kötött entitás a rajzon.",
@@ -872,6 +874,8 @@ Object.assign(I18N.en, {
   "ed.tessera.preview_tappable": "{count} tappable symbol(s) (dashed outline)",
   "ed.tessera.preview_omitted": "Omitted: {pipes} pipe(s), {symbols} symbol(s), {labels} label(s), {bells} bell(s), {texts} text(s).",
   "ed.tessera.preview_none_omitted": "No element was omitted.",
+  "ed.tessera.preview_show_omitted": "Show omitted elements",
+  "ed.tessera.preview_legend": "Legend: dashed, faint outline and an × mark = element that does not appear on the display (omitted or pruned); solid line = element shown.",
   "ed.tessera.preview_error": "The preview cannot be drawn (invalid schema).",
   "ed.tessera.entities_title": "Entity slot mapping for Tessera tile (e1–e12)",
   "ed.tessera.no_entities": "No bound entities in the drawing.",
@@ -6404,7 +6408,8 @@ function edExportTessera(rawConfig) {
   let alarmWhenCount = 0;
   let labelAttributeCount = 0;
   const pipes = [];
-  for (const p of cfg.pipes) {
+  for (let pi = 0; pi < cfg.pipes.length; pi++) {
+    const p = cfg.pipes[pi];
     if (p.color || p.dashed === true || p.width !== 6) pipeStyleOmittedCount++;
     const rawPts = (p.points || []).map((pt) => [tesseraNormCoord(pt[0], W), tesseraNormCoord(pt[1], H)]);
     const pts = tesseraSimplifyNormPoints(rawPts);
@@ -6412,12 +6417,13 @@ function edExportTessera(rawConfig) {
     const med = Object.prototype.hasOwnProperty.call(TESSERA_MEDIUM_CODE, p.medium) ? TESSERA_MEDIUM_CODE[p.medium] : "n";
     const flowIdx = p.flow && Object.prototype.hasOwnProperty.call(entityMap, p.flow) ? entityMap[p.flow] : -1;
     for (const seg of tesseraSplitPipePoints(pts)) {
-      pipes.push({ med, pts: seg, flowIdx });
+      pipes.push({ med, pts: seg, flowIdx, src: pi });
     }
   }
 
   const symbols = [];
-  for (const s of cfg.symbols) {
+  for (let si = 0; si < cfg.symbols.length; si++) {
+    const s = cfg.symbols[si];
     const kind = tesseraSymbolKind(s.type);
     if (kind === "cu") customCount++;
     if (s.type === "valve_4way") valve4WayCount++;
@@ -6433,6 +6439,7 @@ function edExportTessera(rawConfig) {
     const act = eIdx >= 0 ? tesseraActionCode(s) : "n";
     if (act === "t" && tesseraHasConfirmation(s)) confirmationDroppedCount++;
     symbols.push({
+      src: si,
       kind,
       x: tesseraNormCoord(s.x, W),
       y: tesseraNormCoord(s.y, H),
@@ -6446,7 +6453,8 @@ function edExportTessera(rawConfig) {
 
   const labels = [];
   let labelPrefixOmittedCount = 0;
-  for (const l of cfg.labels) {
+  for (let li = 0; li < cfg.labels.length; li++) {
+    const l = cfg.labels[li];
     if (tesseraHasSecondaryAction(l)) secondaryActionCount++;
     if (Array.isArray(l.state_rules) && l.state_rules.length) stateRulesCount++;
     if (l.entity && l.attribute) {
@@ -6459,6 +6467,7 @@ function edExportTessera(rawConfig) {
     if (typeof l.prefix === "string" && l.prefix.length > 0) labelPrefixOmittedCount++;
     const prec = typeof l.precision === "number" && Number.isFinite(l.precision) ? clamp(Math.round(l.precision), 0, 4) : null;
     labels.push({
+      src: li,
       x: tesseraNormCoord(l.x, W),
       y: tesseraNormCoord(l.y, H),
       eIdx,
@@ -6468,7 +6477,8 @@ function edExportTessera(rawConfig) {
   }
 
   const bells = [];
-  for (const b of cfg.bells) {
+  for (let bi = 0; bi < cfg.bells.length; bi++) {
+    const b = cfg.bells[bi];
     if (tesseraHasSecondaryAction(b)) secondaryActionCount++;
     if (tesseraHasAlarmWhen(b)) alarmWhenCount++;
     const idxs = [];
@@ -6479,6 +6489,7 @@ function edExportTessera(rawConfig) {
     }
     if (!idxs.length) continue;
     bells.push({
+      src: bi,
       x: tesseraNormCoord(b.x, W),
       y: tesseraNormCoord(b.y, H),
       eIdxs: idxs,
@@ -6653,7 +6664,21 @@ function edExportTessera(rawConfig) {
       fits,
     },
     warnings,
+    // Source (config) indices of the elements that reached the schema; a pipe counts as kept
+    // when at least one of its segments did. Used by the preview to find the omitted ones.
+    kept: {
+      pipes: tesseraUniqueSrc(curPipes),
+      symbols: tesseraUniqueSrc(curSymbols),
+      labels: tesseraUniqueSrc(curLabels),
+      bells: tesseraUniqueSrc(curBells),
+    },
   };
+}
+
+function tesseraUniqueSrc(list) {
+  const out = [];
+  for (const it of list) if (out.indexOf(it.src) < 0) out.push(it.src);
+  return out;
 }
 
 // Legacy hvac-tessera-v1 parser (parse only; mirrors the v1 C++ parser limits).
@@ -6852,7 +6877,8 @@ function tesseraPreviewSizePx(sizeKey) {
 }
 
 // parsed: result of edParseTessera() (v2, ok). entities: optional [{slot, entity}] for labels.
-function tesseraPreviewModel(parsed, sizeKey, entities) {
+// kept: optional result.kept of edExportTessera + cfg: the normalized config (ghost layer of omitted elements).
+function tesseraPreviewModel(parsed, sizeKey, entities, cfg, kept) {
   const size = tesseraPreviewSizePx(sizeKey);
   if (!parsed || !parsed.ok || parsed.version !== 2) return { ok: false, error: parsed && parsed.error ? parsed.error : "bad_version", width: size.w, height: size.h };
   const aspect = parsed.ratio / 100;
@@ -6884,8 +6910,10 @@ function tesseraPreviewModel(parsed, sizeKey, entities) {
   for (const b of parsed.bells) {
     items.push({ type: "bell", x: X(b.x), y: Y(b.y), r: Math.round(box / 2) });
   }
+  const ghosts = cfg && kept ? tesseraOmittedGhosts(cfg, kept, X, Y, box) : [];
   return {
     ok: true,
+    ghosts,
     width: size.w,
     height: size.h,
     frame: { x: Math.round(ox * 10) / 10, y: Math.round(oy * 10) / 10, w: Math.round(dw * 10) / 10, h: Math.round(dh * 10) / 10 },
@@ -6895,18 +6923,54 @@ function tesseraPreviewModel(parsed, sizeKey, entities) {
   };
 }
 
+// Ghost items for source elements that did not reach the compact schema, in the same
+// coordinate mapping as the exported ones (X/Y from the model). Pure (no DOM).
+// kept: { pipes, symbols, labels, bells } = source indices that were exported.
+function tesseraOmittedGhosts(cfg, kept, X, Y, box) {
+  const W = (cfg.canvas && cfg.canvas.width) || 1200;
+  const H = (cfg.canvas && cfg.canvas.height) || 700;
+  const has = (arr, i) => Array.isArray(arr) && arr.indexOf(i) >= 0;
+  const px = (v) => X(tesseraNormCoord(v, W));
+  const py = (v) => Y(tesseraNormCoord(v, H));
+  const ghosts = [];
+  (cfg.pipes || []).forEach((p, i) => {
+    if (has(kept.pipes, i)) return;
+    const pts = tesseraSimplifyNormPoints((p.points || []).map((pt) => [tesseraNormCoord(pt[0], W), tesseraNormCoord(pt[1], H)]));
+    if (pts.length < 2) return;
+    ghosts.push({ type: "pipe", points: pts.map((q) => [X(q[0]), Y(q[1])]) });
+  });
+  (cfg.symbols || []).forEach((s, i) => {
+    if (has(kept.symbols, i)) return;
+    ghosts.push({ type: "symbol", kind: tesseraSymbolKind(s.type), x: px(s.x), y: py(s.y), w: box, h: box, rot: tesseraRotStep(s.rotation) * 90 });
+  });
+  (cfg.labels || []).forEach((l, i) => {
+    if (has(kept.labels, i)) return;
+    ghosts.push({ type: "label", x: px(l.x), y: py(l.y), text: String(l.entity || l.id || "") });
+  });
+  (cfg.bells || []).forEach((b, i) => {
+    if (has(kept.bells, i)) return;
+    ghosts.push({ type: "bell", x: px(b.x), y: py(b.y), r: Math.round(box / 2) });
+  });
+  (cfg.texts || []).forEach((tx) => {
+    ghosts.push({ type: "text", x: px(tx.x), y: py(tx.y), text: String(tx.text || "") });
+  });
+  return ghosts;
+}
+
 // Counts of source elements that did not reach the compact schema (pruning, capacity,
-// omitted entity domain/attribute, free texts). Pipes are compared by count (a long pipe
-// may be split into several segments, so this is a lower bound).
-function tesseraPreviewOmitted(cfg, parsed) {
+// omitted entity domain/attribute, free texts). With `kept` (edExportTessera().kept) the
+// counts are exact per config element; without it pipes are compared by segment count
+// (a lower bound, since a long pipe may be split into several segments).
+function tesseraPreviewOmitted(cfg, parsed, kept) {
   const n = (a) => (Array.isArray(a) ? a.length : 0);
   const d = (src, got) => Math.max(0, src - got);
   const ok = parsed && parsed.ok;
+  const got = (key, fallback) => (kept && Array.isArray(kept[key]) ? kept[key].length : fallback);
   return {
-    pipes: d(n(cfg && cfg.pipes), ok ? parsed.pipes.length : 0),
-    symbols: d(n(cfg && cfg.symbols), ok ? parsed.symbols.length : 0),
-    labels: d(n(cfg && cfg.labels), ok ? parsed.labels.length : 0),
-    bells: d(n(cfg && cfg.bells), ok ? parsed.bells.length : 0),
+    pipes: d(n(cfg && cfg.pipes), ok ? got("pipes", parsed.pipes.length) : 0),
+    symbols: d(n(cfg && cfg.symbols), ok ? got("symbols", parsed.symbols.length) : 0),
+    labels: d(n(cfg && cfg.labels), ok ? got("labels", parsed.labels.length) : 0),
+    bells: d(n(cfg && cfg.bells), ok ? got("bells", parsed.bells.length) : 0),
     texts: n(cfg && cfg.texts),
   };
 }
@@ -8139,6 +8203,10 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 .io-ts-prev .pv-txt { fill: var(--primary-text-color, #212121); font-size: 8px; text-anchor: middle; dominant-baseline: central; }
 .io-ts-prev .pv-lbl { fill: var(--primary-text-color, #212121); font-size: 9px; font-family: monospace; }
 .io-ts-prev .pv-bell { fill: var(--warning-color, #ffa600); stroke: var(--primary-text-color, #212121); stroke-width: 1; }
+.io-ts-prev .pv-ghost { fill: none; stroke: var(--secondary-text-color, #727272); stroke-width: 1.2; stroke-dasharray: 4 2; opacity: 0.55; }
+.io-ts-prev .pv-gpipe { stroke-width: 2; stroke-linecap: round; }
+.io-ts-prev .pv-gtxt { fill: var(--secondary-text-color, #727272); stroke: none; stroke-dasharray: none; font-size: 9px; font-family: monospace; }
+.io-ts-prev .pv-gx { fill: none; stroke: var(--error-color, #db4437); stroke-width: 1.5; opacity: 0.8; }
 .io-ts-prev .pv-frame { fill: none; stroke: var(--divider-color, #999); stroke-dasharray: 2 3; }
 .io-ts-omitted { color: var(--error-color, #db4437); font-size: 12px; }
 .io-ts-warns { margin: 0; padding-left: 18px; color: var(--error-color, #db4437); font-size: 12px; }
@@ -10225,6 +10293,7 @@ class EdStudio {
     };
     let lastTessera = null;
     let previewSize = "2x2";
+    let showOmitted = true;
     const SVGNS = "http://www.w3.org/2000/svg";
     const svgEl = (name, attrs, text) => {
       const el = document.createElementNS(SVGNS, name);
@@ -10241,14 +10310,44 @@ class EdStudio {
         previewSize = v;
         renderTesseraPanel(res);
       }, "io.tessera_preview_size"));
+      box.appendChild(edCheckField(t(L, "ed.tessera.preview_show_omitted"), showOmitted, (v) => {
+        showOmitted = !!v;
+        renderTesseraPanel(res);
+      }, "io.tessera_preview_omitted"));
       const parsed = edParseTessera(res.chunks);
-      const model = tesseraPreviewModel(parsed, previewSize, res.entities);
+      const cfgNorm = normalizeConfig(this.doc || {}).config;
+      const model = tesseraPreviewModel(parsed, previewSize, res.entities, cfgNorm, res.kept);
       if (!model.ok) {
         box.appendChild(edNode("div", "ed-muted", t(L, "ed.tessera.preview_error")));
         return box;
       }
       const svg = svgEl("svg", { viewBox: "0 0 " + model.width + " " + model.height, width: model.width, height: model.height, role: "img", "aria-label": t(L, "ed.tessera.preview_title") });
       svg.appendChild(svgEl("rect", { class: "pv-frame", x: model.frame.x, y: model.frame.y, width: model.frame.w, height: model.frame.h }));
+      if (showOmitted) {
+        // Ghost layer: omitted source elements (dashed, faint, with a cross mark: not colour-only).
+        const gl = svgEl("g", { class: "pv-ghosts" });
+        const cross = (cx, cy, r) => {
+          const c = svgEl("path", { class: "pv-gx", d: "M" + (cx - r) + " " + (cy - r) + "L" + (cx + r) + " " + (cy + r) + "M" + (cx + r) + " " + (cy - r) + "L" + (cx - r) + " " + (cy + r) });
+          return c;
+        };
+        for (const g of model.ghosts) {
+          if (g.type === "pipe") {
+            gl.appendChild(svgEl("polyline", { class: "pv-ghost pv-gpipe", points: g.points.map((q) => q.join(",")).join(" ") }));
+            const mid = g.points[Math.floor(g.points.length / 2)];
+            gl.appendChild(cross(mid[0], mid[1], 3));
+          } else if (g.type === "symbol") {
+            gl.appendChild(svgEl("rect", { class: "pv-ghost pv-gsym", x: g.x - g.w / 2, y: g.y - g.h / 2, width: g.w, height: g.h, rx: 2, transform: "rotate(" + g.rot + " " + g.x + " " + g.y + ")" }));
+            gl.appendChild(cross(g.x, g.y, g.w / 4));
+          } else if (g.type === "bell") {
+            gl.appendChild(svgEl("circle", { class: "pv-ghost pv-gsym", cx: g.x, cy: g.y, r: g.r }));
+            gl.appendChild(cross(g.x, g.y, g.r / 2));
+          } else {
+            gl.appendChild(svgEl("text", { class: "pv-gtxt", x: g.x, y: g.y }, "\u00d7 " + g.text));
+            gl.appendChild(svgEl("line", { class: "pv-ghost", x1: g.x, y1: g.y + 2, x2: g.x + (g.text.length + 2) * 5.4, y2: g.y + 2 }));
+          }
+        }
+        svg.appendChild(gl);
+      }
       for (const it of model.items) {
         if (it.type === "pipe") {
           svg.appendChild(svgEl("polyline", { class: "pv-pipe", "data-med": it.med, points: it.points.map((q) => q.join(",")).join(" ") }));
@@ -10271,10 +10370,11 @@ class EdStudio {
       }
       box.appendChild(svg);
       box.appendChild(edNode("div", "ed-muted", t(L, "ed.tessera.preview_tappable", { count: model.tappable })));
-      const om = tesseraPreviewOmitted(normalizeConfig(this.doc || {}).config, parsed);
+      const om = tesseraPreviewOmitted(cfgNorm, parsed, res.kept);
       const omTotal = om.pipes + om.symbols + om.labels + om.bells + om.texts;
       const omEl = edNode("div", omTotal ? "io-ts-omitted" : "ed-muted", omTotal ? t(L, "ed.tessera.preview_omitted", om) : t(L, "ed.tessera.preview_none_omitted"));
       box.appendChild(omEl);
+      if (showOmitted) box.appendChild(edNode("div", "ed-muted io-ts-legend", t(L, "ed.tessera.preview_legend")));
       box.appendChild(edNode("div", "ed-muted", t(L, "ed.tessera.preview_note")));
       return box;
     };

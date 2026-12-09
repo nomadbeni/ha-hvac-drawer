@@ -447,7 +447,8 @@ function edExportTessera(rawConfig) {
   let alarmWhenCount = 0;
   let labelAttributeCount = 0;
   const pipes = [];
-  for (const p of cfg.pipes) {
+  for (let pi = 0; pi < cfg.pipes.length; pi++) {
+    const p = cfg.pipes[pi];
     if (p.color || p.dashed === true || p.width !== 6) pipeStyleOmittedCount++;
     const rawPts = (p.points || []).map((pt) => [tesseraNormCoord(pt[0], W), tesseraNormCoord(pt[1], H)]);
     const pts = tesseraSimplifyNormPoints(rawPts);
@@ -455,12 +456,13 @@ function edExportTessera(rawConfig) {
     const med = Object.prototype.hasOwnProperty.call(TESSERA_MEDIUM_CODE, p.medium) ? TESSERA_MEDIUM_CODE[p.medium] : "n";
     const flowIdx = p.flow && Object.prototype.hasOwnProperty.call(entityMap, p.flow) ? entityMap[p.flow] : -1;
     for (const seg of tesseraSplitPipePoints(pts)) {
-      pipes.push({ med, pts: seg, flowIdx });
+      pipes.push({ med, pts: seg, flowIdx, src: pi });
     }
   }
 
   const symbols = [];
-  for (const s of cfg.symbols) {
+  for (let si = 0; si < cfg.symbols.length; si++) {
+    const s = cfg.symbols[si];
     const kind = tesseraSymbolKind(s.type);
     if (kind === "cu") customCount++;
     if (s.type === "valve_4way") valve4WayCount++;
@@ -476,6 +478,7 @@ function edExportTessera(rawConfig) {
     const act = eIdx >= 0 ? tesseraActionCode(s) : "n";
     if (act === "t" && tesseraHasConfirmation(s)) confirmationDroppedCount++;
     symbols.push({
+      src: si,
       kind,
       x: tesseraNormCoord(s.x, W),
       y: tesseraNormCoord(s.y, H),
@@ -489,7 +492,8 @@ function edExportTessera(rawConfig) {
 
   const labels = [];
   let labelPrefixOmittedCount = 0;
-  for (const l of cfg.labels) {
+  for (let li = 0; li < cfg.labels.length; li++) {
+    const l = cfg.labels[li];
     if (tesseraHasSecondaryAction(l)) secondaryActionCount++;
     if (Array.isArray(l.state_rules) && l.state_rules.length) stateRulesCount++;
     if (l.entity && l.attribute) {
@@ -502,6 +506,7 @@ function edExportTessera(rawConfig) {
     if (typeof l.prefix === "string" && l.prefix.length > 0) labelPrefixOmittedCount++;
     const prec = typeof l.precision === "number" && Number.isFinite(l.precision) ? clamp(Math.round(l.precision), 0, 4) : null;
     labels.push({
+      src: li,
       x: tesseraNormCoord(l.x, W),
       y: tesseraNormCoord(l.y, H),
       eIdx,
@@ -511,7 +516,8 @@ function edExportTessera(rawConfig) {
   }
 
   const bells = [];
-  for (const b of cfg.bells) {
+  for (let bi = 0; bi < cfg.bells.length; bi++) {
+    const b = cfg.bells[bi];
     if (tesseraHasSecondaryAction(b)) secondaryActionCount++;
     if (tesseraHasAlarmWhen(b)) alarmWhenCount++;
     const idxs = [];
@@ -522,6 +528,7 @@ function edExportTessera(rawConfig) {
     }
     if (!idxs.length) continue;
     bells.push({
+      src: bi,
       x: tesseraNormCoord(b.x, W),
       y: tesseraNormCoord(b.y, H),
       eIdxs: idxs,
@@ -696,7 +703,21 @@ function edExportTessera(rawConfig) {
       fits,
     },
     warnings,
+    // Source (config) indices of the elements that reached the schema; a pipe counts as kept
+    // when at least one of its segments did. Used by the preview to find the omitted ones.
+    kept: {
+      pipes: tesseraUniqueSrc(curPipes),
+      symbols: tesseraUniqueSrc(curSymbols),
+      labels: tesseraUniqueSrc(curLabels),
+      bells: tesseraUniqueSrc(curBells),
+    },
   };
+}
+
+function tesseraUniqueSrc(list) {
+  const out = [];
+  for (const it of list) if (out.indexOf(it.src) < 0) out.push(it.src);
+  return out;
 }
 
 // Legacy hvac-tessera-v1 parser (parse only; mirrors the v1 C++ parser limits).
@@ -895,7 +916,8 @@ function tesseraPreviewSizePx(sizeKey) {
 }
 
 // parsed: result of edParseTessera() (v2, ok). entities: optional [{slot, entity}] for labels.
-function tesseraPreviewModel(parsed, sizeKey, entities) {
+// kept: optional result.kept of edExportTessera + cfg: the normalized config (ghost layer of omitted elements).
+function tesseraPreviewModel(parsed, sizeKey, entities, cfg, kept) {
   const size = tesseraPreviewSizePx(sizeKey);
   if (!parsed || !parsed.ok || parsed.version !== 2) return { ok: false, error: parsed && parsed.error ? parsed.error : "bad_version", width: size.w, height: size.h };
   const aspect = parsed.ratio / 100;
@@ -927,8 +949,10 @@ function tesseraPreviewModel(parsed, sizeKey, entities) {
   for (const b of parsed.bells) {
     items.push({ type: "bell", x: X(b.x), y: Y(b.y), r: Math.round(box / 2) });
   }
+  const ghosts = cfg && kept ? tesseraOmittedGhosts(cfg, kept, X, Y, box) : [];
   return {
     ok: true,
+    ghosts,
     width: size.w,
     height: size.h,
     frame: { x: Math.round(ox * 10) / 10, y: Math.round(oy * 10) / 10, w: Math.round(dw * 10) / 10, h: Math.round(dh * 10) / 10 },
@@ -938,18 +962,54 @@ function tesseraPreviewModel(parsed, sizeKey, entities) {
   };
 }
 
+// Ghost items for source elements that did not reach the compact schema, in the same
+// coordinate mapping as the exported ones (X/Y from the model). Pure (no DOM).
+// kept: { pipes, symbols, labels, bells } = source indices that were exported.
+function tesseraOmittedGhosts(cfg, kept, X, Y, box) {
+  const W = (cfg.canvas && cfg.canvas.width) || 1200;
+  const H = (cfg.canvas && cfg.canvas.height) || 700;
+  const has = (arr, i) => Array.isArray(arr) && arr.indexOf(i) >= 0;
+  const px = (v) => X(tesseraNormCoord(v, W));
+  const py = (v) => Y(tesseraNormCoord(v, H));
+  const ghosts = [];
+  (cfg.pipes || []).forEach((p, i) => {
+    if (has(kept.pipes, i)) return;
+    const pts = tesseraSimplifyNormPoints((p.points || []).map((pt) => [tesseraNormCoord(pt[0], W), tesseraNormCoord(pt[1], H)]));
+    if (pts.length < 2) return;
+    ghosts.push({ type: "pipe", points: pts.map((q) => [X(q[0]), Y(q[1])]) });
+  });
+  (cfg.symbols || []).forEach((s, i) => {
+    if (has(kept.symbols, i)) return;
+    ghosts.push({ type: "symbol", kind: tesseraSymbolKind(s.type), x: px(s.x), y: py(s.y), w: box, h: box, rot: tesseraRotStep(s.rotation) * 90 });
+  });
+  (cfg.labels || []).forEach((l, i) => {
+    if (has(kept.labels, i)) return;
+    ghosts.push({ type: "label", x: px(l.x), y: py(l.y), text: String(l.entity || l.id || "") });
+  });
+  (cfg.bells || []).forEach((b, i) => {
+    if (has(kept.bells, i)) return;
+    ghosts.push({ type: "bell", x: px(b.x), y: py(b.y), r: Math.round(box / 2) });
+  });
+  (cfg.texts || []).forEach((tx) => {
+    ghosts.push({ type: "text", x: px(tx.x), y: py(tx.y), text: String(tx.text || "") });
+  });
+  return ghosts;
+}
+
 // Counts of source elements that did not reach the compact schema (pruning, capacity,
-// omitted entity domain/attribute, free texts). Pipes are compared by count (a long pipe
-// may be split into several segments, so this is a lower bound).
-function tesseraPreviewOmitted(cfg, parsed) {
+// omitted entity domain/attribute, free texts). With `kept` (edExportTessera().kept) the
+// counts are exact per config element; without it pipes are compared by segment count
+// (a lower bound, since a long pipe may be split into several segments).
+function tesseraPreviewOmitted(cfg, parsed, kept) {
   const n = (a) => (Array.isArray(a) ? a.length : 0);
   const d = (src, got) => Math.max(0, src - got);
   const ok = parsed && parsed.ok;
+  const got = (key, fallback) => (kept && Array.isArray(kept[key]) ? kept[key].length : fallback);
   return {
-    pipes: d(n(cfg && cfg.pipes), ok ? parsed.pipes.length : 0),
-    symbols: d(n(cfg && cfg.symbols), ok ? parsed.symbols.length : 0),
-    labels: d(n(cfg && cfg.labels), ok ? parsed.labels.length : 0),
-    bells: d(n(cfg && cfg.bells), ok ? parsed.bells.length : 0),
+    pipes: d(n(cfg && cfg.pipes), ok ? got("pipes", parsed.pipes.length) : 0),
+    symbols: d(n(cfg && cfg.symbols), ok ? got("symbols", parsed.symbols.length) : 0),
+    labels: d(n(cfg && cfg.labels), ok ? got("labels", parsed.labels.length) : 0),
+    bells: d(n(cfg && cfg.bells), ok ? got("bells", parsed.bells.length) : 0),
     texts: n(cfg && cfg.texts),
   };
 }

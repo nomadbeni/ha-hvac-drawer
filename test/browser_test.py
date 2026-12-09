@@ -1012,6 +1012,21 @@ def test_editor_tessera_export(browser, base):
         check(panel.locator(".io-ts-prev svg").evaluate("el => el.getBoundingClientRect().width") > 50, tag + ": preview has size")
         stroke = panel.locator(".io-ts-prev polyline.pv-pipe").first.evaluate("el => getComputedStyle(el).stroke")
         check(stroke and stroke != "none", tag + ": preview pipe stroke themed (%s)" % stroke)
+        # ghost layer of omitted elements (#27): toggle default on, dashed + cross mark, legend, themed
+        ghosts = panel.locator(".io-ts-prev g.pv-ghosts")
+        check(ghosts.count() == 1, tag + ": ghost layer shown by default")
+        check(ghosts.locator(".pv-ghost").count() >= 1 and ghosts.locator(".pv-gx, .pv-gtxt").count() >= 1,
+              tag + ": omitted elements drawn as ghosts with a cross mark")
+        check(panel.locator(".io-ts-prev .io-ts-legend").count() == 1, tag + ": ghost legend shown")
+        gd = ghosts.locator(".pv-ghost").first.evaluate("el => getComputedStyle(el).strokeDasharray")
+        check(gd and gd != "none", tag + ": ghost outline dashed (%s)" % gd)
+        tg = panel.locator('.io-ts-prev input[type=checkbox]')
+        check(tg.is_checked(), tag + ": omitted toggle default on")
+        tg.uncheck()
+        check(panel.locator(".io-ts-prev g.pv-ghosts").count() == 0, tag + ": toggle off hides ghost layer")
+        check(panel.locator(".io-ts-prev .io-ts-legend").count() == 0, tag + ": toggle off hides legend")
+        panel.locator('.io-ts-prev input[type=checkbox]').check()
+        check(panel.locator(".io-ts-prev g.pv-ghosts").count() == 1, tag + ": toggle on restores ghost layer")
         # Switching back to YAML hides tessera panel and unlocks textarea
         sel.select_option("yaml")
         check(not panel.is_visible(), tag + ": tessera panel hidden in yaml mode")

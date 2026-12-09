@@ -1448,6 +1448,7 @@ class EdStudio {
     };
     let lastTessera = null;
     let previewSize = "2x2";
+    let showOmitted = true;
     const SVGNS = "http://www.w3.org/2000/svg";
     const svgEl = (name, attrs, text) => {
       const el = document.createElementNS(SVGNS, name);
@@ -1464,14 +1465,44 @@ class EdStudio {
         previewSize = v;
         renderTesseraPanel(res);
       }, "io.tessera_preview_size"));
+      box.appendChild(edCheckField(t(L, "ed.tessera.preview_show_omitted"), showOmitted, (v) => {
+        showOmitted = !!v;
+        renderTesseraPanel(res);
+      }, "io.tessera_preview_omitted"));
       const parsed = edParseTessera(res.chunks);
-      const model = tesseraPreviewModel(parsed, previewSize, res.entities);
+      const cfgNorm = normalizeConfig(this.doc || {}).config;
+      const model = tesseraPreviewModel(parsed, previewSize, res.entities, cfgNorm, res.kept);
       if (!model.ok) {
         box.appendChild(edNode("div", "ed-muted", t(L, "ed.tessera.preview_error")));
         return box;
       }
       const svg = svgEl("svg", { viewBox: "0 0 " + model.width + " " + model.height, width: model.width, height: model.height, role: "img", "aria-label": t(L, "ed.tessera.preview_title") });
       svg.appendChild(svgEl("rect", { class: "pv-frame", x: model.frame.x, y: model.frame.y, width: model.frame.w, height: model.frame.h }));
+      if (showOmitted) {
+        // Ghost layer: omitted source elements (dashed, faint, with a cross mark: not colour-only).
+        const gl = svgEl("g", { class: "pv-ghosts" });
+        const cross = (cx, cy, r) => {
+          const c = svgEl("path", { class: "pv-gx", d: "M" + (cx - r) + " " + (cy - r) + "L" + (cx + r) + " " + (cy + r) + "M" + (cx + r) + " " + (cy - r) + "L" + (cx - r) + " " + (cy + r) });
+          return c;
+        };
+        for (const g of model.ghosts) {
+          if (g.type === "pipe") {
+            gl.appendChild(svgEl("polyline", { class: "pv-ghost pv-gpipe", points: g.points.map((q) => q.join(",")).join(" ") }));
+            const mid = g.points[Math.floor(g.points.length / 2)];
+            gl.appendChild(cross(mid[0], mid[1], 3));
+          } else if (g.type === "symbol") {
+            gl.appendChild(svgEl("rect", { class: "pv-ghost pv-gsym", x: g.x - g.w / 2, y: g.y - g.h / 2, width: g.w, height: g.h, rx: 2, transform: "rotate(" + g.rot + " " + g.x + " " + g.y + ")" }));
+            gl.appendChild(cross(g.x, g.y, g.w / 4));
+          } else if (g.type === "bell") {
+            gl.appendChild(svgEl("circle", { class: "pv-ghost pv-gsym", cx: g.x, cy: g.y, r: g.r }));
+            gl.appendChild(cross(g.x, g.y, g.r / 2));
+          } else {
+            gl.appendChild(svgEl("text", { class: "pv-gtxt", x: g.x, y: g.y }, "\u00d7 " + g.text));
+            gl.appendChild(svgEl("line", { class: "pv-ghost", x1: g.x, y1: g.y + 2, x2: g.x + (g.text.length + 2) * 5.4, y2: g.y + 2 }));
+          }
+        }
+        svg.appendChild(gl);
+      }
       for (const it of model.items) {
         if (it.type === "pipe") {
           svg.appendChild(svgEl("polyline", { class: "pv-pipe", "data-med": it.med, points: it.points.map((q) => q.join(",")).join(" ") }));
@@ -1494,10 +1525,11 @@ class EdStudio {
       }
       box.appendChild(svg);
       box.appendChild(edNode("div", "ed-muted", t(L, "ed.tessera.preview_tappable", { count: model.tappable })));
-      const om = tesseraPreviewOmitted(normalizeConfig(this.doc || {}).config, parsed);
+      const om = tesseraPreviewOmitted(cfgNorm, parsed, res.kept);
       const omTotal = om.pipes + om.symbols + om.labels + om.bells + om.texts;
       const omEl = edNode("div", omTotal ? "io-ts-omitted" : "ed-muted", omTotal ? t(L, "ed.tessera.preview_omitted", om) : t(L, "ed.tessera.preview_none_omitted"));
       box.appendChild(omEl);
+      if (showOmitted) box.appendChild(edNode("div", "ed-muted io-ts-legend", t(L, "ed.tessera.preview_legend")));
       box.appendChild(edNode("div", "ed-muted", t(L, "ed.tessera.preview_note")));
       return box;
     };

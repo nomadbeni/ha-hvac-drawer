@@ -625,6 +625,43 @@ test("tessera preview: uniform centred scale from r, base36 coordinates, tappabl
   assert.deepEqual(om, { pipes: 1, symbols: 2, labels: 0, bells: 0, texts: 1 });
 });
 
+test("tessera preview: omitted elements become ghosts with the same mapping, counted per config pipe (#27)", () => {
+  const cfg = {
+    canvas: { width: 1000, height: 1000 },
+    pipes: [
+      { id: "p1", points: [[0, 0], [1000, 0]] },
+      { id: "p2", points: [[0, 500], [1000, 500]], medium: "water" },
+    ],
+    symbols: [{ id: "s1", type: "pump", x: 500, y: 500, rotation: 90 }],
+    labels: [{ id: "l1", x: 100, y: 100, entity: "sensor.x", attribute: "temp" }],
+    bells: [{ id: "b1", x: 900, y: 900, entities: ["foo.x"] }],
+    texts: [{ id: "t1", x: 10, y: 20, text: "Hello" }],
+  };
+  const exp = M.edExportTessera(cfg);
+  assert.ok(Array.isArray(exp.kept.pipes) && exp.kept.pipes.length === 2);
+  // the label with an attribute and the unbound bell are dropped by the exporter
+  assert.deepEqual(exp.kept.labels, []);
+  assert.deepEqual(exp.kept.bells, []);
+  const parsed = M.edParseTessera(exp.chunks);
+  const norm = M.normalizeConfig(cfg).config;
+  const m = M.tesseraPreviewModel(parsed, "full", exp.entities, norm, exp.kept);
+  assert.ok(m.ok);
+  const types = m.ghosts.map((g) => g.type).sort();
+  assert.deepEqual(types, ["bell", "label", "text"]);
+  const bell = m.ghosts.find((g) => g.type === "bell");
+  // square drawing centred in 480 x 320: x = 80 + 0.9 * 320 = 368, y = 0.9 * 320 = 288
+  assert.ok(Math.abs(bell.x - 368) < 0.2 && Math.abs(bell.y - 288) < 0.2, JSON.stringify(bell));
+  assert.equal(m.ghosts.find((g) => g.type === "label").text, "sensor.x");
+  assert.deepEqual(M.tesseraPreviewOmitted(norm, parsed, exp.kept), { pipes: 0, symbols: 0, labels: 1, bells: 1, texts: 1 });
+  // a pipe missing from `kept` becomes a ghost polyline in the same mapping
+  const m2 = M.tesseraPreviewModel(parsed, "full", exp.entities, norm, { pipes: [0], symbols: [0], labels: [], bells: [] });
+  const gp = m2.ghosts.find((g) => g.type === "pipe");
+  assert.deepEqual(gp.points, [[80, 160.1], [400, 160.1]]);
+  assert.equal(M.tesseraPreviewOmitted(norm, parsed, { pipes: [0] }).pipes, 1);
+  // no cfg/kept -> no ghosts
+  assert.deepEqual(M.tesseraPreviewModel(parsed, "full", exp.entities).ghosts, []);
+});
+
 test("tessera: docs/TESSERA.md category table matches TESSERA_SYMBOL_KIND exactly (#26)", () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
   const md = fs.readFileSync(path.join(root, "docs", "TESSERA.md"), "utf8");

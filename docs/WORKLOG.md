@@ -748,3 +748,15 @@ Bejegyzés sablon:
 - A mintaképen két elem van, amelyhez nincs típus: **vízteres kandalló** és **vízcsap / HMV kifolyó**. Új szimbólumtípus a tulajdonos döntése (ROADMAP-on kívüli bővítés).
 - A Tessera exportot a stílus nem érinti (a kijelző saját rajzot használ).
 - Valós Home Assistantban és falitableten a stílust nem próbáltuk.
+
+## 2026-12-09 – Claude (Anthropic) – feat-illustrated-style – Ellenőrzési megjegyzések javítása (PR #31)
+**Állapot:** befejezve (utóellenőrzésre és tulajdonosi jóváhagyásra vár)
+
+**Elkészült** (jelentés: `docs/reviews/kiadatlan-2026-12-09-pr31.md`):
+- H1 (P2): `air_separator` csonkjai `y = 10`-en, alsó csonk nélkül; a közös `vessel()` paramétert kapott (oldalcsonk magassága, felső légtelenítő vagy alsó ürítő csonk).
+- H2 (P2): `radiator` csonkjai `y = 0`-n.
+- Az ellenőrzés nyomán új egységteszt (`illustrated stubs end on every connection port`): minden típus minden csatlakozási pontjában `--hd-stub` színű csonknak vagy szárnak kell végződnie. Két további eltérést talált, ezek is javítva: `floor_heating` (a portokat csak a csőkígyó érte el, most csonk is van alatta), `ahu_frame` (a keret 2 egységgel a portok előtt ért véget, most csonk köti be).
+- H3 (P3): `docs/CONFIG.md` vessző.
+- H4 (P3): a README `v1.3.1` állapotsora visszaállítva; **a következő kiadás verzióemelésekor** az állapotsorba (HU/EN) bekerül az illusztrált stílus.
+- Galériaképek újragenerálva.
+- Ellenőrzés: `python3 tools/build.py`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (egységtesztek és 708 böngészős ellenőrzés, 0 hiba).

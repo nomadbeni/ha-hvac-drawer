@@ -179,3 +179,42 @@ test("illustrated style covers all 89 types and obeys safety and colour rules", 
   assert.equal((drawI("manifold", { circuits: 99 }).match(/<text /g) || []).length, 8);
   assert.equal((drawI("manifold", { circuits: "x" }).match(/<text /g) || []).length, 4);
 });
+
+// Every connection port of every type must be the end of a stub (or stem)
+// drawn in the stub colour, so pipes attached in one style meet the body in
+// every style.
+function stubEnds(markup) {
+  const ends = [];
+  const re = /<path d="([^"]*)"[^>]*style="[^"]*stroke:var\(--hd-stub\)/g;
+  let m;
+  while ((m = re.exec(markup))) {
+    const toks = m[1].match(/[MLHVQTCA]|-?\d*\.?\d+/g) || [];
+    let x = 0, y = 0, cmd = "", i = 0;
+    const num = () => Number(toks[i++]);
+    while (i < toks.length) {
+      if (/[A-Z]/.test(toks[i])) cmd = toks[i++];
+      if (cmd === "M" || cmd === "L" || cmd === "T") { x = num(); y = num(); }
+      else if (cmd === "H") x = num();
+      else if (cmd === "V") y = num();
+      else if (cmd === "Q") { num(); num(); x = num(); y = num(); }
+      else if (cmd === "C") { num(); num(); num(); num(); x = num(); y = num(); }
+      else if (cmd === "A") { for (let k = 0; k < 5; k++) num(); x = num(); y = num(); }
+      else break;
+      ends.push([x, y]);
+    }
+  }
+  return ends;
+}
+
+test("illustrated stubs end on every connection port", () => {
+  const bad = [];
+  for (const type of ALL) {
+    const d = def(type);
+    const ports = d.portsFor ? d.portsFor({ circuits: 8 }) : d.ports;
+    const ends = stubEnds(run(`symbolDraw(${JSON.stringify(type)}, {circuits: 8}, "illustrated")`));
+    for (const p of ports) {
+      if (!ends.some((e) => Math.abs(e[0] - p.x) < 0.05 && Math.abs(e[1] - p.y) < 0.05)) bad.push(type + "." + p.name + "(" + p.x + "," + p.y + ")");
+    }
+  }
+  assert.deepEqual(bad, []);
+});

@@ -360,7 +360,7 @@
       return d;
     };
     return (
-      stub("M-40 4H-31M27 4H40") +
+      stub("M-40 0H-31M27 0H40") +
       panel(-25, -17, 56, 28, 4, BODY, 1.1) +
       panel(-29, -14, 56, 28, 4, BODY, 1.1) +
       panel(-33, -11, 60, 30, 4) +
@@ -371,7 +371,7 @@
 
   regI("floor_heating", () => {
     const d = "M-40 -10H24A3.3 3.3 0 0 1 24 -3.4H-22A3.3 3.3 0 0 0 -22 3.4H24A3.3 3.3 0 0 1 24 10H-40";
-    return panel(-32, -18, 68, 36, 4) + rectO(-28, -15, 60, 30, 2.5, SH, 0.8, 0.45) + coilPath(d, 2.4, act(HOT));
+    return stub("M-40 -10H-32M-40 10H-32") + panel(-32, -18, 68, 36, 4) + rectO(-28, -15, 60, 30, 2.5, SH, 0.8, 0.45) + coilPath(d, 2.4, act(HOT));
   });
 
   // Manifold: circuit count 2..8, numbered (exactly n text elements).
@@ -700,6 +700,7 @@
   // ==========================================================================
 
   regI("ahu_frame", () =>
+    stub("M-100 0H-98M98 0H100", 6) +
     `<rect x="-98" y="-43" width="196" height="86" rx="6" fill="${SH}" fill-opacity=".12" stroke="${LN}" stroke-width="1.3" stroke-dasharray="6 4"/>` +
     `<path d="M-90 -39H90" stroke="${HI}" stroke-width="2" stroke-linecap="round" stroke-opacity=".6"/>`);
 
@@ -786,20 +787,22 @@
     bowtie(0, 6, 13, 8) +
     `<path d="M-10 15L10 -3" stroke="${LN}" stroke-width="1.1"/><path d="${poly([[10, -3], [5.6, -2.2], [8.6, 1.4]])}" fill="${LN}"/>`);
 
-  const vessel = (inner, top) =>
-    stub("M-20 -10H-12M12 -10H20M0 26V35" + (top ? "M0 -35V-30" : "")) +
+  // Separator vessel; y: height of the side connections, top: vent port at
+  // the top (air separator), else drain port at the bottom (dirt separator).
+  const vessel = (inner, y, top) =>
+    stub(`M-20 ${y}H-12M12 ${y}H20` + (top ? "M0 -35V-30" : "M0 26V35")) +
     cylV(-12, -30, 24, 56, 10, MET) + inner;
   regI("dirt_separator", () =>
     vessel(
       tintRect(-9, -22, 18, 40, 6, 0.3) +
       [[-4, 14], [2, 17], [5, 12], [-1, 10], [-6, 18]].map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="1.4" fill="${SH2}"/>`).join("") +
-      `<path d="M-5 -2H5" stroke="${SH2}" stroke-width="1" stroke-dasharray="2 1.5"/>`) +
+      `<path d="M-5 -2H5" stroke="${SH2}" stroke-width="1" stroke-dasharray="2 1.5"/>`, -10) +
     bowtie(0, 31, 4, 3, SH));
   regI("air_separator", () =>
     vessel(
       tintRect(-9, -22, 18, 40, 6, 0.3) +
       [[-4, -14, 2], [3, -18, 1.5], [4, -9, 1.8], [-2, -4, 1.3], [-5, -22, 1.2]].map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="${HI}" stroke="${SH2}" stroke-width=".7"/>`).join(""),
-      true) +
+      10, true) +
     rectO(-3, -35, 6, 5, 1, SH, 1));
 
   regI("pump_double", () =>

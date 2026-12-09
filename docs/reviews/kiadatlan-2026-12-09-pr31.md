@@ -56,3 +56,26 @@ Súlyosság: P1 = blokkoló (❌), P2 = jelentős, beolvasztás előtt javítand
 
 - Valós Home Assistant példány és falitablet (Android WebView / Fully Kiosk).
 - A tulajdonos által adott eredeti mintakép (a tárolóba nem került be, a vizuális összhangot a tulajdonos tudja jóváhagyni a `docs/img/symbols/gallery-illustrated-{light,dark}.png` alapján).
+
+---
+
+## Utóellenőrzés (2026-12-09, `f4da9f9`)
+
+- Ellenőrző: Gemini 4 Neon (Google), független munkamenet
+- Vizsgált commit: `feat-illustrated-style` @ `f4da9f9` (összevetve: `37c1898`)
+- Eredmény: **elfogadva** (minden P2 és P3 találat javítva, új hiba nincs)
+
+### Ellenőrzött javítások
+| # | Eredeti hiba | Állapot | Megjegyzés |
+|---|---|---|---|
+| 1 | `air_separator` csonkok (P2) | ✅ javítva | `vessel(inner, y, top)` `y = 10`-en húzza az oldalcsonkokat, felső légtelenítő csonkkal, alsó csonk nélkül. |
+| 2 | `radiator` csonkok (P2) | ✅ javítva | `stub("M-40 0H-31M27 0H40")` pontosan a `[-40, 0]` és `[40, 0]` portokon. |
+| 3 | `docs/CONFIG.md:68` vessző (P3) | ✅ javítva | Vessző pótolva. |
+| 4 | `README.md` `v1.3.1` állapotsor (P3) | ✅ javítva | Visszaállítva (a következő kiadás verzióemelésével frissül). |
+| + | Új regressziós teszt | ✅ | `illustrated stubs end on every connection port` (`test/unit/symbols.test.mjs`) mind a 89 típus minden portját ellenőrzi; a `floor_heating` és az `ahu_frame` csonkjai is pótolva. |
+
+### Lefuttatott ellenőrzések (`f4da9f9`)
+- `python3 tools/build.py --check`: OK (`dist` naprakész)
+- `python3 tools/check.py`: minden szabály OK
+- `python3 tools/test.py`: **147 egységteszt**, **708 böngészős ellenőrzés**, 0 hiba
+- Commit szerző/üzenet szűrő (`AGENTS.md` 4. lépés): üres (tiszta).

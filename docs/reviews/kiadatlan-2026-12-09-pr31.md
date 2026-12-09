@@ -26,7 +26,7 @@ Súlyosság: P1 = blokkoló (❌), P2 = jelentős, beolvasztás előtt javítand
 
 | Pont | Eredmény | Megjegyzés |
 |---|---|---|
-| A1–A3 | ✅ | Noreply szerző, magyar commit üzenet, egyetlen `AI-generated: Claude (Anthropic)` sor, `Co-Authored-By` és chat-link nincs. |
+| A1–A3 | ✅ | Noreply szerző, magyar commit üzenet, egyetlen `AI-generated: Claude (Anthropic)` sor, társszerzői jelölés és chat-link nincs. |
 | A4–A6 | ✅ | MI-jelölés, MIT licenc, nem hivatalos termék nyilatkozat rendben; saját rajz, nincs másolt kép vagy harmadik fél kódja. |
 | B1–B2 | ✅ | Nincs `fetch`, XHR, WebSocket, `eval`, `new Function`, `url()`, `id=` vagy beégetett szín az `illustrated.js`-ben és a `dist/`-ben. |
 | B3 | ✅ | Csak statikus SVG-k; az egyetlen paraméterezett szimbólum (`manifold`) `Number()` + `Number.isFinite` + `[2, 8]` korláttal dolgozik, minden más típus figyelmen kívül hagyja a `params`-ot. |

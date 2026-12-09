@@ -662,3 +662,12 @@ Bejegyzés sablon:
 - Ellenőrizni kell a Tessera Screen Managerben, hogy a `multiple` szöveglista az `options` JSON-ban valóban szöveg-tömbként (`"schema": ["…", "…"]`) érkezik-e; ha más alakban, az exportáló `tesseraBuildOptionsObj()` és a mérés igazítandó.
 - Próba valós Tessera kijelzőn (ROADMAP M5, tulajdonos).
 - A hibrid példa 23 entitásából csak 12 fér a csempébe (`entity_limit`): ez a Tessera korlátja, nem a formátumé.
+
+## 2026-12-09 – Claude (Anthropic) – m5-tessera-javitasok – Élő Tessera-előnézet (#27) és Tessera-dokumentáció (#26)
+**Állapot:** befejezve (független ellenőrzésre és tulajdonosi jóváhagyásra vár)
+
+**Elkészült:**
+- #27: `src/editor/tessera.js`: tiszta `tesseraPreviewModel(parsed, méret, entitások)` (v2 séma → SVG-leírás: cső, szimbólumdoboz, felirat, harang; egységes, középre igazított lépték az `r` fejlécből, `x/1295`), `tesseraPreviewSizePx`, `tesseraPreviewOmitted` (forrás- és exportált elemszám különbsége). Becsült méretek: csempe 120 px + 8 px köz (2×2 = 248×248, 3×2 = 376×248, 4×3 = 504×376), teljes képernyő 480×320; szimbólumdoboz névleges, a rövidebb rajzoldal 9 %-a (min. 14 px). `src/editor/studio.js`: az Import/Export → Tessera nézetben méretválasztó és SVG (`createElementNS`/`textContent`), érinthető szimbólumok szaggatott kerettel, kimaradt elemek számával; `styles.js`, `i18n.js` (HU/EN). Egységteszt és böngészős teszt (390 px sötét/EN, 1366 px világos/HU).
+- #26: README (HU/EN) a Tessera exportot kísérletinek jelöli; `docs/TESSERA.md` 1. és 3. pont javítva (domain korlát opciónként, 24 opció/csempe 0.26 óta, 64 karakteres szövegopció), teljes kategóriatábla (89 szimbólum) és új egységteszt, amely a markdown táblát veti össze a `TESSERA_SYMBOL_KIND`-del.
+
+**Nyitva maradt:** a kimaradt elemek csak darabszámmal látszanak (nem kiemelve a rajzon, a ritkítás nem követi nyomon az egyes elemeket); a csövek száma alsó becslés (hosszú cső több szakaszra bomlik). A tényleges plugin szimbólumméretét és a kijelző csempeméretét a tulajdonosnak kell megerősítenie.

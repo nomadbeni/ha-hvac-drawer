@@ -12,7 +12,7 @@ Ez a dokumentum a **HVAC Drawer** (`ha-hvac-drawer`) és a külön tárolóba ke
 - A Tessera Plugin rendszerében (`MaxGramser/tessera-plugins`, Plugin API `0.31`, a `0.4.87` óta minden alkalmazásban aktív) egy plugin-csempe:
   - legfeljebb **1280 bájt** (`OPTIONS_BYTES`) összméretű beállítás-csomagot (`options`, JSON-ként szerializálva) kaphat a képernyőtől,
   - egy szöveges (`kind: text`) opció értéke legfeljebb **64 karakter**; `multiple` szöveglistával egy opció több ilyen elemet kaphat (a séma: legfeljebb **16** elem),
-  - több Home Assistant entitást köthet `kind: entity` opciókon keresztül (`e1`…`e12`),
+  - több Home Assistant entitást köthet `kind: entity` opciókon keresztül (`e1`…`e12`); egy opció domainlistája (`domains`) legfeljebb 8 elemű (opciónként, nem csempénként), és a Plugin API `0.26` óta egy csempén legfeljebb 24 opció lehet,
   - saját LVGL rajzot jelenít meg csempén és teljes képernyős kártyán (`tessera::Card`),
   - érintésre `tessera::action(...)` vagy `tessera::wish(...)` hívással közvetlenül vezérelheti a HA entitásokat.
 
@@ -32,9 +32,9 @@ A csomagban **nincs `title`** opció: a plugin leírójában (`tessera-plugin.ya
 
 Egy csempéhez legfeljebb **12 egyedi HA entitás** tartozik (`0`–`11` index, a sémában egyetlen 36-os számrendszerű karakter: `0`–`9`, `a`, `b`; a Tessera opciónevei: `e1`–`e12`).
 
-A Tessera Plugin API `kind: entity` opciói legfeljebb 8 domaint engedélyeznek. A kísérő plugin (`tessera-hvac-drawer`) pontosan ezt a 8 gépészeti domaint fogadja el:
+A Tessera Plugin API `kind: entity` opcióinál a domainlista **opciónként** legfeljebb 8 domaint (`domains`, 1–8 elem) tartalmazhat; ez nem a csempére vonatkozó korlát. Egy csempén a Plugin API `0.26` óta legfeljebb **24** opció lehet (jelen terv 12 entitásrekeszt használ, `e1`–`e12`). A kísérő plugin (`tessera-hvac-drawer`) mindegyik entitás-opcióján ugyanazt a 8 gépészeti domaint fogadja el:
 `switch`, `binary_sensor`, `sensor`, `climate`, `fan`, `valve`, `water_heater`, `input_boolean`.
-Más domainű entitás (pl. `light`, `automation`) nem kerül kiosztásra, és az exportáló `unsupported_domain` figyelmeztetést ad.
+Más domainű entitás (pl. `light`, `automation`) nem kerül kiosztásra, és az exportáló `unsupported_domain` figyelmeztetést ad. Egy `kind: text` opció értéke legfeljebb 64 karakter (ezért darabolt a séma, lásd 4.2).
 
 Prioritási sorrend deduplikálással:
 1. Interaktív szimbólumok (kifejezett `tap_action: toggle` kapcsolható domainű entitáson: `switch`, `fan`, `input_boolean`, `valve`).
@@ -125,29 +125,29 @@ Riasztó entitás: harang entitásai és a szimbólum `alarmIdx` entitása. Rias
 
 ### Szimbólum-kategóriák (`<kind>`)
 
-A beépített szimbólumok (a `TESSERA_SYMBOL_KIND` tábla a mérvadó, `src/editor/tessera.js`) 19 kompakt LVGL rajzkategóriába képeződik le, a saját (`custom_*`) vagy ismeretlen típusok `cu` kódot kapnak:
+A 89 beépített szimbólum (a `TESSERA_SYMBOL_KIND` tábla a mérvadó, `src/editor/tessera.js`; az alábbi táblázatot egységteszt veti össze vele) 19 kompakt LVGL rajzkategóriába képeződik le, a saját (`custom_*`) vagy ismeretlen típusok `cu` kódot kapnak:
 
 | Kód | Szimbólumtípusok |
 |---|---|
-| `bo` | `boiler_gas`, `district_heating_station` |
+| `bo` | `boiler_gas`, `boiler_solid`, `district_heating_station` |
 | `hp` | `heat_pump_monoblock`, `heat_pump_indoor`, `compressor` |
-| `eh` | `electric_heater`, `heating_coil` |
+| `eh` | `electric_heater`, `heating_coil`, `electric_duct_heater` |
 | `pv` | `pv_panel`, `solar_collector` |
-| `tk` | `dhw_tank`, `buffer_tank`, `chilled_water_tank`, `expansion_vessel`, `hydraulic_separator`, `water_softener` |
-| `pu` | `pump`, `motor` |
-| `v2` | `valve_2way`, `valve_2way_motor`, `valve_balancing`, `valve_bypass`, `valve_check`, `valve_safety`, `valve_thermostatic`, `air_vent`, `strainer` |
-| `v3` | `valve_3way`, `valve_3way_mix` |
+| `tk` | `dhw_tank`, `buffer_tank`, `chilled_water_tank`, `expansion_vessel`, `hydraulic_separator`, `water_softener`, `dirt_separator`, `air_separator` |
+| `pu` | `pump`, `pump_double`, `motor` |
+| `v2` | `valve_2way`, `valve_2way_motor`, `valve_ball`, `valve_butterfly`, `valve_solenoid`, `valve_pressure_reducing`, `valve_balancing`, `valve_bypass`, `valve_check`, `valve_safety`, `valve_thermostatic`, `air_vent`, `strainer` |
+| `v3` | `valve_3way`, `valve_3way_mix`, `valve_4way` |
 | `ra` | `radiator`, `fan_coil` |
 | `fh` | `floor_heating` |
 | `mf` | `manifold` |
 | `fn` | `fan`, `fan_axial`, `ahu_frame`, `air_diffuser`, `silencer` |
-| `dm` | `damper`, `fire_damper`, `vav_box` |
-| `ch` | `chiller`, `cooling_tower`, `dry_cooler`, `cooling_coil`, `ac_indoor`, `ac_outdoor`, `vrf_indoor`, `humidifier` |
-| `hx` | `plate_heat_exchanger`, `heat_recovery_plate`, `heat_recovery_wheel`, `runaround_coil`, `runaround_system` |
-| `fl` | `filter` |
-| `sn` | `temp_sensor`, `thermometer`, `pressure_sensor`, `dp_sensor`, `flow_switch`, `duct_temp_sensor`, `duct_humidity_sensor`, `duct_pressure_sensor` |
-| `ct` | `controller`, `thermostat`, `service_switch` |
-| `mt` | `heat_meter`, `water_meter`, `gas_meter`, `electricity_meter` |
+| `dm` | `damper`, `damper_motor`, `fire_damper`, `mixing_box`, `vav_box` |
+| `ch` | `chiller`, `cooling_tower`, `dry_cooler`, `cooling_coil`, `ac_indoor`, `ac_outdoor`, `vrf_indoor`, `humidifier`, `dehumidifier` |
+| `hx` | `plate_heat_exchanger`, `shell_tube_hx`, `heat_recovery_plate`, `heat_recovery_wheel`, `runaround_coil`, `runaround_system` |
+| `fl` | `droplet_eliminator`, `filter` |
+| `sn` | `temp_sensor`, `thermometer`, `pressure_sensor`, `dp_sensor`, `flow_switch`, `co2_sensor`, `humidity_sensor`, `level_sensor`, `duct_temp_sensor`, `duct_humidity_sensor`, `duct_pressure_sensor` |
+| `ct` | `controller`, `thermostat`, `frost_thermostat`, `service_switch` |
+| `mt` | `heat_meter`, `water_meter`, `flow_meter`, `gas_meter`, `electricity_meter` |
 | `cu` | Saját SVG (`custom_*`) vagy ismeretlen típus |
 
 ### Elhagyott funkciók (figyelmeztetéssel)

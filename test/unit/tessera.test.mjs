@@ -612,3 +612,22 @@ test("tessera preview: uniform centred scale from r, base36 coordinates, tappabl
   const om = M.tesseraPreviewOmitted({ pipes: [1, 2], symbols: [1, 2, 3], labels: [], bells: [1], texts: [1] }, parsed);
   assert.deepEqual(om, { pipes: 1, symbols: 2, labels: 0, bells: 0, texts: 1 });
 });
+
+test("tessera: docs/TESSERA.md category table matches TESSERA_SYMBOL_KIND exactly (#26)", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const md = fs.readFileSync(path.join(root, "docs", "TESSERA.md"), "utf8");
+  const start = md.indexOf("| Kód | Szimbólumtípusok");
+  assert.ok(start >= 0, "category table not found");
+  const docMap = {};
+  for (const line of md.slice(start).split(/\r?\n/).slice(2)) {
+    const m = /^\| `(\w\w)` \| (.+) \|$/.exec(line);
+    if (!m) break;
+    if (m[1] === "cu") continue;
+    for (const tp of m[2].matchAll(/`([a-z0-9_]+)`/g)) {
+      assert.equal(docMap[tp[1]], undefined, `duplicate in doc table: ${tp[1]}`);
+      docMap[tp[1]] = m[1];
+    }
+  }
+  assert.deepEqual(docMap, { ...M.TESSERA_SYMBOL_KIND });
+  assert.ok(md.includes(`A ${Object.keys(M.TESSERA_SYMBOL_KIND).length} beépített szimbólum`), "symbol count in doc is stale");
+});

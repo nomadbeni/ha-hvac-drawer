@@ -181,21 +181,61 @@ function tesseraSanitizeUnit(raw) {
   return cleaned.slice(0, 6);
 }
 
-function tesseraIsUnsupportedAction(sym) {
-  const tap = sym && sym.tap_action && typeof sym.tap_action === "object" ? sym.tap_action.action : null;
-  return tap === "perform-action" || tap === "call-service";
+// Domains on which homeassistant.toggle has a clear on/off meaning for the panel.
+// climate is deliberately excluded (toggle would switch the whole device on/off, which
+// is not what a card tap on a climate symbol usually means); sensors never toggle.
+const TESSERA_TOGGLE_DOMAINS = Object.freeze({
+  switch: true,
+  fan: true,
+  input_boolean: true,
+  valve: true,
+});
+
+function tesseraTapAction(sym) {
+  return sym && sym.tap_action && typeof sym.tap_action === "object" ? sym.tap_action : null;
 }
 
+function tesseraToggleable(entityId) {
+  if (typeof entityId !== "string") return false;
+  const dot = entityId.indexOf(".");
+  if (dot <= 0) return false;
+  return Object.prototype.hasOwnProperty.call(TESSERA_TOGGLE_DOMAINS, entityId.slice(0, dot));
+}
+
+// A tap action that the panel cannot reproduce: anything except none, the default
+// more-info (silently non-interactive, no warning) and a toggle on a toggleable entity.
+function tesseraIsUnsupportedAction(sym) {
+  const tap = tesseraTapAction(sym);
+  const name = tap ? tap.action : null;
+  if (!name || name === "none" || name === "more-info") return false;
+  if (name === "toggle") return !(typeof sym.entity === "string" && sym.entity && tesseraToggleable(sym.entity));
+  return true;
+}
+
+// Toggle (t) only for an explicit tap_action: toggle on a toggleable domain; everything
+// else (including the default more-info) is non-interactive (n).
 function tesseraActionCode(sym) {
-  const tap = sym && sym.tap_action && typeof sym.tap_action === "object" ? sym.tap_action.action : null;
-  if (tap === "toggle") return tesseraDomainAllowed(sym.entity) ? "t" : "n";
-  if (tap === "perform-action" || tap === "call-service" || tap === "none") return "n";
-  // Default interactive hint for toggleable allowed domains when no explicit action set.
-  if (typeof sym.entity === "string" && tesseraDomainAllowed(sym.entity)) {
-    const dom = sym.entity.split(".")[0];
-    if (dom === "switch" || dom === "fan" || dom === "input_boolean") return "t";
-  }
+  const tap = tesseraTapAction(sym);
+  if (tap && tap.action === "toggle" && tesseraDomainAllowed(sym.entity) && tesseraToggleable(sym.entity)) return "t";
   return "n";
+}
+
+function tesseraHasConfirmation(sym) {
+  const tap = tesseraTapAction(sym);
+  return !!(tap && tap.confirmation);
+}
+
+// hold_action / double_tap_action are not exported. The defaults (hold: more-info,
+// double_tap: none) do not warn.
+function tesseraHasSecondaryAction(item) {
+  const hold = item && item.hold_action && typeof item.hold_action === "object" ? item.hold_action.action : null;
+  const dbl = item && item.double_tap_action && typeof item.double_tap_action === "object" ? item.double_tap_action.action : null;
+  if (hold && hold !== "none" && hold !== "more-info") return true;
+  return !!(dbl && dbl !== "none");
+}
+
+function tesseraHasAlarmWhen(item) {
+  return !!(item && Array.isArray(item.alarm_when) && item.alarm_when.length > 0);
 }
 
 function tesseraSymbolKind(type) {
@@ -349,7 +389,7 @@ function edExportTessera(rawConfig) {
   }
   // Priority 4: labels.
   for (const l of cfg.labels) {
-    if (l.entity) registerEntity(l.entity, "label", l.id);
+    if (l.entity && !l.attribute) registerEntity(l.entity, "label", l.id);
   }
   // Priority 5: pipe flow sensors.
   for (const p of cfg.pipes) {
@@ -361,6 +401,14 @@ function edExportTessera(rawConfig) {
   let pipeStyleOmittedCount = 0;
   let rotationRoundedCount = 0;
   let valve4WayCount = 0;
+  let confirmationDroppedCount = 0;
+  let secondaryActionCount = 0;
+  let stateRulesCount = 0;
+  let positionCount = 0;
+  let manualCount = 0;
+  let alarmWhenCount = 0;
+  let alarmUnavailableCount = 0;
+  let labelAttributeCount = 0;
   const pipes = [];
   for (const p of cfg.pipes) {
     if (p.color || p.dashed === true || p.width !== 6) pipeStyleOmittedCount++;
@@ -381,15 +429,23 @@ function edExportTessera(rawConfig) {
     if (s.type === "valve_4way") valve4WayCount++;
     if (tesseraRotationRounded(s.rotation)) rotationRoundedCount++;
     if (tesseraIsUnsupportedAction(s)) unsupportedActionCount++;
+    if (tesseraHasSecondaryAction(s)) secondaryActionCount++;
+    if (Array.isArray(s.state_rules) && s.state_rules.length) stateRulesCount++;
+    if (s.position) positionCount++;
+    if (s.manual) manualCount++;
+    if (s.alarm && tesseraHasAlarmWhen(s.alarm)) alarmWhenCount++;
+    if (s.alarm && s.alarm.alarm_unavailable === true) alarmUnavailableCount++;
     const eIdx = s.entity && Object.prototype.hasOwnProperty.call(entityMap, s.entity) ? entityMap[s.entity] : -1;
     const alarmIdx = s.alarm && s.alarm.entity && Object.prototype.hasOwnProperty.call(entityMap, s.alarm.entity) ? entityMap[s.alarm.entity] : -1;
+    const act = eIdx >= 0 ? tesseraActionCode(s) : "n";
+    if (act === "t" && tesseraHasConfirmation(s)) confirmationDroppedCount++;
     symbols.push({
       kind,
       x: tesseraNormCoord(s.x, W),
       y: tesseraNormCoord(s.y, H),
       rot: tesseraRotStep(s.rotation),
       eIdx,
-      act: eIdx >= 0 ? tesseraActionCode(s) : "n",
+      act,
       alarmIdx,
     });
   }
@@ -397,6 +453,13 @@ function edExportTessera(rawConfig) {
   const labels = [];
   let labelPrefixOmittedCount = 0;
   for (const l of cfg.labels) {
+    if (tesseraHasSecondaryAction(l)) secondaryActionCount++;
+    if (Array.isArray(l.state_rules) && l.state_rules.length) stateRulesCount++;
+    if (l.entity && l.attribute) {
+      // The panel would show the entity state instead of the attribute: omit the label.
+      labelAttributeCount++;
+      continue;
+    }
     const eIdx = l.entity && Object.prototype.hasOwnProperty.call(entityMap, l.entity) ? entityMap[l.entity] : -1;
     if (eIdx < 0) continue;
     if (typeof l.prefix === "string" && l.prefix.length > 0) labelPrefixOmittedCount++;
@@ -412,6 +475,9 @@ function edExportTessera(rawConfig) {
 
   const bells = [];
   for (const b of cfg.bells) {
+    if (tesseraHasSecondaryAction(b)) secondaryActionCount++;
+    if (tesseraHasAlarmWhen(b)) alarmWhenCount++;
+    if (b.alarm_unavailable === true) alarmUnavailableCount++;
     const idxs = [];
     for (const eid of b.entities) {
       if (Object.prototype.hasOwnProperty.call(entityMap, eid) && idxs.indexOf(entityMap[eid]) < 0) {
@@ -435,6 +501,30 @@ function edExportTessera(rawConfig) {
   }
   if (unsupportedActionCount > 0) {
     warnings.push({ code: "unsupported_action", count: unsupportedActionCount });
+  }
+  if (confirmationDroppedCount > 0) {
+    warnings.push({ code: "confirmation_dropped", count: confirmationDroppedCount });
+  }
+  if (secondaryActionCount > 0) {
+    warnings.push({ code: "secondary_action_omitted", count: secondaryActionCount });
+  }
+  if (alarmWhenCount > 0) {
+    warnings.push({ code: "alarm_when_omitted", count: alarmWhenCount });
+  }
+  if (alarmUnavailableCount > 0) {
+    warnings.push({ code: "alarm_unavailable_omitted", count: alarmUnavailableCount });
+  }
+  if (stateRulesCount > 0) {
+    warnings.push({ code: "state_rules_omitted", count: stateRulesCount });
+  }
+  if (positionCount > 0) {
+    warnings.push({ code: "position_omitted", count: positionCount });
+  }
+  if (manualCount > 0) {
+    warnings.push({ code: "manual_omitted", count: manualCount });
+  }
+  if (labelAttributeCount > 0) {
+    warnings.push({ code: "label_attribute_omitted", count: labelAttributeCount });
   }
   if (customCount > 0) {
     warnings.push({ code: "custom_simplified", count: customCount });

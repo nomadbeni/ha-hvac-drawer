@@ -182,7 +182,7 @@ test("tessera: unsupported domains (e.g. light) are omitted with warning (P1)", 
     canvas: { width: 1000, height: 500 },
     symbols: [
       { id: "s1", type: "controller", x: 200, y: 200, entity: "light.kazanhaz", tap_action: { action: "toggle" } },
-      { id: "s2", type: "pump", x: 500, y: 200, entity: "switch.kazan_szivattyu" },
+      { id: "s2", type: "pump", x: 500, y: 200, entity: "switch.kazan_szivattyu", tap_action: { action: "toggle" } },
     ],
   });
   const w = out.warnings.find((x) => x.code === "unsupported_domain");
@@ -365,4 +365,95 @@ test("tessera: valve_4way emits explicit valve_4way_simplified warning (P2-02)",
   for (const lang of ["hu", "en"]) {
     assert.notEqual(M.t(lang, "ed.tessera.w_valve_4way_simplified", { count: 2 }), "ed.tessera.w_valve_4way_simplified");
   }
+});
+
+const wcode = (out, code) => out.warnings.find((w) => w.code === code);
+const acts = (out) => M.edParseTessera(out.schema).symbols.map((s) => s.act);
+
+test("tessera: toggle only for explicit toggle on toggleable domains; more-info stays non-interactive (#22)", () => {
+  const out = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    symbols: [
+      { id: "a", type: "pump", x: 100, y: 100, entity: "switch.p1" },
+      { id: "b", type: "pump", x: 200, y: 100, entity: "switch.p2", tap_action: { action: "more-info" } },
+      { id: "c", type: "pump", x: 300, y: 100, entity: "switch.p3", tap_action: { action: "toggle", confirmation: true } },
+      { id: "d", type: "temp_sensor", x: 400, y: 100, entity: "sensor.t", tap_action: { action: "toggle" } },
+      { id: "e", type: "pump", x: 500, y: 100, entity: "fan.v", tap_action: { action: "toggle" } },
+      { id: "f", type: "pump", x: 600, y: 100, entity: "switch.p4", tap_action: { action: "navigate", navigation_path: "/lovelace/x" } },
+    ],
+  });
+  assert.deepStrictEqual(acts(out), ["n", "n", "t", "n", "t", "n"]);
+  // default / explicit more-info do not warn; toggle on sensor and navigate do.
+  assert.equal(wcode(out, "unsupported_action").count, 2);
+  assert.equal(wcode(out, "confirmation_dropped").count, 1);
+});
+
+test("tessera: confirmation_dropped only for exported toggle with confirmation (#22)", () => {
+  const out = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    symbols: [
+      { id: "a", type: "pump", x: 100, y: 100, entity: "switch.p1", tap_action: { action: "toggle" } },
+      { id: "b", type: "pump", x: 200, y: 100, entity: "switch.p2", tap_action: { action: "more-info", confirmation: true } },
+    ],
+  });
+  assert.equal(wcode(out, "confirmation_dropped"), undefined);
+  assert.equal(wcode(out, "unsupported_action"), undefined);
+});
+
+test("tessera: attribute labels are omitted with label_attribute_omitted (#23)", () => {
+  const out = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    labels: [
+      { id: "l1", x: 100, y: 50, entity: "climate.hoszivattyu", attribute: "current_temperature", precision: 1 },
+      { id: "l2", x: 200, y: 50, entity: "sensor.t" },
+    ],
+  });
+  const parsed = M.edParseTessera(out.schema);
+  assert.equal(parsed.labels.length, 1);
+  assert.equal(wcode(out, "label_attribute_omitted").count, 1);
+  // the omitted label must not take an entity slot
+  assert.deepStrictEqual(out.entities.map((e) => e.entity), ["sensor.t"]);
+});
+
+test("tessera: omitted alarm/state/position/manual/secondary features warn (#24)", () => {
+  const out = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    symbols: [
+      {
+        id: "s1", type: "pump", x: 100, y: 100, entity: "switch.p1",
+        state_rules: [{ when: { state: "on" }, look: "running" }],
+        manual: { entity: "input_boolean.kezi" },
+        hold_action: { action: "toggle" },
+        alarm: { entity: "sensor.nyomas", alarm_when: { below: 1 }, alarm_unavailable: true },
+      },
+      { id: "s2", type: "valve_3way", x: 200, y: 100, entity: "sensor.pos", position: { attribute: "current_position", min: 0, max: 100 } },
+    ],
+    labels: [{ id: "l1", x: 100, y: 50, entity: "sensor.t", state_rules: [{ when: { above: 50 }, look: "warning" }], double_tap_action: { action: "toggle" } }],
+    bells: [
+      { id: "b1", x: 10, y: 10, entities: ["sensor.nyomas2"], alarm_when: { below: 1 } },
+      { id: "b2", x: 20, y: 10, entities: ["binary_sensor.err"], alarm_unavailable: true },
+    ],
+  });
+  assert.equal(wcode(out, "alarm_when_omitted").count, 2);
+  assert.equal(wcode(out, "alarm_unavailable_omitted").count, 2);
+  assert.equal(wcode(out, "state_rules_omitted").count, 2);
+  assert.equal(wcode(out, "position_omitted").count, 1);
+  assert.equal(wcode(out, "manual_omitted").count, 1);
+  assert.equal(wcode(out, "secondary_action_omitted").count, 2);
+  for (const lang of ["hu", "en"]) {
+    for (const code of ["alarm_when_omitted", "alarm_unavailable_omitted", "state_rules_omitted", "position_omitted", "manual_omitted", "secondary_action_omitted", "label_attribute_omitted", "confirmation_dropped", "unsupported_action"]) {
+      const key = "ed.tessera.w_" + code;
+      assert.notEqual(M.t(lang, key, { count: 1 }), key);
+    }
+  }
+});
+
+test("tessera: default config produces none of the omission warnings (#24)", () => {
+  const out = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    symbols: [{ id: "a", type: "pump", x: 100, y: 100, entity: "switch.p1" }],
+    labels: [{ id: "l1", x: 100, y: 50, entity: "sensor.t" }],
+    bells: [{ id: "b1", x: 10, y: 10, entities: ["binary_sensor.err"] }],
+  });
+  assert.deepStrictEqual(out.warnings, []);
 });

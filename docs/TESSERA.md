@@ -50,11 +50,13 @@ A rekordokat pontosvessző (`;`), a mezőket vessző (`,`) választja el. Minden
 |---|---|---|
 | Fejléc | `v1` | Formátumverzió (mindig első rekord) |
 | Cső | `P:<med>,<x1>.<y1>-<x2>.<y2>[-…][,<flowIdx>]` | Legfeljebb **24 cső**, csövenként legfeljebb **8 pont** (a hosszabb töröttvonalakat az exportáló automatikusan átfedő, ≤ 8 pontos szakaszokra bontja); opcionális áramlás entitásindex |
-| Szimbólum | `S:<kind>,<x>,<y>,<rot>[,<eIdx>[,<act>[,<alarmIdx>]]]` | Legfeljebb **24 szimbólum**; `<kind>`: 2 betűs kategória; `<rot>`: `0`–`3` (90°-os lépés); `<act>`: `t` (`homeassistant.toggle`) vagy `n` (nincs). Egyedi `perform-action`/`call-service` műveleteket a plugin nem futtat, ezek `n`-ként kerülnek ki `unsupported_action` figyelmeztetéssel |
+| Szimbólum | `S:<kind>,<x>,<y>,<rot>[,<eIdx>[,<act>[,<alarmIdx>]]]` | Legfeljebb **24 szimbólum**; `<kind>`: 2 betűs kategória; `<rot>`: `0`–`3` (90°-os lépés); `<act>`: `t` (`homeassistant.toggle`) vagy `n` (nincs). `t` csak **kifejezett** `tap_action: toggle` esetén és kapcsolható domainű entitásnál (`switch`, `fan`, `input_boolean`, `valve`; a `climate` szándékosan nem). Az alapértelmezett és a kifejezett `more-info`, a `none`, valamint minden más szimbólum `n`. Egyedi (`perform-action`/`call-service`), `navigate`, `url` stb. művelet, illetve nem kapcsolható entitáson (pl. `sensor`) kért `toggle` is `n`-ként kerül ki `unsupported_action` figyelmeztetéssel (a `more-info` alapértelmezés nem figyelmeztet). Ha a kapcsoláson `confirmation` van, `confirmation_dropped` figyelmeztetés jelzi, hogy a panel megerősítés nélkül kapcsol |
 | Felirat | `L:<x>,<y>,<eIdx>[,<prec>[,<unit>]]` | Legfeljebb **16 felirat**; entitásindex (kötelező), opcionális tizedesjegy (`0`–`4`) és szűrt mértékegység (legfeljebb 6 elválasztómentes karakter) |
 | Harang | `B:<x>,<y>,<eIdx1>[+<eIdx2>…]` | Legfeljebb **6 harang** egy vagy több entitásindexszel |
 
 A kompakt sémába nem kerülnek át a szabad szövegelemek (`texts_omitted`), a feliratok `prefix` előtagjai (`label_prefix_omitted`), valamint a csövek egyedi színe, szaggatottsága és alapértelmezettől eltérő vastagsága (`pipe_style_omitted`) — ezekről az exportáló kompatibilitási figyelmeztetést ad.
+
+További, a formátumban (v1) nem szereplő funkciókról az exportáló szintén csak figyelmeztet, az adat nem kerül át: a `label_attribute_omitted` (attribútumot mutató felirat; a felirat kimarad, hogy a kijelző ne az entitás állapotát írja ki; entitásrekeszt sem foglal), `alarm_when_omitted` (harang / szimbólum riasztási feltétele; a Tessera csak probléma jellegű `binary_sensor`-ra riaszt), `alarm_unavailable_omitted`, `state_rules_omitted` (szimbólum vagy felirat), `position_omitted` (szelepállás), `manual_omitted` (kézi üzem) és `secondary_action_omitted` (`hold_action`, ha nem `more-info`/`none`; `double_tap_action`, ha nem `none`). Formátumbővítés ezekre a későbbi `v2` formátum feladata.
 
 ### Közegkódok (`<med>`)
 

@@ -623,3 +623,17 @@ Bejegyzés sablon:
 - A PR #21 (`d85c83f`) a független ellenőrzés (APPROVE, P1/P2/P3: 0) és a 3/3 zöld CI után beolvasztva a `main` ágba (Issue #20 automatikusan lezárva).
 - Verziószám `1.2.1`-re emelve (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.2.1] – 2026-12-08`) és `README.md` (HU/EN jelvény és állapot) frissítve.
 - GitHub Release `v1.2.1` kiadva a `main`-ről a `dist/ha-hvac-drawer.js` csatolmánnyal.
+
+## 2026-12-09 – Claude (Anthropic) – m5-tessera-javitasok – Tessera export javítások (#22, #23, #24)
+**Állapot:** befejezve (független ellenőrzésre és tulajdonosi jóváhagyásra vár)
+
+**Elkészült:**
+- `src/editor/tessera.js`: `tesseraActionCode()` csak kifejezett `tap_action: toggle` + kapcsolható domain (`switch`, `fan`, `input_boolean`, `valve`) esetén ad `t`-t; az alapértelmezett `more-info` és minden más `n`. `unsupported_action` a nem támogatott műveletekre (a `more-info` alapértelmezés nem figyelmeztet, hogy ne zajoljon minden szimbólumnál); új `confirmation_dropped` (#22).
+- Attribútumos felirat kimarad `label_attribute_omitted` figyelmeztetéssel, entitásrekeszt sem foglal (#23).
+- Új figyelmeztetések: `alarm_when_omitted`, `alarm_unavailable_omitted`, `state_rules_omitted`, `position_omitted`, `manual_omitted`, `secondary_action_omitted` (hold: ha nem `more-info`/`none`; double_tap: ha nem `none`) (#24). Formátumváltozás nincs.
+- `src/i18n.js` (HU/EN szövegek), `docs/TESSERA.md`, `CHANGELOG.md` (`[Kiadatlan]`), `test/unit/tessera.test.mjs` (új tesztek; a korábbi, alapértelmezett-toggle-ra épülő teszt kifejezett `toggle`-re módosítva), `dist/` újraépítve.
+
+**Döntések:** `climate` nem kapcsolható domain (a toggle az egész eszközt ki/bekapcsolná); az alapértelmezett viselkedés változása (több szimbólum `n`) szándékos.
+
+**Nyitva maradt:** formátum `v2` (harang kiesés-jelző, szelepállás, attribútumos felirat) külön feladat; tessera-hvac-drawer#6 (megerősítés a pluginban).
+

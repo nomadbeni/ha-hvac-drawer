@@ -315,6 +315,25 @@ class EdStudio {
     this.b.io.setAttribute("aria-expanded", "false");
     this.b.io.setAttribute("aria-controls", "ed-io-panel");
     g5.appendChild(this.b.io);
+    const tplSel = edNode("select", "ed-tpl-sel");
+    tplSel.title = t(L, "ed.templates");
+    tplSel.setAttribute("aria-label", t(L, "ed.templates"));
+    tplSel.setAttribute("data-act", "templates");
+    const tplPh = edNode("option", "", t(L, "ed.templates"));
+    tplPh.value = "";
+    tplSel.appendChild(tplPh);
+    for (const tpl of EDITOR_TEMPLATES) {
+      const opt = edNode("option", "", t(L, tpl.labelKey));
+      opt.value = tpl.id;
+      tplSel.appendChild(opt);
+    }
+    tplSel.addEventListener("change", () => {
+      const id = tplSel.value;
+      tplSel.value = "";
+      if (id) this._applyTemplate(id);
+    });
+    this.b.tpl = tplSel;
+    g5.appendChild(tplSel);
     const cancel = edNode("button", "ed-btn", t(L, "ed.cancel"));
     cancel.type = "button";
     cancel.addEventListener("click", () => this._cancel());
@@ -895,6 +914,25 @@ class EdStudio {
     if (!next) return;
     this.doc = next;
     this._render(true);
+  }
+
+  _applyTemplate(id) {
+    const next = edApplyTemplate(this.doc, id);
+    if (!next) return;
+    if (this.io) this._closeIo();
+    if (this.help) this._closeHelp(false);
+    this.draft = null;
+    this.sel = [];
+    this._apply(() => {
+      this.doc = edPrepare(next);
+    }, false);
+    this._render(true);
+    this._fit();
+    const tpl = EDITOR_TEMPLATES.find((x) => x.id === id);
+    if (tpl && this.hintEl) {
+      this.hintEl.textContent = t(this.lang, "ed.tpl.applied", { name: t(this.lang, tpl.labelKey) });
+    }
+    this.view.focus();
   }
 
   _delete() {

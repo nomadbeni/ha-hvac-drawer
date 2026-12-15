@@ -123,11 +123,12 @@ Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont, formátum: `docs/TES
 - [x] Illusztrált szimbólumstílus (`options.symbol_style: "illustrated"`) mind a 89 szimbólumra, a tulajdonos mintaképe alapján (tulajdonosi kérés, 2026-12-09; PR #31, független ellenőrzés: `docs/reviews/kiadatlan-2026-12-09-pr31.md`, elfogadva)
 - [x] Vízteres kandalló (`fireplace_water`) és vízcsap (`water_tap`) szimbólum mindhárom stílusban (tulajdonosi döntés, 2026-12-09; PR #32, független ellenőrzés: `docs/reviews/kiadatlan-2026-12-09-pr32.md`, elfogadva)
 - [x] Kiadás v1.4.0 (tulajdonosi jóváhagyással, GitHub Release `v1.4.0`, 2026-12-09)
+- [x] Kiadás v1.4.1 (tulajdonosi jóváhagyással, GitHub Release `v1.4.1`, 2026-12-15 — nagyobb kis szimbólumok illusztrált stílusban, napelem állapotszín, `modern` galériaképek)
+- [~] Sablon-sémák a szerkesztőben, nagy testű szimbólumok állapotjelzésének erősítése, galériaképek optimalizálása (`feat-templates-status-opt`, független ellenőrzésre vár)
 
 ## Ötletek (nem ütemezett)
 
 - Trend mini-grafikon felirat mellett (HA előzményekből)
 - Több oldal / navigáció sémák között egy kártyán belül
 - Német nyelv
-- Sablon-sémák (kazánkör, hőszivattyús kör, légkezelő) egy kattintással
 - Tartós, eszközök között közös riasztás-nyugtázás (pl. helper entitással)

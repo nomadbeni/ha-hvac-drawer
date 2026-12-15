@@ -33,6 +33,27 @@ def check(cond, msg):
         print("  FAIL: " + msg)
 
 
+def _opt_png(path):
+    """Best-effort 256-colour PNG compression for full-page gallery screenshots."""
+    code = (
+        "import sys; from PIL import Image; p=sys.argv[1]; "
+        "Image.open(p).convert('RGB')"
+        ".quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)"
+        ".save(p, format='PNG', optimize=True)"
+    )
+    try:
+        from PIL import Image
+        im = Image.open(path).convert("RGB")
+        q = im.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+        q.save(path, format="PNG", optimize=True)
+    except Exception:
+        try:
+            import subprocess
+            subprocess.run(["python3", "-c", code, path], check=False, capture_output=True)
+        except Exception:
+            pass
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -446,6 +467,7 @@ def test_gallery(browser, base):
             out = os.path.join(ROOT, "docs", "img", "symbols", "gallery-%s.png" % theme)
             os.makedirs(os.path.dirname(out), exist_ok=True)
             p.page.screenshot(path=out, full_page=True)
+            _opt_png(out)
             print("  wrote " + os.path.relpath(out, ROOT))
         p.close()
 
@@ -792,6 +814,18 @@ def test_editor(browser, base):
     check(p.page.locator("hvac-drawer-card-editor .io").count() == 0, name + ": Escape closes import / export")
     p.page.keyboard.press("Control+z")
     check(ed_count(p, "symbols") > 1, name + ": import can be undone")
+    # Templates: apply one-click schematic template and undo restores previous drawing
+    before_tpl = ed_doc(p)
+    tpl_sel = p.page.locator('hvac-drawer-card-editor select[data-act="templates"]')
+    check(tpl_sel.count() == 1, name + ": template selector present")
+    tpl_sel.select_option("boiler_loop")
+    tpl_doc = ed_doc(p)
+    tpl_ids = [s["id"] for s in tpl_doc.get("symbols", [])]
+    check("boiler" in tpl_ids and "rad" in tpl_ids, name + ": boiler_loop template applied: %s" % tpl_ids)
+    check(tpl_sel.input_value() == "", name + ": template selector resets after apply")
+    p.page.keyboard.press("Control+z")
+    check([s["id"] for s in ed_doc(p).get("symbols", [])] == [s["id"] for s in before_tpl.get("symbols", [])],
+          name + ": template can be undone")
     # no service calls or actions while editing
     acts = [e for e in p.log() if e["type"] in ("callService", "hass-action", "hass-more-info")]
     check(not acts, name + ": no actions while editing: %s" % acts)
@@ -1467,6 +1501,7 @@ def test_symbol_style(browser, base):
             out = os.path.join(ROOT, "docs", "img", "symbols", "gallery-modern-%s.png" % theme)
             os.makedirs(os.path.dirname(out), exist_ok=True)
             p.page.screenshot(path=out, full_page=True)
+            _opt_png(out)
             print("  wrote " + os.path.relpath(out, ROOT))
         p.close()
 
@@ -1503,6 +1538,7 @@ def test_symbol_style(browser, base):
             if UPDATE and vp[0] == 1366:
                 out = os.path.join(ROOT, "docs", "img", "symbols", "gallery-illustrated-%s.png" % theme)
                 p.page.screenshot(path=out, full_page=True)
+                _opt_png(out)
                 print("  wrote " + os.path.relpath(out, ROOT))
             p.close()
 

@@ -458,6 +458,11 @@ Object.assign(I18N.hu, {
   "ed.props": "Tulajdonságok",
   "ed.search": "Keresés…",
   "ed.io": "Import / export",
+  "ed.templates": "Sablonok…",
+  "ed.tpl.boiler_loop": "Kazánkör",
+  "ed.tpl.heat_pump_loop": "Hőszivattyús kör",
+  "ed.tpl.ahu_basic": "Légkezelő",
+  "ed.tpl.applied": "Sablon alkalmazva: {name} (Ctrl+Z: visszavonás).",
   "ed.add_hint": "Húzd a rajzlapra, vagy kattints (Enter) a hozzáadáshoz.",
   "ed.cat.heat_source": "Hőtermelők",
   "ed.cat.storage": "Tárolók, hőcserélők",
@@ -733,6 +738,11 @@ Object.assign(I18N.en, {
   "ed.props": "Properties",
   "ed.search": "Search…",
   "ed.io": "Import / export",
+  "ed.templates": "Templates…",
+  "ed.tpl.boiler_loop": "Boiler loop",
+  "ed.tpl.heat_pump_loop": "Heat pump loop",
+  "ed.tpl.ahu_basic": "Air handling unit",
+  "ed.tpl.applied": "Template applied: {name} (Ctrl+Z to undo).",
   "ed.add_hint": "Drag onto the canvas, or click (Enter) to add.",
   "ed.cat.heat_source": "Heat sources",
   "ed.cat.storage": "Storage, heat exchangers",
@@ -3410,12 +3420,12 @@ const SYMBOL_KIT = (function () {
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih * 0.74)}" rx="${fx(ir)}" fill="${AMB}"/>` +
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih * 0.54)}" rx="${fx(ir)}" fill="${WARM}"/>` +
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih * 0.3)}" rx="${fx(ir)}" fill="${HOT}"/>` +
-        `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${c}" fill-opacity=".22"/>`;
+        `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${c}" fill-opacity=".28"/>`;
     } else if (mode === "chilled") {
       core =
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${COOL}"/>` +
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih * 0.48)}" rx="${fx(ir)}" fill="${CYAN}" fill-opacity=".75"/>` +
-        `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${c}" fill-opacity=".2"/>`;
+        `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${c}" fill-opacity=".28"/>`;
     } else {
       core =
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${c}"/>` +
@@ -3679,6 +3689,7 @@ const SYMBOL_KIT = (function () {
       flangeH(-40, -4, -1, 7, 14) +
       flangeH(-40, 20, -1, 7, 14) +
       mTankShell(-26, -54, 52, 108, "strat", c) +
+      ledBar(-15, -49, 30, 5.5, c) +
       `<path d="M-26 -4 H-14 L14 1.5 L-14 7 L14 12.5 L-14 18 L14 23 H-26" fill="none" stroke="${DK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
       `<path d="M-26 -4 H-14 L14 1.5 L-14 7 L14 12.5 L-14 18 L14 23 H-26" fill="none" stroke="${HI}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` +
       `<path d="M-12 31 H10 C13 31 13 35.5 10 35.5 H-12" fill="none" stroke="${c}" stroke-width="4.5" stroke-opacity=".35" stroke-linecap="round"/>` +
@@ -3693,7 +3704,8 @@ const SYMBOL_KIT = (function () {
       flangeH(-40, 30, -1, 8, 14) +
       flangeH(40, -30, 1, 8, 14) +
       flangeH(40, 30, 1, 8, 14) +
-      mTankShell(-26, -54, 52, 108, "strat", c)
+      mTankShell(-26, -54, 52, 108, "strat", c) +
+      ledBar(-15, -49, 30, 5.5, c)
     );
   });
 
@@ -3916,23 +3928,27 @@ const SYMBOL_KIT = (function () {
       flangeV(12.5, 40, 1, 5, 7) +
       at(-24, -39, mBox(48, 73, 6, MID)) +
       `<rect x="-16" y="-31" width="32" height="11" rx="2.5" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
-      ledBar(-12, -27.2, 24, 3.6, c) +
+      ledBar(-14, -28.2, 28, 5.4, c) +
       `<rect x="-16" y="-14" width="32" height="38" rx="3" fill="${DK}" fill-opacity=".16" stroke="${RIM}" stroke-width=".9"/>` +
       `<path d="M-6 17 V-7 M-10 -3 L-6 -8 L-2 -3" fill="none" stroke="${HOT}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` +
       `<path d="M6 -7 V17 M2 13 L6 18 L10 13" fill="none" stroke="${COOL}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
     );
   });
 
-  regM("plate_heat_exchanger", () =>
-    flangeH(-20, -25, -1, 6, 6) +
-    flangeH(-20, 25, -1, 6, 6) +
-    flangeH(20, -25, 1, 6, 6) +
-    flangeH(20, 25, 1, 6, 6) +
-    at(-15, -34, mBox(30, 68, 3, MID)) +
-    [-8, -3, 2, 7].map((x) => `<path d="M${x} -29 V29" stroke="${RIM}" stroke-width="1.4"/>`).join("") +
-    `<rect x="-13" y="-31" width="11" height="10" rx="2" fill="${HOT}" fill-opacity=".85"/>` +
-    `<rect x="2" y="21" width="11" height="10" rx="2" fill="${COOL}" fill-opacity=".85"/>`
-  );
+  regM("plate_heat_exchanger", () => {
+    const c = act(K.teal);
+    return (
+      flangeH(-20, -25, -1, 6, 6) +
+      flangeH(-20, 25, -1, 6, 6) +
+      flangeH(20, -25, 1, 6, 6) +
+      flangeH(20, 25, 1, 6, 6) +
+      at(-15, -34, mBox(30, 68, 3, MID)) +
+      [-8, -3, 2, 7].map((x) => `<path d="M${x} -29 V29" stroke="${RIM}" stroke-width="1.4"/>`).join("") +
+      `<rect x="-13" y="-31" width="11" height="10" rx="2" fill="${HOT}" fill-opacity=".85"/>` +
+      `<rect x="2" y="21" width="11" height="10" rx="2" fill="${COOL}" fill-opacity=".85"/>` +
+      ledBar(-11, -3, 22, 6, c)
+    );
+  });
 
   regM("solar_collector", () => {
     const A = [-22, -24], B = [38, -24], C = [22, 24], D = [-38, 24];
@@ -3952,6 +3968,7 @@ const SYMBOL_KIT = (function () {
       `<path d="M-20 26 Q-12 2 -14 -20 H-4 Q-6 2 -10 26 Z" fill="${HI}" fill-opacity=".45"/>` +
       `<rect x="-28" y="28" width="56" height="11" rx="2.5" fill="${DK}" stroke="${LN}" stroke-width="1.2"/>` +
       `<rect x="-25" y="30.5" width="50" height="6" rx="1.5" fill="${CYAN}" fill-opacity=".85"/>` +
+      ledBar(-12, -18, 24, 5, c) +
       [-4, 4, 12].map((y) => `<path d="M-12 ${y} H12" stroke="${RIM}" stroke-width="1.3" stroke-dasharray="4 2.5"/>`).join("") +
       `<ellipse cx="0" cy="-29" rx="18" ry="5.5" fill="${DK}" stroke="${LN}" stroke-width="1.3"/>` +
       `<ellipse cx="0" cy="-29" rx="13" ry="3.2" fill="${c}"/>`
@@ -3986,7 +4003,8 @@ const SYMBOL_KIT = (function () {
       flangeH(-40, 30, -1, 8, 14) +
       flangeH(40, -30, 1, 8, 14) +
       flangeH(40, 30, 1, 8, 14) +
-      mTankShell(-26, -54, 52, 108, "chilled", c)
+      mTankShell(-26, -54, 52, 108, "chilled", c) +
+      ledBar(-15, -49, 30, 5.5, c)
     );
   });
 
@@ -4588,6 +4606,20 @@ const SYMBOL_KIT = (function () {
   const tintRect = (x, y, w, h, rx, op) =>
     `<rect x="${fx(x)}" y="${fx(y)}" width="${fx(w)}" height="${fx(h)}" rx="${fx(rx || 0)}" fill="${act(BODY)}" fill-opacity="${op || 0.3}"/>`;
 
+  // Recessed status indicator bar: discreet when neutral, clearly visible in any active/alarm state.
+  function statusBar(x, y, w, h) {
+    const r = Math.min(w, h) / 2;
+    const pad = Math.min(1, Math.min(w, h) * 0.22);
+    return (
+      `<rect x="${fx(x)}" y="${fx(y)}" width="${fx(w)}" height="${fx(h)}" rx="${fx(r)}" fill="${DK}" stroke="${LN}" stroke-width=".9"/>` +
+      `<rect x="${fx(x + pad)}" y="${fx(y + pad)}" width="${fx(Math.max(1, w - 2 * pad))}" height="${fx(Math.max(1, h - 2 * pad))}" rx="${fx(Math.max(0.5, r - pad * 0.7))}" fill="${act(SH2)}"/>`
+    );
+  }
+
+  // Thin wrap-around status band for cylindrical vessels.
+  const statusRing = (x, y, w, h) =>
+    `<rect x="${fx(x)}" y="${fx(y)}" width="${fx(w)}" height="${fx(h)}" rx="${fx(h * 0.35)}" fill="${act(SH2)}" stroke="${LN}" stroke-width=".9"/>`;
+
   // Vertical cylinder with domed ends (storage tanks, vessels).
   function cylV(x, y, w, h, ry, fill, opt) {
     const o = opt || {};
@@ -4939,6 +4971,7 @@ const SYMBOL_KIT = (function () {
     stub("M26 -20H40M26 20H40M-14 34V40") +
     panel(-26, -36, 52, 70, 5) +
     `<rect x="-7" y="-34.5" width="9" height="67" fill="${SH}" fill-opacity=".45"/>` +
+    statusBar(-16, -31.5, 32, 5) +
     `<circle cx="0" cy="-12" r="9.5" fill="${DK}" stroke="${LN}" stroke-width="1.2"/>` +
     `<circle cx="0" cy="-12" r="7.6" fill="${act(DK)}" fill-opacity=".25"/>` +
     `<path d="${flame(0, -6.5, 10, 13)}" fill="${act(SH2)}"/>` +
@@ -4949,6 +4982,7 @@ const SYMBOL_KIT = (function () {
     `<rect x="32" y="34" width="12" height="4.5" rx="1.5" fill="${SH2}" stroke="${LN}" stroke-width="1"/>` +
     stub("M52 -12H60M52 12H60") +
     panel(-56, -36, 108, 70, 7) +
+    statusBar(-44, -31.5, 74, 5) +
     fanWheel(-31, -1, 21, act(SH2)) +
     fanWheel(13, -1, 21, act(SH2)) +
     `<path d="M38 -28V28" stroke="${SH}" stroke-width="1.2"/>` +
@@ -4961,7 +4995,8 @@ const SYMBOL_KIT = (function () {
     return (
       stub("M0 -60V-50M-12 60V50M-40 -4H-26M-40 20H-26") +
       cylV(-26, -52, 52, 104, 18, BODY) +
-      tintRect(-21, -40, 42, 26, 8, 0.25) +
+      tintRect(-21, -40, 42, 26, 8, 0.42) +
+      statusRing(-25.5, -34, 51, 5) +
       `<path d="M-6 -38H6" stroke="${SH2}" stroke-width="1" stroke-linecap="round"/>` +
       coilGraded(pts.slice(0, 7), 3) + coilGraded(pts.slice(6), 3, [MIX, COLD])
     );
@@ -4972,7 +5007,8 @@ const SYMBOL_KIT = (function () {
     stub("M-40 -30H-28M-40 30H-28M28 -30H40M28 30H40") +
     `<rect x="-22" y="52" width="44" height="5" rx="1.5" fill="${SH2}" stroke="${LN}" stroke-width="1"/>` +
     cylV(-28, -56, 56, 110, 20, MET) +
-    tintRect(-22, -46, 44, 40, 10, 0.3) +
+    tintRect(-22, -46, 44, 40, 10, 0.42) +
+    statusRing(-27.5, -36, 55, 5) +
     flangeRing(0, 22, 12));
 
   // ==========================================================================
@@ -5067,18 +5103,20 @@ const SYMBOL_KIT = (function () {
   regI("ac_indoor", () =>
     panel(-38, -13, 76, 24, 9) +
     `<rect x="-30" y="3" width="60" height="4" rx="2" fill="${act(SH)}" stroke="${LN}" stroke-width=".8"/>` +
-    `<circle cx="30" cy="-5" r="1.6" fill="${act(GRN)}"/>`);
+    statusBar(6, -8.5, 24, 4.5));
 
   regI("ac_outdoor", () =>
     `<rect x="-32" y="26" width="10" height="4" rx="1.4" fill="${SH2}"/><rect x="22" y="26" width="10" height="4" rx="1.4" fill="${SH2}"/>` +
     panel(-38, -27, 76, 54, 6) +
     fanWheel(-10, 0, 20, act(SH2)) +
-    `<path d="M16 -22V22" stroke="${SH}" stroke-width="1.1"/>` + grille(20, -20, 12, 22, 5));
+    `<path d="M16 -22V22" stroke="${SH}" stroke-width="1.1"/>` + grille(20, -20, 12, 22, 5) +
+    statusBar(19, 12, 14, 5.5));
 
   regI("chiller", () =>
     stub("M56 -12H60M56 12H60") +
     panel(-58, -27, 114, 54, 5) +
     fanWheel(-36, -2, 17, act(SH2)) + fanWheel(-2, -2, 17, act(SH2)) +
+    statusBar(-48, 18.5, 62, 4.8) +
     `<path d="M22 -23V23" stroke="${SH}" stroke-width="1.1"/>` +
     display(28, -18, 20, 14) + grille(27, 4, 22, 16, 4));
 
@@ -5087,8 +5125,8 @@ const SYMBOL_KIT = (function () {
     stub("M-12.5 34V40M0 34V40M12.5 34V40") +
     panel(-22, -38, 44, 72, 4) +
     `<rect x="-6" y="-36.6" width="8" height="69.2" fill="${SH}" fill-opacity=".45"/>` +
-    display(-7, 12, 14, 12) +
-    `<circle cx="0" cy="-22" r="2" fill="${act(GRN)}"/>`);
+    statusBar(-14, -29, 28, 5.5) +
+    display(-7, 12, 14, 12));
 
   // Plate heat exchanger: rounded box with a zigzag line.
   regI("plate_heat_exchanger", () =>
@@ -5115,13 +5153,15 @@ const SYMBOL_KIT = (function () {
     `<path d="M10 -28H17L20.5 34H12Z" fill="${SH}" fill-opacity=".5"/>` +
     `<ellipse cx="0" cy="-32" rx="18" ry="5" fill="${SH}" stroke="${LN}" stroke-width="1.2"/>` +
     at(0, -32, `<g transform="scale(1 .28)">${fanWheel(0, 0, 15, act(SH2))}</g>`) +
+    statusBar(-13, -22, 26, 5) +
     [-10, 0, 10].map((x) => drop(x, 6, 2, act(COLD)) + drop(x + 4, 18, 1.8, act(COLD))).join("") +
     grille(-18, 28, 36, 6, 2));
 
   regI("dry_cooler", () =>
     `<rect x="-52" y="20" width="8" height="4" rx="1.4" fill="${SH2}"/><rect x="44" y="20" width="8" height="4" rx="1.4" fill="${SH2}"/>` +
     panel(-58, -22, 116, 42, 5) +
-    [-36, 0, 36].map((x) => fanWheel(x, -1, 16, act(SH2))).join(""));
+    [-36, 0, 36].map((x) => fanWheel(x, -2.5, 15, act(SH2))).join("") +
+    statusBar(-44, 14.2, 88, 4.2));
 
   regI("fan_coil", () =>
     panel(-38, -17, 76, 34, 5) +
@@ -5133,7 +5173,8 @@ const SYMBOL_KIT = (function () {
     stub("M-40 -30H-28M-40 30H-28M28 -30H40M28 30H40") +
     `<rect x="-22" y="52" width="44" height="5" rx="1.5" fill="${SH2}" stroke="${LN}" stroke-width="1"/>` +
     cylV(-28, -56, 56, 110, 20, MET) +
-    `<rect x="-24" y="-44" width="48" height="88" rx="10" fill="${act(COLD)}" fill-opacity=".22"/>` +
+    `<rect x="-24" y="-44" width="48" height="88" rx="10" fill="${act(COLD)}" fill-opacity=".38"/>` +
+    statusRing(-27.5, -36, 55, 5) +
     snow(0, -20, 8, act(COLD)) + flangeRing(0, 22, 11));
 
   regI("hydraulic_separator", () =>
@@ -5249,7 +5290,8 @@ const SYMBOL_KIT = (function () {
     `<path d="M-25 -22L-17 -12L-25 -2L-17 8L-25 18" fill="none" stroke="${LN}" stroke-width="1.4" stroke-linejoin="round"/>` +
     `<path d="M-12 -20H6M-12 20H34" stroke="${SH2}" stroke-width="2"/>` +
     pumpHead(18, -20, 8) +
-    display(8, 2, 22, 14));
+    display(8, 2, 22, 14) +
+    statusBar(-32, 25, 64, 5.2));
 
   regI("water_softener", () =>
     stub("M-10 -35V-27M10 -35V-27") +
@@ -5315,13 +5357,15 @@ const SYMBOL_KIT = (function () {
     cylV(-12, -30, 24, 56, 10, MET) + inner;
   regI("dirt_separator", () =>
     vessel(
-      tintRect(-9, -22, 18, 40, 6, 0.3) +
+      tintRect(-9, -22, 18, 40, 6, 0.42) +
+      statusRing(-11.5, -20, 23, 4) +
       [[-4, 14], [2, 17], [5, 12], [-1, 10], [-6, 18]].map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="1.4" fill="${SH2}"/>`).join("") +
       `<path d="M-5 -2H5" stroke="${SH2}" stroke-width="1" stroke-dasharray="2 1.5"/>`, -10) +
     bowtie(0, 31, 4, 3, SH));
   regI("air_separator", () =>
     vessel(
-      tintRect(-9, -22, 18, 40, 6, 0.3) +
+      tintRect(-9, -22, 18, 40, 6, 0.42) +
+      statusRing(-11.5, 13, 23, 3.8) +
       [[-4, -14, 2], [3, -18, 1.5], [4, -9, 1.8], [-2, -4, 1.3], [-5, -22, 1.2]].map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="${HI}" stroke="${SH2}" stroke-width=".7"/>`).join(""),
       10, true) +
     rectO(-3, -35, 6, 5, 1, SH, 1));
@@ -5344,6 +5388,7 @@ const SYMBOL_KIT = (function () {
     `<rect x="12" y="-38" width="16" height="6" rx="1.5" fill="${SH}" stroke="${LN}" stroke-width="1"/>` +
     panel(-32, -32, 64, 66, 5) +
     `<rect x="-30.6" y="-30.6" width="61.2" height="8" rx="3" fill="${SH}" fill-opacity=".55"/>` +
+    statusBar(-20, -29, 40, 4.8) +
     rectO(-20, -16, 40, 28, 3, SH, 1.2) +
     `<rect x="-16" y="-12" width="32" height="20" rx="2" fill="${DK}" stroke="${LN}" stroke-width="1"/>` +
     `<rect x="-14" y="-10" width="28" height="16" rx="1.5" fill="${act(DK)}" fill-opacity=".25"/>` +
@@ -5430,6 +5475,7 @@ const SYMBOL_KIT = (function () {
     `<rect x="-16" y="-6" width="32" height="21" rx="1" fill="${act(DK)}" fill-opacity=".25"/>` +
     `<path d="${flame(-3, 15, 12, 17)}" fill="${act(SH2)}"/><path d="${flame(6, 15, 8, 11)}" fill="${act(SH2)}"/>` +
     `<path d="M-14 -4L-9 1" stroke="${HI}" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".6"/>` +
+    statusBar(-18, 21.5, 36, 4.5) +
     panel(-34, 28, 68, 6, 1.5) +
     panel(-29, 34, 58, 15, 1.5) +
     `<path d="M-10 49V42A10 6 0 0 1 10 42V49Z" fill="${SH2}" fill-opacity=".7" stroke="${LN}" stroke-width="1"/>`);
@@ -6436,6 +6482,149 @@ function edHitRect(doc, rect, boundsOf) {
     const b = boundsOf ? boundsOf(r, el) : edBounds(r.kind, el);
     return b && b.x1 <= x2 && b.x2 >= x1 && b.y1 <= y2 && b.y2 >= y1;
   });
+}
+
+// ---- templates ----
+
+const EDITOR_TEMPLATES = [
+  {
+    id: "boiler_loop",
+    labelKey: "ed.tpl.boiler_loop",
+    config: {
+      title: "Kazánkör",
+      canvas: { width: 760, height: 340, grid: 10 },
+      symbols: [
+        { id: "boiler", type: "boiler_gas", x: 100, y: 180, entity: "binary_sensor.kazan_ego", name: "Gázkazán" },
+        { id: "exp", type: "expansion_vessel", x: 200, y: 200, name: "Tágulási tartály" },
+        { id: "mix", type: "valve_3way_mix", x: 280, y: 160, entity: "valve.kazan_keverszelep", name: "Keverőszelep", position: { show: true } },
+        { id: "pump", type: "pump", x: 410, y: 160, entity: "switch.kazan_szivattyu", name: "Szivattyú", tap_action: { action: "toggle" } },
+        { id: "t_sup", type: "temp_sensor", x: 500, y: 110, probe: [500, 160], entity: "sensor.kazan_eloremeno_homerseklet", name: "Előremenő" },
+        { id: "rad", type: "radiator", x: 610, y: 160, entity: "climate.nappali_radiator", name: "Radiátor" }
+      ],
+      pipes: [
+        { id: "p_sup1", medium: "supply", points: [[140, 160], [260, 160]] },
+        { id: "p_sup2", medium: "supply", points: [[300, 160], [390, 160]], flow: "switch.kazan_szivattyu" },
+        { id: "p_sup3", medium: "supply", points: [[430, 160], [570, 160]], flow: "switch.kazan_szivattyu" },
+        { id: "p_ret", medium: "return", points: [[650, 160], [690, 160], [690, 240], [160, 240], [160, 200], [140, 200]] },
+        { id: "p_bypass", medium: "return", points: [[280, 240], [280, 180]] },
+        { id: "p_exp", medium: "return", points: [[200, 220], [200, 240]] },
+        { id: "p_gas", medium: "gas", points: [[86, 220], [86, 290]] }
+      ],
+      labels: [
+        { id: "l_sup", x: 500, y: 74, entity: "sensor.kazan_eloremeno_homerseklet", precision: 1, suffix: "°C" },
+        { id: "l_ret", x: 410, y: 270, entity: "sensor.kazan_visszatero_homerseklet", precision: 1, suffix: "°C" }
+      ],
+      texts: [
+        { id: "t_title", x: 30, y: 38, text: "Kazánkör", size: 18, weight: "bold" },
+        { id: "t_boiler", x: 100, y: 125, text: "Gázkazán", size: 12, anchor: "middle" },
+        { id: "t_rad", x: 610, y: 125, text: "Radiátor", size: 12, anchor: "middle" }
+      ]
+    }
+  },
+  {
+    id: "heat_pump_loop",
+    labelKey: "ed.tpl.heat_pump_loop",
+    config: {
+      title: "Hőszivattyús kör",
+      canvas: { width: 860, height: 420, grid: 10 },
+      symbols: [
+        { id: "hp", type: "heat_pump_monoblock", x: 100, y: 200, entity: "climate.hoszivattyu", name: "Hőszivattyú" },
+        { id: "buf", type: "buffer_tank", x: 300, y: 150, entity: "sensor.puffer_felso_homerseklet", name: "Puffertároló" },
+        { id: "dhw", type: "dhw_tank", x: 300, y: 320, entity: "sensor.hmv_tarolo_homerseklet", name: "HMV-tároló" },
+        { id: "mix", type: "valve_3way_mix", x: 450, y: 120, entity: "valve.padlofutes_keverszelep", name: "Keverőszelep", position: { show: true } },
+        { id: "pump", type: "pump", x: 560, y: 120, entity: "switch.padlofutes_szivattyu", name: "Szivattyú", tap_action: { action: "toggle" } },
+        { id: "t_ufh", type: "temp_sensor", x: 640, y: 75, probe: [640, 120], entity: "sensor.padlofutes_eloremeno_homerseklet", name: "Előremenő" },
+        { id: "ufh", type: "floor_heating", x: 750, y: 150, entity: "climate.padlofutes", name: "Padlófűtés" }
+      ],
+      pipes: [
+        { id: "p_hp_sup", medium: "supply", points: [[160, 188], [200, 188], [200, 120], [260, 120]] },
+        { id: "p_hp_dhw_sup", medium: "supply", points: [[200, 188], [200, 316], [260, 316]] },
+        { id: "p_hp_ret", medium: "return", points: [[260, 180], [220, 180], [220, 212], [160, 212]] },
+        { id: "p_hp_dhw_ret", medium: "return", points: [[260, 340], [220, 340], [220, 212]] },
+        { id: "p_dhw_hot", medium: "dhw", points: [[300, 260], [300, 240], [420, 240]] },
+        { id: "p_dhw_cold", medium: "cold", points: [[288, 400], [288, 380]] },
+        { id: "p_ufh_sup1", medium: "supply", points: [[340, 120], [430, 120]] },
+        { id: "p_ufh_sup2", medium: "supply", points: [[470, 120], [540, 120]], flow: "switch.padlofutes_szivattyu" },
+        { id: "p_ufh_sup3", medium: "supply", points: [[580, 120], [670, 120], [670, 140], [710, 140]], flow: "switch.padlofutes_szivattyu" },
+        { id: "p_ufh_ret", medium: "return", points: [[710, 160], [670, 160], [670, 180], [340, 180]] },
+        { id: "p_mix_byp", medium: "return", points: [[450, 180], [450, 140]] }
+      ],
+      labels: [
+        { id: "l_buf", x: 300, y: 74, entity: "sensor.puffer_felso_homerseklet", precision: 1, suffix: "°C" },
+        { id: "l_dhw", x: 360, y: 320, entity: "sensor.hmv_tarolo_homerseklet", precision: 1, suffix: "°C", anchor: "start" },
+        { id: "l_ufh", x: 640, y: 42, entity: "sensor.padlofutes_eloremeno_homerseklet", precision: 1, suffix: "°C" }
+      ],
+      texts: [
+        { id: "t_title", x: 30, y: 36, text: "Hőszivattyús kör", size: 18, weight: "bold" },
+        { id: "t_hp", x: 100, y: 145, text: "Hőszivattyú", size: 12, anchor: "middle" },
+        { id: "t_ufh", x: 750, y: 115, text: "Padlófűtés", size: 12, anchor: "middle" },
+        { id: "t_dhw", x: 428, y: 244, text: "HMV", size: 12, anchor: "start" }
+      ]
+    }
+  },
+  {
+    id: "ahu_basic",
+    labelKey: "ed.tpl.ahu_basic",
+    config: {
+      title: "Légkezelő",
+      canvas: { width: 900, height: 410, grid: 10 },
+      symbols: [
+        { id: "frame", type: "ahu_frame", x: 450, y: 215, scale: 3.4, name: "Légkezelő egység" },
+        { id: "dmp_sup", type: "damper", x: 150, y: 210, entity: "cover.legkezelo_friss_zsalu", name: "Friss levegő zsalu" },
+        { id: "flt_sup", type: "filter", x: 230, y: 210, entity: "binary_sensor.legkezelo_befuvo_szuro", name: "Befúvó szűrő" },
+        { id: "hrv", type: "heat_recovery_plate", x: 340, y: 210, name: "Hővisszanyerő" },
+        { id: "hc", type: "heating_coil", x: 460, y: 210, entity: "valve.legkezelo_futo_szelep", name: "Fűtő kalorifer" },
+        { id: "cc", type: "cooling_coil", x: 550, y: 210, entity: "valve.legkezelo_huto_szelep", name: "Hűtő kalorifer" },
+        { id: "fan_sup", type: "fan", x: 650, y: 210, entity: "fan.legkezelo_befuvo", name: "Befúvó ventilátor", tap_action: { action: "toggle" } },
+        { id: "t_sup", type: "duct_temp_sensor", x: 750, y: 175, probe: [750, 210], entity: "sensor.legkezelo_befuvo_homerseklet", name: "Befújt hőmérséklet" },
+        { id: "flt_ext", type: "filter", x: 650, y: 120, entity: "binary_sensor.legkezelo_elszivo_szuro", name: "Elszívó szűrő" },
+        { id: "fan_ext", type: "fan", x: 500, y: 120, mirror: true, entity: "fan.legkezelo_elszivo", name: "Elszívó ventilátor", tap_action: { action: "toggle" } },
+        { id: "t_ext", type: "duct_temp_sensor", x: 810, y: 85, probe: [810, 120], entity: "sensor.legkezelo_elszivo_homerseklet", name: "Elszívott hőmérséklet" },
+        { id: "dmp_exh", type: "damper", x: 200, y: 310, entity: "cover.legkezelo_kidobo_zsalu", name: "Kidobó zsalu" }
+      ],
+      pipes: [
+        { id: "d_out_in", medium: "air_supply", width: 8, points: [[50, 210], [135, 210]] },
+        { id: "d_sup1", medium: "air_supply", width: 8, points: [[165, 210], [215, 210]] },
+        { id: "d_sup2", medium: "air_supply", width: 8, points: [[245, 210], [300, 210]] },
+        { id: "d_sup3", medium: "air_supply", width: 8, points: [[380, 210], [440, 210]] },
+        { id: "d_sup4", medium: "air_supply", width: 8, points: [[480, 210], [530, 210]] },
+        { id: "d_sup5", medium: "air_supply", width: 8, points: [[570, 210], [620, 210]] },
+        { id: "d_sup_out", medium: "air_supply", width: 8, points: [[680, 210], [850, 210]], flow: "fan.legkezelo_befuvo" },
+        { id: "d_ext_in", medium: "air_extract", width: 8, points: [[850, 120], [665, 120]], flow: "fan.legkezelo_elszivo" },
+        { id: "d_ext1", medium: "air_extract", width: 8, points: [[635, 120], [530, 120]] },
+        { id: "d_ext2", medium: "air_extract", width: 8, points: [[470, 120], [340, 120], [340, 170]] },
+        { id: "d_exh1", medium: "air_extract", width: 8, points: [[340, 250], [340, 310], [215, 310]] },
+        { id: "d_exh_out", medium: "air_extract", width: 8, points: [[185, 310], [50, 310]] }
+      ],
+      labels: [
+        { id: "l_sup", x: 850, y: 190, entity: "sensor.legkezelo_befuvo_homerseklet", precision: 1, suffix: "°C", anchor: "end" },
+        { id: "l_ext", x: 885, y: 100, entity: "sensor.legkezelo_elszivo_homerseklet", precision: 1, suffix: "°C", anchor: "end" }
+      ],
+      texts: [
+        { id: "t_title", x: 30, y: 36, text: "Légkezelő", size: 18, weight: "bold" },
+        { id: "t_fresh", x: 102, y: 192, text: "Friss", size: 12, anchor: "end" },
+        { id: "t_exhaust", x: 102, y: 292, text: "Kidobott", size: 12, anchor: "end" },
+        { id: "t_supply", x: 860, y: 235, text: "Befújt", size: 12, anchor: "end" },
+        { id: "t_extract", x: 860, y: 145, text: "Elszívott", size: 12, anchor: "end" }
+      ]
+    }
+  }
+];
+
+// Applies a template onto a copy of `cfg`, preserving card metadata, options,
+// custom_symbols and unknown Lovelace root keys (e.g. grid_options, visibility),
+// and replacing the drawing fields with a deep clone of the template. Returns null for unknown ids.
+function edApplyTemplate(cfg, templateId) {
+  const tpl = EDITOR_TEMPLATES.find((x) => x.id === templateId);
+  if (!tpl) return null;
+  const out = isPlainObject(cfg) ? (safeClone(cfg, 16) || {}) : {};
+  if (out.schema === undefined) out.schema = SCHEMA_VERSION;
+  const body = safeClone(tpl.config, 16) || {};
+  for (const key of ["title", "canvas", "symbols", "pipes", "labels", "texts", "bells"]) {
+    if (body[key] !== undefined) out[key] = body[key];
+    else delete out[key];
+  }
+  return out;
 }
 
 // ---- src/editor/yaml.js ----
@@ -9164,6 +9353,11 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 .ed-ico:hover { background: rgba(127, 127, 127, 0.14); }
 .ed-ico[aria-pressed="true"], .ed-ico[aria-expanded="true"] { background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
 .ed-ico:disabled { opacity: 0.35; cursor: default; }
+.ed-tpl-sel {
+  font: inherit; font-size: 13px; height: 36px; max-width: 170px; padding: 0 8px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--divider-color, #c8c8c8); background: var(--card-background-color, #fff); color: inherit;
+}
+.ed-tpl-sel:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
 .st-main { display: grid; grid-template-columns: 220px 1fr 300px; min-height: 0; position: relative; }
 .st-side { overflow: auto; min-height: 0; background: var(--card-background-color, #fff); padding: 8px; }
 .st-pal { border-right: 1px solid var(--divider-color, #e0e0e0); }
@@ -10205,6 +10399,25 @@ class EdStudio {
     this.b.io.setAttribute("aria-expanded", "false");
     this.b.io.setAttribute("aria-controls", "ed-io-panel");
     g5.appendChild(this.b.io);
+    const tplSel = edNode("select", "ed-tpl-sel");
+    tplSel.title = t(L, "ed.templates");
+    tplSel.setAttribute("aria-label", t(L, "ed.templates"));
+    tplSel.setAttribute("data-act", "templates");
+    const tplPh = edNode("option", "", t(L, "ed.templates"));
+    tplPh.value = "";
+    tplSel.appendChild(tplPh);
+    for (const tpl of EDITOR_TEMPLATES) {
+      const opt = edNode("option", "", t(L, tpl.labelKey));
+      opt.value = tpl.id;
+      tplSel.appendChild(opt);
+    }
+    tplSel.addEventListener("change", () => {
+      const id = tplSel.value;
+      tplSel.value = "";
+      if (id) this._applyTemplate(id);
+    });
+    this.b.tpl = tplSel;
+    g5.appendChild(tplSel);
     const cancel = edNode("button", "ed-btn", t(L, "ed.cancel"));
     cancel.type = "button";
     cancel.addEventListener("click", () => this._cancel());
@@ -10785,6 +10998,25 @@ class EdStudio {
     if (!next) return;
     this.doc = next;
     this._render(true);
+  }
+
+  _applyTemplate(id) {
+    const next = edApplyTemplate(this.doc, id);
+    if (!next) return;
+    if (this.io) this._closeIo();
+    if (this.help) this._closeHelp(false);
+    this.draft = null;
+    this.sel = [];
+    this._apply(() => {
+      this.doc = edPrepare(next);
+    }, false);
+    this._render(true);
+    this._fit();
+    const tpl = EDITOR_TEMPLATES.find((x) => x.id === id);
+    if (tpl && this.hintEl) {
+      this.hintEl.textContent = t(this.lang, "ed.tpl.applied", { name: t(this.lang, tpl.labelKey) });
+    }
+    this.view.focus();
   }
 
   _delete() {

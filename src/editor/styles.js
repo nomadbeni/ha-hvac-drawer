@@ -39,6 +39,11 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 .ed-ico:hover { background: rgba(127, 127, 127, 0.14); }
 .ed-ico[aria-pressed="true"], .ed-ico[aria-expanded="true"] { background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
 .ed-ico:disabled { opacity: 0.35; cursor: default; }
+.ed-tpl-sel {
+  font: inherit; font-size: 13px; height: 36px; max-width: 170px; padding: 0 8px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--divider-color, #c8c8c8); background: var(--card-background-color, #fff); color: inherit;
+}
+.ed-tpl-sel:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
 .st-main { display: grid; grid-template-columns: 220px 1fr 300px; min-height: 0; position: relative; }
 .st-side { overflow: auto; min-height: 0; background: var(--card-background-color, #fff); padding: 8px; }
 .st-pal { border-right: 1px solid var(--divider-color, #e0e0e0); }

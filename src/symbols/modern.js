@@ -147,12 +147,12 @@
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih * 0.74)}" rx="${fx(ir)}" fill="${AMB}"/>` +
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih * 0.54)}" rx="${fx(ir)}" fill="${WARM}"/>` +
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih * 0.3)}" rx="${fx(ir)}" fill="${HOT}"/>` +
-        `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${c}" fill-opacity=".22"/>`;
+        `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${c}" fill-opacity=".28"/>`;
     } else if (mode === "chilled") {
       core =
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${COOL}"/>` +
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih * 0.48)}" rx="${fx(ir)}" fill="${CYAN}" fill-opacity=".75"/>` +
-        `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${c}" fill-opacity=".2"/>`;
+        `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${c}" fill-opacity=".28"/>`;
     } else {
       core =
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${c}"/>` +
@@ -416,6 +416,7 @@
       flangeH(-40, -4, -1, 7, 14) +
       flangeH(-40, 20, -1, 7, 14) +
       mTankShell(-26, -54, 52, 108, "strat", c) +
+      ledBar(-15, -49, 30, 5.5, c) +
       `<path d="M-26 -4 H-14 L14 1.5 L-14 7 L14 12.5 L-14 18 L14 23 H-26" fill="none" stroke="${DK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
       `<path d="M-26 -4 H-14 L14 1.5 L-14 7 L14 12.5 L-14 18 L14 23 H-26" fill="none" stroke="${HI}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` +
       `<path d="M-12 31 H10 C13 31 13 35.5 10 35.5 H-12" fill="none" stroke="${c}" stroke-width="4.5" stroke-opacity=".35" stroke-linecap="round"/>` +
@@ -430,7 +431,8 @@
       flangeH(-40, 30, -1, 8, 14) +
       flangeH(40, -30, 1, 8, 14) +
       flangeH(40, 30, 1, 8, 14) +
-      mTankShell(-26, -54, 52, 108, "strat", c)
+      mTankShell(-26, -54, 52, 108, "strat", c) +
+      ledBar(-15, -49, 30, 5.5, c)
     );
   });
 
@@ -653,23 +655,27 @@
       flangeV(12.5, 40, 1, 5, 7) +
       at(-24, -39, mBox(48, 73, 6, MID)) +
       `<rect x="-16" y="-31" width="32" height="11" rx="2.5" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
-      ledBar(-12, -27.2, 24, 3.6, c) +
+      ledBar(-14, -28.2, 28, 5.4, c) +
       `<rect x="-16" y="-14" width="32" height="38" rx="3" fill="${DK}" fill-opacity=".16" stroke="${RIM}" stroke-width=".9"/>` +
       `<path d="M-6 17 V-7 M-10 -3 L-6 -8 L-2 -3" fill="none" stroke="${HOT}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` +
       `<path d="M6 -7 V17 M2 13 L6 18 L10 13" fill="none" stroke="${COOL}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
     );
   });
 
-  regM("plate_heat_exchanger", () =>
-    flangeH(-20, -25, -1, 6, 6) +
-    flangeH(-20, 25, -1, 6, 6) +
-    flangeH(20, -25, 1, 6, 6) +
-    flangeH(20, 25, 1, 6, 6) +
-    at(-15, -34, mBox(30, 68, 3, MID)) +
-    [-8, -3, 2, 7].map((x) => `<path d="M${x} -29 V29" stroke="${RIM}" stroke-width="1.4"/>`).join("") +
-    `<rect x="-13" y="-31" width="11" height="10" rx="2" fill="${HOT}" fill-opacity=".85"/>` +
-    `<rect x="2" y="21" width="11" height="10" rx="2" fill="${COOL}" fill-opacity=".85"/>`
-  );
+  regM("plate_heat_exchanger", () => {
+    const c = act(K.teal);
+    return (
+      flangeH(-20, -25, -1, 6, 6) +
+      flangeH(-20, 25, -1, 6, 6) +
+      flangeH(20, -25, 1, 6, 6) +
+      flangeH(20, 25, 1, 6, 6) +
+      at(-15, -34, mBox(30, 68, 3, MID)) +
+      [-8, -3, 2, 7].map((x) => `<path d="M${x} -29 V29" stroke="${RIM}" stroke-width="1.4"/>`).join("") +
+      `<rect x="-13" y="-31" width="11" height="10" rx="2" fill="${HOT}" fill-opacity=".85"/>` +
+      `<rect x="2" y="21" width="11" height="10" rx="2" fill="${COOL}" fill-opacity=".85"/>` +
+      ledBar(-11, -3, 22, 6, c)
+    );
+  });
 
   regM("solar_collector", () => {
     const A = [-22, -24], B = [38, -24], C = [22, 24], D = [-38, 24];
@@ -689,6 +695,7 @@
       `<path d="M-20 26 Q-12 2 -14 -20 H-4 Q-6 2 -10 26 Z" fill="${HI}" fill-opacity=".45"/>` +
       `<rect x="-28" y="28" width="56" height="11" rx="2.5" fill="${DK}" stroke="${LN}" stroke-width="1.2"/>` +
       `<rect x="-25" y="30.5" width="50" height="6" rx="1.5" fill="${CYAN}" fill-opacity=".85"/>` +
+      ledBar(-12, -18, 24, 5, c) +
       [-4, 4, 12].map((y) => `<path d="M-12 ${y} H12" stroke="${RIM}" stroke-width="1.3" stroke-dasharray="4 2.5"/>`).join("") +
       `<ellipse cx="0" cy="-29" rx="18" ry="5.5" fill="${DK}" stroke="${LN}" stroke-width="1.3"/>` +
       `<ellipse cx="0" cy="-29" rx="13" ry="3.2" fill="${c}"/>`
@@ -723,7 +730,8 @@
       flangeH(-40, 30, -1, 8, 14) +
       flangeH(40, -30, 1, 8, 14) +
       flangeH(40, 30, 1, 8, 14) +
-      mTankShell(-26, -54, 52, 108, "chilled", c)
+      mTankShell(-26, -54, 52, 108, "chilled", c) +
+      ledBar(-15, -49, 30, 5.5, c)
     );
   });
 

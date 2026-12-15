@@ -811,3 +811,10 @@ Bejegyzés sablon:
 - `illustrated`: `valve_2way`, `valve_2way_motor`, `strainer`, `valve_ball` nagyobb rajz, azonos méret és portok; képek újragenerálva.
 - Ellenőrzés: `tools/build.py`, `tools/check.py`, `tools/test.py` (0 hiba).
 - Nyitva: `valve_balancing`, `valve_solenoid`, `valve_thermostatic`, `electric_heater`; állapotgyűrű (tervezés kell); `modern` galériakép.
+
+## 2026-12-15 – Claude (Anthropic) – m7-szimbolum-felujitas – Harmadik kör
+**Állapot:** befejezve (független ellenőrzésre vár)
+
+- `illustrated`: `valve_balancing`, `valve_solenoid`, `electric_heater` nagyobb rajz, azonos méret és portok. A `valve_thermostatic` 30 egység széles, ezért változatlan.
+- Ellenőrzés: `tools/build.py`, `tools/check.py`, `tools/test.py` (0 hiba).
+- Nyitva: állapotgyűrű (tervezés kell, tulajdonosi döntés), `modern` galériakép. A PR még nincs megnyitva.

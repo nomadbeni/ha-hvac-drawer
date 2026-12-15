@@ -463,6 +463,8 @@ test("EDITOR_TEMPLATES and edApplyTemplate: valid configs, orthogonal pipes, pre
   const orig = {
     type: "custom:hvac-drawer-card",
     schema: 1,
+    grid_options: { columns: 12, rows: 6 },
+    visibility: [{ condition: "user", users: ["u1"] }],
     options: { animations: false, symbol_style: "modern" },
     custom_symbols: [{ id: "my_box", label: "Box", size: [40, 40], svg: "<rect x='0' y='0' width='40' height='40'/>" }],
     symbols: [{ id: "old", type: "pump", x: 10, y: 10 }],
@@ -472,12 +474,16 @@ test("EDITOR_TEMPLATES and edApplyTemplate: valid configs, orthogonal pipes, pre
   const b = U.edApplyTemplate(orig, "boiler_loop");
   assert.equal(a.type, "custom:hvac-drawer-card");
   assert.equal(a.schema, 1);
+  assert.deepEqual(plain(a.grid_options), { columns: 12, rows: 6 }, "preserves unknown Lovelace root keys");
+  assert.deepEqual(plain(a.visibility), [{ condition: "user", users: ["u1"] }]);
   assert.deepEqual(plain(a.options), { animations: false, symbol_style: "modern" });
   assert.equal(a.custom_symbols.length, 1);
   assert.equal(a.bells, undefined, "old bells cleared");
   assert.ok(a.symbols.some((s) => s.id === "boiler"));
   a.symbols[0].x = 9999;
   a.options.animations = true;
+  a.grid_options.columns = 6;
   assert.notEqual(b.symbols[0].x, 9999, "independent symbol clone");
   assert.equal(orig.options.animations, false, "original options untouched");
+  assert.equal(orig.grid_options.columns, 12, "original root keys untouched");
 });

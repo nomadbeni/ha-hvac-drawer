@@ -854,3 +854,12 @@ Bejegyzés sablon:
 **Nyitva maradt:**
 - Független ellenőrzés (`docs/REVIEW.md`) és tulajdonosi jóváhagyás a PR beolvasztása előtt.
 - Valós Home Assistant példányban és falitableten kézi próba (tulajdonos).
+
+## 2026-12-15 – Gemini (Google) – feat-templates-status-opt – Ellenőrzési megjegyzések javítása (PR #35)
+**Állapot:** befejezve (CI és beolvasztás folyamatban)
+
+- P3-1: sablonok `t_title` szövegelemeiben `bold: true` → `weight: "bold"` (`src/editor/model.js`).
+- P3-2: `edApplyTemplate()` az eredeti konfiguráció klónjából indul, így megőrzi a Lovelace ismeretlen gyökérkulcsait (`grid_options`, `layout_options`, `visibility`); új ellenőrzés a `test/unit/editor.test.mjs`-ben.
+- P3-3: `ahu_basic` elrendezés javítva — az elszívott ágon a szűrő (`flt_ext`) a ventilátor (`fan_ext`) elé került, `t_ext` a kereten kívülre (`x=810`), a bal oldali feliratok (`Friss`, `Kidobott`) a kereten kívülre igazítva (`x=102`, `anchor: "end"`).
+- P3-4: `_opt_png()` (`test/browser_test.py`) Pillow hiánya esetén rendszer-`python3` fallbackkel is tömörít.
+- P3-5: `docs/CONFIG.md` 16. fejezet kiegészítve a **Sablonok** leírásával.

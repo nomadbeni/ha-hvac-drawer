@@ -692,7 +692,7 @@ const EDITOR_TEMPLATES = [
         { id: "l_ret", x: 410, y: 270, entity: "sensor.kazan_visszatero_homerseklet", precision: 1, suffix: "°C" }
       ],
       texts: [
-        { id: "t_title", x: 30, y: 38, text: "Kazánkör", size: 18, bold: true },
+        { id: "t_title", x: 30, y: 38, text: "Kazánkör", size: 18, weight: "bold" },
         { id: "t_boiler", x: 100, y: 125, text: "Gázkazán", size: 12, anchor: "middle" },
         { id: "t_rad", x: 610, y: 125, text: "Radiátor", size: 12, anchor: "middle" }
       ]
@@ -732,7 +732,7 @@ const EDITOR_TEMPLATES = [
         { id: "l_ufh", x: 640, y: 42, entity: "sensor.padlofutes_eloremeno_homerseklet", precision: 1, suffix: "°C" }
       ],
       texts: [
-        { id: "t_title", x: 30, y: 36, text: "Hőszivattyús kör", size: 18, bold: true },
+        { id: "t_title", x: 30, y: 36, text: "Hőszivattyús kör", size: 18, weight: "bold" },
         { id: "t_hp", x: 100, y: 145, text: "Hőszivattyú", size: 12, anchor: "middle" },
         { id: "t_ufh", x: 750, y: 115, text: "Padlófűtés", size: 12, anchor: "middle" },
         { id: "t_dhw", x: 428, y: 244, text: "HMV", size: 12, anchor: "start" }
@@ -754,9 +754,9 @@ const EDITOR_TEMPLATES = [
         { id: "cc", type: "cooling_coil", x: 550, y: 210, entity: "valve.legkezelo_huto_szelep", name: "Hűtő kalorifer" },
         { id: "fan_sup", type: "fan", x: 650, y: 210, entity: "fan.legkezelo_befuvo", name: "Befúvó ventilátor", tap_action: { action: "toggle" } },
         { id: "t_sup", type: "duct_temp_sensor", x: 750, y: 175, probe: [750, 210], entity: "sensor.legkezelo_befuvo_homerseklet", name: "Befújt hőmérséklet" },
-        { id: "fan_ext", type: "fan", x: 650, y: 120, mirror: true, entity: "fan.legkezelo_elszivo", name: "Elszívó ventilátor", tap_action: { action: "toggle" } },
-        { id: "flt_ext", type: "filter", x: 480, y: 120, entity: "binary_sensor.legkezelo_elszivo_szuro", name: "Elszívó szűrő" },
-        { id: "t_ext", type: "duct_temp_sensor", x: 750, y: 85, probe: [750, 120], entity: "sensor.legkezelo_elszivo_homerseklet", name: "Elszívott hőmérséklet" },
+        { id: "flt_ext", type: "filter", x: 650, y: 120, entity: "binary_sensor.legkezelo_elszivo_szuro", name: "Elszívó szűrő" },
+        { id: "fan_ext", type: "fan", x: 500, y: 120, mirror: true, entity: "fan.legkezelo_elszivo", name: "Elszívó ventilátor", tap_action: { action: "toggle" } },
+        { id: "t_ext", type: "duct_temp_sensor", x: 810, y: 85, probe: [810, 120], entity: "sensor.legkezelo_elszivo_homerseklet", name: "Elszívott hőmérséklet" },
         { id: "dmp_exh", type: "damper", x: 200, y: 310, entity: "cover.legkezelo_kidobo_zsalu", name: "Kidobó zsalu" }
       ],
       pipes: [
@@ -767,20 +767,20 @@ const EDITOR_TEMPLATES = [
         { id: "d_sup4", medium: "air_supply", width: 8, points: [[480, 210], [530, 210]] },
         { id: "d_sup5", medium: "air_supply", width: 8, points: [[570, 210], [620, 210]] },
         { id: "d_sup_out", medium: "air_supply", width: 8, points: [[680, 210], [850, 210]], flow: "fan.legkezelo_befuvo" },
-        { id: "d_ext_in", medium: "air_extract", width: 8, points: [[850, 120], [680, 120]], flow: "fan.legkezelo_elszivo" },
-        { id: "d_ext1", medium: "air_extract", width: 8, points: [[620, 120], [495, 120]] },
-        { id: "d_ext2", medium: "air_extract", width: 8, points: [[465, 120], [340, 120], [340, 170]] },
+        { id: "d_ext_in", medium: "air_extract", width: 8, points: [[850, 120], [665, 120]], flow: "fan.legkezelo_elszivo" },
+        { id: "d_ext1", medium: "air_extract", width: 8, points: [[635, 120], [530, 120]] },
+        { id: "d_ext2", medium: "air_extract", width: 8, points: [[470, 120], [340, 120], [340, 170]] },
         { id: "d_exh1", medium: "air_extract", width: 8, points: [[340, 250], [340, 310], [215, 310]] },
         { id: "d_exh_out", medium: "air_extract", width: 8, points: [[185, 310], [50, 310]] }
       ],
       labels: [
         { id: "l_sup", x: 850, y: 190, entity: "sensor.legkezelo_befuvo_homerseklet", precision: 1, suffix: "°C", anchor: "end" },
-        { id: "l_ext", x: 850, y: 100, entity: "sensor.legkezelo_elszivo_homerseklet", precision: 1, suffix: "°C", anchor: "end" }
+        { id: "l_ext", x: 885, y: 100, entity: "sensor.legkezelo_elszivo_homerseklet", precision: 1, suffix: "°C", anchor: "end" }
       ],
       texts: [
-        { id: "t_title", x: 30, y: 36, text: "Légkezelő", size: 18, bold: true },
-        { id: "t_fresh", x: 40, y: 192, text: "Friss levegő", size: 12, anchor: "start" },
-        { id: "t_exhaust", x: 40, y: 292, text: "Kidobott levegő", size: 12, anchor: "start" },
+        { id: "t_title", x: 30, y: 36, text: "Légkezelő", size: 18, weight: "bold" },
+        { id: "t_fresh", x: 102, y: 192, text: "Friss", size: 12, anchor: "end" },
+        { id: "t_exhaust", x: 102, y: 292, text: "Kidobott", size: 12, anchor: "end" },
         { id: "t_supply", x: 860, y: 235, text: "Befújt", size: 12, anchor: "end" },
         { id: "t_extract", x: 860, y: 145, text: "Elszívott", size: 12, anchor: "end" }
       ]
@@ -788,20 +788,18 @@ const EDITOR_TEMPLATES = [
   }
 ];
 
-// Applies a template onto a copy of `cfg`, preserving card metadata/options/custom_symbols
+// Applies a template onto a copy of `cfg`, preserving card metadata, options,
+// custom_symbols and unknown Lovelace root keys (e.g. grid_options, visibility),
 // and replacing the drawing fields with a deep clone of the template. Returns null for unknown ids.
 function edApplyTemplate(cfg, templateId) {
   const tpl = EDITOR_TEMPLATES.find((x) => x.id === templateId);
   if (!tpl) return null;
-  const src = isPlainObject(cfg) ? cfg : {};
-  const out = {};
-  if (src.type !== undefined) out.type = safeClone(src.type, 4);
-  out.schema = src.schema !== undefined ? safeClone(src.schema, 4) : SCHEMA_VERSION;
-  if (src.options !== undefined) out.options = safeClone(src.options, 16);
-  if (src.custom_symbols !== undefined) out.custom_symbols = safeClone(src.custom_symbols, 16);
+  const out = isPlainObject(cfg) ? (safeClone(cfg, 16) || {}) : {};
+  if (out.schema === undefined) out.schema = SCHEMA_VERSION;
   const body = safeClone(tpl.config, 16) || {};
   for (const key of ["title", "canvas", "symbols", "pipes", "labels", "texts", "bells"]) {
     if (body[key] !== undefined) out[key] = body[key];
+    else delete out[key];
   }
   return out;
 }

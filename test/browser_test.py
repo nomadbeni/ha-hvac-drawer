@@ -35,13 +35,23 @@ def check(cond, msg):
 
 def _opt_png(path):
     """Best-effort 256-colour PNG compression for full-page gallery screenshots."""
+    code = (
+        "import sys; from PIL import Image; p=sys.argv[1]; "
+        "Image.open(p).convert('RGB')"
+        ".quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)"
+        ".save(p, format='PNG', optimize=True)"
+    )
     try:
         from PIL import Image
         im = Image.open(path).convert("RGB")
         q = im.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
         q.save(path, format="PNG", optimize=True)
     except Exception:
-        pass
+        try:
+            import subprocess
+            subprocess.run(["python3", "-c", code, path], check=False, capture_output=True)
+        except Exception:
+            pass
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):

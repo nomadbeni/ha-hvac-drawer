@@ -3420,12 +3420,12 @@ const SYMBOL_KIT = (function () {
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih * 0.74)}" rx="${fx(ir)}" fill="${AMB}"/>` +
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih * 0.54)}" rx="${fx(ir)}" fill="${WARM}"/>` +
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih * 0.3)}" rx="${fx(ir)}" fill="${HOT}"/>` +
-        `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${c}" fill-opacity=".22"/>`;
+        `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${c}" fill-opacity=".28"/>`;
     } else if (mode === "chilled") {
       core =
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${COOL}"/>` +
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih * 0.48)}" rx="${fx(ir)}" fill="${CYAN}" fill-opacity=".75"/>` +
-        `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${c}" fill-opacity=".2"/>`;
+        `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${c}" fill-opacity=".28"/>`;
     } else {
       core =
         `<rect x="${fx(ix)}" y="${fx(iy)}" width="${fx(iw)}" height="${fx(ih)}" rx="${fx(ir)}" fill="${c}"/>` +
@@ -3689,6 +3689,7 @@ const SYMBOL_KIT = (function () {
       flangeH(-40, -4, -1, 7, 14) +
       flangeH(-40, 20, -1, 7, 14) +
       mTankShell(-26, -54, 52, 108, "strat", c) +
+      ledBar(-15, -49, 30, 5.5, c) +
       `<path d="M-26 -4 H-14 L14 1.5 L-14 7 L14 12.5 L-14 18 L14 23 H-26" fill="none" stroke="${DK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
       `<path d="M-26 -4 H-14 L14 1.5 L-14 7 L14 12.5 L-14 18 L14 23 H-26" fill="none" stroke="${HI}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` +
       `<path d="M-12 31 H10 C13 31 13 35.5 10 35.5 H-12" fill="none" stroke="${c}" stroke-width="4.5" stroke-opacity=".35" stroke-linecap="round"/>` +
@@ -3703,7 +3704,8 @@ const SYMBOL_KIT = (function () {
       flangeH(-40, 30, -1, 8, 14) +
       flangeH(40, -30, 1, 8, 14) +
       flangeH(40, 30, 1, 8, 14) +
-      mTankShell(-26, -54, 52, 108, "strat", c)
+      mTankShell(-26, -54, 52, 108, "strat", c) +
+      ledBar(-15, -49, 30, 5.5, c)
     );
   });
 
@@ -3926,23 +3928,27 @@ const SYMBOL_KIT = (function () {
       flangeV(12.5, 40, 1, 5, 7) +
       at(-24, -39, mBox(48, 73, 6, MID)) +
       `<rect x="-16" y="-31" width="32" height="11" rx="2.5" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
-      ledBar(-12, -27.2, 24, 3.6, c) +
+      ledBar(-14, -28.2, 28, 5.4, c) +
       `<rect x="-16" y="-14" width="32" height="38" rx="3" fill="${DK}" fill-opacity=".16" stroke="${RIM}" stroke-width=".9"/>` +
       `<path d="M-6 17 V-7 M-10 -3 L-6 -8 L-2 -3" fill="none" stroke="${HOT}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` +
       `<path d="M6 -7 V17 M2 13 L6 18 L10 13" fill="none" stroke="${COOL}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
     );
   });
 
-  regM("plate_heat_exchanger", () =>
-    flangeH(-20, -25, -1, 6, 6) +
-    flangeH(-20, 25, -1, 6, 6) +
-    flangeH(20, -25, 1, 6, 6) +
-    flangeH(20, 25, 1, 6, 6) +
-    at(-15, -34, mBox(30, 68, 3, MID)) +
-    [-8, -3, 2, 7].map((x) => `<path d="M${x} -29 V29" stroke="${RIM}" stroke-width="1.4"/>`).join("") +
-    `<rect x="-13" y="-31" width="11" height="10" rx="2" fill="${HOT}" fill-opacity=".85"/>` +
-    `<rect x="2" y="21" width="11" height="10" rx="2" fill="${COOL}" fill-opacity=".85"/>`
-  );
+  regM("plate_heat_exchanger", () => {
+    const c = act(K.teal);
+    return (
+      flangeH(-20, -25, -1, 6, 6) +
+      flangeH(-20, 25, -1, 6, 6) +
+      flangeH(20, -25, 1, 6, 6) +
+      flangeH(20, 25, 1, 6, 6) +
+      at(-15, -34, mBox(30, 68, 3, MID)) +
+      [-8, -3, 2, 7].map((x) => `<path d="M${x} -29 V29" stroke="${RIM}" stroke-width="1.4"/>`).join("") +
+      `<rect x="-13" y="-31" width="11" height="10" rx="2" fill="${HOT}" fill-opacity=".85"/>` +
+      `<rect x="2" y="21" width="11" height="10" rx="2" fill="${COOL}" fill-opacity=".85"/>` +
+      ledBar(-11, -3, 22, 6, c)
+    );
+  });
 
   regM("solar_collector", () => {
     const A = [-22, -24], B = [38, -24], C = [22, 24], D = [-38, 24];
@@ -3962,6 +3968,7 @@ const SYMBOL_KIT = (function () {
       `<path d="M-20 26 Q-12 2 -14 -20 H-4 Q-6 2 -10 26 Z" fill="${HI}" fill-opacity=".45"/>` +
       `<rect x="-28" y="28" width="56" height="11" rx="2.5" fill="${DK}" stroke="${LN}" stroke-width="1.2"/>` +
       `<rect x="-25" y="30.5" width="50" height="6" rx="1.5" fill="${CYAN}" fill-opacity=".85"/>` +
+      ledBar(-12, -18, 24, 5, c) +
       [-4, 4, 12].map((y) => `<path d="M-12 ${y} H12" stroke="${RIM}" stroke-width="1.3" stroke-dasharray="4 2.5"/>`).join("") +
       `<ellipse cx="0" cy="-29" rx="18" ry="5.5" fill="${DK}" stroke="${LN}" stroke-width="1.3"/>` +
       `<ellipse cx="0" cy="-29" rx="13" ry="3.2" fill="${c}"/>`
@@ -3996,7 +4003,8 @@ const SYMBOL_KIT = (function () {
       flangeH(-40, 30, -1, 8, 14) +
       flangeH(40, -30, 1, 8, 14) +
       flangeH(40, 30, 1, 8, 14) +
-      mTankShell(-26, -54, 52, 108, "chilled", c)
+      mTankShell(-26, -54, 52, 108, "chilled", c) +
+      ledBar(-15, -49, 30, 5.5, c)
     );
   });
 
@@ -4598,6 +4606,20 @@ const SYMBOL_KIT = (function () {
   const tintRect = (x, y, w, h, rx, op) =>
     `<rect x="${fx(x)}" y="${fx(y)}" width="${fx(w)}" height="${fx(h)}" rx="${fx(rx || 0)}" fill="${act(BODY)}" fill-opacity="${op || 0.3}"/>`;
 
+  // Recessed status indicator bar: discreet when neutral, clearly visible in any active/alarm state.
+  function statusBar(x, y, w, h) {
+    const r = Math.min(w, h) / 2;
+    const pad = Math.min(1, Math.min(w, h) * 0.22);
+    return (
+      `<rect x="${fx(x)}" y="${fx(y)}" width="${fx(w)}" height="${fx(h)}" rx="${fx(r)}" fill="${DK}" stroke="${LN}" stroke-width=".9"/>` +
+      `<rect x="${fx(x + pad)}" y="${fx(y + pad)}" width="${fx(Math.max(1, w - 2 * pad))}" height="${fx(Math.max(1, h - 2 * pad))}" rx="${fx(Math.max(0.5, r - pad * 0.7))}" fill="${act(SH2)}"/>`
+    );
+  }
+
+  // Thin wrap-around status band for cylindrical vessels.
+  const statusRing = (x, y, w, h) =>
+    `<rect x="${fx(x)}" y="${fx(y)}" width="${fx(w)}" height="${fx(h)}" rx="${fx(h * 0.35)}" fill="${act(SH2)}" stroke="${LN}" stroke-width=".9"/>`;
+
   // Vertical cylinder with domed ends (storage tanks, vessels).
   function cylV(x, y, w, h, ry, fill, opt) {
     const o = opt || {};
@@ -4949,6 +4971,7 @@ const SYMBOL_KIT = (function () {
     stub("M26 -20H40M26 20H40M-14 34V40") +
     panel(-26, -36, 52, 70, 5) +
     `<rect x="-7" y="-34.5" width="9" height="67" fill="${SH}" fill-opacity=".45"/>` +
+    statusBar(-16, -31.5, 32, 5) +
     `<circle cx="0" cy="-12" r="9.5" fill="${DK}" stroke="${LN}" stroke-width="1.2"/>` +
     `<circle cx="0" cy="-12" r="7.6" fill="${act(DK)}" fill-opacity=".25"/>` +
     `<path d="${flame(0, -6.5, 10, 13)}" fill="${act(SH2)}"/>` +
@@ -4959,6 +4982,7 @@ const SYMBOL_KIT = (function () {
     `<rect x="32" y="34" width="12" height="4.5" rx="1.5" fill="${SH2}" stroke="${LN}" stroke-width="1"/>` +
     stub("M52 -12H60M52 12H60") +
     panel(-56, -36, 108, 70, 7) +
+    statusBar(-44, -31.5, 74, 5) +
     fanWheel(-31, -1, 21, act(SH2)) +
     fanWheel(13, -1, 21, act(SH2)) +
     `<path d="M38 -28V28" stroke="${SH}" stroke-width="1.2"/>` +
@@ -4971,7 +4995,8 @@ const SYMBOL_KIT = (function () {
     return (
       stub("M0 -60V-50M-12 60V50M-40 -4H-26M-40 20H-26") +
       cylV(-26, -52, 52, 104, 18, BODY) +
-      tintRect(-21, -40, 42, 26, 8, 0.25) +
+      tintRect(-21, -40, 42, 26, 8, 0.42) +
+      statusRing(-25.5, -34, 51, 5) +
       `<path d="M-6 -38H6" stroke="${SH2}" stroke-width="1" stroke-linecap="round"/>` +
       coilGraded(pts.slice(0, 7), 3) + coilGraded(pts.slice(6), 3, [MIX, COLD])
     );
@@ -4982,7 +5007,8 @@ const SYMBOL_KIT = (function () {
     stub("M-40 -30H-28M-40 30H-28M28 -30H40M28 30H40") +
     `<rect x="-22" y="52" width="44" height="5" rx="1.5" fill="${SH2}" stroke="${LN}" stroke-width="1"/>` +
     cylV(-28, -56, 56, 110, 20, MET) +
-    tintRect(-22, -46, 44, 40, 10, 0.3) +
+    tintRect(-22, -46, 44, 40, 10, 0.42) +
+    statusRing(-27.5, -36, 55, 5) +
     flangeRing(0, 22, 12));
 
   // ==========================================================================
@@ -5077,18 +5103,20 @@ const SYMBOL_KIT = (function () {
   regI("ac_indoor", () =>
     panel(-38, -13, 76, 24, 9) +
     `<rect x="-30" y="3" width="60" height="4" rx="2" fill="${act(SH)}" stroke="${LN}" stroke-width=".8"/>` +
-    `<circle cx="30" cy="-5" r="1.6" fill="${act(GRN)}"/>`);
+    statusBar(6, -8.5, 24, 4.5));
 
   regI("ac_outdoor", () =>
     `<rect x="-32" y="26" width="10" height="4" rx="1.4" fill="${SH2}"/><rect x="22" y="26" width="10" height="4" rx="1.4" fill="${SH2}"/>` +
     panel(-38, -27, 76, 54, 6) +
     fanWheel(-10, 0, 20, act(SH2)) +
-    `<path d="M16 -22V22" stroke="${SH}" stroke-width="1.1"/>` + grille(20, -20, 12, 22, 5));
+    `<path d="M16 -22V22" stroke="${SH}" stroke-width="1.1"/>` + grille(20, -20, 12, 22, 5) +
+    statusBar(19, 12, 14, 5.5));
 
   regI("chiller", () =>
     stub("M56 -12H60M56 12H60") +
     panel(-58, -27, 114, 54, 5) +
     fanWheel(-36, -2, 17, act(SH2)) + fanWheel(-2, -2, 17, act(SH2)) +
+    statusBar(-48, 18.5, 62, 4.8) +
     `<path d="M22 -23V23" stroke="${SH}" stroke-width="1.1"/>` +
     display(28, -18, 20, 14) + grille(27, 4, 22, 16, 4));
 
@@ -5097,8 +5125,8 @@ const SYMBOL_KIT = (function () {
     stub("M-12.5 34V40M0 34V40M12.5 34V40") +
     panel(-22, -38, 44, 72, 4) +
     `<rect x="-6" y="-36.6" width="8" height="69.2" fill="${SH}" fill-opacity=".45"/>` +
-    display(-7, 12, 14, 12) +
-    `<circle cx="0" cy="-22" r="2" fill="${act(GRN)}"/>`);
+    statusBar(-14, -29, 28, 5.5) +
+    display(-7, 12, 14, 12));
 
   // Plate heat exchanger: rounded box with a zigzag line.
   regI("plate_heat_exchanger", () =>
@@ -5125,13 +5153,15 @@ const SYMBOL_KIT = (function () {
     `<path d="M10 -28H17L20.5 34H12Z" fill="${SH}" fill-opacity=".5"/>` +
     `<ellipse cx="0" cy="-32" rx="18" ry="5" fill="${SH}" stroke="${LN}" stroke-width="1.2"/>` +
     at(0, -32, `<g transform="scale(1 .28)">${fanWheel(0, 0, 15, act(SH2))}</g>`) +
+    statusBar(-13, -22, 26, 5) +
     [-10, 0, 10].map((x) => drop(x, 6, 2, act(COLD)) + drop(x + 4, 18, 1.8, act(COLD))).join("") +
     grille(-18, 28, 36, 6, 2));
 
   regI("dry_cooler", () =>
     `<rect x="-52" y="20" width="8" height="4" rx="1.4" fill="${SH2}"/><rect x="44" y="20" width="8" height="4" rx="1.4" fill="${SH2}"/>` +
     panel(-58, -22, 116, 42, 5) +
-    [-36, 0, 36].map((x) => fanWheel(x, -1, 16, act(SH2))).join(""));
+    [-36, 0, 36].map((x) => fanWheel(x, -2.5, 15, act(SH2))).join("") +
+    statusBar(-44, 14.2, 88, 4.2));
 
   regI("fan_coil", () =>
     panel(-38, -17, 76, 34, 5) +
@@ -5143,7 +5173,8 @@ const SYMBOL_KIT = (function () {
     stub("M-40 -30H-28M-40 30H-28M28 -30H40M28 30H40") +
     `<rect x="-22" y="52" width="44" height="5" rx="1.5" fill="${SH2}" stroke="${LN}" stroke-width="1"/>` +
     cylV(-28, -56, 56, 110, 20, MET) +
-    `<rect x="-24" y="-44" width="48" height="88" rx="10" fill="${act(COLD)}" fill-opacity=".22"/>` +
+    `<rect x="-24" y="-44" width="48" height="88" rx="10" fill="${act(COLD)}" fill-opacity=".38"/>` +
+    statusRing(-27.5, -36, 55, 5) +
     snow(0, -20, 8, act(COLD)) + flangeRing(0, 22, 11));
 
   regI("hydraulic_separator", () =>
@@ -5259,7 +5290,8 @@ const SYMBOL_KIT = (function () {
     `<path d="M-25 -22L-17 -12L-25 -2L-17 8L-25 18" fill="none" stroke="${LN}" stroke-width="1.4" stroke-linejoin="round"/>` +
     `<path d="M-12 -20H6M-12 20H34" stroke="${SH2}" stroke-width="2"/>` +
     pumpHead(18, -20, 8) +
-    display(8, 2, 22, 14));
+    display(8, 2, 22, 14) +
+    statusBar(-32, 25, 64, 5.2));
 
   regI("water_softener", () =>
     stub("M-10 -35V-27M10 -35V-27") +
@@ -5325,13 +5357,15 @@ const SYMBOL_KIT = (function () {
     cylV(-12, -30, 24, 56, 10, MET) + inner;
   regI("dirt_separator", () =>
     vessel(
-      tintRect(-9, -22, 18, 40, 6, 0.3) +
+      tintRect(-9, -22, 18, 40, 6, 0.42) +
+      statusRing(-11.5, -20, 23, 4) +
       [[-4, 14], [2, 17], [5, 12], [-1, 10], [-6, 18]].map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="1.4" fill="${SH2}"/>`).join("") +
       `<path d="M-5 -2H5" stroke="${SH2}" stroke-width="1" stroke-dasharray="2 1.5"/>`, -10) +
     bowtie(0, 31, 4, 3, SH));
   regI("air_separator", () =>
     vessel(
-      tintRect(-9, -22, 18, 40, 6, 0.3) +
+      tintRect(-9, -22, 18, 40, 6, 0.42) +
+      statusRing(-11.5, 13, 23, 3.8) +
       [[-4, -14, 2], [3, -18, 1.5], [4, -9, 1.8], [-2, -4, 1.3], [-5, -22, 1.2]].map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="${HI}" stroke="${SH2}" stroke-width=".7"/>`).join(""),
       10, true) +
     rectO(-3, -35, 6, 5, 1, SH, 1));
@@ -5354,6 +5388,7 @@ const SYMBOL_KIT = (function () {
     `<rect x="12" y="-38" width="16" height="6" rx="1.5" fill="${SH}" stroke="${LN}" stroke-width="1"/>` +
     panel(-32, -32, 64, 66, 5) +
     `<rect x="-30.6" y="-30.6" width="61.2" height="8" rx="3" fill="${SH}" fill-opacity=".55"/>` +
+    statusBar(-20, -29, 40, 4.8) +
     rectO(-20, -16, 40, 28, 3, SH, 1.2) +
     `<rect x="-16" y="-12" width="32" height="20" rx="2" fill="${DK}" stroke="${LN}" stroke-width="1"/>` +
     `<rect x="-14" y="-10" width="28" height="16" rx="1.5" fill="${act(DK)}" fill-opacity=".25"/>` +
@@ -5440,6 +5475,7 @@ const SYMBOL_KIT = (function () {
     `<rect x="-16" y="-6" width="32" height="21" rx="1" fill="${act(DK)}" fill-opacity=".25"/>` +
     `<path d="${flame(-3, 15, 12, 17)}" fill="${act(SH2)}"/><path d="${flame(6, 15, 8, 11)}" fill="${act(SH2)}"/>` +
     `<path d="M-14 -4L-9 1" stroke="${HI}" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".6"/>` +
+    statusBar(-18, 21.5, 36, 4.5) +
     panel(-34, 28, 68, 6, 1.5) +
     panel(-29, 34, 58, 15, 1.5) +
     `<path d="M-10 49V42A10 6 0 0 1 10 42V49Z" fill="${SH2}" fill-opacity=".7" stroke="${LN}" stroke-width="1"/>`);

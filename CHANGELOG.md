@@ -4,6 +4,8 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
+## [1.4.1] – 2026-12-15
+
 ### Hozzáadva
 - **`modern` stílus galériaképei:** `docs/img/symbols/gallery-modern-light.png` és `docs/img/symbols/gallery-modern-dark.png` (91 szimbólum, 10 állapot, világos és sötét téma); a `test/browser_test.py` mindkét témában ellenőrzi és `--update-screenshots` módban frissíti őket.
 

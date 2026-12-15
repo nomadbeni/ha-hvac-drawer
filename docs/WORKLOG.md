@@ -833,3 +833,11 @@ Bejegyzés sablon:
 **Nyitva maradt:**
 - Állapotgyűrű nagy testű szimbólumokon (tulajdonosi döntésre vár).
 - Valós Home Assistant példányban és falitableten kézi próba (tulajdonos).
+
+## 2026-12-15 – Gemini (Google) – main – v1.4.1 kiadás
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- PR #33 (illusztrált kis szimbólumok nagyítása, napelem állapotszín; független ellenőrzés: Mistral / GLM, elfogadva megjegyzésekkel) és PR #34 (`modern` stílus galériaképei; független ellenőrzés: Mistral / GLM, elfogadva megjegyzésekkel) zöld CI után beolvasztva.
+- Verziószám `1.4.1` (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.4.1] – 2026-12-15`), `README.md` (HU/EN állapotsor).
+- GitHub Release `v1.4.1` a `dist/ha-hvac-drawer.js` csatolmánnyal.

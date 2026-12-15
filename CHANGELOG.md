@@ -4,6 +4,12 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
+### Javítva
+- **`pv_panel` és `solar_collector` állapotszíne:** a `flat` és a `modern` stílusban a napelem mindig kék volt, most az állapot színét veszi fel (mint az `illustrated` stílusban).
+
+### Módosítva
+- **Illusztrált stílus, kis szimbólumok nagyítása** (méret és csatlakozási pontok változatlanok, a csövek nem mozdulnak): `pump` (a ház sugara 14 → 17), `water_meter` (10 → 12,5, a csatlakozás magasságában középen), `air_vent` és `expansion_vessel` (nagyobb test, arányosan nagyobb csatlakozó). `valve_2way`, `valve_2way_motor`, `strainer` és `valve_ball` nagyobb szeleptest (a csonkok a csatlakozási pontig érnek), nagyobb kézikerék, működtető és golyó. `valve_balancing`, `valve_solenoid` és `electric_heater` is nagyobb. A galériaképek újragenerálva.
+
 ## [1.4.0] – 2026-12-09
 
 ### Hozzáadva

@@ -298,11 +298,11 @@
   // SET 1: hydraulic heating
   // ==========================================================================
 
-  regI("pump", () => stub("M-20 0H-12M12 0H20") + pumpHead(0, 0, 14));
+  regI("pump", () => stub("M-20 0H-16M16 0H20") + pumpHead(0, 0, 17));
 
-  regI("valve_2way", () => stub("M-20 0H-12M12 0H20") + handwheel(0, 0, -12, 6) + bowtie(0, 0, 13, 8));
+  regI("valve_2way", () => stub("M-20 0H-15.5M15.5 0H20") + handwheel(0, 0, -14, 7) + bowtie(0, 0, 15.5, 10));
 
-  regI("valve_2way_motor", () => stub("M-20 0H-12M12 0H20") + actuator(0, -12, 7, 0) + bowtie(0, 0, 13, 8));
+  regI("valve_2way_motor", () => stub("M-20 0H-15.5M15.5 0H20") + actuator(0, -15, 8, 0) + bowtie(0, 0, 15.5, 10));
 
   regI("valve_3way_mix", () =>
     stub("M-20 0H-12M12 0H20M0 12V20") +
@@ -324,14 +324,14 @@
     `<path d="M-9 9L9 -9" stroke="${LN}" stroke-width="1.1"/><path d="${poly([[9, -9], [4.6, -8], [8, -4.6]])}" fill="${LN}"/>`);
 
   regI("expansion_vessel", () =>
-    stub("M0 12V20") +
-    cylV(-12, -18, 24, 31, 10, act(HOT)) +
-    `<path d="M-11.6 -2.5H11.6" stroke="${LN}" stroke-width="1.3"/>` +
-    rectO(-3, 12, 6, 3, 1, SH, 1));
+    stub("M0 17V20") +
+    cylV(-15, -19, 30, 34, 12, act(HOT)) +
+    `<path d="M-14.6 -1H14.6" stroke="${LN}" stroke-width="1.3"/>` +
+    rectO(-3.5, 14, 7, 3.5, 1, SH, 1));
 
   regI("electric_heater", () =>
-    boltBox(-19, -9, 13, 18) +
-    coilPath("M-6 -6H13A3 3 0 0 1 13 0H-1A3 3 0 0 0 -1 6H16", 3, act(HOT)));
+    boltBox(-19, -11, 14, 22) +
+    coilPath("M-5 -7H13A3.5 3.5 0 0 1 13 0H-1A3.5 3.5 0 0 0 -1 7H17", 3.6, act(HOT)));
 
   regI("pv_panel", () => {
     const A = [-10, -15], B = [18, -15], C = [10, 9], D = [-18, 9];
@@ -624,9 +624,9 @@
     `<path d="M-5 -18H5M-5 -6H5M-5 6H5M-5 18H5" stroke="${SH2}" stroke-width="1" stroke-linecap="round"/>`);
 
   regI("air_vent", () =>
-    stub("M0 9V15") +
-    cylV(-7, -9, 14, 19, 4, MET, { sw: 1.2 }) +
-    `<rect x="-3" y="-14" width="6" height="5" rx="1" fill="${act(SH)}" stroke="${LN}" stroke-width="1"/>`);
+    stub("M0 12V15") +
+    cylV(-9, -10, 18, 22, 5, MET, { sw: 1.2 }) +
+    `<rect x="-3.5" y="-15" width="7" height="5.5" rx="1" fill="${act(SH)}" stroke="${LN}" stroke-width="1"/>`);
 
   regI("valve_3way", () =>
     stub("M5.6 -20V-12M5.6 12V20M-20 0H-7") +
@@ -634,10 +634,10 @@
     `<circle cx="5.6" cy="0" r="1.8" fill="${LN}"/>`);
 
   regI("valve_balancing", () =>
-    stub("M-20 0H-12M12 0H20") +
-    handwheel(0, 0, -11, 5) +
-    bowtie(0, 0, 13, 7.5) +
-    `<path d="M-10 9L10 -9" stroke="${LN}" stroke-width="1.1"/><path d="${poly([[10, -9], [5.4, -8.2], [8.6, -4.6]])}" fill="${LN}"/>`);
+    stub("M-20 0H-15M15 0H20") +
+    handwheel(0, 0, -13, 6) +
+    bowtie(0, 0, 15, 9) +
+    `<path d="M-12 11L12 -11" stroke="${LN}" stroke-width="1.2"/><path d="${poly([[12, -11], [6.6, -10], [10.4, -5.8]])}" fill="${LN}"/>`);
 
   regI("valve_thermostatic", () =>
     stub("M-15 8.8H-11M11 8.8H15") +
@@ -653,8 +653,8 @@
     wedge(-2.4, 4.8, 11, 6.5, 90) + wedge(-2.4, 4.8, 11, 6.5, 0, act(HOT)));
 
   regI("strainer", () =>
-    stub("M-20 0H-12M12 0H20") +
-    bowtie(0, 0, 13, 7.5, BODY) +
+    stub("M-20 0H-15M15 0H20") +
+    bowtie(0, 0, 15, 9, BODY) +
     `<path d="M0 0L8 14" stroke="${STEM}" stroke-width="1.3"/>` +
     `<g transform="translate(9 15) rotate(-30)">${rectO(-4, -3, 8, 8, 2, act(SH), 1.1)}<path d="M-2.5 -1H2.5M-2.5 1.5H2.5M-2.5 4H2.5" stroke="${LN}" stroke-width=".6"/></g>`);
 
@@ -665,10 +665,10 @@
     panel(-15, -17, 30, 15, 3) + display(-10, -15.5, 20, 12));
 
   regI("water_meter", () =>
-    stub("M-15 4.2H-10M10 4.2H15") +
-    disc(0, 2, 10) + tintDisc(0, 2, 7.5, 0.3) +
-    `<circle cx="0" cy="2" r="6.2" fill="none" stroke="${SH2}" stroke-width=".8"/>` +
-    `<path d="M0 2L3.6 -2.2" stroke="${HOT}" stroke-width="1.3" stroke-linecap="round"/><circle cx="0" cy="2" r="1.2" fill="${LN}"/>`);
+    stub("M-15 4.2H-12M12 4.2H15") +
+    disc(0, 4.2, 12.5) + tintDisc(0, 4.2, 9.5, 0.3) +
+    `<circle cx="0" cy="4.2" r="7.8" fill="none" stroke="${SH2}" stroke-width=".9"/>` +
+    `<path d="M0 4.2L4.6 -1.2" stroke="${HOT}" stroke-width="1.6" stroke-linecap="round"/><circle cx="0" cy="4.2" r="1.5" fill="${LN}"/>`);
 
   regI("thermometer", () => {
     let ticks = "";
@@ -761,10 +761,10 @@
     `<circle cx="0" cy="0" r="4" fill="${BODY}" stroke="${LN}" stroke-width="1.1"/>`);
 
   regI("valve_ball", () =>
-    stub("M-20 0H-12M12 0H20") +
-    `<path d="M0 0V-10" stroke="${STEM}" stroke-width="1.3"/><rect x="-1" y="-13" width="14" height="3.2" rx="1.6" fill="${HOT}" stroke="${LN}" stroke-width=".9"/>` +
-    bowtie(0, 0, 13, 7.5, BODY) +
-    `<circle cx="0" cy="0" r="4.6" fill="${act(SH)}" stroke="${LN}" stroke-width="1.1"/>`);
+    stub("M-20 0H-15M15 0H20") +
+    `<path d="M0 0V-12" stroke="${STEM}" stroke-width="1.3"/><rect x="-1" y="-15.5" width="16" height="3.6" rx="1.8" fill="${HOT}" stroke="${LN}" stroke-width=".9"/>` +
+    bowtie(0, 0, 15, 9, BODY) +
+    `<circle cx="0" cy="0" r="5.4" fill="${act(SH)}" stroke="${LN}" stroke-width="1.1"/>`);
 
   regI("valve_butterfly", () =>
     stub("M-20 0H-10M10 0H20") +
@@ -774,11 +774,11 @@
     `<circle cx="0" cy="0" r="1.4" fill="${LN}"/>`);
 
   regI("valve_solenoid", () =>
-    stub("M-20 8H-12M12 8H20") +
+    stub("M-20 8H-15M15 8H20") +
     `<path d="M0 8V-4" stroke="${STEM}" stroke-width="1.3"/>` +
-    panel(-9, -23, 18, 19, 3) +
-    `<path d="M-6 -19H6M-6 -15.5H6M-6 -12H6M-6 -8.5H6" stroke="${act(SH2)}" stroke-width="1.5"/>` +
-    bowtie(0, 8, 13, 8));
+    panel(-10, -24, 20, 20, 3) +
+    `<path d="M-7 -20H7M-7 -16.5H7M-7 -13H7M-7 -9.5H7" stroke="${act(SH2)}" stroke-width="1.6"/>` +
+    bowtie(0, 8, 15, 9.5));
 
   regI("valve_pressure_reducing", () =>
     stub("M-20 6H-12M12 6H20") +

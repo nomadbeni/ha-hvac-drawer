@@ -277,7 +277,7 @@
     const A = [-10, -14], B = [18, -14], C = [10, 10], D = [-18, 10];
     return (
       `<path d="M0 10 V17 M-8 17 H8" stroke="${RIM}" stroke-width="2.2" stroke-linecap="round"/>` +
-      `<path d="${poly([A, B, C, D])}" fill="${K.solar}" stroke="${LN}" stroke-width="1.5" stroke-linejoin="round"/>` +
+      `<path d="${poly([A, B, C, D])}" fill="${act(K.solar)}" stroke="${LN}" stroke-width="1.5" stroke-linejoin="round"/>` +
       `<path d="${poly([A, [4, -14], [-4, 10], D])}" fill="${HI}" fill-opacity=".16"/>` +
       `<path d="M-3 -14 L-11 10 M4 -14 L-4 10 M11 -14 L3 10 M-14 -2 H14" stroke="${HI}" stroke-opacity=".6" stroke-width="1"/>` +
       `<path d="${poly([A, B, C, D])}" fill="none" stroke="${LN}" stroke-width="1.5" stroke-linejoin="round"/>`

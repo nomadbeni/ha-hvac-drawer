@@ -1440,24 +1440,35 @@ def test_accessibility(browser, base):
 
 
 def test_symbol_style(browser, base):
-    # 1. Gallery in modern style: all 91 symbols render without errors and pump spins.
-    p = Page(browser, base, (1366, 900))
-    p.open("gallery.html", theme="dark", style="modern")
-    p.page.wait_for_function("window.galleryReady === true", timeout=15000)
-    info = p.page.evaluate(
-        """() => {
-        const cards = Array.from(document.querySelectorAll('hvac-drawer-card'));
-        const pumpCard = cards.find((c) => c.shadowRoot.querySelector('[data-type="pump"]'));
-        const pumpSpin = pumpCard ? !!pumpCard.shadowRoot.querySelector('[data-type="pump"] .hd-spin') : false;
-        return { count: cards.length, pumpSpin };
-    }"""
-    )
-    check(info["count"] == 91, "modern gallery renders all 91 symbols")
-    check(info["pumpSpin"], "modern pump includes spinning impeller (.hd-spin)")
-    check(not p.errors, "gallery-modern-dark: no console/page errors: %s" % (p.errors,))
-    ext = [u for u in p.requests if not u.startswith(base)]
-    check(not ext, "gallery-modern-dark: no external requests: %s" % (ext,))
-    p.close()
+    # 1. Gallery in modern style: light and dark, all 91 symbols render without errors and pump spins.
+    for theme in THEMES:
+        name = "gallery-modern-" + theme
+        p = Page(browser, base, (1366, 900))
+        p.open("gallery.html", theme=theme, style="modern")
+        p.page.wait_for_function("window.galleryReady === true", timeout=15000)
+        info = p.page.evaluate(
+            """() => {
+            const cards = Array.from(document.querySelectorAll('hvac-drawer-card'));
+            const syms = cards.reduce((a, c) => a + c.shadowRoot.querySelectorAll('.sym').length, 0);
+            const pumpCard = cards.find((c) => c.shadowRoot.querySelector('[data-type="pump"]'));
+            const pumpSpin = pumpCard ? !!pumpCard.shadowRoot.querySelector('[data-type="pump"] .hd-spin') : false;
+            return { count: cards.length, syms, pumpSpin,
+              overflow: document.documentElement.scrollWidth > window.innerWidth };
+        }"""
+        )
+        check(info["count"] == 91, name + ": renders all 91 symbols")
+        check(info["syms"] == 910, name + ": renders all 910 symbol states, got %d" % info["syms"])
+        check(info["pumpSpin"], name + ": modern pump includes spinning impeller (.hd-spin)")
+        check(not info["overflow"], name + ": no horizontal overflow")
+        check(not p.errors, name + ": no console/page errors: %s" % (p.errors,))
+        ext = [u for u in p.requests if not u.startswith(base)]
+        check(not ext, name + ": no external requests: %s" % (ext,))
+        if UPDATE:
+            out = os.path.join(ROOT, "docs", "img", "symbols", "gallery-modern-%s.png" % theme)
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            p.page.screenshot(path=out, full_page=True)
+            print("  wrote " + os.path.relpath(out, ROOT))
+        p.close()
 
     # 1b. Gallery in illustrated style: light and dark, phone and desktop width.
     for theme in THEMES:

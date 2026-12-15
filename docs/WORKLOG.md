@@ -818,3 +818,18 @@ Bejegyzés sablon:
 - `illustrated`: `valve_balancing`, `valve_solenoid`, `electric_heater` nagyobb rajz, azonos méret és portok. A `valve_thermostatic` 30 egység széles, ezért változatlan.
 - Ellenőrzés: `tools/build.py`, `tools/check.py`, `tools/test.py` (0 hiba).
 - Nyitva: állapotgyűrű (tervezés kell, tulajdonosi döntés), `modern` galériakép. A PR még nincs megnyitva.
+
+## 2026-12-15 – Gemini (Google) – feat-modern-gallery – `modern` stílus galériaképei
+**Állapot:** befejezve (független ellenőrzésre vár)
+
+**Előzmény:** a PR #33 (`m7-szimbolum-felujitas`) független ellenőrzés (Mistral / GLM: elfogadva megjegyzésekkel), zöld CI és tulajdonosi jóváhagyás után beolvasztva a `main`-be (`2e0e469`).
+
+**Elkészült:**
+- `test/browser_test.py`: a `test_symbol_style` `modern` galériatesztje kiterjesztve mindkét témára (`light` és `dark`, 91 kártya / 910 szimbólumállapot, `pumpSpin`, túlcsordulás, konzolhiba és hálózati kérés ellenőrzése), `--update-screenshots` módban menti a `docs/img/symbols/gallery-modern-{light,dark}.png` képeket.
+- Legenerálva és szemrevételezve: `docs/img/symbols/gallery-modern-light.png` és `docs/img/symbols/gallery-modern-dark.png` (1366 × 17397 px).
+- Dokumentáció: `docs/SYMBOLS.md` (`modern` stílus galériahivatkozás), `CHANGELOG.md` (`[Kiadatlan]`).
+- Ellenőrzés: `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py --update-screenshots` (147 egységteszt, 716 böngészős ellenőrzés, 0 hiba).
+
+**Nyitva maradt:**
+- Állapotgyűrű nagy testű szimbólumokon (tulajdonosi döntésre vár).
+- Valós Home Assistant példányban és falitableten kézi próba (tulajdonos).

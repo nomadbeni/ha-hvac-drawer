@@ -4,6 +4,9 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
+### Hozzáadva
+- **`modern` stílus galériaképei:** `docs/img/symbols/gallery-modern-light.png` és `docs/img/symbols/gallery-modern-dark.png` (91 szimbólum, 10 állapot, világos és sötét téma); a `test/browser_test.py` mindkét témában ellenőrzi és `--update-screenshots` módban frissíti őket.
+
 ### Javítva
 - **`pv_panel` és `solar_collector` állapotszíne:** a `flat` és a `modern` stílusban a napelem mindig kék volt, most az állapot színét veszi fel (mint az `illustrated` stílusban).
 

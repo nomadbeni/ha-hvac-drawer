@@ -863,3 +863,11 @@ Bejegyzés sablon:
 - P3-3: `ahu_basic` elrendezés javítva — az elszívott ágon a szűrő (`flt_ext`) a ventilátor (`fan_ext`) elé került, `t_ext` a kereten kívülre (`x=810`), a bal oldali feliratok (`Friss`, `Kidobott`) a kereten kívülre igazítva (`x=102`, `anchor: "end"`).
 - P3-4: `_opt_png()` (`test/browser_test.py`) Pillow hiánya esetén rendszer-`python3` fallbackkel is tömörít.
 - P3-5: `docs/CONFIG.md` 16. fejezet kiegészítve a **Sablonok** leírásával.
+
+## 2026-12-15 – Gemini (Google) – main – v1.5.0 kiadás
+**Állapot:** befejezve (a tulajdonos jóváhagyásával)
+
+**Elkészült:**
+- PR #35 (`feat-templates-status-opt`; független ellenőrzés: Claude, `docs/reviews/kiadatlan-2026-12-15-pr35.md`, elfogadva megjegyzésekkel, mind az 5 P3 javítva `29e4a79`) zöld CI után beolvasztva (`e9415e7`).
+- Verziószám `1.5.0` (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.5.0] – 2026-12-15`), `README.md` (HU/EN állapotsor), `ROADMAP.md`.
+- GitHub Release `v1.5.0` a `dist/ha-hvac-drawer.js` csatolmánnyal.

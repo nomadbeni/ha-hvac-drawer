@@ -4,6 +4,8 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
+## [1.5.0] – 2026-12-15
+
 ### Hozzáadva
 - **Egykattintásos sablon-sémák a grafikus szerkesztőben (`src/editor/model.js`, `studio.js`):** 3 komplett, derékszögű csövekkel összekötött gépészeti alapséma kitalált entitásokkal — **Kazánkör** (`boiler_loop`), **Hőszivattyús kör** (`heat_pump_loop`) és **Légkezelő** (`ahu_basic`). A rajzfelület felső eszköztárának „Sablonok” választójából egy kattintással betölthetők, megőrzik a kártya opcióit és saját szimbólumait, és `Ctrl+Z`-vel visszavonhatók. HU/EN feliratok, egység- és böngészős tesztek.
 

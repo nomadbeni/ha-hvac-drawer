@@ -124,7 +124,8 @@ Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont, formátum: `docs/TES
 - [x] Vízteres kandalló (`fireplace_water`) és vízcsap (`water_tap`) szimbólum mindhárom stílusban (tulajdonosi döntés, 2026-12-09; PR #32, független ellenőrzés: `docs/reviews/kiadatlan-2026-12-09-pr32.md`, elfogadva)
 - [x] Kiadás v1.4.0 (tulajdonosi jóváhagyással, GitHub Release `v1.4.0`, 2026-12-09)
 - [x] Kiadás v1.4.1 (tulajdonosi jóváhagyással, GitHub Release `v1.4.1`, 2026-12-15 — nagyobb kis szimbólumok illusztrált stílusban, napelem állapotszín, `modern` galériaképek)
-- [~] Sablon-sémák a szerkesztőben, nagy testű szimbólumok állapotjelzésének erősítése, galériaképek optimalizálása (`feat-templates-status-opt`, független ellenőrzésre vár)
+- [x] Sablon-sémák a szerkesztőben, nagy testű szimbólumok állapotjelzésének erősítése, galériaképek optimalizálása (PR #35, független ellenőrzés: `docs/reviews/kiadatlan-2026-12-15-pr35.md`, elfogadva megjegyzésekkel, P3-1..P3-5 javítva)
+- [x] Kiadás v1.5.0 (tulajdonosi jóváhagyással, GitHub Release `v1.5.0`, 2026-12-15)
 
 ## Ötletek (nem ütemezett)
 

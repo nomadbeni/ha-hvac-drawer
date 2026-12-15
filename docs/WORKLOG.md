@@ -804,3 +804,10 @@ Bejegyzés sablon:
 - A többi kis szimbólum (`valve_*`, `strainer`, `electric_heater`) nagyítása és az egységes méretarány: a méret változtatása elmozdítaná a csöveket, ezért csak a rajzon belül lehet; külön kör.
 - Állapotgyűrű nagy testű szimbólumokon (színtévesztőknek): tervezés kell, új vizuális elem minden stílusban.
 - `modern` galériakép nincs a tárolóban (a teszt nem generálja).
+
+## 2026-12-15 – Claude (Anthropic) – m7-szimbolum-felujitas – Második kör
+**Állapot:** befejezve (független ellenőrzésre vár)
+
+- `illustrated`: `valve_2way`, `valve_2way_motor`, `strainer`, `valve_ball` nagyobb rajz, azonos méret és portok; képek újragenerálva.
+- Ellenőrzés: `tools/build.py`, `tools/check.py`, `tools/test.py` (0 hiba).
+- Nyitva: `valve_balancing`, `valve_solenoid`, `valve_thermostatic`, `electric_heater`; állapotgyűrű (tervezés kell); `modern` galériakép.

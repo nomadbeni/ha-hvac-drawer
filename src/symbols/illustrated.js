@@ -300,9 +300,9 @@
 
   regI("pump", () => stub("M-20 0H-16M16 0H20") + pumpHead(0, 0, 17));
 
-  regI("valve_2way", () => stub("M-20 0H-12M12 0H20") + handwheel(0, 0, -12, 6) + bowtie(0, 0, 13, 8));
+  regI("valve_2way", () => stub("M-20 0H-15.5M15.5 0H20") + handwheel(0, 0, -14, 7) + bowtie(0, 0, 15.5, 10));
 
-  regI("valve_2way_motor", () => stub("M-20 0H-12M12 0H20") + actuator(0, -12, 7, 0) + bowtie(0, 0, 13, 8));
+  regI("valve_2way_motor", () => stub("M-20 0H-15.5M15.5 0H20") + actuator(0, -15, 8, 0) + bowtie(0, 0, 15.5, 10));
 
   regI("valve_3way_mix", () =>
     stub("M-20 0H-12M12 0H20M0 12V20") +
@@ -653,8 +653,8 @@
     wedge(-2.4, 4.8, 11, 6.5, 90) + wedge(-2.4, 4.8, 11, 6.5, 0, act(HOT)));
 
   regI("strainer", () =>
-    stub("M-20 0H-12M12 0H20") +
-    bowtie(0, 0, 13, 7.5, BODY) +
+    stub("M-20 0H-15M15 0H20") +
+    bowtie(0, 0, 15, 9, BODY) +
     `<path d="M0 0L8 14" stroke="${STEM}" stroke-width="1.3"/>` +
     `<g transform="translate(9 15) rotate(-30)">${rectO(-4, -3, 8, 8, 2, act(SH), 1.1)}<path d="M-2.5 -1H2.5M-2.5 1.5H2.5M-2.5 4H2.5" stroke="${LN}" stroke-width=".6"/></g>`);
 
@@ -761,10 +761,10 @@
     `<circle cx="0" cy="0" r="4" fill="${BODY}" stroke="${LN}" stroke-width="1.1"/>`);
 
   regI("valve_ball", () =>
-    stub("M-20 0H-12M12 0H20") +
-    `<path d="M0 0V-10" stroke="${STEM}" stroke-width="1.3"/><rect x="-1" y="-13" width="14" height="3.2" rx="1.6" fill="${HOT}" stroke="${LN}" stroke-width=".9"/>` +
-    bowtie(0, 0, 13, 7.5, BODY) +
-    `<circle cx="0" cy="0" r="4.6" fill="${act(SH)}" stroke="${LN}" stroke-width="1.1"/>`);
+    stub("M-20 0H-15M15 0H20") +
+    `<path d="M0 0V-12" stroke="${STEM}" stroke-width="1.3"/><rect x="-1" y="-15.5" width="16" height="3.6" rx="1.8" fill="${HOT}" stroke="${LN}" stroke-width=".9"/>` +
+    bowtie(0, 0, 15, 9, BODY) +
+    `<circle cx="0" cy="0" r="5.4" fill="${act(SH)}" stroke="${LN}" stroke-width="1.1"/>`);
 
   regI("valve_butterfly", () =>
     stub("M-20 0H-10M10 0H20") +

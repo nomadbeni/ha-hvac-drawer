@@ -33,6 +33,17 @@ def check(cond, msg):
         print("  FAIL: " + msg)
 
 
+def _opt_png(path):
+    """Best-effort 256-colour PNG compression for full-page gallery screenshots."""
+    try:
+        from PIL import Image
+        im = Image.open(path).convert("RGB")
+        q = im.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+        q.save(path, format="PNG", optimize=True)
+    except Exception:
+        pass
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -446,6 +457,7 @@ def test_gallery(browser, base):
             out = os.path.join(ROOT, "docs", "img", "symbols", "gallery-%s.png" % theme)
             os.makedirs(os.path.dirname(out), exist_ok=True)
             p.page.screenshot(path=out, full_page=True)
+            _opt_png(out)
             print("  wrote " + os.path.relpath(out, ROOT))
         p.close()
 
@@ -1479,6 +1491,7 @@ def test_symbol_style(browser, base):
             out = os.path.join(ROOT, "docs", "img", "symbols", "gallery-modern-%s.png" % theme)
             os.makedirs(os.path.dirname(out), exist_ok=True)
             p.page.screenshot(path=out, full_page=True)
+            _opt_png(out)
             print("  wrote " + os.path.relpath(out, ROOT))
         p.close()
 
@@ -1515,6 +1528,7 @@ def test_symbol_style(browser, base):
             if UPDATE and vp[0] == 1366:
                 out = os.path.join(ROOT, "docs", "img", "symbols", "gallery-illustrated-%s.png" % theme)
                 p.page.screenshot(path=out, full_page=True)
+                _opt_png(out)
                 print("  wrote " + os.path.relpath(out, ROOT))
             p.close()
 

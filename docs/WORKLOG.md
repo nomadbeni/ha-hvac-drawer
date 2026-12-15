@@ -841,3 +841,16 @@ Bejegyzés sablon:
 - PR #33 (illusztrált kis szimbólumok nagyítása, napelem állapotszín; független ellenőrzés: Mistral / GLM, elfogadva megjegyzésekkel) és PR #34 (`modern` stílus galériaképei; független ellenőrzés: Mistral / GLM, elfogadva megjegyzésekkel) zöld CI után beolvasztva.
 - Verziószám `1.4.1` (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.4.1] – 2026-12-15`), `README.md` (HU/EN állapotsor).
 - GitHub Release `v1.4.1` a `dist/ha-hvac-drawer.js` csatolmánnyal.
+
+## 2026-12-15 – Gemini (Google) – feat-templates-status-opt – Sablon-sémák, nagy szimbólumok állapotjelzése, galéria PNG optimalizálás
+**Állapot:** befejezve (független ellenőrzésre vár)
+
+**Elkészült:**
+- **Sablon-sémák a szerkesztőben (`b79d5c1`):** `EDITOR_TEMPLATES` és `edApplyTemplate()` a `src/editor/model.js`-ben (`boiler_loop`, `heat_pump_loop`, `ahu_basic`, kitalált entitásokkal, portokra illesztett derékszögű csövekkel), „Sablonok” választó a rajzfelület eszköztárában (`studio.js`, `styles.js`), Undo támogatás, HU/EN feliratok (`i18n.js`), egység- és böngészős tesztek.
+- **Nagy testű szimbólumok állapotjelzésének erősítése (`3a5c8b0`):** `illustrated` stílusban `statusBar` (nagy gépek) és `statusRing` + erősebb tint (hengeres tartályok); `modern` stílusban `ledBar` a tartályokon (`buffer_tank`, `dhw_tank`, `chilled_water_tank`), `plate_heat_exchanger` és `cooling_tower` szimbólumokon, nagyobb LED a `heat_pump_indoor`-on. Méretek és csatlakozási pontok változatlanok, minden szín CSS-változó.
+- **Galériaképek frissítése és optimalizálása:** mind a 6 galériakép (`docs/img/symbols/gallery-*.png`) újragenerálva és 256 színű palettás PNG-re tömörítve (12,63 MB → 4,16 MB, 67,1% megtakarítás); `_opt_png()` segédfüggvény a `test/browser_test.py`-ban. Kivágások szemrevételezve (`illustrated` és `modern` világos téma).
+- **Ellenőrzés:** `python3 tools/build.py --check`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py --update-screenshots` (148 egységteszt, 720 böngészős ellenőrzés, 0 hiba).
+
+**Nyitva maradt:**
+- Független ellenőrzés (`docs/REVIEW.md`) és tulajdonosi jóváhagyás a PR beolvasztása előtt.
+- Valós Home Assistant példányban és falitableten kézi próba (tulajdonos).

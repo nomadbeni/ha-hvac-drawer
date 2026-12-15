@@ -4,6 +4,13 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
+### Hozzáadva
+- **Egykattintásos sablon-sémák a grafikus szerkesztőben (`src/editor/model.js`, `studio.js`):** 3 komplett, derékszögű csövekkel összekötött gépészeti alapséma kitalált entitásokkal — **Kazánkör** (`boiler_loop`), **Hőszivattyús kör** (`heat_pump_loop`) és **Légkezelő** (`ahu_basic`). A rajzfelület felső eszköztárának „Sablonok” választójából egy kattintással betölthetők, megőrzik a kártya opcióit és saját szimbólumait, és `Ctrl+Z`-vel visszavonhatók. HU/EN feliratok, egység- és böngészős tesztek.
+
+### Módosítva
+- **Nagy testű szimbólumok állapotjelzésének erősítése (`illustrated` és `modern` stílus):** a méretek és csatlakozási pontok változatlanok maradtak. Az `illustrated` stílusban a nagy gépek (`boiler_gas`, `boiler_solid`, `fireplace_water`, `heat_pump_monoblock`, `heat_pump_indoor`, `chiller`, `ac_outdoor`, `ac_indoor`, `dry_cooler`, `district_heating_station`, `cooling_tower`) felső állapotjelző sávot (`statusBar`), a hengeres tartályok (`buffer_tank`, `dhw_tank`, `chilled_water_tank`, `dirt_separator`, `air_separator`) erősebb tónust és állapotgyűrűt (`statusRing`) kaptak. A `modern` stílusban a `buffer_tank`, `dhw_tank`, `chilled_water_tank`, `plate_heat_exchanger` és `cooling_tower` kapott markáns `ledBar` állapot-LED sávot, a `heat_pump_indoor` LED sávja nagyobb lett.
+- **Galériaképek optimalizálása:** a 6 teljes galériakép (`docs/img/symbols/gallery-*.png`) 256 színű palettás PNG-re tömörítve (12,63 MB → 4,16 MB, 67% megtakarítás), látható minőségromlás nélkül; a `test/browser_test.py` `--update-screenshots` módja automatikusan elvégzi a tömörítést (`_opt_png`), ha a Pillow elérhető.
+
 ## [1.4.1] – 2026-12-15
 
 ### Hozzáadva

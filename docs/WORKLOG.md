@@ -790,3 +790,17 @@ Bejegyzés sablon:
 - GitHub Release `v1.4.0` a `dist/ha-hvac-drawer.js` csatolmánnyal.
 
 **Nyitva maradt:** valós Home Assistantban és falitableten az illusztrált stílus és a két új szimbólum nincs kipróbálva (tulajdonos).
+
+## 2026-12-15 – Claude (Anthropic) – m7-szimbolum-felujitas – Szimbólum-felújítás (első kör)
+**Állapot:** befejezve (független ellenőrzésre vár)
+
+**Elkészült:**
+- `illustrated`: `pump`, `water_meter`, `air_vent`, `expansion_vessel` nagyobb rajz ugyanazon a méreten és csatlakozási pontokon (a csonkok a portig érnek, a csonk–port teszt zöld).
+- `pv_panel` / `solar_collector` állapotszíne a `flat` (`kit.js`) és `modern` stílusban.
+- Galériaképek és példaképek újragenerálva (`python3 tools/test.py --update-screenshots`).
+- Ellenőrzés: `python3 tools/build.py`, `python3 tools/check.py`, `python3 tools/test.py` (0 hiba).
+
+**Nyitva maradt / döntésre vár:**
+- A többi kis szimbólum (`valve_*`, `strainer`, `electric_heater`) nagyítása és az egységes méretarány: a méret változtatása elmozdítaná a csöveket, ezért csak a rajzon belül lehet; külön kör.
+- Állapotgyűrű nagy testű szimbólumokon (színtévesztőknek): tervezés kell, új vizuális elem minden stílusban.
+- `modern` galériakép nincs a tárolóban (a teszt nem generálja).

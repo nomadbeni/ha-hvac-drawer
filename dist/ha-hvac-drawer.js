@@ -2303,7 +2303,7 @@ const SYMBOL_KIT = (function () {
   function solarPanel(w, h) {
     const s = swOf(w, h), A = [w * 0.22, s], B = [w - s, s], C = [w * 0.78, h - s], D = [s, h - s];
     const L = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-    let o = `<path d="${poly([A, B, C, D])}" fill="${K.solar}" stroke="${LN}" stroke-width="${s}" stroke-linejoin="round"/>`;
+    let o = `<path d="${poly([A, B, C, D])}" fill="${act(K.solar)}" stroke="${LN}" stroke-width="${s}" stroke-linejoin="round"/>`;
     for (const t of [0.25, 0.5, 0.75]) {
       const p = L(A, B, t), q = L(D, C, t);
       o += `<path d="M${fx(p[0])} ${fx(p[1])}L${fx(q[0])} ${fx(q[1])}" stroke="${WH}" stroke-opacity=".55" stroke-width="${fx(s * 0.8)}"/>`;
@@ -3540,7 +3540,7 @@ const SYMBOL_KIT = (function () {
     const A = [-10, -14], B = [18, -14], C = [10, 10], D = [-18, 10];
     return (
       `<path d="M0 10 V17 M-8 17 H8" stroke="${RIM}" stroke-width="2.2" stroke-linecap="round"/>` +
-      `<path d="${poly([A, B, C, D])}" fill="${K.solar}" stroke="${LN}" stroke-width="1.5" stroke-linejoin="round"/>` +
+      `<path d="${poly([A, B, C, D])}" fill="${act(K.solar)}" stroke="${LN}" stroke-width="1.5" stroke-linejoin="round"/>` +
       `<path d="${poly([A, [4, -14], [-4, 10], D])}" fill="${HI}" fill-opacity=".16"/>` +
       `<path d="M-3 -14 L-11 10 M4 -14 L-4 10 M11 -14 L3 10 M-14 -2 H14" stroke="${HI}" stroke-opacity=".6" stroke-width="1"/>` +
       `<path d="${poly([A, B, C, D])}" fill="none" stroke="${LN}" stroke-width="1.5" stroke-linejoin="round"/>`
@@ -4819,7 +4819,7 @@ const SYMBOL_KIT = (function () {
   // SET 1: hydraulic heating
   // ==========================================================================
 
-  regI("pump", () => stub("M-20 0H-12M12 0H20") + pumpHead(0, 0, 14));
+  regI("pump", () => stub("M-20 0H-16M16 0H20") + pumpHead(0, 0, 17));
 
   regI("valve_2way", () => stub("M-20 0H-12M12 0H20") + handwheel(0, 0, -12, 6) + bowtie(0, 0, 13, 8));
 
@@ -4845,10 +4845,10 @@ const SYMBOL_KIT = (function () {
     `<path d="M-9 9L9 -9" stroke="${LN}" stroke-width="1.1"/><path d="${poly([[9, -9], [4.6, -8], [8, -4.6]])}" fill="${LN}"/>`);
 
   regI("expansion_vessel", () =>
-    stub("M0 12V20") +
-    cylV(-12, -18, 24, 31, 10, act(HOT)) +
-    `<path d="M-11.6 -2.5H11.6" stroke="${LN}" stroke-width="1.3"/>` +
-    rectO(-3, 12, 6, 3, 1, SH, 1));
+    stub("M0 17V20") +
+    cylV(-15, -19, 30, 34, 12, act(HOT)) +
+    `<path d="M-14.6 -1H14.6" stroke="${LN}" stroke-width="1.3"/>` +
+    rectO(-3.5, 14, 7, 3.5, 1, SH, 1));
 
   regI("electric_heater", () =>
     boltBox(-19, -9, 13, 18) +
@@ -5145,9 +5145,9 @@ const SYMBOL_KIT = (function () {
     `<path d="M-5 -18H5M-5 -6H5M-5 6H5M-5 18H5" stroke="${SH2}" stroke-width="1" stroke-linecap="round"/>`);
 
   regI("air_vent", () =>
-    stub("M0 9V15") +
-    cylV(-7, -9, 14, 19, 4, MET, { sw: 1.2 }) +
-    `<rect x="-3" y="-14" width="6" height="5" rx="1" fill="${act(SH)}" stroke="${LN}" stroke-width="1"/>`);
+    stub("M0 12V15") +
+    cylV(-9, -10, 18, 22, 5, MET, { sw: 1.2 }) +
+    `<rect x="-3.5" y="-15" width="7" height="5.5" rx="1" fill="${act(SH)}" stroke="${LN}" stroke-width="1"/>`);
 
   regI("valve_3way", () =>
     stub("M5.6 -20V-12M5.6 12V20M-20 0H-7") +
@@ -5186,10 +5186,10 @@ const SYMBOL_KIT = (function () {
     panel(-15, -17, 30, 15, 3) + display(-10, -15.5, 20, 12));
 
   regI("water_meter", () =>
-    stub("M-15 4.2H-10M10 4.2H15") +
-    disc(0, 2, 10) + tintDisc(0, 2, 7.5, 0.3) +
-    `<circle cx="0" cy="2" r="6.2" fill="none" stroke="${SH2}" stroke-width=".8"/>` +
-    `<path d="M0 2L3.6 -2.2" stroke="${HOT}" stroke-width="1.3" stroke-linecap="round"/><circle cx="0" cy="2" r="1.2" fill="${LN}"/>`);
+    stub("M-15 4.2H-12M12 4.2H15") +
+    disc(0, 4.2, 12.5) + tintDisc(0, 4.2, 9.5, 0.3) +
+    `<circle cx="0" cy="4.2" r="7.8" fill="none" stroke="${SH2}" stroke-width=".9"/>` +
+    `<path d="M0 4.2L4.6 -1.2" stroke="${HOT}" stroke-width="1.6" stroke-linecap="round"/><circle cx="0" cy="4.2" r="1.5" fill="${LN}"/>`);
 
   regI("thermometer", () => {
     let ticks = "";

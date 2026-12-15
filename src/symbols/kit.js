@@ -235,7 +235,7 @@ const SYMBOL_KIT = (function () {
   function solarPanel(w, h) {
     const s = swOf(w, h), A = [w * 0.22, s], B = [w - s, s], C = [w * 0.78, h - s], D = [s, h - s];
     const L = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-    let o = `<path d="${poly([A, B, C, D])}" fill="${K.solar}" stroke="${LN}" stroke-width="${s}" stroke-linejoin="round"/>`;
+    let o = `<path d="${poly([A, B, C, D])}" fill="${act(K.solar)}" stroke="${LN}" stroke-width="${s}" stroke-linejoin="round"/>`;
     for (const t of [0.25, 0.5, 0.75]) {
       const p = L(A, B, t), q = L(D, C, t);
       o += `<path d="M${fx(p[0])} ${fx(p[1])}L${fx(q[0])} ${fx(q[1])}" stroke="${WH}" stroke-opacity=".55" stroke-width="${fx(s * 0.8)}"/>`;

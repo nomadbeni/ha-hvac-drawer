@@ -792,6 +792,18 @@ def test_editor(browser, base):
     check(p.page.locator("hvac-drawer-card-editor .io").count() == 0, name + ": Escape closes import / export")
     p.page.keyboard.press("Control+z")
     check(ed_count(p, "symbols") > 1, name + ": import can be undone")
+    # Templates: apply one-click schematic template and undo restores previous drawing
+    before_tpl = ed_doc(p)
+    tpl_sel = p.page.locator('hvac-drawer-card-editor select[data-act="templates"]')
+    check(tpl_sel.count() == 1, name + ": template selector present")
+    tpl_sel.select_option("boiler_loop")
+    tpl_doc = ed_doc(p)
+    tpl_ids = [s["id"] for s in tpl_doc.get("symbols", [])]
+    check("boiler" in tpl_ids and "rad" in tpl_ids, name + ": boiler_loop template applied: %s" % tpl_ids)
+    check(tpl_sel.input_value() == "", name + ": template selector resets after apply")
+    p.page.keyboard.press("Control+z")
+    check([s["id"] for s in ed_doc(p).get("symbols", [])] == [s["id"] for s in before_tpl.get("symbols", [])],
+          name + ": template can be undone")
     # no service calls or actions while editing
     acts = [e for e in p.log() if e["type"] in ("callService", "hass-action", "hass-more-info")]
     check(not acts, name + ": no actions while editing: %s" % acts)

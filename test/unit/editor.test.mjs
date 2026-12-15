@@ -431,3 +431,53 @@ test("edExportText: YAML and JSON, empty lists dropped", () => {
   const j = JSON.parse(U.edExportText(doc, "json"));
   assert.equal(j.symbols[0].type, "pump");
 });
+
+test("EDITOR_TEMPLATES and edApplyTemplate: valid configs, orthogonal pipes, preserves options and returns independent clones", () => {
+  assert.equal(U.EDITOR_TEMPLATES.length, 3);
+  const ids = U.EDITOR_TEMPLATES.map((tpl) => tpl.id);
+  assert.deepEqual(ids, ["boiler_loop", "heat_pump_loop", "ahu_basic"]);
+  const validTypes = new Set(U.SYMBOL_TYPES());
+
+  for (const tpl of U.EDITOR_TEMPLATES) {
+    assert.ok(U.t("hu", tpl.labelKey) !== tpl.labelKey, "hu label for " + tpl.id);
+    assert.ok(U.t("en", tpl.labelKey) !== tpl.labelKey, "en label for " + tpl.id);
+    const applied = U.edApplyTemplate({ type: "custom:hvac-drawer-card", schema: 1 }, tpl.id);
+    const res = U.normalizeConfig(applied);
+    assert.deepEqual(res.errors, [], tpl.id + " should normalize with 0 errors");
+    assert.ok(applied.symbols.length >= 6, tpl.id + " has symbols");
+    assert.ok(applied.pipes.length >= 6, tpl.id + " has pipes");
+    for (const sym of applied.symbols) {
+      assert.ok(validTypes.has(sym.type), tpl.id + ": valid symbol type " + sym.type);
+    }
+    for (const pipe of applied.pipes) {
+      for (let i = 0; i + 1 < pipe.points.length; i++) {
+        const [x1, y1] = pipe.points[i];
+        const [x2, y2] = pipe.points[i + 1];
+        assert.ok(x1 === x2 || y1 === y2, `${tpl.id} pipe ${pipe.id} segment ${i} must be orthogonal`);
+      }
+    }
+  }
+
+  assert.equal(U.edApplyTemplate({}, "nonexistent"), null);
+
+  const orig = {
+    type: "custom:hvac-drawer-card",
+    schema: 1,
+    options: { animations: false, symbol_style: "modern" },
+    custom_symbols: [{ id: "my_box", label: "Box", size: [40, 40], svg: "<rect x='0' y='0' width='40' height='40'/>" }],
+    symbols: [{ id: "old", type: "pump", x: 10, y: 10 }],
+    bells: [{ id: "b1", x: 20, y: 20, entities: ["binary_sensor.test_fault"] }]
+  };
+  const a = U.edApplyTemplate(orig, "boiler_loop");
+  const b = U.edApplyTemplate(orig, "boiler_loop");
+  assert.equal(a.type, "custom:hvac-drawer-card");
+  assert.equal(a.schema, 1);
+  assert.deepEqual(plain(a.options), { animations: false, symbol_style: "modern" });
+  assert.equal(a.custom_symbols.length, 1);
+  assert.equal(a.bells, undefined, "old bells cleared");
+  assert.ok(a.symbols.some((s) => s.id === "boiler"));
+  a.symbols[0].x = 9999;
+  a.options.animations = true;
+  assert.notEqual(b.symbols[0].x, 9999, "independent symbol clone");
+  assert.equal(orig.options.animations, false, "original options untouched");
+});

@@ -660,3 +660,148 @@ function edHitRect(doc, rect, boundsOf) {
     return b && b.x1 <= x2 && b.x2 >= x1 && b.y1 <= y2 && b.y2 >= y1;
   });
 }
+
+// ---- templates ----
+
+const EDITOR_TEMPLATES = [
+  {
+    id: "boiler_loop",
+    labelKey: "ed.tpl.boiler_loop",
+    config: {
+      title: "Kazánkör",
+      canvas: { width: 760, height: 340, grid: 10 },
+      symbols: [
+        { id: "boiler", type: "boiler_gas", x: 100, y: 180, entity: "binary_sensor.kazan_ego", name: "Gázkazán" },
+        { id: "exp", type: "expansion_vessel", x: 200, y: 200, name: "Tágulási tartály" },
+        { id: "mix", type: "valve_3way_mix", x: 280, y: 160, entity: "valve.kazan_keverszelep", name: "Keverőszelep", position: { show: true } },
+        { id: "pump", type: "pump", x: 410, y: 160, entity: "switch.kazan_szivattyu", name: "Szivattyú", tap_action: { action: "toggle" } },
+        { id: "t_sup", type: "temp_sensor", x: 500, y: 110, probe: [500, 160], entity: "sensor.kazan_eloremeno_homerseklet", name: "Előremenő" },
+        { id: "rad", type: "radiator", x: 610, y: 160, entity: "climate.nappali_radiator", name: "Radiátor" }
+      ],
+      pipes: [
+        { id: "p_sup1", medium: "supply", points: [[140, 160], [260, 160]] },
+        { id: "p_sup2", medium: "supply", points: [[300, 160], [390, 160]], flow: "switch.kazan_szivattyu" },
+        { id: "p_sup3", medium: "supply", points: [[430, 160], [570, 160]], flow: "switch.kazan_szivattyu" },
+        { id: "p_ret", medium: "return", points: [[650, 160], [690, 160], [690, 240], [160, 240], [160, 200], [140, 200]] },
+        { id: "p_bypass", medium: "return", points: [[280, 240], [280, 180]] },
+        { id: "p_exp", medium: "return", points: [[200, 220], [200, 240]] },
+        { id: "p_gas", medium: "gas", points: [[86, 220], [86, 290]] }
+      ],
+      labels: [
+        { id: "l_sup", x: 500, y: 74, entity: "sensor.kazan_eloremeno_homerseklet", precision: 1, suffix: "°C" },
+        { id: "l_ret", x: 410, y: 270, entity: "sensor.kazan_visszatero_homerseklet", precision: 1, suffix: "°C" }
+      ],
+      texts: [
+        { id: "t_title", x: 30, y: 38, text: "Kazánkör", size: 18, bold: true },
+        { id: "t_boiler", x: 100, y: 125, text: "Gázkazán", size: 12, anchor: "middle" },
+        { id: "t_rad", x: 610, y: 125, text: "Radiátor", size: 12, anchor: "middle" }
+      ]
+    }
+  },
+  {
+    id: "heat_pump_loop",
+    labelKey: "ed.tpl.heat_pump_loop",
+    config: {
+      title: "Hőszivattyús kör",
+      canvas: { width: 860, height: 420, grid: 10 },
+      symbols: [
+        { id: "hp", type: "heat_pump_monoblock", x: 100, y: 200, entity: "climate.hoszivattyu", name: "Hőszivattyú" },
+        { id: "buf", type: "buffer_tank", x: 300, y: 150, entity: "sensor.puffer_felso_homerseklet", name: "Puffertároló" },
+        { id: "dhw", type: "dhw_tank", x: 300, y: 320, entity: "sensor.hmv_tarolo_homerseklet", name: "HMV-tároló" },
+        { id: "mix", type: "valve_3way_mix", x: 450, y: 120, entity: "valve.padlofutes_keverszelep", name: "Keverőszelep", position: { show: true } },
+        { id: "pump", type: "pump", x: 560, y: 120, entity: "switch.padlofutes_szivattyu", name: "Szivattyú", tap_action: { action: "toggle" } },
+        { id: "t_ufh", type: "temp_sensor", x: 640, y: 75, probe: [640, 120], entity: "sensor.padlofutes_eloremeno_homerseklet", name: "Előremenő" },
+        { id: "ufh", type: "floor_heating", x: 750, y: 150, entity: "climate.padlofutes", name: "Padlófűtés" }
+      ],
+      pipes: [
+        { id: "p_hp_sup", medium: "supply", points: [[160, 188], [200, 188], [200, 120], [260, 120]] },
+        { id: "p_hp_dhw_sup", medium: "supply", points: [[200, 188], [200, 316], [260, 316]] },
+        { id: "p_hp_ret", medium: "return", points: [[260, 180], [220, 180], [220, 212], [160, 212]] },
+        { id: "p_hp_dhw_ret", medium: "return", points: [[260, 340], [220, 340], [220, 212]] },
+        { id: "p_dhw_hot", medium: "dhw", points: [[300, 260], [300, 240], [420, 240]] },
+        { id: "p_dhw_cold", medium: "cold", points: [[288, 400], [288, 380]] },
+        { id: "p_ufh_sup1", medium: "supply", points: [[340, 120], [430, 120]] },
+        { id: "p_ufh_sup2", medium: "supply", points: [[470, 120], [540, 120]], flow: "switch.padlofutes_szivattyu" },
+        { id: "p_ufh_sup3", medium: "supply", points: [[580, 120], [670, 120], [670, 140], [710, 140]], flow: "switch.padlofutes_szivattyu" },
+        { id: "p_ufh_ret", medium: "return", points: [[710, 160], [670, 160], [670, 180], [340, 180]] },
+        { id: "p_mix_byp", medium: "return", points: [[450, 180], [450, 140]] }
+      ],
+      labels: [
+        { id: "l_buf", x: 300, y: 74, entity: "sensor.puffer_felso_homerseklet", precision: 1, suffix: "°C" },
+        { id: "l_dhw", x: 360, y: 320, entity: "sensor.hmv_tarolo_homerseklet", precision: 1, suffix: "°C", anchor: "start" },
+        { id: "l_ufh", x: 640, y: 42, entity: "sensor.padlofutes_eloremeno_homerseklet", precision: 1, suffix: "°C" }
+      ],
+      texts: [
+        { id: "t_title", x: 30, y: 36, text: "Hőszivattyús kör", size: 18, bold: true },
+        { id: "t_hp", x: 100, y: 145, text: "Hőszivattyú", size: 12, anchor: "middle" },
+        { id: "t_ufh", x: 750, y: 115, text: "Padlófűtés", size: 12, anchor: "middle" },
+        { id: "t_dhw", x: 428, y: 244, text: "HMV", size: 12, anchor: "start" }
+      ]
+    }
+  },
+  {
+    id: "ahu_basic",
+    labelKey: "ed.tpl.ahu_basic",
+    config: {
+      title: "Légkezelő",
+      canvas: { width: 900, height: 410, grid: 10 },
+      symbols: [
+        { id: "frame", type: "ahu_frame", x: 450, y: 215, scale: 3.4, name: "Légkezelő egység" },
+        { id: "dmp_sup", type: "damper", x: 150, y: 210, entity: "cover.legkezelo_friss_zsalu", name: "Friss levegő zsalu" },
+        { id: "flt_sup", type: "filter", x: 230, y: 210, entity: "binary_sensor.legkezelo_befuvo_szuro", name: "Befúvó szűrő" },
+        { id: "hrv", type: "heat_recovery_plate", x: 340, y: 210, name: "Hővisszanyerő" },
+        { id: "hc", type: "heating_coil", x: 460, y: 210, entity: "valve.legkezelo_futo_szelep", name: "Fűtő kalorifer" },
+        { id: "cc", type: "cooling_coil", x: 550, y: 210, entity: "valve.legkezelo_huto_szelep", name: "Hűtő kalorifer" },
+        { id: "fan_sup", type: "fan", x: 650, y: 210, entity: "fan.legkezelo_befuvo", name: "Befúvó ventilátor", tap_action: { action: "toggle" } },
+        { id: "t_sup", type: "duct_temp_sensor", x: 750, y: 175, probe: [750, 210], entity: "sensor.legkezelo_befuvo_homerseklet", name: "Befújt hőmérséklet" },
+        { id: "fan_ext", type: "fan", x: 650, y: 120, mirror: true, entity: "fan.legkezelo_elszivo", name: "Elszívó ventilátor", tap_action: { action: "toggle" } },
+        { id: "flt_ext", type: "filter", x: 480, y: 120, entity: "binary_sensor.legkezelo_elszivo_szuro", name: "Elszívó szűrő" },
+        { id: "t_ext", type: "duct_temp_sensor", x: 750, y: 85, probe: [750, 120], entity: "sensor.legkezelo_elszivo_homerseklet", name: "Elszívott hőmérséklet" },
+        { id: "dmp_exh", type: "damper", x: 200, y: 310, entity: "cover.legkezelo_kidobo_zsalu", name: "Kidobó zsalu" }
+      ],
+      pipes: [
+        { id: "d_out_in", medium: "air_supply", width: 8, points: [[50, 210], [135, 210]] },
+        { id: "d_sup1", medium: "air_supply", width: 8, points: [[165, 210], [215, 210]] },
+        { id: "d_sup2", medium: "air_supply", width: 8, points: [[245, 210], [300, 210]] },
+        { id: "d_sup3", medium: "air_supply", width: 8, points: [[380, 210], [440, 210]] },
+        { id: "d_sup4", medium: "air_supply", width: 8, points: [[480, 210], [530, 210]] },
+        { id: "d_sup5", medium: "air_supply", width: 8, points: [[570, 210], [620, 210]] },
+        { id: "d_sup_out", medium: "air_supply", width: 8, points: [[680, 210], [850, 210]], flow: "fan.legkezelo_befuvo" },
+        { id: "d_ext_in", medium: "air_extract", width: 8, points: [[850, 120], [680, 120]], flow: "fan.legkezelo_elszivo" },
+        { id: "d_ext1", medium: "air_extract", width: 8, points: [[620, 120], [495, 120]] },
+        { id: "d_ext2", medium: "air_extract", width: 8, points: [[465, 120], [340, 120], [340, 170]] },
+        { id: "d_exh1", medium: "air_extract", width: 8, points: [[340, 250], [340, 310], [215, 310]] },
+        { id: "d_exh_out", medium: "air_extract", width: 8, points: [[185, 310], [50, 310]] }
+      ],
+      labels: [
+        { id: "l_sup", x: 850, y: 190, entity: "sensor.legkezelo_befuvo_homerseklet", precision: 1, suffix: "°C", anchor: "end" },
+        { id: "l_ext", x: 850, y: 100, entity: "sensor.legkezelo_elszivo_homerseklet", precision: 1, suffix: "°C", anchor: "end" }
+      ],
+      texts: [
+        { id: "t_title", x: 30, y: 36, text: "Légkezelő", size: 18, bold: true },
+        { id: "t_fresh", x: 40, y: 192, text: "Friss levegő", size: 12, anchor: "start" },
+        { id: "t_exhaust", x: 40, y: 292, text: "Kidobott levegő", size: 12, anchor: "start" },
+        { id: "t_supply", x: 860, y: 235, text: "Befújt", size: 12, anchor: "end" },
+        { id: "t_extract", x: 860, y: 145, text: "Elszívott", size: 12, anchor: "end" }
+      ]
+    }
+  }
+];
+
+// Applies a template onto a copy of `cfg`, preserving card metadata/options/custom_symbols
+// and replacing the drawing fields with a deep clone of the template. Returns null for unknown ids.
+function edApplyTemplate(cfg, templateId) {
+  const tpl = EDITOR_TEMPLATES.find((x) => x.id === templateId);
+  if (!tpl) return null;
+  const src = isPlainObject(cfg) ? cfg : {};
+  const out = {};
+  if (src.type !== undefined) out.type = safeClone(src.type, 4);
+  out.schema = src.schema !== undefined ? safeClone(src.schema, 4) : SCHEMA_VERSION;
+  if (src.options !== undefined) out.options = safeClone(src.options, 16);
+  if (src.custom_symbols !== undefined) out.custom_symbols = safeClone(src.custom_symbols, 16);
+  const body = safeClone(tpl.config, 16) || {};
+  for (const key of ["title", "canvas", "symbols", "pipes", "labels", "texts", "bells"]) {
+    if (body[key] !== undefined) out[key] = body[key];
+  }
+  return out;
+}

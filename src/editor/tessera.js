@@ -931,7 +931,7 @@ const TESSERA_ERR = (error) => ({ ok: false, error });
 // C++ parser; grammar: docs/TESSERA.md section 4). Coordinates and sizes are returned raw
 // (0..1295). v3: entity indices 0..h (e1..e18) and a symbol size after the rotation; v2:
 // indices 0..b and no size (w = h = 0).
-function tesseraParseV2(schema) {
+function tesseraParseCompact(schema) {
   if (tesseraCharLen(schema) > TESSERA_MAX_SCHEMA_CHARS) return TESSERA_ERR("too_big");
   const recs = schema.split(";");
   const version = recs[0] === "v3" ? 3 : recs[0] === "v2" ? 2 : 0;
@@ -1026,7 +1026,7 @@ function edParseTessera(schema) {
   }
   if (typeof str !== "string" || !str) return TESSERA_ERR("empty");
   if (str === "v1" || str.startsWith("v1;")) return tesseraParseV1(str);
-  if (str === "v2" || str.startsWith("v2;") || str === "v3" || str.startsWith("v3;")) return tesseraParseV2(str);
+  if (str === "v2" || str.startsWith("v2;") || str === "v3" || str.startsWith("v3;")) return tesseraParseCompact(str);
   return TESSERA_ERR("bad_version");
 }
 
@@ -1081,9 +1081,12 @@ function tesseraPreviewModel(parsed, sizeKey, entities, cfg, kept) {
     items.push({ type: "pipe", med: p.med, points: p.pts.map((q) => [X(q[0]), Y(q[1])]) });
   }
   for (const s of parsed.symbols) {
-    // v3 carries the symbol's own size; a v2 symbol has the nominal box.
-    const sw = s.w > 0 ? Math.max(4, Math.round((s.w / TESSERA_COORD_MAX) * dw)) : box;
-    const sh = s.h > 0 ? Math.max(4, Math.round((s.h / TESSERA_COORD_MAX) * dh)) : box;
+    // v3 carries the symbol's own size, already turned by rot (on-canvas w x h); a v2 symbol
+    // has the nominal box. The preview draws the box unturned and then rotates it by rot, so
+    // for 90/270 degrees the item holds the sides swapped back.
+    let sw = s.w > 0 ? Math.max(4, Math.round((s.w / TESSERA_COORD_MAX) * dw)) : box;
+    let sh = s.h > 0 ? Math.max(4, Math.round((s.h / TESSERA_COORD_MAX) * dh)) : box;
+    if (s.w > 0 && s.rot % 2 === 1) [sw, sh] = [sh, sw];
     items.push({ type: "symbol", kind: s.kind, x: X(s.x), y: Y(s.y), w: sw, h: sh, rot: s.rot * 90, tappable: s.act === "t", alarm: s.alarmIdx >= 0 });
   }
   for (const l of parsed.labels) {

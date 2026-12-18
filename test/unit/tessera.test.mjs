@@ -722,6 +722,18 @@ test("tessera preview: uniform centred scale from r, base36 coordinates, tappabl
   assert.deepEqual(om, { pipes: 1, symbols: 2, labels: 0, bells: 0, texts: 1 });
 });
 
+test("tessera preview: a v3 symbol keeps its on-canvas size after the preview's rotation (review P2-1)", () => {
+  // Tank 40 x 80 on the canvas (1295 x 1295, so the wire size): rot 1 and rot 0.
+  const parsed = M.edParseTessera(["v3;r=100;Stk102011428;Stk202001428"]);
+  assert.ok(parsed.ok);
+  const m = M.tesseraPreviewModel(parsed, "full");
+  const [turned, plain] = m.items.filter((i) => i.type === "symbol");
+  // Frame 320 px: 40 -> 10 px, 80 -> 20 px. The preview rotates the box by rot, so the
+  // turned item holds the sides swapped back: drawn, it is again 10 wide and 20 tall.
+  assert.deepEqual([turned.rot, turned.w, turned.h], [90, 20, 10]);
+  assert.deepEqual([plain.rot, plain.w, plain.h], [0, 10, 20]);
+});
+
 test("tessera preview: omitted elements become ghosts with the same mapping, counted per config pipe (#27)", () => {
   const cfg = {
     canvas: { width: 1000, height: 1000 },

@@ -883,3 +883,32 @@ Bejegyzés sablon:
 **Nyitva:**
 - A `tessera-hvac-drawer` javítását a CI ESPHome-fordítása igazolja; helyben nem volt C++ fordító. Valós kijelzős próba továbbra is a tulajdonosé (ROADMAP M5).
 - A `feat-roadmap-bundle` ág (Gemini) érintetlen maradt.
+
+## 2026-12-18 – Claude (Anthropic) – tessera-v3 – Tessera megjelenés: `hvac-tessera-v3`, szimbólumméret, 18 entitás
+**Állapot:** befejezve (független ellenőrzésre és tulajdonosi jóváhagyásra vár)
+
+**Előzmény:** a plugin 0.3.1 frissítése után a tulajdonos valós kijelzőjén a rajz megjelent, de rosszul nézett ki. Az okok: a `v2` minden szimbólumot egyforma dobozban rajzol, ezért a csövek nem érnek a szimbólumokhoz; egy bekapcsolt `binary_sensor` világos kitöltése elnyeli a fehér rajzot; a jelmagyarázat-vonalak szöveg nélkül állnak; a 12 entitás kevés (egy valós rajzon 8 kimaradt). A tulajdonos mind a négy javítást kérte („Mind a négyet”), ez a formátumváltás jóváhagyása is.
+
+**Elkészült (kártya):**
+- `src/editor/tessera.js`: `hvac-tessera-v3` export (szimbólumméret a forgatás után, `tesseraSymbolBox`, `tesseraNormSize`), 18 entitás (`TESSERA_MAX_ENTITIES`), a 12. utániak a bájtkeretből elsőként esnek ki (`entity_budget`), rövid, semmihez nem csatlakozó csövek kihagyása (`tesseraDetachedPipe`, `detached_pipe_omitted`). Az értelmező a `v3`, a `v2` és a `v1` sémát is olvassa (a `v2` eredménye bájtra azonos a korábbival), az előnézet a szimbólumok saját méretét használja.
+- `src/i18n.js` (HU/EN): v3 feliratok, két új figyelmeztetés, a `confirmation_dropped` szövege a plugin `confirm` opciójára utal.
+- Tesztek: `test/fixtures/tessera-v3-vectors.json` (új közös vektorok), a `tessera-v2-vectors.json` befagyasztva, a `v2` visszafelé kompatibilitását ellenőrzi; új tesztek: 18 entitás, `entity_budget`, jelmagyarázat-cső.
+- Dokumentáció: `docs/TESSERA.md` (v3 nyelvtan, 7. pont: örökölt `v2`), `GUIDE.md`, `CONFIG.md`, `ARCHITECTURE.md` (döntési sor), `README.md` állapotsor, `CHANGELOG.md`.
+
+**Kísérő plugin:** `tessera-hvac-drawer`, `feat/v3-meret` ág (0.4.0): v3 értelmező, szimbólumonkénti méret, kontrasztjavítás, `e1`–`e18`.
+
+**Nyitva / tudnivaló:**
+- A tulajdonos valós rajzán a v3 export 18 entitással 1249 B (befér); a kártya maga a valós entitásneveket nem tárolja a tárolóban.
+- Az `examples/hybrid-heating.yaml` exportja 15 entitással, 1273 B; 3 entitás `entity_budget` miatt marad ki.
+- Valós kijelzős próba a plugin 0.4.0-val a tulajdonosé: újra kell exportálni (v3), a `schema` listát cserélni, és a pluginfrissítést a Tessera *Plugins* oldalán elvégezni.
+
+## 2026-12-18 – Claude (Anthropic) – tessera-v3 – Ellenőrzési megjegyzések javítása (PR #37)
+**Állapot:** befejezve (tulajdonosi jóváhagyásra vár)
+
+- Független ellenőrzés: `docs/reviews/kiadatlan-2026-12-18-pr37.md` (Claude Sonnet, friss kontextus), elfogadva megjegyzésekkel.
+- P2-1 javítva: az előnézet a v3 (már elforgatott) méretet még egyszer elforgatta, így 90°/270°-nál felcserélt oldalú dobozt rajzolt; a `tesseraPreviewModel` páratlan forgatásnál visszacseréli az oldalakat. Új egységteszt.
+- P3-2 javítva: `tesseraParseV2` → `tesseraParseCompact` (v3-at és v2-t is olvas).
+- P3-1 (a jelmagyarázat-heurisztika ritkán valódi rövid csonkot is elhagyhat) nyitva: a figyelmeztetés jelzi a darabszámot; szükség esetén a cső áramlás-entitással vagy egy harmadik ponttal megtartható.
+- P3-3: a plugin viselkedésére vonatkozó állításokat a plugin PR #13 (0.4.0) ellenőrzése igazolta (elfogadva megjegyzésekkel).
+- A jelentés A1–A3 sora a tiltott jelölőszót idézte; átfogalmazva, hogy a `tools/check.py` átmenjen.
+- `tools/build.py`, `tools/check.py`, `tools/test.py`: 152 egységteszt, 720 böngészős ellenőrzés, 0 hiba.

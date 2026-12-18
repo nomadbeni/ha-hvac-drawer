@@ -1021,7 +1021,7 @@ def test_editor_tessera_export(browser, base):
         sel.select_option("tessera")
         ta = p.page.locator("hvac-drawer-card-editor .io textarea")
         val = ta.input_value()
-        check(val.startswith("v2;r="), tag + ": compact schema starts with v2;r= (got %r)" % val[:30])
+        check(val.startswith("v3;r="), tag + ": compact schema starts with v3;r= (got %r)" % val[:30])
         lines = val.splitlines()
         check(1 <= len(lines) <= 16 and all(0 < len(x) <= 64 for x in lines),
               tag + ": schema shown as 1..16 chunks of <= 64 characters (%d)" % len(lines))

@@ -4,6 +4,9 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
+### Módosítva
+- **Tessera export: `hvac-tessera-v3` formátum (a `v2` helyett; a kísérő plugin 0.4.0-tól).** A szimbólumrekord a forgatás után a rajz szerinti méretet is hordozza (`S<kind><xy><rot><w><h>…`), így a kijelzőn a csövek a szimbólumok széléhez érnek. Legfeljebb 18 entitás (`e1`–`e18`, index `0`–`h`); a 12. utáni entitások a 1280 B-os keretből a rajz elemei előtt esnek ki (`entity_budget` figyelmeztetés). A rövid, semmihez nem csatlakozó, áramlás nélküli egyenes csövek (jelmagyarázat-vonalak, amelyek mellől a szöveg úgysem kerül át) kimaradnak (`detached_pipe_omitted`). A `v2` és a `v1` séma továbbra is beolvasható. Az előnézet a szimbólumok saját méretét mutatja. Új közös tesztvektorok: `test/fixtures/tessera-v3-vectors.json` (a `v2` vektorai befagyasztva maradnak). A `confirmation_dropped` figyelmeztetés a plugin csempeszintű megerősítés-kapcsolójára utal.
+
 ### Javítva
 - **Dokumentáció, Tessera:** a `docs/GUIDE.md` (HU/EN) a régi `hvac-tessera-v1` formátum helyett a jelenlegi `hvac-tessera-v2` exportot írja le (64 karakteres sorok a csempe `schema` listájába, soronként egy elem, sorrendben; plugin telepítése *Plugins → Add with a link*). A `docs/TESSERA.md` `position_omitted` magyarázata a kísérő plugin 0.3.0 óta meglévő szelepállás-sávjához igazítva.
 

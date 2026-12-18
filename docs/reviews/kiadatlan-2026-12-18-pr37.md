@@ -16,7 +16,7 @@
 ## Ellenőrzőlista
 | Pont | Eredmény | Megjegyzés |
 |---|---|---|
-| A1–A3 | ✅ | Nincs e-mail, link, valós név a diffben és a commitokban; commitok magyarok, egy MI-jelölő sor, `Co-Authored-By` nélkül. |
+| A1–A3 | ✅ | Nincs e-mail, link, valós név a diffben és a commitokban; commitok magyarok, egy MI-jelölő sor, társszerző-sor nélkül. |
 | A4 | ✅ | A README/súgó MI-jelölése nem változott; a README állapotsora a v3-ra frissült, igaz állítással. |
 | A5–A6 | ➖ | Licenc, szimbólumkönyvtár nem érintett. |
 | B1–B3 | ✅ | A `check.py` szabályai zöldek; új `innerHTML`/hálózati hívás nincs. A tessera.js tiszta függvény, DOM nélkül. |

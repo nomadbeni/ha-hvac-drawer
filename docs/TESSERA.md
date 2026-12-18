@@ -115,7 +115,7 @@ v3;r=100;Ps0000zz00;Spu102011414,0,t;L2s5k2,1,°C;Bzzzz1,u
 ### 4.4 Koordináták és képarány
 
 - Minden koordináta a saját tengelyének arányában normált egész: `x' = round(x / canvas.width × 1295)`, `y' = round(y / canvas.height × 1295)`, 0–1295 közé vágva, két kisbetűs 36-os jeggyel (`00`–`zz`).
-- A szimbólum mérete (`size`) ugyanígy normált; a plugin a dobozt `w' / 1295 × dw` × `h' / 1295 × dh` méretben rajzolja. Az érinthető (`t`) szimbólum doboza legalább 7 mm (érintési minimum), a többi legalább néhány pixel.
+- A szimbólum mérete (`size`) ugyanígy normált; a plugin a dobozt `w' / 1295 × dw` × `h' / 1295 × dh` méretben rajzolja. Ha a doboz rövidebb oldala ennél kisebb, a plugin arányosan nagyobbra rajzolja: az érinthető (`t`) szimbólumot legalább 7 mm-esre (kártyán 8 mm, érintési minimum), a többit legalább 4 mm-esre (kártyán 5 mm); a nagyobb doboz a cső végét eltakarja, így rés nem marad. A csak vonalakból és téglalapokból álló rajzok a dobozt tengelyenként kitöltik, a kört vagy ívet tartalmazók arányosak maradnak. A doboz semleges kitöltésű; az állapotot a rajz és a keret tónusa, aktív és hibás állapotban egy keret is jelzi.
 - A plugin **egységes léptékkel** rajzol: a rajzterület szélesség/magasság aránya `r / 100`; ezt a csempe (vagy kártya) belső területébe középre igazítva illeszti (letterbox), és `X = ox + x' / 1295 × dw`, `Y = oy + y' / 1295 × dh`, ahol `dw / dh = r / 100`. Az érintés-vizsgálat (hit-test) ugyanezt a leképezést használja.
 
 ### 4.5 Riasztás

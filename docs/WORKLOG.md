@@ -912,3 +912,11 @@ Bejegyzés sablon:
 - P3-3: a plugin viselkedésére vonatkozó állításokat a plugin PR #13 (0.4.0) ellenőrzése igazolta (elfogadva megjegyzésekkel).
 - A jelentés A1–A3 sora a tiltott jelölőszót idézte; átfogalmazva, hogy a `tools/check.py` átmenjen.
 - `tools/build.py`, `tools/check.py`, `tools/test.py`: 152 egységteszt, 720 böngészős ellenőrzés, 0 hiba.
+
+## 2026-12-18 – Claude (Anthropic) – kiadas-1.6.0 – v1.6.0 kiadás előkészítése
+**Állapot:** befejezve (beolvasztásra és kiadásra a tulajdonos jóváhagyásával)
+
+- PR #37 (`tessera-v3`; független ellenőrzés: `docs/reviews/kiadatlan-2026-12-18-pr37.md`, elfogadva megjegyzésekkel, P2-1 és P3-2 javítva) zöld CI után a tulajdonos jóváhagyásával beolvasztva (`ad0e6af`). A kísérő plugin PR #13 (0.4.0, ellenőrzés: tessera-hvac-drawer `docs/reviews/2026-12-18-pr13.md`) is beolvasztva.
+- Verziószám `1.6.0` (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.6.0] – 2026-12-18`), `README.md` (HU/EN állapotsor), `ROADMAP.md`.
+- Kiadás: GitHub Release `v1.6.0` a `dist/ha-hvac-drawer.js` csatolmánnyal, a tulajdonos jóváhagyása után.
+- Nyitva: valós Tessera kijelzős próba a v3 sémával és a plugin 0.4.0-val (tulajdonos); a plugin P3-2 (sok riasztás a felugró ablakban) és P3-3 (fűtés/hűtés csak tónusban tér el) megjegyzése ehhez kötött.

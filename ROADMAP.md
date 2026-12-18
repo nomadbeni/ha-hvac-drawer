@@ -126,6 +126,8 @@ Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont, formátum: `docs/TES
 - [x] Kiadás v1.4.1 (tulajdonosi jóváhagyással, GitHub Release `v1.4.1`, 2026-12-15 — nagyobb kis szimbólumok illusztrált stílusban, napelem állapotszín, `modern` galériaképek)
 - [x] Sablon-sémák a szerkesztőben, nagy testű szimbólumok állapotjelzésének erősítése, galériaképek optimalizálása (PR #35, független ellenőrzés: `docs/reviews/kiadatlan-2026-12-15-pr35.md`, elfogadva megjegyzésekkel, P3-1..P3-5 javítva)
 - [x] Kiadás v1.5.0 (tulajdonosi jóváhagyással, GitHub Release `v1.5.0`, 2026-12-15)
+- [x] Tessera: `hvac-tessera-v3` export (szimbólumonkénti méret, 18 entitás, jelmagyarázat-csövek kihagyása) a kísérő plugin 0.4.0-hoz (PR #37, független ellenőrzés: `docs/reviews/kiadatlan-2026-12-18-pr37.md`, elfogadva megjegyzésekkel, P2-1 és P3-2 javítva)
+- [x] Kiadás v1.6.0 (tulajdonosi jóváhagyással, GitHub Release `v1.6.0`, 2026-12-18)
 
 ## Ötletek (nem ütemezett)
 

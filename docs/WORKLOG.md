@@ -871,3 +871,15 @@ Bejegyzés sablon:
 - PR #35 (`feat-templates-status-opt`; független ellenőrzés: Claude, `docs/reviews/kiadatlan-2026-12-15-pr35.md`, elfogadva megjegyzésekkel, mind az 5 P3 javítva `29e4a79`) zöld CI után beolvasztva (`e9415e7`).
 - Verziószám `1.5.0` (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.5.0] – 2026-12-15`), `README.md` (HU/EN állapotsor), `ROADMAP.md`.
 - GitHub Release `v1.5.0` a `dist/ha-hvac-drawer.js` csatolmánnyal.
+
+## 2026-12-18 – Claude (Anthropic) – docs-tessera-v2 – Tessera dokumentáció javítása, plugin hibakeresés
+**Állapot:** befejezve (PR-re vár)
+
+**Elkészült:**
+- `docs/GUIDE.md` (HU GYIK, dokumentációs lista, EN 8. pont): `hvac-tessera-v1` → `hvac-tessera-v2`, a sorok bemásolásának módja és a plugin telepítése.
+- `docs/TESSERA.md`: a `position_omitted` magyarázata ellentmondott a kísérő pluginnak (az a 0.3.0 óta kéri a `current_position` attribútumot és szelepállás-sávot rajzol); pontosítva.
+- A tulajdonos jelezte, hogy a valós kijelzőn a csempe a kitöltött `schema` lista ellenére „Illessz be HVAC sémát” üzenetet mutat. Ok (a Tessera forrásából ellenőrizve): a Tessera a csempe opcióit csak a `Tile::create()` `TileContext.options` mezőjében adja át, az `on_state` adataiban csak az entitások állapota jön; a plugin `data["options"]`-t olvasott. Javítás a `tessera-hvac-drawer` tárolóban, `fix/opciok-create` ágon (plugin 0.3.1).
+
+**Nyitva:**
+- A `tessera-hvac-drawer` javítását a CI ESPHome-fordítása igazolja; helyben nem volt C++ fordító. Valós kijelzős próba továbbra is a tulajdonosé (ROADMAP M5).
+- A `feat-roadmap-bundle` ág (Gemini) érintetlen maradt.

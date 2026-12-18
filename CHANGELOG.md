@@ -4,6 +4,9 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
+### Javítva
+- **Dokumentáció, Tessera:** a `docs/GUIDE.md` (HU/EN) a régi `hvac-tessera-v1` formátum helyett a jelenlegi `hvac-tessera-v2` exportot írja le (64 karakteres sorok a csempe `schema` listájába, soronként egy elem, sorrendben; plugin telepítése *Plugins → Add with a link*). A `docs/TESSERA.md` `position_omitted` magyarázata a kísérő plugin 0.3.0 óta meglévő szelepállás-sávjához igazítva.
+
 ## [1.5.0] – 2026-12-15
 
 ### Hozzáadva

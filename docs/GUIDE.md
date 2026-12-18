@@ -627,7 +627,7 @@ A grafikus szerkesztő bal oldali palettáján keresővel azonnal látod mind a 
 Igen. A grafikus szerkesztő palettáján az **SVG szimbólum importálása…** gombbal (vagy YAML-ban a `custom_symbols` listában) legfeljebb 30 saját szimbólumot vehetsz fel (egyenként max. 32 KiB). A beépített engedélylistás szűrő minden nem biztonságos részt (`<script>`, eseménykezelők, külső URL-ek, `<foreignObject>`) eltávolít, és az `active` színkulcsszóval a saját rajz is követi az entitás állapotát.
 
 **Használható a séma Tessera ESP32 kijelzőn?**
-Igen. A grafikus szerkesztő **Import / Export** ablakában a **Tessera (kompakt séma, v2)** formátumot választva `hvac-tessera-v2` séma és `e1`–`e12` entitás-kiosztás készül a Tessera 1280 bájtos opciókorlátjához igazítva. A séma legfeljebb 64 karakteres sorokból áll: ezeket a Tessera csempéjének `schema` listájába kell bemásolni, soronként egy elembe, ugyanabban a sorrendben. A rajzot a külön tárolóban elérhető natív LVGL plugin (`tessera-hvac-drawer`, a Tesserában *Plugins → Add with a link*) jeleníti meg. Részletek: [docs/TESSERA.md](TESSERA.md).
+Igen. A grafikus szerkesztő **Import / Export** ablakában a **Tessera (kompakt séma, v3)** formátumot választva `hvac-tessera-v3` séma és `e1`–`e18` entitás-kiosztás készül a Tessera 1280 bájtos opciókorlátjához igazítva. A séma legfeljebb 64 karakteres sorokból áll: ezeket a Tessera csempéjének `schema` listájába kell bemásolni, soronként egy elembe, ugyanabban a sorrendben. A rajzot a külön tárolóban elérhető natív LVGL plugin (`tessera-hvac-drawer`, a Tesserában *Plugins → Add with a link*; a `v3` sémához legalább a 0.4.0-s változat kell) jeleníti meg. Ha a plugint linkkel adtad hozzá, új változat után a Tessera *Plugins* oldalán frissíteni kell. Részletek: [docs/TESSERA.md](TESSERA.md).
 
 **Bírja a kártya a 100+ elemes nagy sémákat falitableten is?**
 Igen. A kártya diff alapon frissít: a `hass` setter csak a kötött entitások változásakor nyúl a DOM-hoz, és csak az érintett elemeket frissíti (a nem érintett HA entitások frissítése 0 újrarajzolást okoz). A 142 elemes, 4× CPU-lassítással mért falitablet tesztben (768×1024 px) az 1 másodperces frissítések átlagosan ~0,5 ms alatt futnak le.
@@ -642,7 +642,7 @@ Igen. A `schema: 1` konfigurációs séma rögzített az 1.x verziókhoz: minden
 
 - [Konfigurációs referencia (`docs/CONFIG.md`)](CONFIG.md) — minden kulcs, szabály, szimbólum-port és hibakód részletes leírása
 - [Szimbólumkészlet (`docs/SYMBOLS.md`)](SYMBOLS.md) — az összes beépített szimbólum vizuális és technikai leírása
-- [Tessera kijelzők (`docs/TESSERA.md`)](TESSERA.md) — kompakt séma specifikáció (`hvac-tessera-v2`) ESP32 kijelzőkhöz
+- [Tessera kijelzők (`docs/TESSERA.md`)](TESSERA.md) — kompakt séma specifikáció (`hvac-tessera-v3`) ESP32 kijelzőkhöz
 - [Példák (`examples/`)](../examples/) — kipróbálható teljes konfigurációk (pl. `hybrid-heating.yaml`)
 
 ---
@@ -726,7 +726,7 @@ Rules in `state_rules` are evaluated top-to-bottom (first match wins). A symbol'
 ### 8. Custom SVG symbols & Tessera ESP32 export
 
 - **Custom SVG symbols (`custom_symbols`):** import up to 30 custom SVG icons (≤ 32 KiB each) from the editor palette (*Import SVG symbol…*) or in YAML. An allow-list sanitizer strips scripts, event handlers, `<foreignObject>`, and external URLs; use `fill="active"` / `stroke="active"` to make your icon react to entity state colors.
-- **Tessera ESP32 displays:** in the editor's **Import / Export** dialog, select **Tessera (compact schematic, v2)** to generate a `hvac-tessera-v2` schema and `e1`–`e12` entity assignments fitting the 1280 B Tessera `OPTIONS_BYTES` cap. The schema comes as lines of at most 64 characters: paste them into the Tessera tile's `schema` list, one line per item, in the same order. The companion native LVGL plugin (`tessera-hvac-drawer`, in Tessera: *Plugins → Add with a link*) draws it. See [docs/TESSERA.md](TESSERA.md).
+- **Tessera ESP32 displays:** in the editor's **Import / Export** dialog, select **Tessera (compact schematic, v3)** to generate a `hvac-tessera-v3` schema and `e1`–`e18` entity assignments fitting the 1280 B Tessera `OPTIONS_BYTES` cap. The schema comes as lines of at most 64 characters: paste them into the Tessera tile's `schema` list, one line per item, in the same order. The companion native LVGL plugin (`tessera-hvac-drawer`, in Tessera: *Plugins → Add with a link*; the `v3` schema needs version 0.4.0 or newer) draws it. A plugin added by link must be updated on the Tessera *Plugins* page after a new version. See [docs/TESSERA.md](TESSERA.md).
 
 ### 9. FAQ
 

@@ -51,9 +51,9 @@ test("tessera: basic schematic export and round-trip parse", () => {
   };
 
   const out = M.edExportTessera(cfg);
-  assert.equal(out.format, "hvac-tessera-v2");
+  assert.equal(out.format, "hvac-tessera-v3");
   assert.equal(out.ratio, 200);
-  assert.ok(out.schema.startsWith("v2;r=200;"));
+  assert.ok(out.schema.startsWith("v3;r=200;"));
   assert.equal(out.bytes.fits, true);
   assert.ok(out.bytes.schemaChars > 0 && out.bytes.schemaChars <= 1024);
   assert.ok(out.bytes.totalOptionBytes <= 1280);
@@ -70,7 +70,7 @@ test("tessera: basic schematic export and round-trip parse", () => {
 
   const parsed = M.edParseTessera(out.options.schema);
   assert.equal(parsed.ok, true);
-  assert.equal(parsed.version, 2);
+  assert.equal(parsed.version, 3);
   assert.equal(parsed.ratio, 200);
   assert.deepStrictEqual(M.edParseTessera(out.schema), parsed);
   assert.equal(parsed.pipes.length, 1);
@@ -84,6 +84,9 @@ test("tessera: basic schematic export and round-trip parse", () => {
   assert.equal(parsed.symbols[0].x, 648);
   assert.equal(parsed.symbols[0].y, 648);
   assert.equal(parsed.symbols[0].rot, 1);
+  // v3 size: the pump's 40 x 40 box (turned 90 degrees) on a 1000 x 500 canvas -> 52 x 104.
+  assert.equal(parsed.symbols[0].w, 52);
+  assert.equal(parsed.symbols[0].h, 104);
   assert.equal(parsed.symbols[0].eIdx, 0);
   assert.equal(parsed.symbols[0].act, "t");
   assert.ok(parsed.symbols[0].alarmIdx >= 0);
@@ -212,18 +215,59 @@ test("tessera: unsupported domains (e.g. light) are omitted with warning (P1)", 
   assert.equal(parsed.symbols[1].act, "t");
 });
 
-test("tessera: 12-entity limit omits extras with warning", () => {
+test("tessera: 18-entity limit omits extras with warning", () => {
   const symbols = [];
-  for (let i = 0; i < 15; i++) {
-    symbols.push({ id: "s" + i, type: "temp_sensor", x: i * 50, y: 100, entity: `sensor.temp_${i}` });
+  for (let i = 0; i < 21; i++) {
+    symbols.push({ id: "s" + i, type: "temp_sensor", x: i * 45, y: 100, entity: `sensor.t_${i}` });
   }
   const out = M.edExportTessera({ canvas: { width: 1000, height: 500 }, symbols });
-  assert.equal(out.entities.length, 12);
+  assert.equal(out.entities.length, 18);
+  assert.equal(out.options.e18, "sensor.t_17");
   const w = out.warnings.find((x) => x.code === "entity_limit");
   assert.ok(w);
-  assert.equal(w.max, 12);
+  assert.equal(w.max, 18);
   assert.equal(w.count, 3);
   assert.equal(w.entities.length, 3);
+  const parsed = M.edParseTessera(out.options.schema);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.symbols[17].eIdx, 17);
+});
+
+test("tessera v3: past 12 entities, the budget drops the lowest-priority entities before any element", () => {
+  // 18 long entity ids do not fit 1280 B together with the drawing: e13.. go first.
+  const long = (i) => "sensor.egy_nagyon_hosszu_kitalalt_homerseklet_erzekelo_" + i;
+  const symbols = [];
+  for (let i = 0; i < 12; i++) symbols.push({ id: "s" + i, type: "temp_sensor", x: 40 + i * 70, y: 100, entity: long(i) });
+  const labels = [];
+  for (let i = 12; i < 18; i++) labels.push({ id: "l" + i, x: 40 + (i - 12) * 70, y: 300, entity: long(i), precision: 1 });
+  const out = M.edExportTessera({ canvas: { width: 1000, height: 500 }, symbols, labels });
+  assert.equal(out.bytes.fits, true);
+  const w = out.warnings.find((x) => x.code === "entity_budget");
+  assert.ok(w, "entity_budget warning");
+  assert.ok(out.entities.length >= 12 && out.entities.length < 18);
+  assert.equal(w.count, 18 - out.entities.length);
+  assert.equal(out.warnings.some((x) => x.code === "pruned"), false, "no drawing element pruned");
+  const parsed = M.edParseTessera(out.options.schema);
+  assert.equal(parsed.symbols.length, 12);
+  assert.equal(parsed.labels.length, out.entities.length - 12);
+  assert.ok(parsed.labels.every((l) => l.eIdx < out.entities.length));
+});
+
+test("tessera v3: a short detached two-point pipe (legend line) is left out with a warning", () => {
+  const out = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    symbols: [{ id: "s1", type: "pump", x: 500, y: 250 }],
+    pipes: [
+      { id: "leg", medium: "supply", points: [[40, 480], [75, 480]] },
+      { id: "stub", medium: "supply", points: [[500, 230], [500, 200]] },
+      { id: "long", medium: "return", points: [[100, 50], [400, 50]] },
+      { id: "flowing", medium: "return", flow: "binary_sensor.aramlas", points: [[40, 450], [75, 450]] },
+    ],
+  });
+  const w = out.warnings.find((x) => x.code === "detached_pipe_omitted");
+  assert.ok(w);
+  assert.equal(w.count, 1);
+  assert.deepStrictEqual(out.kept.pipes, [1, 2, 3]);
 });
 
 test("tessera: custom symbol simplified warning and delimiter sanitization", () => {
@@ -482,11 +526,13 @@ test("tessera: default config produces none of the omission warnings (#24)", () 
   assert.deepStrictEqual(out.warnings, []);
 });
 
-// ---- hvac-tessera-v2 (#25): shared vectors, chunking, ratio, acceptance ----
+// ---- hvac-tessera-v3 (v2 #25): shared vectors, chunking, ratio, acceptance ----
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const VECTORS_FILE = path.join(ROOT, "test", "fixtures", "tessera-v2-vectors.json");
+const VECTORS_FILE = path.join(ROOT, "test", "fixtures", "tessera-v3-vectors.json");
 const VECTORS = JSON.parse(fs.readFileSync(VECTORS_FILE, "utf8"));
+// Legacy v2 vectors (frozen): the parser still reads a v2 schema exactly as before.
+const V2_VECTORS = JSON.parse(fs.readFileSync(path.join(ROOT, "test", "fixtures", "tessera-v2-vectors.json"), "utf8"));
 
 function vectorConfig(v) {
   if (v.config) return v.config;
@@ -518,18 +564,18 @@ if (process.env.UPDATE_TESSERA_VECTORS === "1") {
     VECTORS.export.push({ name: "repetitive_unique_chunks", note: "16 identical labels: naive 64-character chunking repeats a chunk; the exporter must shorten the colliding chunk so all chunks are distinct.", config: REPETITIVE_CONFIG });
   }
   if (!VECTORS.parse_errors.some((v) => v.error === "duplicate_chunk")) {
-    VECTORS.parse_errors.push({ error: "duplicate_chunk", schema: ["v2;r=100;Ps0000zz00;", "Ps0000zz00;", "Ps0000zz00;"] });
+    VECTORS.parse_errors.push({ error: "duplicate_chunk", schema: ["v3;r=100;Ps0000zz00;", "Ps0000zz00;", "Ps0000zz00;"] });
   }
   if (!VECTORS.parse_errors.some((v) => v.error === "bad_chunk" && Array.isArray(v.schema) && v.schema.includes(""))) {
-    VECTORS.parse_errors.push({ error: "bad_chunk", schema: ["v2;r=100;", ""] });
+    VECTORS.parse_errors.push({ error: "bad_chunk", schema: ["v3;r=100;", ""] });
   }
   for (const v of VECTORS.export) v.expect = vectorExpect(vectorConfig(v));
   for (const v of VECTORS.parse_errors) assert.equal(M.edParseTessera(v.schema).error, v.error, v.schema.join(""));
   fs.writeFileSync(VECTORS_FILE, JSON.stringify(VECTORS, null, 2) + "\n");
 }
 
-test("tessera v2: shared export vectors match exactly (test/fixtures/tessera-v2-vectors.json)", () => {
-  assert.equal(VECTORS.format, "hvac-tessera-v2");
+test("tessera v3: shared export vectors match exactly (test/fixtures/tessera-v3-vectors.json)", () => {
+  assert.equal(VECTORS.format, "hvac-tessera-v3");
   assert.ok(VECTORS.export.length >= 4);
   for (const v of VECTORS.export) {
     assert.ok(v.expect, v.name + ": expect present");
@@ -538,7 +584,20 @@ test("tessera v2: shared export vectors match exactly (test/fixtures/tessera-v2-
   }
 });
 
-test("tessera v2: shared parse-error vectors are rejected with the given code", () => {
+test("tessera v2 (legacy): frozen v2 schemas still parse exactly as before, and v2 errors still apply", () => {
+  assert.equal(V2_VECTORS.format, "hvac-tessera-v2");
+  for (const v of V2_VECTORS.export) {
+    assert.deepStrictEqual(M.edParseTessera(v.expect.options.schema), v.expect.parsed, v.name);
+  }
+  for (const v of V2_VECTORS.parse_errors) {
+    if (v.error === "bad_version") continue; // "v3;r=100" is a valid v3 header now
+    const r = M.edParseTessera(v.schema);
+    assert.equal(r.ok, false, JSON.stringify(v.schema));
+    assert.equal(r.error, v.error, JSON.stringify(v.schema));
+  }
+});
+
+test("tessera v3: shared parse-error vectors are rejected with the given code", () => {
   assert.ok(VECTORS.parse_errors.length >= 20);
   for (const v of VECTORS.parse_errors) {
     const r = M.edParseTessera(v.schema);
@@ -580,9 +639,10 @@ test("tessera v2: empty chunk is rejected, entity-less alarm symbol uses an empt
   assert.equal(M.edParseTessera("v2;r=100;Spu10201,,,0").ok, true);
 });
 
-test("tessera v2: hand-checked minimal vector (1:1 canvas)", () => {
+test("tessera v3: hand-checked minimal vector (1:1 canvas)", () => {
   const v = VECTORS.export.find((x) => x.name === "minimal_1to1");
-  assert.deepStrictEqual(v.expect.chunks, ["v2;r=100;Ps0000zz00;Spu10201,0,t;L2s5k2,1,°C;Bzzzz1,u"]);
+  // The pump's 40 x 40 box on a 1295 x 1295 canvas: size "14" "14" (base36 40).
+  assert.deepStrictEqual(v.expect.chunks, ["v3;r=100;Ps0000zz00;Spu102011414,0,t;L2s5k2,1,°C;Bzzzz1,u"]);
   assert.deepStrictEqual(Object.keys(v.expect.options), ["schema", "e1", "e2", "e3"]);
   assert.equal(v.expect.options.e2, "binary_sensor.kazan_hiba");
 });
@@ -616,8 +676,8 @@ test("tessera v2: aspect ratio header and base36 coordinates", () => {
   assert.equal(M.tesseraNormCoord(800, 800), 1295);
   assert.equal(M.tesseraNormCoord(-5, 800), 0);
   const out = M.edExportTessera({ canvas: { width: 300, height: 800 } });
-  assert.deepStrictEqual(out.chunks, ["v2;r=38"]);
-  assert.deepStrictEqual(M.edParseTessera(out.chunks), { ok: true, version: 2, ratio: 38, pipes: [], symbols: [], labels: [], bells: [] });
+  assert.deepStrictEqual(out.chunks, ["v3;r=38"]);
+  assert.deepStrictEqual(M.edParseTessera(out.chunks), { ok: true, version: 3, ratio: 38, pipes: [], symbols: [], labels: [], bells: [] });
 });
 
 test("tessera v2: chunking never splits a code point and the 64-character limit counts characters", () => {

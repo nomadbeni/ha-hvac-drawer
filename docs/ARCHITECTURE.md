@@ -46,7 +46,7 @@ src/
   editor/            M3: grafikus szerkesztő
     model.js         tiszta függvények: munkapéldány, műveletek, illesztés, csőútvonal, előzmények, paletta
     yaml.js          tiszta függvények: korlátozott YAML-olvasó, YAML/JSON kiírás, import ellenőrzéssel
-    tessera.js       tiszta függvények: Tessera kompakt séma export (`hvac-tessera-v2`: ≤ 64 karakteres darabok, 1280 B korlát, e1–e12; a `v1` csak értelmezés) (M5)
+    tessera.js       tiszta függvények: Tessera kompakt séma export (`hvac-tessera-v3`: ≤ 64 karakteres darabok, 1280 B korlát, e1–e18, szimbólumonkénti méret; a `v2` és a `v1` csak értelmezés) (M5)
     styles.js        a szerkesztő stíluslapja
     props.js         tulajdonságpanel (createElement / textContent)
     studio.js        teljes képernyős rajzfelület (<dialog>, mutató- és billentyűkezelés)
@@ -251,4 +251,5 @@ Javasolt sorrend: B (gyors, natív), utána A, ha a kép-renderelés megoldható
 | 2026-12-05 | M3: a szerkesztő csak a **Kész** gombra küld `config-changed` eseményt | Nem rajzolja újra a HA előnézetét minden húzásnál; a Mégse tisztán elvet |
 | 2026-12-05 | M5: natív LVGL Tessera Plugin (külön tároló) + kompakt séma export (`hvac-tessera-v1`) a szerkesztőben | A Tessera Plugin API 0.31 támogatja a natív LVGL rajzolást, több `kind: entity` opciót és érintéses HA műveletet minden ESP32 táblán; a 1280 B `OPTIONS_BYTES` korlát miatt kompakt 0–100 koordinátás formátum + `e1`–`e12` kiosztás készül (tulajdonosi döntés) |
 | 2026-12-09 | M5: kompakt séma `hvac-tessera-v2` (a `v1` helyett): ≤ 64 karakteres darabok szöveglistában (≤ 16), kétkarakteres base36 koordináták, képarány a fejlécben (`r=`), `u` jelző a riasztás-elérhetetlenségre | A Tessera szöveges opciója legfeljebb 64 karakter, így a `v1` (egyetlen ≤ 1023 B szöveg) nem jutott el a kijelzőre, és a tengelyenkénti skálázás torzított; a `v1` csak értelmezhető marad (tulajdonosi jóváhagyás a végleges formára még kell) |
+| 2026-12-18 | M5: kompakt séma `hvac-tessera-v3` (a `v2` helyett): a szimbólumrekord a forgatás után a rajz szerinti méretet is hordozza (`S<kind><xy><rot><w><h>…`), az entitásindex `0`–`h` (e1–e18), a 12. utáni entitások a bájtkeretből elsőként esnek ki (`entity_budget`), a semmihez nem csatlakozó rövid csövek (jelmagyarázat) kimaradnak | Az első valós kijelzős próbán a v2 egyforma szimbólummérete miatt a csövek nem értek a szimbólumokhoz, a 12 entitás kevés volt, és a jelmagyarázat-vonalak szöveg nélkül álltak; a tulajdonos 2026-12-18-án jóváhagyta. A `v2` csak értelmezhető marad, a plugin 0.4.0 mindkettőt olvassa |
 | 2026-12-05 | M6: nem kerül beküldésre a HACS alapértelmezett tárolói közé (tulajdonosi döntés) | A kártya továbbra is HACS egyéni tárolóként (custom repository, kategória: Dashboard) telepíthető; nincs szükség a HACS default listára való felvételre |

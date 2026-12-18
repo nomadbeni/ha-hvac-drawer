@@ -1,25 +1,36 @@
-// Pure Tessera compact schematic exporter (M5, hvac-tessera-v2; v1 parse-only legacy).
+// Pure Tessera compact schematic exporter (M5, hvac-tessera-v3; v2 and v1 parse-only legacy).
 // Converts a card configuration into a compact, deterministic wire string, split into
 // <= 64-character chunks for Tessera's multiple text option, plus an entity slot map
-// (e1..e12) that fits within Tessera's Plugin API 0.31 OPTIONS_BYTES (1280 B) limit and
+// (e1..e18) that fits within Tessera's Plugin API 0.31 OPTIONS_BYTES (1280 B) limit and
 // the companion C++ plugin's fixed capacities. Spec: docs/TESSERA.md.
 // Zero DOM access; independently unit-tested under node.
 
-const TESSERA_FORMAT = "hvac-tessera-v2";
-const TESSERA_MAX_ENTITIES = 12;
+const TESSERA_FORMAT = "hvac-tessera-v3";
+// v3: e1..e18 (one base36 index character 0..h). v2 carried e1..e12 (0..b).
+const TESSERA_MAX_ENTITIES = 18;
+// Entities that always stay when the budget is short (v2's number); the ones past it are
+// dropped first, lowest priority first, before any drawing element is pruned.
+const TESSERA_BASE_ENTITIES = 12;
+// A short straight two-point pipe without a flow entity whose ends touch no symbol and no
+// other pipe (a legend line beside a free text, which the panel does not show) is left
+// out: within TOUCH_TOL canvas units counts as touching, and at most SHORT_PIPE of the
+// canvas width counts as short.
+const TESSERA_TOUCH_TOL = 6;
+const TESSERA_SHORT_PIPE = 0.06;
 const TESSERA_MAX_OPTION_BYTES = 1280;
 // Tessera text option values are limited to 64 characters; the schema option is a
 // `multiple: 16` text list, so the joined v2 schema is at most 16 * 64 characters.
 const TESSERA_CHUNK_CHARS = 64;
 const TESSERA_MAX_CHUNKS = 16;
 const TESSERA_MAX_SCHEMA_CHARS = TESSERA_CHUNK_CHARS * TESSERA_MAX_CHUNKS;
-// v2 coordinates: two base36 digits, 0..1295 across each canvas axis.
+// v2/v3 coordinates (and v3 symbol sizes): two base36 digits, 0..1295 across each canvas axis.
 const TESSERA_COORD_MAX = 1295;
 // v2 aspect ratio header r=<round(width * 100 / height)>, clamped.
 const TESSERA_RATIO_MIN = 1;
 const TESSERA_RATIO_MAX = 9999;
 // Legacy v1 (parse only): one schema string of at most 1023 bytes, coordinates 0..100.
 const TESSERA_V1_MAX_SCHEMA_BYTES = 1023;
+const TESSERA_V1_MAX_ENTITIES = 12;
 const TESSERA_MAX_PIPE_PTS = 8;
 const TESSERA_MAX_PIPES = 24;
 const TESSERA_MAX_SYMBOLS = 24;
@@ -303,6 +314,64 @@ function tesseraIdxChar(idx) {
   return idx >= 0 && idx < 36 ? idx.toString(36) : "";
 }
 
+// A symbol's box on the canvas (its definition's size times scale, sides swapped when it
+// stands at 90 or 270 degrees), in canvas units. Unknown types: a 40 x 40 box.
+function tesseraSymbolBox(s, customDefs) {
+  const type = s && s.type;
+  let def = null;
+  if (customDefs && typeof type === "string" && Object.prototype.hasOwnProperty.call(customDefs, type)) def = customDefs[type];
+  else def = symbolDef(type);
+  const size = def && Array.isArray(def.size) ? def.size : [40, 40];
+  const sc = edSymScale(s);
+  let w = (toNumber(size[0]) || 40) * sc;
+  let h = (toNumber(size[1]) || 40) * sc;
+  if (tesseraRotStep(s.rotation) % 2 === 1) {
+    const t = w;
+    w = h;
+    h = t;
+  }
+  return { x: toNumber(s.x) || 0, y: toNumber(s.y) || 0, w, h };
+}
+
+// Normalized v3 size of a canvas length along an axis: 1..1295.
+function tesseraNormSize(len, span) {
+  return clamp(tesseraNormCoord(len, span), 1, TESSERA_COORD_MAX);
+}
+
+function tesseraNearBox(pt, b, tol) {
+  return Math.abs(pt[0] - b.x) <= b.w / 2 + tol && Math.abs(pt[1] - b.y) <= b.h / 2 + tol;
+}
+
+function tesseraNearSegment(pt, a, b, tol) {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len2 = dx * dx + dy * dy;
+  let t = len2 > 0 ? ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / len2 : 0;
+  t = clamp(t, 0, 1);
+  const qx = a[0] + t * dx - pt[0];
+  const qy = a[1] + t * dy - pt[1];
+  return qx * qx + qy * qy <= tol * tol;
+}
+
+// A detached short two-point pipe (see TESSERA_TOUCH_TOL): no flow entity, neither end
+// near a symbol box or another pipe. Canvas coordinates.
+function tesseraDetachedPipe(cfg, pi, boxes, W) {
+  const p = cfg.pipes[pi];
+  const pts = (p.points || []).map((q) => [toNumber(q[0]) || 0, toNumber(q[1]) || 0]);
+  if (pts.length !== 2 || p.flow) return false;
+  if (Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) > W * TESSERA_SHORT_PIPE) return false;
+  const tol = TESSERA_TOUCH_TOL;
+  for (const end of pts) {
+    if (boxes.some((b) => tesseraNearBox(end, b, tol))) return false;
+    for (let oi = 0; oi < cfg.pipes.length; oi++) {
+      if (oi === pi) continue;
+      const o = (cfg.pipes[oi].points || []).map((q) => [toNumber(q[0]) || 0, toNumber(q[1]) || 0]);
+      for (let k = 0; k + 1 < o.length; k++) if (tesseraNearSegment(end, o[k], o[k + 1], tol)) return false;
+    }
+  }
+  return true;
+}
+
 function tesseraSimplifyNormPoints(pts) {
   const out = [];
   for (const p of pts) {
@@ -353,32 +422,36 @@ function tesseraTrimFields(fields, defaults) {
   return f.length ? "," + f.join(",") : "";
 }
 
-// hvac-tessera-v2 serializer (grammar: docs/TESSERA.md section 4).
-function tesseraSerializeV2(ratio, pipes, symbols, labels, bells, includeFlow) {
+// hvac-tessera-v3 serializer (grammar: docs/TESSERA.md section 4). `cap`: entity indices
+// >= cap are left out (their references dropped), so the budget can shed entities first.
+function tesseraSerializeV3(ratio, pipes, symbols, labels, bells, includeFlow, cap) {
   const xy = (x, y) => tesseraCoord36(x) + tesseraCoord36(y);
-  const parts = ["v2", "r=" + ratio];
+  const parts = ["v3", "r=" + ratio];
   for (const p of pipes) {
     let rec = "P" + p.med + p.pts.map((q) => xy(q[0], q[1])).join("");
-    if (includeFlow && p.flowIdx >= 0) rec += "," + tesseraIdxChar(p.flowIdx);
+    if (includeFlow && p.flowIdx >= 0 && p.flowIdx < cap) rec += "," + tesseraIdxChar(p.flowIdx);
     parts.push(rec);
   }
   for (const s of symbols) {
-    const hasE = s.eIdx >= 0;
-    const hasA = s.alarmIdx >= 0;
+    const hasE = s.eIdx >= 0 && s.eIdx < cap;
+    const hasA = s.alarmIdx >= 0 && s.alarmIdx < cap;
     const fields = [
       hasE ? tesseraIdxChar(s.eIdx) : "",
       hasE ? s.act : "",
       hasA ? tesseraIdxChar(s.alarmIdx) : "",
       hasA && s.alarmUnavail ? "u" : "",
     ];
-    parts.push("S" + s.kind + xy(s.x, s.y) + s.rot + tesseraTrimFields(fields, ["", hasE ? "n" : "", "", ""]));
+    parts.push("S" + s.kind + xy(s.x, s.y) + s.rot + xy(s.w, s.h) + tesseraTrimFields(fields, ["", hasE ? "n" : "", "", ""]));
   }
   for (const l of labels) {
+    if (l.eIdx >= cap) continue;
     const fields = [l.prec !== null ? String(l.prec) : "", l.unit];
     parts.push("L" + xy(l.x, l.y) + tesseraIdxChar(l.eIdx) + tesseraTrimFields(fields, ["", ""]));
   }
   for (const b of bells) {
-    parts.push("B" + xy(b.x, b.y) + b.eIdxs.map(tesseraIdxChar).join("") + (b.unavail ? ",u" : ""));
+    const idxs = b.eIdxs.filter((k) => k < cap);
+    if (!idxs.length) continue;
+    parts.push("B" + xy(b.x, b.y) + idxs.map(tesseraIdxChar).join("") + (b.unavail ? ",u" : ""));
   }
   return parts.join(";");
 }
@@ -463,9 +536,15 @@ function edExportTessera(rawConfig) {
   let manualCount = 0;
   let alarmWhenCount = 0;
   let labelAttributeCount = 0;
+  const boxes = cfg.symbols.map((s) => tesseraSymbolBox(s, cfg.customDefs));
+  let detachedCount = 0;
   const pipes = [];
   for (let pi = 0; pi < cfg.pipes.length; pi++) {
     const p = cfg.pipes[pi];
+    if (tesseraDetachedPipe(cfg, pi, boxes, W)) {
+      detachedCount++;
+      continue;
+    }
     if (p.color || p.dashed === true || p.width !== 6) pipeStyleOmittedCount++;
     const rawPts = (p.points || []).map((pt) => [tesseraNormCoord(pt[0], W), tesseraNormCoord(pt[1], H)]);
     const pts = tesseraSimplifyNormPoints(rawPts);
@@ -499,6 +578,8 @@ function edExportTessera(rawConfig) {
       kind,
       x: tesseraNormCoord(s.x, W),
       y: tesseraNormCoord(s.y, H),
+      w: tesseraNormSize(boxes[si].w, W),
+      h: tesseraNormSize(boxes[si].h, H),
       rot: tesseraRotStep(s.rotation),
       eIdx,
       act,
@@ -602,6 +683,9 @@ function edExportTessera(rawConfig) {
   if (valve4WayCount > 0) {
     warnings.push({ code: "valve_4way_simplified", count: valve4WayCount });
   }
+  if (detachedCount > 0) {
+    warnings.push({ code: "detached_pipe_omitted", count: detachedCount });
+  }
 
   let pruned = 0;
 
@@ -641,12 +725,14 @@ function edExportTessera(rawConfig) {
   }
 
   let includeFlow = true;
+  // Entities kept (slots e1..e<cap>); past TESSERA_BASE_ENTITIES they go first when over budget.
+  let cap = entities.length;
 
   // The budget is measured on the full options JSON (chunk quotes and commas included).
   const measure = () => {
-    const schema = tesseraSerializeV2(ratio, curPipes, curSymbols, curLabels, curBells, includeFlow);
+    const schema = tesseraSerializeV3(ratio, curPipes, curSymbols, curLabels, curBells, includeFlow, cap);
     const chunks = tesseraChunk(schema, TESSERA_CHUNK_CHARS);
-    const options = tesseraBuildOptionsObj(chunks, entities);
+    const options = tesseraBuildOptionsObj(chunks, entities.slice(0, cap));
     const schemaChars = tesseraCharLen(schema);
     const totalOptionBytes = tesseraUtf8Bytes(JSON.stringify(options));
     return { schema, chunks, options, schemaChars, totalOptionBytes };
@@ -654,6 +740,16 @@ function edExportTessera(rawConfig) {
   const overBudget = (m) => m.totalOptionBytes > TESSERA_MAX_OPTION_BYTES || m.chunks.length > TESSERA_MAX_CHUNKS;
 
   let res = measure();
+  while (overBudget(res) && cap > TESSERA_BASE_ENTITIES) {
+    cap--;
+    res = measure();
+  }
+  const budgetDropped = entities.slice(cap).map((e) => e.entity);
+  if (budgetDropped.length) {
+    // Labels of a dropped entity are not in the schema; a bell keeps its remaining entities.
+    curLabels = curLabels.filter((l) => l.eIdx < cap);
+    curBells = curBells.filter((b) => b.eIdxs.some((k) => k < cap));
+  }
   if (overBudget(res) && includeFlow) {
     includeFlow = false;
     res = measure();
@@ -688,6 +784,9 @@ function edExportTessera(rawConfig) {
     }
   }
 
+  if (budgetDropped.length) {
+    warnings.push({ code: "entity_budget", count: budgetDropped.length, entities: budgetDropped });
+  }
   if (pruned > 0) {
     warnings.push({ code: "pruned", count: pruned });
   }
@@ -707,7 +806,7 @@ function edExportTessera(rawConfig) {
     ratio,
     schema: res.schema,
     chunks: res.chunks,
-    entities: entities.map((e) => ({ slot: e.slot, entity: e.entity, role: e.role, name: e.name })),
+    entities: entities.slice(0, cap).map((e) => ({ slot: e.slot, entity: e.entity, role: e.role, name: e.name })),
     options: res.options,
     bytes: {
       schemaChars: res.schemaChars,
@@ -814,7 +913,7 @@ function tesseraParseV1(schema) {
       const x = parseUint(f[0], 100);
       const y = parseUint(f[1], 100);
       const eIdxs = f[2].split("+").map(parseIdx);
-      if (x < 0 || y < 0 || !eIdxs.length || eIdxs.length > TESSERA_MAX_ENTITIES || eIdxs.some((k) => k < 0)) {
+      if (x < 0 || y < 0 || !eIdxs.length || eIdxs.length > TESSERA_V1_MAX_ENTITIES || eIdxs.some((k) => k < 0)) {
         return { ok: false, error: "bad_bell_val" };
       }
       bells.push({ x, y, eIdxs });
@@ -828,12 +927,24 @@ function tesseraParseV1(schema) {
 
 const TESSERA_ERR = (error) => ({ ok: false, error });
 
-// hvac-tessera-v2 parser for the joined schema string (reference for the C++ parser;
-// grammar: docs/TESSERA.md section 4). Coordinates are returned raw (0..1295).
+// hvac-tessera-v3 (and legacy v2) parser for the joined schema string (reference for the
+// C++ parser; grammar: docs/TESSERA.md section 4). Coordinates and sizes are returned raw
+// (0..1295). v3: entity indices 0..h (e1..e18) and a symbol size after the rotation; v2:
+// indices 0..b and no size (w = h = 0).
 function tesseraParseV2(schema) {
   if (tesseraCharLen(schema) > TESSERA_MAX_SCHEMA_CHARS) return TESSERA_ERR("too_big");
   const recs = schema.split(";");
-  if (recs[0] !== "v2") return TESSERA_ERR("bad_version");
+  const version = recs[0] === "v3" ? 3 : recs[0] === "v2" ? 2 : 0;
+  if (!version) return TESSERA_ERR("bad_version");
+  const I = version === 3 ? "0-9a-h" : "0-9ab";
+  const maxIdx = version === 3 ? 18 : 12;
+  const reP = new RegExp("^P([a-z])((?:[0-9a-z]{4})+)(?:,([" + I + "]))?$");
+  const reS = new RegExp(
+    "^S([a-z0-9]{2})([0-9a-z]{2})([0-9a-z]{2})([0-3])" + (version === 3 ? "([0-9a-z]{2})([0-9a-z]{2})" : "()()") +
+      "(?:,([" + I + "]?)(?:,([tn]?)(?:,([" + I + "]?)(?:,(u?))?)?)?)?$"
+  );
+  const reL = new RegExp("^L([0-9a-z]{2})([0-9a-z]{2})([" + I + "])(?:,([0-4]?)(?:,([^;,]{0,6}))?)?$", "u");
+  const reB = new RegExp("^B([0-9a-z]{2})([0-9a-z]{2})([" + I + "]{1," + maxIdx + "})(?:,(u))?$");
   const rm = /^r=([1-9][0-9]{0,3})$/.exec(recs[1] || "");
   if (!rm) return TESSERA_ERR("bad_ratio");
   const ratio = Number(rm[1]);
@@ -849,7 +960,7 @@ function tesseraParseV2(schema) {
     if (!r) continue;
     const tag = r[0];
     if (tag === "P") {
-      m = /^P([a-z])((?:[0-9a-z]{4})+)(?:,([0-9ab]))?$/.exec(r);
+      m = reP.exec(r);
       if (!m) return TESSERA_ERR("bad_pipe");
       const n = m[2].length / 4;
       if (n < 2 || n > TESSERA_MAX_PIPE_PTS) return TESSERA_ERR("bad_pipe_pts");
@@ -861,23 +972,31 @@ function tesseraParseV2(schema) {
       pipes.push({ med: m[1], pts, flowIdx: idx(m[3]) });
       if (pipes.length > TESSERA_MAX_PIPES) return TESSERA_ERR("too_many_pipes");
     } else if (tag === "S") {
-      m = /^S([a-z0-9]{2})([0-9a-z]{2})([0-9a-z]{2})([0-3])(?:,([0-9ab]?)(?:,([tn]?)(?:,([0-9ab]?)(?:,(u?))?)?)?)?$/.exec(r);
+      m = reS.exec(r);
       if (!m) return TESSERA_ERR("bad_symbol");
-      const eIdx = idx(m[5]);
-      const act = m[6] || "n";
-      const alarmIdx = idx(m[7]);
+      const w = m[5] ? c36(m[5]) : 0;
+      const h = m[6] ? c36(m[6]) : 0;
+      if (version === 3 && (w < 1 || h < 1)) return TESSERA_ERR("bad_symbol");
+      const eIdx = idx(m[7]);
+      const act = m[8] || "n";
+      const alarmIdx = idx(m[9]);
       if (act === "t" && eIdx < 0) return TESSERA_ERR("bad_act");
-      const alarmUnavail = m[8] === "u";
+      const alarmUnavail = m[10] === "u";
       if (alarmUnavail && alarmIdx < 0) return TESSERA_ERR("bad_flag");
-      symbols.push({ kind: m[1], x: c36(m[2]), y: c36(m[3]), rot: Number(m[4]), eIdx, act, alarmIdx, alarmUnavail });
+      const sym = { kind: m[1], x: c36(m[2]), y: c36(m[3]), rot: Number(m[4]) };
+      if (version === 3) {
+        sym.w = w;
+        sym.h = h;
+      }
+      symbols.push(Object.assign(sym, { eIdx, act, alarmIdx, alarmUnavail }));
       if (symbols.length > TESSERA_MAX_SYMBOLS) return TESSERA_ERR("too_many_symbols");
     } else if (tag === "L") {
-      m = /^L([0-9a-z]{2})([0-9a-z]{2})([0-9ab])(?:,([0-4]?)(?:,([^;,]{0,6}))?)?$/u.exec(r);
+      m = reL.exec(r);
       if (!m || tesseraCharLen(m[5] || "") > 6) return TESSERA_ERR("bad_label");
       labels.push({ x: c36(m[1]), y: c36(m[2]), eIdx: idx(m[3]), prec: m[4] ? Number(m[4]) : null, unit: m[5] || "" });
       if (labels.length > TESSERA_MAX_LABELS) return TESSERA_ERR("too_many_labels");
     } else if (tag === "B") {
-      m = /^B([0-9a-z]{2})([0-9a-z]{2})([0-9ab]{1,12})(?:,(u))?$/.exec(r);
+      m = reB.exec(r);
       if (!m) return TESSERA_ERR("bad_bell");
       bells.push({ x: c36(m[1]), y: c36(m[2]), eIdxs: Array.from(m[3]).map(idx), unavail: m[4] === "u" });
       if (bells.length > TESSERA_MAX_BELLS) return TESSERA_ERR("too_many_bells");
@@ -885,11 +1004,11 @@ function tesseraParseV2(schema) {
       return TESSERA_ERR("unknown_record");
     }
   }
-  return { ok: true, version: 2, ratio, pipes, symbols, labels, bells };
+  return { ok: true, version, ratio, pipes, symbols, labels, bells };
 }
 
-// Parse a Tessera schema: a v2 chunk list (as stored in the options JSON), a joined v2
-// string (reference behaviour: parsed as the already joined schema), or a legacy v1 string.
+// Parse a Tessera schema: a v3 (or legacy v2) chunk list (as stored in the options JSON), a
+// joined string (reference behaviour: parsed as the already joined schema), or a legacy v1 string.
 // List chunks must be 1-64 characters (empty or non-string -> bad_chunk), at most 16,
 // and pairwise distinct (duplicate_chunk).
 function edParseTessera(schema) {
@@ -907,7 +1026,7 @@ function edParseTessera(schema) {
   }
   if (typeof str !== "string" || !str) return TESSERA_ERR("empty");
   if (str === "v1" || str.startsWith("v1;")) return tesseraParseV1(str);
-  if (str === "v2" || str.startsWith("v2;")) return tesseraParseV2(str);
+  if (str === "v2" || str.startsWith("v2;") || str === "v3" || str.startsWith("v3;")) return tesseraParseV2(str);
   return TESSERA_ERR("bad_version");
 }
 
@@ -940,7 +1059,7 @@ function tesseraPreviewSizePx(sizeKey) {
 // kept: optional result.kept of edExportTessera + cfg: the normalized config (ghost layer of omitted elements).
 function tesseraPreviewModel(parsed, sizeKey, entities, cfg, kept) {
   const size = tesseraPreviewSizePx(sizeKey);
-  if (!parsed || !parsed.ok || parsed.version !== 2) return { ok: false, error: parsed && parsed.error ? parsed.error : "bad_version", width: size.w, height: size.h };
+  if (!parsed || !parsed.ok || (parsed.version !== 2 && parsed.version !== 3)) return { ok: false, error: parsed && parsed.error ? parsed.error : "bad_version", width: size.w, height: size.h };
   const aspect = parsed.ratio / 100;
   let dw = size.w;
   let dh = dw / aspect;
@@ -962,7 +1081,10 @@ function tesseraPreviewModel(parsed, sizeKey, entities, cfg, kept) {
     items.push({ type: "pipe", med: p.med, points: p.pts.map((q) => [X(q[0]), Y(q[1])]) });
   }
   for (const s of parsed.symbols) {
-    items.push({ type: "symbol", kind: s.kind, x: X(s.x), y: Y(s.y), w: box, h: box, rot: s.rot * 90, tappable: s.act === "t", alarm: s.alarmIdx >= 0 });
+    // v3 carries the symbol's own size; a v2 symbol has the nominal box.
+    const sw = s.w > 0 ? Math.max(4, Math.round((s.w / TESSERA_COORD_MAX) * dw)) : box;
+    const sh = s.h > 0 ? Math.max(4, Math.round((s.h / TESSERA_COORD_MAX) * dh)) : box;
+    items.push({ type: "symbol", kind: s.kind, x: X(s.x), y: Y(s.y), w: sw, h: sh, rot: s.rot * 90, tappable: s.act === "t", alarm: s.alarmIdx >= 0 });
   }
   for (const l of parsed.labels) {
     items.push({ type: "label", x: X(l.x), y: Y(l.y), text: slotName(l.eIdx) + (l.unit ? " " + l.unit : "") });

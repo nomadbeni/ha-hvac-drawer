@@ -4,7 +4,7 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
-## [1.7.0] – 2026-12-20 (próbakiadás: `v1.7.0-beta.1`)
+## [1.7.0] – 2026-12-20 (próbakiadás: `v1.7.0-beta.1`, `v1.7.0-beta.2`)
 
 ### Hozzáadva
 - **Küldés a kijelzőre (`src/display/`, `src/editor/send.js`):** a rajzszerkesztő új gombja a rajzból pontosan a csempe méretében sötét és világos háttérképet készít, kiszámolja az élő elemek (érték, állapotjel, szelepállás, áramlásnyíl, harang) és az érinthető területek helyét, és kattintásra a HVAC Drawer integrációnak küldi (`hvac_drawer/publish`). Előnézet mindkét színben, figyelmeztetések az arrébb tett, rövidített vagy kihagyott elemekről, érthető üzenet, ha az integráció hiányzik, régi, vagy a felhasználó nem rendszergazda. Formátum: `docs/DISPLAY.md`; közös tesztvektorok: `test/fixtures/display-vectors.json` (`tools/display_vectors.mjs`).

@@ -1010,3 +1010,5 @@ Az ellenőrzés (`docs/reviews/kiadatlan-2026-12-20-kijelzo-kuldes.md`) visszak�
 **Ellenőrzés:** `build.py`, `check.py`, `test.py` (173 egységteszt, 896 böngészős ellenőrzés, 0 hiba; ebből egy a színezett képet veti össze a közvetlenül kirajzolttal, három stílusban, két témában). Integráció: 423 teszt, a kártya kódjával összevetve is. Plugin: C++-tesztek, hivatalos plugin-ellenőrző, teljes firmware-fordítás (jc8012p4a1). Közös próba kitalált rajzzal a számítógépes előnézetben, két állapottal, sötét és világos nézetben: rendben.
 
 **Nincs kipróbálva:** valódi Home Assistant és kijelző; a képcsere villogásmentessége futás közben (a Tessera forrása szerint a régi kép marad kint, de mozgásban nem láttuk).
+
+**Próbakiadás (tulajdonosi jóváhagyással, 2026-12-20):** `v1.7.0-beta.2` erről az ágról, az integráció `v0.2.0-beta.1` próbakiadásával és a Tessera-plugin `kepes-szin` ágával együtt, beolvasztás és független ellenőrzés nélkül. A kártya fejlécében továbbra is `1.7.0` áll. A független ellenőrzés és a kijelzős próba a beolvasztás előtt még hátravan.

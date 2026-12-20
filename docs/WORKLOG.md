@@ -993,3 +993,20 @@ Az ellenőrzés (`docs/reviews/kiadatlan-2026-12-20-kijelzo-kuldes.md`) visszak�
 **Tudnivaló:** az élő értékek legnagyobb betűje 24 képpont (a szerződés három mérete), ezért erősen nagyított rajznál a szám kisebb, mint a kártyán.
 
 **Ellenőrzés:** `tools/build.py --check`, `tools/check.py`, `tools/test.py` (172 egységteszt, 895 böngészős ellenőrzés, 0 hiba). Valódi kijelzőn ez a javítás még nem futott; a hatáshoz a rajzot újra kell küldeni.
+
+## 2026-12-20 – Claude (Anthropic) – m5-kijelzo-hasonlosag – Állapotszín a kijelzőn (`hvac-display` 2)
+**Állapot:** kész mindhárom tárolóban, független ellenőrzésre vár. A tulajdonos a szerződés bővítését jóváhagyta; a feltöltés, a beolvasztás és a kiadás külön jóváhagyást kér.
+
+**Mi változott:**
+- Kártya: a háttérképen a gépek a saját színeikkel látszanak, és három kis kép (`tint_dark`, `tint_light`, `tint_mask`), valamint a téma állapotszínei (`colors`) is elmennek. A rajzot fekete és fehér állapotszínnel rajzolja ki; mivel az állapotszín csak összeadódik a képpel, ebből bármely szín kiszámolható. Az előnézet a mostani állapotok színeivel jelenik meg.
+- Integráció (0.2.0, `allapot-szin` ág): állapotváltáskor átszínezi a képet, és új képverziót (`p`) ad, két kép között legalább 3 másodperccel. A `rev` a rajz azonosítója marad, ezért az érintések közben is érvényesek.
+- Tessera-plugin (0.6.0, `kepes-szin` ág): a `p` szerint kéri a képet; a régi kép az új megérkezéséig kint marad.
+
+**Tudnivaló a következőnek:**
+- A kézi üzem a kártyán is csak jel, nem színez; a `displayBody` és az integráció `evaluate_body` ezért hagyja ki.
+- Átfedő gépeknél a színezés a kisebb befoglalójúé.
+- Frissítési sorrend: integráció és plugin, majd kártya, végül a rajz újraküldése. A `v1.7.0-beta.1` kártya az új integrációval nem küld (a kártya frissítését kéri); a már elküldött régi rajzok működnek tovább, színezés nélkül.
+
+**Ellenőrzés:** `build.py`, `check.py`, `test.py` (173 egységteszt, 896 böngészős ellenőrzés, 0 hiba; ebből egy a színezett képet veti össze a közvetlenül kirajzolttal, három stílusban, két témában). Integráció: 423 teszt, a kártya kódjával összevetve is. Plugin: C++-tesztek, hivatalos plugin-ellenőrző, teljes firmware-fordítás (jc8012p4a1). Közös próba kitalált rajzzal a számítógépes előnézetben, két állapottal, sötét és világos nézetben: rendben.
+
+**Nincs kipróbálva:** valódi Home Assistant és kijelző; a képcsere villogásmentessége futás közben (a Tessera forrása szerint a régi kép marad kint, de mozgásban nem láttuk).

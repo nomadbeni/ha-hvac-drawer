@@ -14,8 +14,9 @@ const DSP_MEDIA = {
 const DSP_FONT = "Roboto, \"Noto Sans\", Arial, sans-serif";
 
 // Styles of the picture: the card's own variables with the display's colours, so fixed
-// colours are those of the card. Only the state-coloured part of a symbol whose look can
-// change is neutral: its state is shown by the live mark.
+// colours are those of the card. The integration colours the state-coloured part of the
+// p-tint symbols (dspTintOf). In a p-live symbol, which it cannot colour, that part is
+// neutral: only the live mark shows the state.
 function dspPictureCss(look) {
   const c = DSP_THEME[look];
   const m = /:host \{([\s\S]*?)\n\}/.exec(CARD_CSS);
@@ -24,6 +25,10 @@ function dspPictureCss(look) {
     " --hd-stub: " + c.stub + "; color: " + c.ink + "; }\n" +
     ".hd-pic .p-live { --hd-act: #98a2ad; color: #98a2ad; }\n" +
     ".hd-pic .hit, .hd-pic .focus, .hd-pic .ovl { display: none; }";
+}
+
+function dspTinted(plan, s) {
+  return plan.tinted && s.live && s.slot >= 0;
 }
 
 function dspBuildSvg(plan, look, colors) {
@@ -44,7 +49,7 @@ function dspBuildSvg(plan, look, colors) {
       const item = svgBuildSymbol(Object.assign({}, s.cfg, { x: s.x, y: s.y, scale: 1 }), symbolDef(s.cfg.type), art.style);
       const node = item.node.querySelector(".art");
       node.setAttribute("transform", "translate(" + s.x + " " + s.y + ") rotate(" + svgNum(s.cfg.rotation) + ") scale(" + (s.cfg.mirror ? -s.scale : s.scale) + " " + s.scale + ")");
-      const g = svgEl("g", s.live ? "p-live" : "", { "data-id": s.id });
+      const g = svgEl("g", !s.live ? "" : dspTinted(plan, s) ? "p-tint" : "p-live", { "data-id": s.id });
       g.appendChild(node);
       (s.frame ? frames : symbols).appendChild(g);
     }
@@ -334,9 +339,105 @@ function dspPause(wanted) {
   };
 }
 
+// Colour of every state character in the user's theme, as #rrggbb.
+function dspStateColors(svg, look) {
+  const out = {};
+  const probe = svgEl("g");
+  svg.appendChild(probe);
+  const ctx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  for (const name of Object.keys(DISPLAY_LOOK_CHARS)) {
+    probe.style.color = "var(--hd-c-" + (name === "defrost" ? "cooling" : name) + ")";
+    ctx.fillStyle = DSP_THEME[look].bg;
+    ctx.fillRect(0, 0, 1, 1);
+    ctx.fillStyle = getComputedStyle(probe).color;
+    ctx.fillRect(0, 0, 1, 1);
+    out[DISPLAY_LOOK_CHARS[name]] = "#" + Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3).map((v) => (v < 16 ? "0" : "") + v.toString(16)).join("");
+  }
+  probe.remove();
+  return out;
+}
+
+async function dspRaster(plan, source) {
+  const img = new Image();
+  await new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = () => reject(new Error("picture"));
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
+  });
+  const canvas = document.createElement("canvas");
+  canvas.width = plan.width;
+  canvas.height = plan.height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, plan.width, plan.height);
+  return { canvas, ctx };
+}
+
+function dspPng(canvas) {
+  const url = canvas.toDataURL("image/png");
+  const base64 = url.slice(url.indexOf(",") + 1);
+  return { url, base64, bytes: (base64.length / 4) * 3 - /=*$/.exec(base64)[0].length };
+}
+
+// The number of the symbol's slot + 1 at every picture point; in an overlap the smaller
+// symbol wins (a fan inside an air handling unit).
+function dspTintLabels(plan) {
+  const out = new Uint8Array(plan.width * plan.height);
+  const area = (b) => (b.x1 - b.x0) * (b.y1 - b.y0);
+  for (const s of plan.art.symbols.filter((q) => dspTinted(plan, q)).sort((a, b) => area(b.box) - area(a.box))) {
+    const x0 = Math.max(0, Math.floor(s.box.x0) - 3);
+    const x1 = Math.min(plan.width, Math.ceil(s.box.x1) + 3);
+    for (let y = Math.max(0, Math.floor(s.box.y0) - 3); y < Math.min(plan.height, Math.ceil(s.box.y1) + 3); y++) out.fill(s.slot + 1, y * plan.width + x0, y * plan.width + x1);
+  }
+  return out;
+}
+
+// The state-coloured part of a picture, from the same drawing with a black and a white state
+// colour: `tint` (the black one) and `mask` (what the white one adds, and whose it is).
+// The colours of a drawing only add up, so any state colour follows from these two.
+async function dspTintOf(plan, source, labels, withMask) {
+  const draw = (color) => dspRaster(plan, source.replace("</style>", ".hd-pic .p-tint { --hd-act: " + color + "; color: " + color + "; }</style>"));
+  const black = await draw("#000000");
+  const white = await draw("#ffffff");
+  const size = [0, 0, plan.width, plan.height];
+  const k = black.ctx.getImageData(...size);
+  const w = white.ctx.getImageData(...size);
+  for (let i = 0, n = 0; n < labels.length; i += 4, n++) {
+    const level = labels[n] ? Math.max(0, w.data[i] - k.data[i], w.data[i + 1] - k.data[i + 1], w.data[i + 2] - k.data[i + 2]) : 0;
+    if (!level) k.data[i] = k.data[i + 1] = k.data[i + 2] = 0;
+    w.data[i] = level;
+    w.data[i + 1] = level ? labels[n] : 0;
+    w.data[i + 2] = 0;
+  }
+  black.ctx.putImageData(k, 0, 0);
+  if (withMask) white.ctx.putImageData(w, 0, 0);
+  return { tint: Object.assign(dspPng(black.canvas), { data: k.data }), mask: withMask ? Object.assign(dspPng(white.canvas), { data: w.data }) : null };
+}
+
+// The picture as the integration gives it to the display in the current states (preview).
+function displayTinted(plan, pics, look, states) {
+  const pic = pics[look];
+  if (!pics.mask) return pic.url;
+  const paint = plan.slots.map((s) => {
+    const c = s.k === "M" ? pic.colors[displayBody(s, states)] : null;
+    return c ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : null;
+  });
+  const canvas = document.createElement("canvas");
+  canvas.width = plan.width;
+  canvas.height = plan.height;
+  const ctx = canvas.getContext("2d");
+  const out = new ImageData(new Uint8ClampedArray(pic.data), plan.width, plan.height);
+  const mask = pics.mask.data;
+  for (let i = 0; i < mask.length; i += 4) {
+    const c = mask[i + 1] ? paint[mask[i + 1] - 1] : null;
+    if (c) for (let q = 0; q < 3; q++) out.data[i + q] = displayTint(pic.tint.data[i + q], mask[i], c[q]);
+  }
+  ctx.putImageData(out, 0, 0);
+  return canvas.toDataURL("image/png");
+}
+
 // Draws one picture. Returns { look, url, base64, bytes, width, height }, null when stopped.
 // `ends`: result of dspConnect from the other picture (the geometry is the same).
-async function dspRenderOne(plan, look, host, ends, pause) {
+async function dspRenderOne(plan, look, host, ends, pause, labels) {
   const { colors, faint } = dspColors(plan, host, look);
   const { svg, pipes, color } = dspBuildSvg(plan, look, colors);
   if (!(await pause())) return null;
@@ -346,7 +447,9 @@ async function dspRenderOne(plan, look, host, ends, pause) {
   const root = box.attachShadow({ mode: "open" });
   root.appendChild(svg);
   host.appendChild(box);
+  let states = null;
   try {
+    states = dspStateColors(svg, look);
     dspUprightTexts(plan, svg);
     if (!ends) ends = await dspConnect(plan, svg, pause);
     if (!ends) return null;
@@ -357,35 +460,33 @@ async function dspRenderOne(plan, look, host, ends, pause) {
   }
   if (!(await pause())) return null;
   const source = new XMLSerializer().serializeToString(svg).replace(DSP_NOT_XML, "");
-  const img = new Image();
-  await new Promise((resolve, reject) => {
-    img.onload = resolve;
-    img.onerror = () => reject(new Error("picture"));
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
-  });
-  const canvas = document.createElement("canvas");
-  canvas.width = plan.width;
-  canvas.height = plan.height;
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(img, 0, 0, plan.width, plan.height);
+  const { canvas, ctx } = await dspRaster(plan, source);
   for (const x of plan.art.texts) {
     ctx.font = (x.bold ? "700 " : "400 ") + x.px + "px " + DSP_FONT;
     ctx.fillStyle = DSP_THEME[look].muted;
     ctx.fillText(x.text, x.x, x.y);
   }
-  const url = canvas.toDataURL("image/png");
-  const base64 = url.slice(url.indexOf(",") + 1);
-  const pad = /=*$/.exec(base64)[0].length;
-  return { look, url, base64, bytes: (base64.length / 4) * 3 - pad, width: plan.width, height: plan.height, faint, ends };
+  const pic = Object.assign(dspPng(canvas), { look, width: plan.width, height: plan.height, faint, ends });
+  if (!labels) return pic;
+  if (!(await pause())) return null;
+  const { tint, mask } = await dspTintOf(plan, source, labels, look === "dark");
+  return Object.assign(pic, { tint, mask, colors: states, data: ctx.getImageData(0, 0, plan.width, plan.height).data });
 }
 
-// Both pictures: { dark, light, open }. `wanted`: answers false when the result is not
+// Both pictures: { dark, light, open, mask }; `mask` is null without state colours, which
+// are left out (plan.tinted) when they would be too large to send. `wanted`: answers false when the result is not
 // needed any more (then null is returned).
 async function displayRender(plan, host, wanted) {
   const pause = dspPause(wanted);
-  const dark = await dspRenderOne(plan, "dark", host, null, pause);
-  const light = dark && (await dspRenderOne(plan, "light", host, dark.ends, pause));
-  return light && { dark, light, open: dark.ends.open };
+  const labels = plan.tinted ? dspTintLabels(plan) : null;
+  const dark = await dspRenderOne(plan, "dark", host, null, pause, labels);
+  const light = dark && (await dspRenderOne(plan, "light", host, dark.ends, pause, labels));
+  if (light && labels && [dark.tint, light.tint, dark.mask].some((p) => p.bytes > DISPLAY_LIMITS.tint)) {
+    plan.tinted = false;
+    plan.warnings.push({ code: "tint_left", count: 1, ids: ["-"] });
+    return displayRender(plan, host, wanted);
+  }
+  return light && { dark, light, open: dark.ends.open, mask: dark.mask || null };
 }
 
 // ---- preview of the live layer ----

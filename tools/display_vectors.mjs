@@ -13,7 +13,7 @@ const evalCases = [];
 const st = (state, attributes = {}) => ({ state, attributes });
 const add = (name, slot, states, decimal = ",") => {
   const r = m.displayEval(slot, states, decimal);
-  evalCases.push({ name, decimal, slot, states, text: r.text, wire: m.displayWireText(r.text), state: r.state });
+  evalCases.push({ name, decimal, slot, states, text: r.text, wire: m.displayWireText(r.text), state: r.state, ...(slot.k === "M" ? { body: m.displayBody(slot, states) } : {}) });
 };
 const at = { x: 10, y: 20 };
 
@@ -254,11 +254,13 @@ const doc = {
     "Numbers: decimal rounding of the shortest decimal form, half away from zero; the sign of a rounded negative zero is kept; no thousands separator.",
     "Without precision a plain decimal state (-?digits.digits) only gets the decimal sign; every other text is left as it is and states are not translated.",
     "A string is a number if JavaScript Number() accepts it, it is not empty, at most 40 characters long after trimming and finite.",
+    "body: the state character that colours the symbol (M only); tint: [point with a black state colour, mask, colour, result] of one colour channel.",
     "Acknowledgement does not exist on the display: an acknowledged alarm is still an alarm.",
     "An empty string packs to an empty list.",
   ],
   look_chars: m.DISPLAY_LOOK_CHARS,
   eval: evalCases,
+  tint: [0, 1, 26, 127, 200, 255].flatMap((dark) => [0, 1, 77, 128, 254, 255].flatMap((level) => [0, 3, 128, 255].map((color) => [dark, level, color, m.displayTint(dark, level, color)]))),
   pack_d: [
     packD("empty", 200, 1280, [], []),
     packD("one of each kind", 1228, 685, oneOfEach, taps),

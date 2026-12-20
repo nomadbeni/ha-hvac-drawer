@@ -3,7 +3,7 @@
 // background pictures (src/display/picture.js draws them). Contract: docs/DISPLAY.md.
 // Anything that is left out, moved far or not readable is reported in `warnings`.
 
-const DISPLAY_LIMITS = { min: 200, max: 1280, slots: 120, taps: 40, tap: 48, name: 60, slug: 24, png: 1048576, drawings: 20 };
+const DISPLAY_LIMITS = { min: 200, max: 1280, slots: 120, taps: 40, tap: 48, name: 60, slug: 24, png: 1048576, tint: 262144, drawings: 20 };
 const DISPLAY_FONT = [14, 18, 24];
 // Sizes of the live elements on the display, in picture pixels.
 const DISPLAY_LINE = [18, 22, 30];
@@ -674,7 +674,13 @@ function* dspCompile(cfg, opts) {
   if (all.length > maxSlots || bytes() > DISPLAY_MAX_BYTES) all = order;
   warn("slot_limit", all.slice(maxSlots).map((e) => e.id), { max: maxSlots });
   all = all.slice(0, maxSlots);
-  const worst = bytes();
+  // The state colours need a little room in the description; without it the marks remain.
+  let tinted = all.some((e) => e.slot.k === "M");
+  if (tinted && displayWorstBytes(W, H, all.map((e) => e.slot), taps, true) > DISPLAY_MAX_BYTES) {
+    tinted = false;
+    warn("tint_left", ["-"]);
+  }
+  const worst = displayWorstBytes(W, H, all.map((e) => e.slot), taps, tinted);
   if (worst > DISPLAY_MAX_BYTES) warn("too_many_bytes", ["-"], { bytes: worst, max: DISPLAY_MAX_BYTES });
   if (cfg.options.show_unavailable === false) warn("unavailable_shown", ["-"]);
   const inPic = (v, max) => Math.round(clamp(v, 0, max));
@@ -687,9 +693,9 @@ function* dspCompile(cfg, opts) {
     return out;
   });
   return {
-    ok: true, width: W, height: H, decimal, scale: k, slots, slotIds: all.map((e) => e.id), taps, bytes: worst, warnings,
+    ok: true, width: W, height: H, decimal, scale: k, slots, slotIds: all.map((e) => e.id), taps, tinted, bytes: worst, warnings,
     art: {
-      symbols: syms.map((s) => ({ id: s.id, cfg: s.cfg, x: s.x, y: s.y, scale: s.scale, box: s.box, frame: s.frame, live: dspHasLook(s.cfg) })),
+      symbols: syms.map((s) => ({ id: s.id, cfg: s.cfg, x: s.x, y: s.y, scale: s.scale, box: s.box, frame: s.frame, live: dspHasLook(s.cfg), slot: all.findIndex((e) => e.slot.k === "M" && e.id === s.id) })),
       pipes: pipes.map((p) => ({ id: p.id, pts: p.pts, ends: p.ends, medium: p.medium, color: p.color, dashed: p.dashed, width: p.width })),
       arcs, probes, plates, texts, style: cfg.options.symbol_style, customDefs: cfg.customDefs,
     },

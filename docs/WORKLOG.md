@@ -974,3 +974,5 @@ Az ellenőrzés (`docs/reviews/kiadatlan-2026-12-20-kijelzo-kuldes.md`) visszak�
 **Közös próba:** a kártya böngészőben elküldött, kitalált rajza az integráció 0.1.0 saját ellenőrzésén és kiértékelésén át a Tessera-plugin 0.5.0 számítógépes előnézetében jelent meg, 1228×685 képponton, figyelmeztetés nélkül, sötét és világos nézetben, hibás állapottal is. Koppintás ebben a futásban nem volt; valódi Home Assistanton és kijelzőn a végleges változat még nem futott.
 
 **Döntésre vár (tulajdonos):** a PR beolvasztása és a kiadás, előtte ajánlott a próba a valódi kijelzőn.
+
+**Próbakiadás (tulajdonosi jóváhagyással, 2026-12-20):** `v1.7.0-beta.1`, GitHub-próbakiadásként (pre-release) erről az ágról, a `main`-be olvasztás nélkül, hogy a tulajdonos HACS-ból kipróbálhassa. A kártya fejlécében `1.7.0` áll, mert a build csak `X.Y.Z` alakot fogad el. A végleges 1.7.0 kiadás és a beolvasztás a próba után, külön jóváhagyással.

@@ -10686,6 +10686,14 @@ async function dspRaster(plan, source) {
   return { canvas, ctx };
 }
 
+function dspDrawTexts(plan, ctx, look) {
+  for (const x of plan.art.texts) {
+    ctx.font = (x.bold ? "700 " : "400 ") + x.px + "px " + DSP_FONT;
+    ctx.fillStyle = DSP_THEME[look].muted;
+    ctx.fillText(x.text, x.x, x.y);
+  }
+}
+
 function dspPng(canvas) {
   const url = canvas.toDataURL("image/png");
   const base64 = url.slice(url.indexOf(",") + 1);
@@ -10708,8 +10716,14 @@ function dspTintLabels(plan) {
 // The state-coloured part of a picture, from the same drawing with a black and a white state
 // colour: `tint` (the black one) and `mask` (what the white one adds, and whose it is).
 // The colours of a drawing only add up, so any state colour follows from these two.
-async function dspTintOf(plan, source, labels, withMask) {
-  const draw = (color) => dspRaster(plan, source.replace("</style>", ".hd-pic .p-tint { --hd-act: " + color + "; color: " + color + "; }</style>"));
+async function dspTintOf(plan, source, labels, look) {
+  const withMask = look === "dark";
+  const draw = async (color) => {
+    const out = await dspRaster(plan, source.replace("</style>", ".hd-pic .p-tint { --hd-act: " + color + "; color: " + color + "; }</style>"));
+    // A label that found no free place may cover a symbol: no state colour over it.
+    dspDrawTexts(plan, out.ctx, look);
+    return out;
+  };
   const black = await draw("#000000");
   const white = await draw("#ffffff");
   const size = [0, 0, plan.width, plan.height];
@@ -10775,15 +10789,11 @@ async function dspRenderOne(plan, look, host, ends, pause, labels) {
   if (!(await pause())) return null;
   const source = new XMLSerializer().serializeToString(svg).replace(DSP_NOT_XML, "");
   const { canvas, ctx } = await dspRaster(plan, source);
-  for (const x of plan.art.texts) {
-    ctx.font = (x.bold ? "700 " : "400 ") + x.px + "px " + DSP_FONT;
-    ctx.fillStyle = DSP_THEME[look].muted;
-    ctx.fillText(x.text, x.x, x.y);
-  }
+  dspDrawTexts(plan, ctx, look);
   const pic = Object.assign(dspPng(canvas), { look, width: plan.width, height: plan.height, faint, ends });
   if (!labels) return pic;
   if (!(await pause())) return null;
-  const { tint, mask } = await dspTintOf(plan, source, labels, look === "dark");
+  const { tint, mask } = await dspTintOf(plan, source, labels, look);
   return Object.assign(pic, { tint, mask, colors: states, data: ctx.getImageData(0, 0, plan.width, plan.height).data });
 }
 

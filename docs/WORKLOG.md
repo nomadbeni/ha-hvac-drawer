@@ -1012,3 +1012,14 @@ Az ellenőrzés (`docs/reviews/kiadatlan-2026-12-20-kijelzo-kuldes.md`) visszak�
 **Nincs kipróbálva:** valódi Home Assistant és kijelző; a képcsere villogásmentessége futás közben (a Tessera forrása szerint a régi kép marad kint, de mozgásban nem láttuk).
 
 **Próbakiadás (tulajdonosi jóváhagyással, 2026-12-20):** `v1.7.0-beta.2` erről az ágról, az integráció `v0.2.0-beta.1` próbakiadásával és a Tessera-plugin `kepes-szin` ágával együtt, beolvasztás és független ellenőrzés nélkül. A kártya fejlécében továbbra is `1.7.0` áll. A független ellenőrzés és a kijelzős próba a beolvasztás előtt még hátravan.
+
+## 2026-12-20 – Claude (Anthropic) – m5-kijelzo-hasonlosag – A független ellenőrzés megjegyzéseinek javítása
+**Állapot:** javítva; a javítások utóellenőrzésére és a kijelzős próbára vár
+
+Az ellenőrzés a nyitott PR-eket blokkoló hiba nélkül, megjegyzésekkel elfogadta (a jelentését az ellenőrző adja be).
+- **Felirat a színezett gépen:** ha egy rögzített felirat szabad hely híján gépre került, az átszínezés felülírta a betűit. A színezés most a feliratokkal együtt készül, így a betűk alatt nincs állapotszín. Új böngészős teszt, amely a javítás nélkül hibát jelez.
+- Az integrációban javítva: képverzió visszaállított óránál, vezérlőkarakter a névben, gyorsítótár.
+
+**Ellenőrzés:** `build.py --check`, `check.py`, `test.py` (173 egységteszt, 897 böngészős ellenőrzés, 0 hiba).
+
+**Tudnivaló:** a `v1.7.0-beta.2` és az integráció `v0.2.0-beta.1` próbakiadása még e javítások nélküli.

@@ -2012,6 +2012,34 @@ def test_send_pictures(browser):
       return out;
     }""")
     check(len(tint) == 6 and all(q[2] <= 4 and q[3:] == [True, True, True, 13] for q in tint), name + ": state colours as drawn by the card: %s" % tint)
+    # A label lying on a symbol stays whole when the symbol takes a state colour.
+    over = page.evaluate("""async () => {
+      const out = [];
+      const { plan } = await draw({ options: { symbol_style: 'flat' }, symbols: [{ id: 'sz', type: 'pump', x: 100, y: 100, entity: 'switch.a' }], texts: [{ x: 200, y: 200, text: 'MMMM' }] });
+      const states = { 'switch.a': { state: 'on', attributes: {} } };
+      const b = plan.art.symbols[0].box, label = Object.assign({}, plan.art.texts[0], { x: b.x0, y: (b.y0 + b.y1) / 2 + 5 });
+      const read = async (url) => {
+        const img = new Image(); img.src = url; await img.decode();
+        const c = document.createElement('canvas'); c.width = plan.width; c.height = plan.height;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0); return x;
+      };
+      for (const look of ['dark', 'light']) {
+        plan.art.texts = [];
+        const bare = await displayRender(plan, document.body, () => true);
+        const want = await read(displayTinted(plan, bare, look, states));
+        const before = want.getImageData(0, 0, plan.width, plan.height).data;
+        plan.art.texts = [label];
+        dspDrawTexts(plan, want, look);
+        const good = want.getImageData(0, 0, plan.width, plan.height).data;
+        const pics = await displayRender(plan, document.body, () => true);
+        const got = (await read(displayTinted(plan, pics, look, states))).getImageData(0, 0, plan.width, plan.height).data;
+        let worst = 0, crossed = 0;
+        for (let i = 0; i < got.length; i++) { worst = Math.max(worst, Math.abs(got[i] - good[i])); if (i % 4 === 0 && bare.mask.data[i] > 100 && Math.abs(good[i] - before[i]) > 20) crossed++; }
+        out.push([look, worst, crossed]);
+      }
+      return out;
+    }""")
+    check(len(over) == 2 and all(q[1] <= 6 and q[2] > 10 for q in over), name + ": a label over a coloured symbol stays whole: %s" % over)
     # Text of an own symbol stays inside it, whatever its anchor, and control characters do no harm.
     own = page.evaluate("""async () => {
       const res = { out: [], upright: 0 };

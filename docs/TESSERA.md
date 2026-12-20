@@ -4,6 +4,8 @@ Ez a dokumentum a **HVAC Drawer** (`ha-hvac-drawer`) és a külön tárolóba ke
 
 > Nem hivatalos bővítmény. Nem áll kapcsolatban a Home Assistant / Open Home Foundation, sem a Tessera projekt készítőivel. A Tessera licence AGPL-3.0: kódot nem másolunk belőle, kizárólag a nyilvános Plugin API (`0.31`) szerződésére építünk.
 
+> **Régebbi módszer.** Ajánlott helyette a *Küldés a kijelzőre* ([DISPLAY.md](DISPLAY.md)); ez az export változatlanul elérhető marad.
+
 ---
 
 ## 1. Háttér és korlátok (Tessera Plugin API 0.31)

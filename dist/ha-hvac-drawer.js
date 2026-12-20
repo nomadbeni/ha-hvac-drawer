@@ -589,7 +589,85 @@ Object.assign(I18N.hu, {
   "ed.status": "{n} elem · nagyítás {z}% · x {x}, y {y}",
   "ed.placeholder": "felirat",
   "ed.io.format": "Formátum",
-  "ed.io.tessera": "Tessera (kompakt séma, v3)",
+  "ed.send.title": "Küldés a kijelzőre",
+  "ed.send.intro": "A rajzból kész háttérkép készül (sötét és világos), az élő értékeket a Home Assistant frissíti rajta. Ehhez a HVAC Drawer integráció kell; a kép csak a Küldés gombra megy el.",
+  "ed.send.checking": "Az integráció ellenőrzése…",
+  "ed.send.drawing": "A képek készülnek…",
+  "ed.send.ready": "Az integráció elérhető (v{version}). Küldhető.",
+  "ed.send.missing": "A HVAC Drawer integráció nincs telepítve vagy nincs beállítva. Telepítsd HACS-ból (Integráció), indítsd újra a Home Assistantot, add hozzá a Beállítások → Eszközök és szolgáltatások oldalon, majd ellenőrizd újra.",
+  "ed.send.not_admin": "Kijelzőre küldeni csak rendszergazda tud. Jelentkezz be rendszergazda felhasználóval.",
+  "ed.send.too_old": "A telepített HVAC Drawer integráció (v{version}) túl régi ehhez a kártyához. Frissítsd HACS-ban, és indítsd újra a Home Assistantot.",
+  "ed.send.card_old": "A telepített HVAC Drawer integráció (v{version}) újabb formátumot vár. Frissítsd ezt a kártyát HACS-ban.",
+  "ed.send.info_failed": "Az integráció nem válaszolt rendesen: {detail}",
+  "ed.send.no_name": "Adj nevet a rajznak.",
+  "ed.send.bad_size": "A szélesség és a magasság {min} és {max} képpont közötti egész szám lehet.",
+  "ed.send.full": "Már {n} rajz van tárolva, ez a legtöbb. Törölj egyet, vagy adj meg egy meglévő nevet a felülíráshoz.",
+  "ed.send.empty": "A rajzon nincs megjeleníthető elem.",
+  "ed.send.draw_failed": "A kép elkészítése nem sikerült ebben a böngészőben.",
+  "ed.send.png_big": "A kép nagyobb 1 MB-nál. Válassz kisebb méretet.",
+  "ed.send.name": "Név",
+  "ed.send.size": "Méret",
+  "ed.send.size_custom": "Egyéni…",
+  "ed.send.size_hint": "A Tessera csempe belső mérete. Az üres csempe kiírja.",
+  "ed.send.width": "Szélesség (px)",
+  "ed.send.height": "Magasság (px)",
+  "ed.send.slug": "Azonosító: {slug}.",
+  "ed.send.overwrite": "Felülírja a már elküldött „{name}” rajzot.",
+  "ed.send.new": "Új rajzként jön létre.",
+  "ed.send.send": "Küldés",
+  "ed.send.retry": "Ellenőrzés újra",
+  "ed.send.sending": "„{name}” küldése…",
+  "ed.send.preview": "Előnézet",
+  "ed.send.full_size": "Eredeti méret",
+  "ed.send.preview_note": "A kép pontosan ez lesz. A fölötte látszó értékek, jelek és nyilak minták a mostani állapotokkal; a kijelző saját betűivel és jeleivel rajzolja őket.",
+  "ed.send.dark": "Sötét",
+  "ed.send.light": "Világos",
+  "ed.send.alt_dark": "Sötét háttérkép",
+  "ed.send.alt_light": "Világos háttérkép",
+  "ed.send.summary": "{slots} élő elem, {taps} érinthető terület, becsült adat: {bytes} / {max} bájt.",
+  "ed.send.no_warnings": "Minden elem a helyére került.",
+  "ed.send.warnings": "Tudnivalók ({n})",
+  "ed.send.done": "„{name}” elküldve ({bytes} / {max} bájt).",
+  "ed.send.choose": "A Tesserában ezt az entitást válaszd ki:",
+  "ed.send.copy_entity": "Entitás másolása",
+  "ed.send.detail": "Részlet: {detail}",
+  "ed.send.err_invalid_format": "Az integráció nem fogadta el a rajz leírását.",
+  "ed.send.err_too_big": "A rajz túl nagy a kijelzőnek. Vegyél ki elemeket, vagy válassz kisebb képet.",
+  "ed.send.err_bad_picture": "Az integráció nem fogadta el a képet.",
+  "ed.send.err_unauthorized": "Nincs jogosultság: csak rendszergazda küldhet.",
+  "ed.send.err_unknown_command": "Az integráció közben elérhetetlenné vált.",
+  "ed.send.err_other": "A küldés nem sikerült.",
+  "ed.send.too_long": "Ez a rajz túl sok élő elemet tartalmaz egy kijelzőhöz: a leírás legalább {bytes} bájt lenne, a korlát {max}. Vegyél ki értékeket vagy entitáshoz kötött szimbólumokat, vagy bontsd több rajzra.",
+  "ed.send.w_search_limited": "Nagy rajz: a feliratok helyét egyszerűsített kereséssel állapítottuk meg. Nézd át az előnézetet.",
+  "ed.send.w_faint_dark": "{count} cső saját színe alig látszik a sötét képen.",
+  "ed.send.w_faint_light": "{count} cső saját színe alig látszik a világos képen.",
+  "ed.send.w_empty": "A rajz üres.",
+  "ed.send.w_unknown_symbol": "{count} ismeretlen típusú szimbólum kimaradt.",
+  "ed.send.w_small_scale": "A rajz {percent}%-ra kicsinyítve fér el; a szimbólumok aprók lesznek.",
+  "ed.send.w_bell_over": "{count} harangnak nem volt szabad hely, takar valamit.",
+  "ed.send.w_mark_skipped": "{count} szimbólum állapotjelet nem kap: az entitásának nincs megjeleníthető állapota, és felirat sem mutatja.",
+  "ed.send.w_mark_over": "{count} állapotjel takar egy csövet vagy szimbólumot.",
+  "ed.send.w_bar_over": "{count} szelepállás-sáv takar valamit.",
+  "ed.send.w_text_shortened": "{count} szöveg túl hosszú, levágva.",
+  "ed.send.w_text_over": "{count} feliratnak nem volt szabad hely, takar valamit.",
+  "ed.send.w_text_moved": "{count} felirat a rajzon lévő helyétől távolabb került, hogy ne takarjon.",
+  "ed.send.w_value_long": "{count} érték hosszabb 12 bájtnál, a kijelző rövidítve írja ki.",
+  "ed.send.w_value_raw": "{count} érték szöveges állapot: a kijelző lefordítás nélkül írja ki (pl. on, off).",
+  "ed.send.w_flow_slant": "{count} ferde cső nyila csak a fő irányt mutatja.",
+  "ed.send.w_flow_none": "{count} csövön nem fért el az áramlásnyíl.",
+  "ed.send.w_tap_domain": "{count} elem kapcsolása kimaradt: ilyen típusú entitást a kijelzőről nem lehet kapcsolni (pl. zár, riasztóközpont, szkript).",
+  "ed.send.w_actions_omitted": "{count} elem egyéb művelete (navigálás, hosszú vagy dupla érintés, szolgáltatás) a kijelzőn nem működik.",
+  "ed.send.w_confirm_text": "{count} elem saját megerősítő kérdése vagy kivételei a kijelzőn nem érvényesek; ott általános kérdés jelenik meg.",
+  "ed.send.w_tap_over": "{count} érinthető terület átfedi egymást.",
+  "ed.send.w_tap_limit": "Legfeljebb {max} érinthető terület lehet; {count} kimaradt.",
+  "ed.send.w_slot_limit": "Legfeljebb {max} élő elem lehet; {count} kimaradt.",
+  "ed.send.w_too_many_bytes": "A leírás becsült mérete {bytes} bájt, a korlát {max}; az integráció várhatóan elutasítja.",
+  "ed.send.w_unavailable_shown": "A kijelző a nem elérhető entitást akkor is jelzi, ha ez a kártyán ki van kapcsolva.",
+  "ed.send.w_pipe_open": "{count} csővég nem éri el a szimbólumát.",
+  "ed.io.copy_manual": "A böngésző nem engedte a másolást. A szöveg ki van jelölve: Ctrl+C.",
+  "ed.tessera.copy_all": "Teljes séma másolása egyben",
+  "ed.tessera.old_method": "Régebbi módszer: egyszerűsített jelek, a sémát kézzel kell bemásolni. Ajánlott helyette:",
+  "ed.io.tessera": "Tessera – régebbi módszer (kompakt séma, v3)",
   "ed.io.export": "Exportálás a szövegmezőbe",
   "ed.io.copy": "Másolás vágólapra",
   "ed.io.download": "Letöltés fájlba",
@@ -871,7 +949,85 @@ Object.assign(I18N.en, {
   "ed.status": "{n} elements · zoom {z}% · x {x}, y {y}",
   "ed.placeholder": "label",
   "ed.io.format": "Format",
-  "ed.io.tessera": "Tessera (compact schematic, v3)",
+  "ed.send.title": "Send to display",
+  "ed.send.intro": "The drawing becomes a finished background picture (dark and light); Home Assistant keeps the live values on it up to date. This needs the HVAC Drawer integration; nothing is sent before you press Send.",
+  "ed.send.checking": "Checking the integration…",
+  "ed.send.drawing": "Drawing the pictures…",
+  "ed.send.ready": "The integration is available (v{version}). Ready to send.",
+  "ed.send.missing": "The HVAC Drawer integration is not installed or not set up. Install it from HACS (Integration), restart Home Assistant, add it under Settings → Devices & services, then check again.",
+  "ed.send.not_admin": "Only an administrator can send to a display. Log in as an administrator.",
+  "ed.send.too_old": "The installed HVAC Drawer integration (v{version}) is too old for this card. Update it in HACS and restart Home Assistant.",
+  "ed.send.card_old": "The installed HVAC Drawer integration (v{version}) expects a newer format. Update this card in HACS.",
+  "ed.send.info_failed": "The integration did not answer properly: {detail}",
+  "ed.send.no_name": "Give the drawing a name.",
+  "ed.send.bad_size": "Width and height must be whole numbers from {min} to {max} pixels.",
+  "ed.send.full": "{n} drawings are already stored, which is the limit. Remove one, or enter an existing name to overwrite it.",
+  "ed.send.empty": "The drawing has nothing to show.",
+  "ed.send.draw_failed": "The picture could not be drawn in this browser.",
+  "ed.send.png_big": "The picture is larger than 1 MB. Choose a smaller size.",
+  "ed.send.name": "Name",
+  "ed.send.size": "Size",
+  "ed.send.size_custom": "Custom…",
+  "ed.send.size_hint": "Inner size of the Tessera tile. The empty tile shows it.",
+  "ed.send.width": "Width (px)",
+  "ed.send.height": "Height (px)",
+  "ed.send.slug": "Identifier: {slug}.",
+  "ed.send.overwrite": "Overwrites the drawing “{name}” sent earlier.",
+  "ed.send.new": "Will be created as a new drawing.",
+  "ed.send.send": "Send",
+  "ed.send.retry": "Check again",
+  "ed.send.sending": "Sending “{name}”…",
+  "ed.send.preview": "Preview",
+  "ed.send.full_size": "Actual size",
+  "ed.send.preview_note": "This is exactly the picture. The values, marks and arrows on top are samples with the current states; the display draws them with its own fonts and signs.",
+  "ed.send.dark": "Dark",
+  "ed.send.light": "Light",
+  "ed.send.alt_dark": "Dark background picture",
+  "ed.send.alt_light": "Light background picture",
+  "ed.send.summary": "{slots} live element(s), {taps} tap area(s), estimated data: {bytes} / {max} bytes.",
+  "ed.send.no_warnings": "Every element found its place.",
+  "ed.send.warnings": "Please note ({n})",
+  "ed.send.done": "“{name}” sent ({bytes} / {max} bytes).",
+  "ed.send.choose": "Choose this entity in Tessera:",
+  "ed.send.copy_entity": "Copy entity",
+  "ed.send.detail": "Details: {detail}",
+  "ed.send.err_invalid_format": "The integration did not accept the description of the drawing.",
+  "ed.send.err_too_big": "The drawing is too big for the display. Remove elements or choose a smaller picture.",
+  "ed.send.err_bad_picture": "The integration did not accept the picture.",
+  "ed.send.err_unauthorized": "Not allowed: only an administrator can send.",
+  "ed.send.err_unknown_command": "The integration is no longer available.",
+  "ed.send.err_other": "Sending failed.",
+  "ed.send.too_long": "This drawing has too many live elements for one display: its description would be at least {bytes} bytes, the limit is {max}. Remove values or symbols with entities, or split it into several drawings.",
+  "ed.send.w_search_limited": "Large drawing: the places of the labels were found with a simplified search. Please check the preview.",
+  "ed.send.w_faint_dark": "{count} pipe(s) have an own colour that can hardly be seen on the dark picture.",
+  "ed.send.w_faint_light": "{count} pipe(s) have an own colour that can hardly be seen on the light picture.",
+  "ed.send.w_empty": "The drawing is empty.",
+  "ed.send.w_unknown_symbol": "{count} symbol(s) of unknown type were left out.",
+  "ed.send.w_small_scale": "The drawing only fits at {percent}%; the symbols will be tiny.",
+  "ed.send.w_bell_over": "{count} bell(s) found no free place and cover something.",
+  "ed.send.w_mark_skipped": "{count} symbol(s) get no state mark: their entity has no state to show and no label displays it.",
+  "ed.send.w_mark_over": "{count} state mark(s) cover a pipe or a symbol.",
+  "ed.send.w_bar_over": "{count} position bar(s) cover something.",
+  "ed.send.w_text_shortened": "{count} text(s) are too long and were cut.",
+  "ed.send.w_text_over": "{count} label(s) found no free place and cover something.",
+  "ed.send.w_text_moved": "{count} label(s) were moved away from their place on the drawing so they cover nothing.",
+  "ed.send.w_value_long": "{count} value(s) are longer than 12 bytes; the display shortens them.",
+  "ed.send.w_value_raw": "{count} value(s) are text states; the display shows them untranslated (e.g. on, off).",
+  "ed.send.w_flow_slant": "{count} slanted pipe(s) have an arrow that only shows the main direction.",
+  "ed.send.w_flow_none": "{count} pipe(s) had no room for a flow arrow.",
+  "ed.send.w_tap_domain": "{count} element(s) lost their toggle: this kind of entity cannot be toggled from the display (e.g. lock, alarm panel, script).",
+  "ed.send.w_actions_omitted": "{count} element(s) have other actions (navigation, hold, double tap, service) that do not work on the display.",
+  "ed.send.w_confirm_text": "{count} element(s) have their own confirmation text or exemptions; the display asks a general question instead.",
+  "ed.send.w_tap_over": "{count} tap area(s) overlap.",
+  "ed.send.w_tap_limit": "At most {max} tap areas are possible; {count} were left out.",
+  "ed.send.w_slot_limit": "At most {max} live elements are possible; {count} were left out.",
+  "ed.send.w_too_many_bytes": "The estimated size of the description is {bytes} bytes, the limit is {max}; the integration will probably refuse it.",
+  "ed.send.w_unavailable_shown": "The display marks unavailable entities even though the card has this switched off.",
+  "ed.send.w_pipe_open": "{count} pipe end(s) do not reach their symbol.",
+  "ed.io.copy_manual": "The browser refused to copy. The text is selected: press Ctrl+C.",
+  "ed.tessera.copy_all": "Copy the whole schema in one piece",
+  "ed.tessera.old_method": "Older method: simplified signs, and the schema has to be pasted by hand. Recommended instead:",
+  "ed.io.tessera": "Tessera – older method (compact schematic, v3)",
   "ed.io.export": "Export to the text box",
   "ed.io.copy": "Copy to clipboard",
   "ed.io.download": "Download file",
@@ -1981,7 +2137,10 @@ function formatCall(fn, ctx, stateObj, arg) {
   }
 }
 
-function formatLabel(label, stateObj, hass, lang) {
+// Text of a label. num(raw, precision) formats a number; stateText() and
+// attrText(attribute) return the formatter's own text or null (then the raw
+// value is used). Shared by the card and the display export.
+function formatLabelWith(label, stateObj, num, stateText, attrText) {
   if (!stateObj || typeof stateObj !== "object") return "?";
   if (stateObj.state === "unavailable" || stateObj.state === "unknown") return "—";
   const prefix = (label && label.prefix) || "";
@@ -1990,24 +2149,191 @@ function formatLabel(label, stateObj, hass, lang) {
   const raw = attr ? attrs[attr] : stateObj.state;
   const precision = label ? label.precision : null;
   const suffix = label && typeof label.suffix === "string" ? label.suffix : null;
-  const grouping = !(hass && hass.locale && hass.locale.number_format === "none");
   let text;
   if (precision !== null && precision !== undefined && toNumber(raw) !== null) {
     const unit = suffix !== null ? suffix : attr ? "" : attrs.unit_of_measurement;
-    text = formatNumber(raw, precision, numberLocale(hass), grouping);
+    text = num(raw, precision);
     if (unit) text += " " + unit;
   } else if (attr) {
-    text = formatCall(hass && hass.formatEntityAttributeValue, hass, stateObj, attr);
+    text = attrText(attr, raw);
     if (text === null) text = raw === undefined || raw === null ? "?" : formatPlain(raw);
     if (suffix) text += " " + suffix;
   } else {
-    text = formatCall(hass && hass.formatEntityState, hass, stateObj);
+    text = stateText();
     if (text === null) {
       const unit = suffix !== null ? suffix : attrs.unit_of_measurement;
       text = String(stateObj.state) + (unit ? " " + unit : "");
     }
   }
   return prefix + text;
+}
+
+function formatLabel(label, stateObj, hass, lang) {
+  const grouping = !(hass && hass.locale && hass.locale.number_format === "none");
+  return formatLabelWith(
+    label,
+    stateObj,
+    (raw, precision) => formatNumber(raw, precision, numberLocale(hass), grouping),
+    () => formatCall(hass && hass.formatEntityState, hass, stateObj),
+    (attr) => formatCall(hass && hass.formatEntityAttributeValue, hass, stateObj, attr)
+  );
+}
+
+// ---- src/display/wire.js ----
+// Display export, part 1 (pure): what the `hvac_drawer` integration computes from
+// a published description. The card uses it for the preview; tools/display_vectors.mjs
+// turns it into the shared test vectors. Contract: docs/DISPLAY.md.
+
+const DISPLAY_FMT = 1;
+const DISPLAY_CHUNK = 48;
+const DISPLAY_TEXT_BYTES = 12;
+const DISPLAY_MAX_BYTES = 2400;
+const DISPLAY_LOOK_CHARS = {
+  running: "r", stopped: "x", fault: "f", warning: "w", manual: "m", unavailable: "u", heating: "h",
+  cooling: "c", defrost: "d", idle: "i", off: "0", open: "o", closed: "z",
+};
+
+function displayLookChar(look) {
+  return look && Object.prototype.hasOwnProperty.call(DISPLAY_LOOK_CHARS, look) ? DISPLAY_LOOK_CHARS[look] : "-";
+}
+
+// Plain decimal numbers get the chosen decimal sign; every other text is untouched.
+function displayDecimal(text, decimal) {
+  return decimal === "," && /^-?\d+\.\d+$/.test(text) ? text.replace(".", ",") : text;
+}
+
+// Same text rules as the card (formatLabelWith), without the frontend's own state
+// formatter and without thousands separators.
+function displayText(slot, stateObj, decimal) {
+  const unitOf = () => {
+    if (typeof slot.suffix === "string") return slot.suffix;
+    const a = stateObj.attributes;
+    return a && typeof a === "object" ? a.unit_of_measurement : "";
+  };
+  return formatLabelWith(
+    slot,
+    stateObj,
+    (raw, precision) => formatNumber(raw, precision, decimal === "," ? "de-DE" : "en-US", false),
+    () => {
+      const unit = unitOf();
+      return displayDecimal(String(stateObj.state), decimal) + (unit ? " " + unit : "");
+    },
+    (attr, raw) => (raw === undefined || raw === null ? null : displayDecimal(formatPlain(raw), decimal))
+  );
+}
+
+// { text, state } of one slot: the full text and the state character.
+function displayEval(slot, states, decimal) {
+  const st = states || {};
+  if (slot.k === "V") {
+    const view = computeLabelView({ entity: slot.entity, attribute: slot.attribute, state_rules: slot.rules }, st);
+    return { text: displayText(slot, view.stateObj, decimal), state: displayLookChar(view.look) };
+  }
+  if (slot.k === "M") {
+    const sym = { entity: slot.entity, state_rules: slot.rules, manual: slot.manual, alarm: slot.alarm };
+    const view = computeSymbolView(sym, st, null);
+    // Precedence: alarm > unavailable > manual > rule > default look.
+    const look = view.alarm === "none" && !view.unavailable && view.manual ? "manual" : view.look;
+    return { text: "", state: displayLookChar(look) };
+  }
+  if (slot.k === "P") {
+    const view = computeSymbolView({ entity: slot.entity, position: slot.position }, st, null);
+    return { text: view.position === null ? "" : String(Math.round(view.position * 100)), state: view.unavailable ? "u" : "-" };
+  }
+  if (slot.k === "F") {
+    const view = computePipeView({ flow: slot.entity }, st);
+    return { text: "", state: view.unavailable ? "u" : view.flowing ? "r" : "x" };
+  }
+  if (slot.k === "A") {
+    const view = computeBellView(slot, st, null);
+    return { text: String(view.count), state: view.count ? "f" : "-" };
+  }
+  return { text: "", state: "-" };
+}
+
+function displayUtf8Len(ch) {
+  const c = ch.codePointAt(0);
+  return c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+}
+
+function displayBytes(text) {
+  let n = 0;
+  for (const ch of String(text)) n += displayUtf8Len(ch);
+  return n;
+}
+
+// Text as sent: "|" and control characters become spaces; above 12 bytes whole
+// characters are kept up to 9 bytes and "…" (3 bytes) follows.
+function displayWireText(text) {
+  const clean = String(text).replace(/[|\u0000-\u001f\u007f-\u009f]/g, " ");
+  if (displayBytes(clean) <= DISPLAY_TEXT_BYTES) return clean;
+  let out = "";
+  let n = 3;
+  for (const ch of clean) {
+    n += displayUtf8Len(ch);
+    if (n > DISPLAY_TEXT_BYTES) break;
+    out += ch;
+  }
+  return out + "…";
+}
+
+// Pieces of at most 48 bytes, never splitting a character. Empty text: no piece.
+function displayChunks(text) {
+  const out = [];
+  let cur = "";
+  let n = 0;
+  for (const ch of text) {
+    const b = displayUtf8Len(ch);
+    if (n + b > DISPLAY_CHUNK) {
+      out.push(cur);
+      cur = "";
+      n = 0;
+    }
+    cur += ch;
+    n += b;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+function displayNN(v) {
+  const s = Math.round(v).toString(36);
+  return s.length < 2 ? "0" + s : s;
+}
+
+function displayPackD(width, height, slots, taps) {
+  let d = "1" + displayNN(width) + displayNN(height);
+  for (const s of slots) {
+    d += s.k + displayNN(s.x) + displayNN(s.y);
+    if (s.k === "V") d += displayNN(s.w) + s.size + s.align;
+    else if (s.k === "P") d += displayNN(s.w);
+    else if (s.k === "F") d += s.dir;
+  }
+  for (const t of taps || []) d += "T" + displayNN(t.x) + displayNN(t.y) + displayNN(t.w) + displayNN(t.h) + (t.confirm ? "1" : "0");
+  return displayChunks(d);
+}
+
+function displayPackV(texts) {
+  return displayChunks(texts.map(displayWireText).join("|"));
+}
+
+function displayPackS(states) {
+  return displayChunks(states.join(""));
+}
+
+// Estimated size of the attributes in the worst case (every value 12 bytes).
+// The integration has the final word; the card only warns with this number.
+function displayWorstBytes(width, height, slots, taps) {
+  const worst = slots.map((s) => (s.k === "V" ? "x".repeat(DISPLAY_TEXT_BYTES) : s.k === "P" || s.k === "A" ? "100" : ""));
+  return JSON.stringify({
+    fmt: DISPLAY_FMT,
+    rev: "00000000",
+    n: slots.length,
+    alt: "x".repeat(DISPLAY_CHUNK),
+    d: displayPackD(width, height, slots, taps),
+    v: displayPackV(worst),
+    s: displayPackS(slots.map(() => "x")),
+  }).length;
 }
 
 // ---- src/symbols/index.js ----
@@ -3482,25 +3808,25 @@ const SYMBOL_KIT = (function () {
   regM("valve_2way_motor", () => {
     const c = act(K.teal);
     return (
-      flangeH(-20, 4, -1, 8, 7) +
-      flangeH(20, 4, 1, 8, 7) +
-      `<circle cx="0" cy="4" r="8.2" fill="${MID}" stroke="${LN}" stroke-width="1.2"/>` +
-      `<rect x="-14" y="1.8" width="28" height="4.4" rx="2" fill="${DK}" stroke="${LN}" stroke-width=".8"/>` +
-      `<rect x="-12.5" y="2.8" width="25" height="2.4" rx="1.2" fill="${c}"/>` +
-      mActuator(0, -19.5, 22, 13.5, c)
+      flangeH(-20, 0, -1, 8, 7) +
+      flangeH(20, 0, 1, 8, 7) +
+      `<circle cx="0" cy="0" r="8.2" fill="${MID}" stroke="${LN}" stroke-width="1.2"/>` +
+      `<rect x="-14" y="-2.2" width="28" height="4.4" rx="2" fill="${DK}" stroke="${LN}" stroke-width=".8"/>` +
+      `<rect x="-12.5" y="-1.2" width="25" height="2.4" rx="1.2" fill="${c}"/>` +
+      mActuator(0, -19.5, 22, 11, c)
     );
   });
 
   regM("valve_3way_mix", () => {
     const c = act(K.teal);
     return (
-      flangeH(-20, 3, -1, 8, 7) +
-      flangeH(20, 3, 1, 8, 7) +
+      flangeH(-20, 0, -1, 8, 7) +
+      flangeH(20, 0, 1, 8, 7) +
       flangeV(0, 20, 1, 8, 8) +
-      `<circle cx="0" cy="3" r="8" fill="${MID}" stroke="${LN}" stroke-width="1.2"/>` +
-      `<path d="M-13 3 H13 M0 3 V14" fill="none" stroke="${DK}" stroke-width="4.6" stroke-linecap="round"/>` +
-      `<path d="M-12 3 H12 M0 3 V13" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>` +
-      mActuator(0, -19.5, 22, 13.5, c)
+      `<circle cx="0" cy="0" r="8" fill="${MID}" stroke="${LN}" stroke-width="1.2"/>` +
+      `<path d="M-13 0 H13 M0 0 V14" fill="none" stroke="${DK}" stroke-width="4.6" stroke-linecap="round"/>` +
+      `<path d="M-12 0 H12 M0 0 V13" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>` +
+      mActuator(0, -19.5, 22, 11, c)
     );
   });
 
@@ -3518,12 +3844,12 @@ const SYMBOL_KIT = (function () {
   regM("valve_bypass", () => {
     const c = act(K.gray);
     return (
-      flangeH(-20, 4, -1, 8, 7) +
-      flangeH(20, 4, 1, 8, 7) +
-      `<circle cx="0" cy="4" r="8" fill="${MID}" stroke="${LN}" stroke-width="1.2"/>` +
-      `<rect x="-12" y="2.2" width="24" height="3.6" rx="1.6" fill="${c}" stroke="${LN}" stroke-width=".8"/>` +
-      `<rect x="-7" y="-18" width="14" height="14" rx="3" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
-      `<path d="M0 -4 V-6 L-4 -8.2 L4 -10.5 L-4 -12.8 L4 -15 L0 -16.5" fill="none" stroke="${HI}" stroke-width="1.3" stroke-linejoin="round"/>` +
+      flangeH(-20, 0, -1, 8, 7) +
+      flangeH(20, 0, 1, 8, 7) +
+      `<circle cx="0" cy="0" r="8" fill="${MID}" stroke="${LN}" stroke-width="1.2"/>` +
+      `<rect x="-12" y="-1.8" width="24" height="3.6" rx="1.6" fill="${c}" stroke="${LN}" stroke-width=".8"/>` +
+      `<rect x="-7" y="-18" width="14" height="11.5" rx="3" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
+      `<path d="M0 -6.8 V-8 L-4 -9.6 L4 -11.4 L-4 -13.2 L4 -15 L0 -16.4" fill="none" stroke="${HI}" stroke-width="1.3" stroke-linejoin="round"/>` +
       `<rect x="-8" y="-19.5" width="16" height="3" rx="1.2" fill="${MID}" stroke="${LN}" stroke-width="1"/>`
     );
   });
@@ -8324,6 +8650,930 @@ function tesseraPreviewOmitted(cfg, parsed, kept) {
   };
 }
 
+// ---- src/display/compile.js ----
+// Display export, part 2 (pure): turns a normalized card configuration and a target
+// size into the published description (slots, taps) and the plan of the two
+// background pictures (src/display/picture.js draws them). Contract: docs/DISPLAY.md.
+// Anything that is left out, moved far or not readable is reported in `warnings`.
+
+const DISPLAY_LIMITS = { min: 200, max: 1280, slots: 120, taps: 40, tap: 48, name: 60, slug: 24, png: 1048576, drawings: 20 };
+const DISPLAY_FONT = [14, 18, 24];
+// Sizes of the live elements on the display, in picture pixels.
+const DISPLAY_LINE = [18, 22, 30];
+const DISPLAY_MARK = 13;
+const DISPLAY_ARROW = 10;
+const DISPLAY_LEAD = 18;
+const DISPLAY_MARGIN = 14;
+// Domains the display may toggle (docs/DISPLAY.md, taps); the integration refuses others.
+const DISPLAY_TOGGLE_DOMAINS = ["switch", "input_boolean", "light", "fan", "valve", "cover", "climate", "water_heater", "humidifier"];
+const DISPLAY_LOOK_DOMAINS = ["switch", "input_boolean", "fan", "light", "binary_sensor", "valve", "cover", "climate", "water_heater"];
+
+function displaySlug(name) {
+  const s = String(name || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, DISPLAY_LIMITS.slug)
+    .replace(/_+$/, "");
+  return s || "hvac";
+}
+
+// ---- small geometry ----
+
+function dspHit(a, b, g) {
+  return a.x0 < b.x1 + g && a.x1 > b.x0 - g && a.y0 < b.y1 + g && a.y1 > b.y0 - g;
+}
+
+function dspOverlap(a, b) {
+  const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+  const h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+function dspGap(a, b) {
+  return Math.hypot(Math.max(a.x0 - b.x1, b.x0 - a.x1, 0), Math.max(a.y0 - b.y1, b.y0 - a.y1, 0));
+}
+
+function dspAround(x, y, w, h) {
+  return { x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 };
+}
+
+function dspInside(b, W, H, m) {
+  return b.x0 >= m && b.y0 >= m && b.x1 <= W - m && b.y1 <= H - m;
+}
+
+// Grid of boxes, so that a place is only compared with what lies near it.
+// Every box may carry its own gap `g` (at most DSP_REACH).
+const DSP_CELL = 32;
+const DSP_REACH = 6;
+
+class DspIndex {
+  constructor(list) {
+    this.cells = new Map();
+    this.stamp = 0;
+    this.seen = new Map();
+    for (const o of list || []) this.add(o);
+  }
+
+  add(o) {
+    const x1 = Math.floor(o.x1 / DSP_CELL);
+    const y1 = Math.floor(o.y1 / DSP_CELL);
+    for (let x = Math.floor(o.x0 / DSP_CELL); x <= x1; x++) {
+      for (let y = Math.floor(o.y0 / DSP_CELL); y <= y1; y++) {
+        const key = x * 4096 + y;
+        const cell = this.cells.get(key);
+        if (cell) cell.push(o);
+        else this.cells.set(key, [o]);
+      }
+    }
+  }
+
+  // Whether fn answers true for a box within `reach` of b (fn may see a box twice).
+  some(b, reach, fn) {
+    const x1 = Math.floor((b.x1 + reach) / DSP_CELL);
+    const y1 = Math.floor((b.y1 + reach) / DSP_CELL);
+    for (let x = Math.floor((b.x0 - reach) / DSP_CELL); x <= x1; x++) {
+      for (let y = Math.floor((b.y0 - reach) / DSP_CELL); y <= y1; y++) {
+        const cell = this.cells.get(x * 4096 + y);
+        if (cell) for (const o of cell) if (fn(o)) return true;
+      }
+    }
+    return false;
+  }
+
+  hit(b) {
+    return this.some(b, DSP_REACH, (o) => dspHit(b, o, o.g));
+  }
+
+  // Sum of fn over the boxes that overlap b, each box once.
+  sum(b, fn) {
+    let n = 0;
+    const stamp = ++this.stamp;
+    this.some(b, 0, (o) => {
+      if (this.seen.get(o) === stamp) return false;
+      this.seen.set(o, stamp);
+      n += fn(o, dspOverlap(b, o));
+      return false;
+    });
+    return n;
+  }
+}
+
+// Boxes that cover a segment of the given width; a slanted one is cut into pieces.
+function dspSegBoxes(a, b, w) {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const n = Math.abs(dx) < 1 || Math.abs(dy) < 1 ? 1 : Math.max(1, Math.ceil(Math.hypot(dx, dy) / 12));
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const p = [a[0] + (dx * i) / n, a[1] + (dy * i) / n];
+    const q = [a[0] + (dx * (i + 1)) / n, a[1] + (dy * (i + 1)) / n];
+    out.push({ x0: Math.min(p[0], q[0]) - w / 2, x1: Math.max(p[0], q[0]) + w / 2, y0: Math.min(p[1], q[1]) - w / 2, y1: Math.max(p[1], q[1]) + w / 2 });
+  }
+  return out;
+}
+
+// Distance of a point from the drawing area of a symbol, measured in its own (turned) frame.
+function dspFromSymbol(s, q) {
+  const rad = (-s.rotation * Math.PI) / 180;
+  const dx = q[0] - s.x;
+  const dy = q[1] - s.y;
+  const size = symbolDef(s.type).size;
+  const x = Math.abs(dx * Math.cos(rad) - dy * Math.sin(rad)) - (size[0] * s.scale) / 2;
+  const y = Math.abs(dx * Math.sin(rad) + dy * Math.cos(rad)) - (size[1] * s.scale) / 2;
+  return Math.hypot(Math.max(0, x), Math.max(0, y));
+}
+
+function dspMeasure(text, px, bold) {
+  let n = 0;
+  for (const ch of String(text)) n += /[iljt.,:;|' ]/.test(ch) ? 0.3 : /[mwMW@%—]/.test(ch) ? 0.9 : 0.57;
+  return n * px * (bold ? 1.06 : 1);
+}
+
+// ---- values ----
+
+// Width to keep free for a value: today's text, with room for a second digit, a
+// minus sign (temperatures) and every option the entity lists.
+function dspReserve(slot, states, decimal, measure, size) {
+  const px = DISPLAY_FONT[size];
+  const obj = ruleState(states, slot.entity);
+  const w = (s) => measure(displayWireText(s), px, false);
+  let best = 0;
+  if (isUnavailable(obj)) {
+    const p = slot.precision === undefined ? 1 : slot.precision;
+    const unit = typeof slot.suffix === "string" ? slot.suffix : (obj && obj.attributes && obj.attributes.unit_of_measurement) || "°C";
+    best = w("-88" + (p ? decimal + "8".repeat(p) : "") + (unit ? " " + unit : ""));
+  } else {
+    const text = displayText(slot, obj, decimal);
+    best = w(text);
+    const num = /^(-?)(\d+)(.*)$/.exec(text);
+    if (num) best = Math.max(best, w((num[1] || (/°/.test(num[3]) ? "-" : "")) + "8".repeat(Math.max(2, num[2].length)) + num[3].replace(/\d/g, "8")));
+    else {
+      best = Math.max(best, measure("nnnnnn", px, false));
+      const options = !slot.attribute && obj.attributes && Array.isArray(obj.attributes.options) ? obj.attributes.options : [];
+      for (const o of options.slice(0, 50)) best = Math.max(best, w(String(o)));
+    }
+  }
+  // State marks stand in front of the text.
+  return Math.ceil(best * 1.04) + 2 + (slot.rules ? DISPLAY_LEAD : 0);
+}
+
+function dspSlotRules(el) {
+  return Array.isArray(el.state_rules) && el.state_rules.length ? { rules: safeClone(el.state_rules, 10) } : {};
+}
+
+function dspValueSlot(label, precisions) {
+  const s = { k: "V", entity: label.entity };
+  if (label.attribute) s.attribute = label.attribute;
+  const hint = !label.attribute && precisions ? precisions[label.entity] : null;
+  if (label.precision !== null && label.precision !== undefined) s.precision = label.precision;
+  else if (Number.isInteger(hint) && hint >= 0 && hint <= 6) s.precision = hint;
+  if (typeof label.suffix === "string") s.suffix = label.suffix;
+  return Object.assign(s, dspSlotRules(label));
+}
+
+// ---- main ----
+
+// Work limits of the search for free places, counted in places looked at. Beyond the
+// first one only the simplest layout is made, beyond the second one only near places
+// are tried. Counted, not timed: the same drawing always gives the same picture.
+const DISPLAY_WORK = { simple: 600000, near: 900000 };
+
+// cfg: normalizeConfig().config. opts: { width, height, decimal, states, precisions,
+// measure(text, px, bold), maxSlots }.
+function displayCompile(cfg, opts) {
+  const prev = useCustomSymbols(cfg.customDefs);
+  try {
+    const run = dspCompile(cfg, opts);
+    for (;;) {
+      const step = run.next();
+      if (step.done) return step.value;
+    }
+  } finally {
+    useCustomSymbols(prev);
+  }
+}
+
+// The same in short slices: `pause` gives the page back its turn and answers false when
+// the result is not wanted any more (then null is returned).
+async function displayCompileSliced(cfg, opts, pause) {
+  const run = dspCompile(cfg, opts);
+  for (;;) {
+    let step;
+    const until = Date.now() + 20;
+    const prev = useCustomSymbols(cfg.customDefs);
+    try {
+      do step = run.next();
+      while (!step.done && Date.now() < until);
+    } finally {
+      useCustomSymbols(prev);
+    }
+    if (step.done) return step.value;
+    if (!(await pause())) return null;
+  }
+}
+
+// A generator: every `yield` is a place where the work may be interrupted.
+function* dspCompile(cfg, opts) {
+  const W = opts.width;
+  const H = opts.height;
+  const decimal = opts.decimal === "," ? "," : ".";
+  const states = opts.states || {};
+  const widths = new Map();
+  const measure = (text, px, bold) => {
+    const key = px + (bold ? "b" : "n") + text;
+    let w = widths.get(key);
+    if (w === undefined) widths.set(key, (w = (opts.measure || dspMeasure)(text, px, bold)));
+    return w;
+  };
+  const maxSlots = Math.min(DISPLAY_LIMITS.slots, opts.maxSlots || DISPLAY_LIMITS.slots);
+  const warnings = [];
+  const warn = (code, ids, params) => {
+    if (ids.length) warnings.push(Object.assign({ code, count: ids.length, ids: ids.slice(0, 20) }, params || {}));
+  };
+
+  // ---- content box and scale
+  const known = cfg.symbols.filter((s) => symbolDef(s.type));
+  warn("unknown_symbol", cfg.symbols.filter((s) => !symbolDef(s.type)).map((s) => s.id));
+  const sbox = (s) => {
+    const b = edBounds("symbol", s);
+    return { x0: b.x1, y0: b.y1, x1: b.x2, y1: b.y2 };
+  };
+  const labelSample = (l) => (l.entity ? (l.prefix || "") + displayWireText(displayText(dspValueSlot(l, opts.precisions), ruleState(states, l.entity), decimal)) : (l.prefix || "") + (l.suffix || ""));
+  const textBox = (el, text, isLabel) => {
+    const w = measure(text, el.size, el.weight === "bold");
+    const x0 = el.anchor === "start" ? el.x : el.anchor === "end" ? el.x - w : el.x - w / 2;
+    const yc = isLabel ? el.y : el.y - el.size * 0.35;
+    return { x0, x1: x0 + w, y0: yc - el.size * 0.6, y1: yc + el.size * 0.6 };
+  };
+  const words = [];
+  for (const x of cfg.texts) if (x.text.trim()) words.push({ el: x, text: x.text.replace(/\s+/g, " ").trim(), box: textBox(x, x.text, false) });
+  for (const l of cfg.labels) {
+    const text = labelSample(l);
+    if (l.entity || text.trim()) words.push({ el: l, text, label: true, box: textBox(l, text, true) });
+  }
+  const boxes = known.map(sbox).concat(words.map((w) => w.box));
+  for (const p of cfg.pipes) for (let i = 1; i < p.points.length; i++) boxes.push(...dspSegBoxes(p.points[i - 1], p.points[i], p.width));
+  for (const b of cfg.bells) boxes.push(dspAround(b.x, b.y, 30 * b.scale, 30 * b.scale));
+  for (const s of known) if (s.probe) boxes.push(dspAround(s.probe[0], s.probe[1], 8, 8));
+  if (!boxes.length) return { ok: false, width: W, height: H, decimal, warnings: [{ code: "empty", count: 1, ids: [] }], slots: [], taps: [], art: null };
+  const c = {
+    x0: Math.min(...boxes.map((b) => b.x0)), y0: Math.min(...boxes.map((b) => b.y0)),
+    x1: Math.max(...boxes.map((b) => b.x1)), y1: Math.max(...boxes.map((b) => b.y1)),
+  };
+  const m = DISPLAY_MARGIN;
+  const k = Math.min((W - 2 * m) / Math.max(1, c.x1 - c.x0), (H - 2 * m) / Math.max(1, c.y1 - c.y0), 3);
+  const ox = W / 2 - (k * (c.x0 + c.x1)) / 2;
+  const oy = H / 2 - (k * (c.y0 + c.y1)) / 2;
+  const X = (v) => Math.round(v * k + ox);
+  const Y = (v) => Math.round(v * k + oy);
+  const bx = (b) => ({ x0: b.x0 * k + ox, x1: b.x1 * k + ox, y0: b.y0 * k + oy, y1: b.y1 * k + oy });
+  if (k < 0.6) warn("small_scale", ["-"], { percent: Math.round(k * 100) });
+
+  // ---- symbols
+  const syms = known.map((s) => {
+    const ports = symbolDef(s.type).ports.map((p) => {
+      const at = edLocalToWorld(s, p.x, p.y);
+      const n = edLocalToWorld(Object.assign({}, s, { x: 0, y: 0, scale: 1 }), p.dir === "w" ? -1 : p.dir === "e" ? 1 : 0, p.dir === "n" ? -1 : p.dir === "s" ? 1 : 0);
+      return { name: p.name, x: at[0], y: at[1], n: p.dir ? [-n[0], -n[1]] : null };
+    });
+    return { id: s.id, cfg: s, x: X(s.x), y: Y(s.y), scale: s.scale * k, box: bx(sbox(s)), raw: sbox(s), ports, frame: false };
+  });
+  // A frame holds other symbols: only its outline is an obstacle.
+  for (const s of syms) {
+    s.frame = syms.some((o) => o !== s && o.cfg.x > s.raw.x0 && o.cfg.x < s.raw.x1 && o.cfg.y > s.raw.y0 && o.cfg.y < s.raw.y1 && (s.raw.x1 - s.raw.x0) * (s.raw.y1 - s.raw.y0) > 4 * (o.raw.x1 - o.raw.x0) * (o.raw.y1 - o.raw.y0));
+  }
+  const solidBoxes = [];
+  for (const s of syms) {
+    const b = s.box;
+    if (!s.frame) solidBoxes.push(Object.assign({ kind: "symbol", sym: s }, b));
+    else {
+      solidBoxes.push({ kind: "symbol", sym: s, x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y0 + 4 }, { kind: "symbol", sym: s, x0: b.x0, x1: b.x1, y0: b.y1 - 4, y1: b.y1 });
+      solidBoxes.push({ kind: "symbol", sym: s, x0: b.x0, x1: b.x0 + 4, y0: b.y0, y1: b.y1 }, { kind: "symbol", sym: s, x0: b.x1 - 4, x1: b.x1, y0: b.y0, y1: b.y1 });
+    }
+  }
+
+  // ---- pipes
+  const pipes = cfg.pipes.map((p) => {
+    const pts = [];
+    for (const q of p.points) {
+      const v = [X(q[0]), Y(q[1])];
+      if (!pts.length || pts[pts.length - 1][0] !== v[0] || pts[pts.length - 1][1] !== v[1]) pts.push(v);
+    }
+    const ends = [p.points[0], p.points[p.points.length - 1]].map((q) => {
+      let best = null;
+      for (const s of syms) {
+        for (const t of s.ports) {
+          const d = Math.hypot(t.x - q[0], t.y - q[1]);
+          if (d <= 6 && (!best || d < best.d)) best = { d, sym: s.id, n: t.n };
+        }
+      }
+      if (best) return { sym: best.sym, n: best.n };
+      for (const s of syms) {
+        const d = s.frame ? Infinity : dspFromSymbol(s.cfg, q);
+        if (d <= 10 && (!best || d < best.d)) best = { d, sym: s.id };
+      }
+      return best ? { sym: best.sym, n: null } : null;
+    });
+    const medium = SVG_MEDIA_NAMES.indexOf(p.medium) >= 0 ? p.medium : "generic";
+    return { id: p.id, pts, ends, medium, color: p.color, dashed: p.dashed || medium === "dhw_circ", flow: p.flow, want: p.width * k };
+  }).filter((p) => p.pts.length > 1);
+  const segs = [];
+  for (const p of pipes) for (let i = 1; i < p.pts.length; i++) segs.push({ p, i, a: p.pts[i - 1], b: p.pts[i], hz: p.pts[i - 1][1] === p.pts[i][1], vt: p.pts[i - 1][0] === p.pts[i][0] });
+  yield;
+  // Pipes are drawn strong, but neighbours stay apart.
+  let f = 1.25;
+  for (const s of segs) {
+    yield;
+    for (const o of segs) {
+      if (o.p === s.p) continue;
+      const side = s.hz && o.hz ? 0 : s.vt && o.vt ? 1 : -1;
+      if (side < 0) continue;
+      const gap = Math.abs(s.a[1 - side] - o.a[1 - side]);
+      const along = Math.min(Math.max(s.a[side], s.b[side]), Math.max(o.a[side], o.b[side])) - Math.max(Math.min(s.a[side], s.b[side]), Math.min(o.a[side], o.b[side]));
+      if (gap > 2 && along > 4) f = Math.min(f, Math.max(0.7, (gap - 5) / ((s.p.want + o.p.want) / 2)));
+    }
+  }
+  for (const p of pipes) p.width = clamp(Math.round(p.want * f), 4, 16);
+  const pipeBoxes = segs.flatMap((s) => dspSegBoxes(s.a, s.b, s.p.width).map((b) => Object.assign(b, { kind: "pipe", pipe: s.p })));
+
+  // ---- crossings: the level pipe goes over the upright one, in a bridge if there is room
+  const arcs = [];
+  const solidAt = new DspIndex(solidBoxes);
+  const pipeAt = new DspIndex(pipeBoxes);
+  const endAt = new DspIndex(segs.flatMap((s) => [s.a, s.b].map((q) => Object.assign(dspAround(q[0], q[1], 0, 0), { p: s.p, q }))));
+  for (const h of segs.filter((s) => s.hz)) {
+    yield;
+    const y = h.a[1];
+    const lo = Math.min(h.a[0], h.b[0]);
+    const hi = Math.max(h.a[0], h.b[0]);
+    const cross = segs
+      .filter((v) => v.vt && v.a[0] > lo + 2 && v.a[0] < hi - 2 && Math.min(v.a[1], v.b[1]) < y - 2 && Math.max(v.a[1], v.b[1]) > y + 2)
+      .filter((v) => !(h.p === v.p && Math.abs(h.i - v.i) < 2))
+      .sort((a, b) => a.a[0] - b.a[0]);
+    cross.forEach((v, i) => {
+      const x = v.a[0];
+      const r = Math.round((h.p.width + v.p.width) / 2 + 4);
+      const g = h.p.width / 2;
+      const near = [cross[i - 1], cross[i + 1]].some((o) => o && Math.abs(o.a[0] - x) < 2 * r + 3);
+      const tee = endAt.some(dspAround(x, y, 0, 0), r + g + 4, (o) => o.p !== h.p && Math.abs(o.q[1] - y) < 2 && Math.abs(o.q[0] - x) < r + g + 4);
+      const up = Math.min(v.a[1], v.b[1]);
+      const box = { x0: x - r - g, x1: x + r + g, y0: y - r - g, y1: y + g };
+      const room = !near && !tee && x - lo >= r + 4 && hi - x >= r + 4 && y - up >= r + g + 2 && !solidAt.some(box, 1, (b) => dspHit(box, b, 1)) && !pipeAt.some(box, 1, (b) => b.pipe !== h.p && b.pipe !== v.p && dspHit(box, b, 1));
+      arcs.push({ x, y, r, over: h.p.id, under: v.p.id, seg: h.i, bridge: room, width: h.p.width, underWidth: v.p.width, box });
+    });
+  }
+
+  const probes = syms.filter((s) => s.cfg.probe).map((s) => {
+    const o = edSymbolProbeOrigin(s.cfg);
+    return { sym: s.id, x1: X(o[0]), y1: Y(o[1]), x2: X(s.cfg.probe[0]), y2: Y(s.cfg.probe[1]) };
+  });
+  const base = solidBoxes.map((b) => Object.assign(b, { g: 5 }))
+    .concat(pipeBoxes.map((b) => Object.assign(b, { g: 5 })))
+    .concat(arcs.filter((a) => a.bridge).map((a) => Object.assign({ kind: "pipe", g: 5 }, a.box)))
+    .concat(probes.flatMap((p) => dspSegBoxes([p.x1, p.y1], [p.x2, p.y2], 4).map((b) => Object.assign(b, { kind: "probe", g: 2 }))));
+
+  // ---- bells, state marks, position bars
+  const fixed = [];
+  const wordsPx = words.map((w) => bx(w.box));
+  const taken = new DspIndex(base);
+  const occupy = (o) => {
+    fixed.push(o);
+    taken.add(o);
+  };
+  const work = { n: 0, limited: false };
+  // Nearest free place. `more`: further boxes; `extra(box, room)`: extra cost, may stop
+  // early when it exceeds `room`.
+  const search = (want, w, h, radius, extra, more) => {
+    let best = null;
+    if (work.n > DISPLAY_WORK.near && radius > 100) {
+      radius = 100;
+      work.limited = true;
+    }
+    for (const [dx, dy, d] of dspOffsets(radius)) {
+      if (best && d >= best.cost) break;
+      const b = dspAround(want[0] + dx, want[1] + dy, w, h);
+      if (!dspInside(b, W, H, 3)) continue;
+      work.n++;
+      if (taken.hit(b) || (more && more.hit(b))) continue;
+      const cost = d + (extra ? extra(b, best ? best.cost - d : Infinity) : 0);
+      if (best && cost >= best.cost) continue;
+      best = { box: b, cost };
+    }
+    return best;
+  };
+  const bellOver = [];
+  const bells = [];
+  for (const b of cfg.bells) {
+    yield;
+    const want = [clamp(X(b.x), 20, W - 46), clamp(Y(b.y), 20, H - 20)];
+    const c0 = [want[0] + 13, want[1]];
+    const hit = search(c0, 58, 30, 160) || { box: dspAround(c0[0], c0[1], 58, 30) };
+    if (hit.cost === undefined) bellOver.push(b.id);
+    occupy(Object.assign({ kind: "bell", g: 4 }, hit.box));
+    const slot = { k: "A", x: Math.round(hit.box.x0 + 16), y: Math.round(hit.box.y0 + 15), entities: b.entities.slice() };
+    if (b.alarm_when.length) slot.alarm_when = safeClone(b.alarm_when, 10);
+    if (b.alarm_unavailable) slot.alarm_unavailable = true;
+    bells.push({ id: b.id, slot });
+  }
+  warn("bell_over", bellOver);
+
+  const marks = [];
+  const bars = [];
+  const noMark = [];
+  const markOver = [];
+  const barOver = [];
+  const wordAt = new DspIndex(wordsPx);
+  for (const s of syms) {
+    yield;
+    const e = s.cfg;
+    const rules = e.state_rules.length > 0;
+    const look = !!e.entity && DISPLAY_LOOK_DOMAINS.indexOf(ruleDomain(e.entity)) >= 0;
+    if (!rules && !look && !e.manual && !e.alarm) {
+      if (e.entity && !cfg.labels.some((l) => l.entity === e.entity)) noMark.push(e.id);
+    } else {
+      const b = s.box;
+      const r = DISPLAY_MARK;
+      const inset = Math.min(4, (b.x1 - b.x0) / 8);
+      const xs = [b.x1 - inset, b.x0 + inset];
+      const ys = [b.y0 + inset, b.y1 - inset];
+      const cand = [[xs[0], ys[0], 0], [xs[1], ys[0], 4], [xs[0], ys[1], 6], [xs[1], ys[1], 8]];
+      for (const d of [r + 2, r + 10]) cand.push([b.x1 + d - 4, b.y0 - d + 4, d], [b.x0 - d + 4, b.y0 - d + 4, d + 2], [(b.x0 + b.x1) / 2, b.y0 - d, d + 4], [b.x1 + d - 4, b.y1 + d - 4, d + 5], [b.x0 - d + 4, b.y1 + d - 4, d + 6], [(b.x0 + b.x1) / 2, b.y1 + d, d + 7], [b.x1 + d, (b.y0 + b.y1) / 2, d + 6], [b.x0 - d, (b.y0 + b.y1) / 2, d + 7]);
+      let best = null;
+      for (const [cx, cy, c0] of cand) {
+        const x = clamp(cx, r + 1, W - r - 1);
+        const y = clamp(cy, r + 1, H - r - 1);
+        const q = dspAround(x, y, 2 * r, 2 * r);
+        const over = taken.sum(q, (o, area) => (o.sym === s ? 0 : area * (o.kind === "pipe" ? 1 : 2)));
+        const cost = c0 + over * 2 + (50 * dspOverlap(q, b)) / Math.max(1, (b.x1 - b.x0) * (b.y1 - b.y0)) + wordAt.sum(q, (o, area) => (area ? 6 : 0));
+        if (!best || cost < best.cost) best = { x, y, q, cost, over };
+      }
+      if (best.over > 40) markOver.push(e.id);
+      occupy(Object.assign({ kind: "mark", g: 3 }, best.q));
+      const slot = { k: "M", x: Math.round(best.x), y: Math.round(best.y) };
+      if (e.entity) slot.entity = e.entity;
+      Object.assign(slot, dspSlotRules(e));
+      if (e.manual) slot.manual = { entity: e.manual.entity };
+      if (e.alarm) slot.alarm = safeClone(e.alarm, 10);
+      marks.push({ id: e.id, slot });
+    }
+    const dom = ruleDomain(e.entity);
+    const obj = ruleState(states, e.entity);
+    const auto = RULE_POSITION_TYPES.indexOf(e.type) >= 0 && ["valve", "cover", "sensor", "number", "input_number"].indexOf(dom) >= 0;
+    const empty = !e.position && !isUnavailable(obj) && computeSymbolView(e, states, null).position === null;
+    if (e.entity && (e.position || auto) && !empty) {
+      const w = Math.round(clamp(s.box.x1 - s.box.x0, 40, 72));
+      const c0 = [(s.box.x0 + s.box.x1) / 2, s.box.y1 + 12];
+      const own = (b) => 0.6 * dspGap(b, s.box);
+      const hit = search(c0, w, 10, 120, own) || { box: dspAround(clamp(c0[0], w / 2 + 3, W - w / 2 - 3), clamp(c0[1], 8, H - 8), w, 10) };
+      if (hit.cost === undefined) barOver.push(e.id);
+      occupy(Object.assign({ kind: "bar", g: 4 }, hit.box));
+      const pos = e.position || { min: 0, max: 100 };
+      const position = { min: pos.min, max: pos.max };
+      if (pos.attribute) position.attribute = pos.attribute;
+      bars.push({ id: e.id, slot: { k: "P", x: Math.round(hit.box.x0), y: Math.round(hit.box.y0 + 1), w, entity: e.entity, position } });
+    }
+  }
+  warn("mark_skipped", noMark);
+  warn("mark_over", markOver);
+  warn("bar_over", barOver);
+
+  // ---- a description that is too long whatever the layout: say so at once
+  const least = bells.map((b) => b.slot)
+    .concat(cfg.labels.filter((l) => l.entity).map(() => ({ k: "V", x: 0, y: 0, w: 0, size: 0, align: "l" })), marks.map((m) => m.slot), bars.map((b) => b.slot))
+    .slice(0, maxSlots);
+  const leastBytes = displayWorstBytes(W, H, least, []);
+  if (leastBytes > DISPLAY_MAX_BYTES) {
+    return { ok: false, width: W, height: H, decimal, warnings: [{ code: "too_many_bytes", count: 1, ids: [], bytes: leastBytes, max: DISPLAY_MAX_BYTES }], slots: [], taps: [], art: null };
+  }
+
+  // ---- captions and values: what stands together on the drawing stays together
+  const groups = yield* dspGroups(words, syms, pipeBoxes, k, bx);
+  let chosen = null;
+  const layEnv = { W, H, k, measure, states, decimal, precisions: opts.precisions, syms, taken, search, work, symAt: new DspIndex(syms.filter((s) => !s.frame).map((s) => Object.assign({ s }, s.box))) };
+  // Better layouts are only looked for while the work limit allows it.
+  const spent = () => {
+    if (work.n > DISPLAY_WORK.simple) work.limited = true;
+    return work.limited;
+  };
+  for (const bump of [1, 0, -1]) {
+    if (chosen && spent()) break;
+    const run = yield* dspLayout(groups, groups.map(() => ({ bump, narrow: false })), layEnv);
+    if (!chosen) chosen = run;
+    else if (run.over.length < chosen.over.length || (run.over.length === chosen.over.length && chosen.cost > run.cost * 1.3 + 12 * groups.length)) chosen = run;
+    if (bump === 0 && !chosen.over.length) break;
+  }
+  // A value far from its place, or next to a foreign symbol, would be read wrongly.
+  // Such a group tries a narrow form (one item per row), then smaller letters.
+  const strays = (run) => run.groups.filter((g) => g.stray).length;
+  const tries = [[0, true], [-1, false], [-1, true], [-2, false], [-2, true]];
+  for (let turn = 0; turn < 3 && strays(chosen); turn++) {
+    const from = chosen;
+    for (const [down, narrow] of tries) {
+      if (spent()) break;
+      const forms = from.forms.map((q, i) => (from.groups[i].plate && from.groups[i].stray ? { bump: q.bump + down, narrow } : q));
+      const run = yield* dspLayout(groups, forms, layEnv);
+      if (run.over.length <= chosen.over.length && strays(run) < strays(chosen)) chosen = run;
+      if (!strays(chosen)) break;
+    }
+    if (chosen === from) break;
+  }
+  if (work.limited) warn("search_limited", ["-"]);
+  const texts = [];
+  const plates = [];
+  const values = [];
+  for (const g of chosen.groups) {
+    if (g.plate) plates.push({ x: Math.round(g.box.x0), y: Math.round(g.box.y0), w: Math.round(g.box.x1 - g.box.x0), h: Math.round(g.box.y1 - g.box.y0) });
+    let y = g.box.y0 + g.pad[1];
+    for (const row of g.rows) {
+      const free = g.w - row.w;
+      let x = g.box.x0 + g.pad[0] + (g.align === "l" ? 0 : g.align === "r" ? free : free / 2);
+      for (const cell of row.cells) {
+        const base0 = y + row.h / 2 + cell.px * 0.35;
+        if (cell.fixed) {
+          texts.push({ id: cell.word.el.id, x: Math.round(x), y: Math.round(base0), text: cell.fixed, px: cell.px, bold: cell.bold, muted: true, w: cell.fw });
+          x += cell.fw;
+        }
+        if (cell.slot) {
+          const align = cell.fixed ? "l" : row.cells.length > 1 ? "l" : g.align;
+          cell.slot.x = Math.round(x);
+          cell.slot.y = Math.round(y + (row.h - DISPLAY_LINE[cell.slot.size]) / 2 + 1);
+          cell.slot.w = cell.vw;
+          cell.slot.align = align;
+          values.push({ id: cell.word.el.id, slot: cell.slot, word: cell.word, box: { x0: x, x1: x + cell.vw, y0: y, y1: y + row.h } });
+          x += cell.vw;
+        }
+        x += row.gap;
+      }
+      y += row.h;
+    }
+  }
+  const idsOf = (g) => Array.from(new Set(g.rows.flatMap((r) => r.cells.map((q) => q.word.el.id))));
+  warn("text_shortened", chosen.cut);
+  warn("text_over", chosen.over.flatMap(idsOf));
+  warn("text_moved", chosen.groups.filter((g) => g.moved > 60 && chosen.over.indexOf(g) < 0).flatMap(idsOf));
+  const long = [];
+  const raw = [];
+  for (const v of values) {
+    const obj = ruleState(states, v.slot.entity);
+    if (isUnavailable(obj)) continue;
+    if (displayBytes(displayText(v.slot, obj, decimal)) > DISPLAY_TEXT_BYTES) long.push(v.id);
+    if (!v.slot.attribute && /^[a-z][a-z_]*$/.test(String(obj.state))) raw.push(v.id);
+  }
+  warn("value_long", long);
+  warn("value_raw", raw);
+
+  // ---- flow arrows on free straight runs
+  const busy = fixed.concat(chosen.groups.map((g) => Object.assign({ kind: "group", g: 2 }, g.box)), solidBoxes, arcs.map((a) => Object.assign({ kind: "arc", g: 3 }, a.bridge ? a.box : dspAround(a.x, a.y, a.underWidth + 6, a.width + 6))));
+  const busyAt = new DspIndex(busy);
+  const flows = [];
+  const second = [];
+  const flowSlant = [];
+  const flowNone = [];
+  for (const p of pipes) {
+    if (!p.flow) continue;
+    yield;
+    const runs = segs.filter((s) => s.p === p).map((s) => ({ s, len: Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) })).sort((a, b) => b.len - a.len);
+    const total = runs.reduce((n, r) => n + r.len, 0);
+    const put = [];
+    for (const strict of [true, false]) {
+      if (put.length) break;
+      for (const r of runs) {
+        if (put.length >= 2 || r.len < 2 * DISPLAY_ARROW + 4 || (put.length && (r.len < 130 || total < 0.5 * W))) break;
+        const spot = dspFlowSpot(r, p, busyAt, pipeAt, strict);
+        if (!spot || put.some((q) => Math.hypot(q.x - spot.x, q.y - spot.y) < 130)) continue;
+        put.push(spot);
+      }
+    }
+    if (!put.length) {
+      flowNone.push(p.id);
+      continue;
+    }
+    if (put.some((q) => q.slant)) flowSlant.push(p.id);
+    put.forEach((q, i) => {
+      busyAt.add(Object.assign({ kind: "flow", g: 4 }, dspAround(q.x, q.y, 2 * DISPLAY_ARROW, 2 * DISPLAY_ARROW)));
+      (i ? second : flows).push({ id: p.id, slot: { k: "F", x: q.x, y: q.y, dir: q.dir, entity: p.flow } });
+    });
+  }
+  warn("flow_slant", flowSlant);
+  warn("flow_none", flowNone);
+
+  // ---- tap areas
+  const taps = [];
+  const tapIds = [];
+  const tapDomain = [];
+  const otherActions = [];
+  const confirmText = []; // own question or per-user exemptions: the display only knows yes/no
+  const addTap = (el, box) => {
+    const act = el.tap_action;
+    const more = [el.hold_action, el.double_tap_action].some((a) => a && ["none", "more-info"].indexOf(a.action) < 0);
+    if (more || (act && ["none", "more-info", "toggle", "alarm-list"].indexOf(act.action) < 0)) otherActions.push(el.id);
+    if (!act || act.action !== "toggle") return;
+    const entity = act.entity || el.entity;
+    if (!entity || DISPLAY_TOGGLE_DOMAINS.indexOf(ruleDomain(entity)) < 0) return tapDomain.push(el.id);
+    const size = (a, b, max) => {
+      const n = Math.min(max, Math.max(DISPLAY_LIMITS.tap, Math.ceil(b - a)));
+      return [Math.round(clamp((a + b) / 2 - n / 2, 0, max - n)), n];
+    };
+    const [x, w] = size(box.x0, box.x1, W);
+    const [y, h] = size(box.y0, box.y1, H);
+    taps.push({ x, y, w, h, entity, confirm: !!act.confirmation });
+    tapIds.push(el.id);
+    if (act.confirmation && typeof act.confirmation === "object") confirmText.push(el.id);
+  };
+  for (const s of syms) addTap(s.cfg, s.box);
+  // (In the narrow form one label has two cells: its prefix and its value.)
+  for (const g of chosen.groups) for (const word of new Set(g.rows.flatMap((r) => r.cells.map((c) => c.word)))) {
+    const val = values.find((q) => q.word === word);
+    addTap(word.el, val ? val.box : g.box);
+  }
+  for (const b of cfg.bells) addTap(b, dspAround(X(b.x), Y(b.y), 30, 30));
+  warn("tap_domain", tapDomain);
+  warn("actions_omitted", otherActions);
+  warn("confirm_text", confirmText);
+  const tapOver = new Set();
+  const tapBox = (q) => ({ x0: q.x, y0: q.y, x1: q.x + q.w, y1: q.y + q.h });
+  taps.forEach((a, i) => taps.forEach((b, j) => {
+    if (i < j && a.entity !== b.entity && dspOverlap(tapBox(a), tapBox(b))) tapOver.add(tapIds[i]).add(tapIds[j]);
+  }));
+  warn("tap_over", Array.from(tapOver));
+  warn("tap_limit", tapIds.slice(DISPLAY_LIMITS.taps), { max: DISPLAY_LIMITS.taps });
+  taps.length = Math.min(taps.length, DISPLAY_LIMITS.taps);
+
+  // ---- limits: second arrows go first, then arrows, bars, marks; values and bells last
+  const order = bells.concat(values, marks, bars, flows);
+  let all = order.concat(second);
+  const bytes = () => displayWorstBytes(W, H, all.map((e) => e.slot), taps);
+  if (all.length > maxSlots || bytes() > DISPLAY_MAX_BYTES) all = order;
+  warn("slot_limit", all.slice(maxSlots).map((e) => e.id), { max: maxSlots });
+  all = all.slice(0, maxSlots);
+  const worst = bytes();
+  if (worst > DISPLAY_MAX_BYTES) warn("too_many_bytes", ["-"], { bytes: worst, max: DISPLAY_MAX_BYTES });
+  if (cfg.options.show_unavailable === false) warn("unavailable_shown", ["-"]);
+  const inPic = (v, max) => Math.round(clamp(v, 0, max));
+  const slots = all.map((e) => {
+    const s = e.slot;
+    const out = { k: s.k, x: inPic(s.x, W), y: inPic(s.y, H) };
+    for (const key of ["w", "size", "align", "dir", "entity", "attribute", "precision", "suffix", "rules", "manual", "alarm", "position", "entities", "alarm_when", "alarm_unavailable"]) {
+      if (s[key] !== undefined) out[key] = s[key];
+    }
+    return out;
+  });
+  return {
+    ok: true, width: W, height: H, decimal, scale: k, slots, slotIds: all.map((e) => e.id), taps, bytes: worst, warnings,
+    art: {
+      symbols: syms.map((s) => ({ id: s.id, cfg: s.cfg, x: s.x, y: s.y, scale: s.scale, box: s.box, frame: s.frame })),
+      pipes: pipes.map((p) => ({ id: p.id, pts: p.pts, ends: p.ends, medium: p.medium, color: p.color, dashed: p.dashed, width: p.width })),
+      arcs, probes, plates, texts, style: cfg.options.symbol_style, customDefs: cfg.customDefs,
+    },
+  };
+}
+
+// Media with an own colour (same list as SVG_MEDIA in render/svg.js, which is not pure).
+const SVG_MEDIA_NAMES = ["supply", "return", "dhw", "dhw_circ", "cold", "gas", "refrigerant", "air_supply", "air_extract", "generic"];
+
+const DSP_OFFSETS = new Map();
+
+// Offsets around the wanted place, nearest first: fine near, coarse farther away.
+function dspOffsets(radius) {
+  let out = DSP_OFFSETS.get(radius);
+  if (out) return out;
+  out = [];
+  for (let x = -radius; x <= radius; x += 4) {
+    for (let y = -radius; y <= radius; y += 4) {
+      const d = Math.hypot(x, y);
+      if (d > radius || (d > 48 && (x % 8 || y % 8))) continue;
+      out.push([x, y, d]);
+    }
+  }
+  out.sort((a, b) => a[2] - b[2]);
+  DSP_OFFSETS.set(radius, out);
+  return out;
+}
+
+function dspFlowSpot(run, p, busyAt, pipeAt, strict) {
+  const { a, b } = run.s;
+  const slant = !run.s.hz && !run.s.vt;
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? "e" : "w") : dy > 0 ? "s" : "n";
+  const steps = Math.max(1, Math.floor(run.len / 4));
+  let best = null;
+  for (let i = 0; i <= steps; i++) {
+    const t0 = i / steps;
+    const along = t0 * run.len;
+    if (Math.min(along, run.len - along) < DISPLAY_ARROW + 2) continue;
+    const x = Math.round(a[0] + dx * t0);
+    const y = Math.round(a[1] + dy * t0);
+    const box = dspAround(x, y, 2 * DISPLAY_ARROW, 2 * DISPLAY_ARROW);
+    if (busyAt.some(box, 5, (o) => dspHit(box, o, strict ? 5 : 0))) continue;
+    if (strict && pipeAt.some(box, 2, (o) => o.pipe !== p && dspHit(box, o, 2))) continue;
+    const cost = Math.abs(along - run.len / 2);
+    if (!best || cost < best.cost) best = { x, y, dir, slant, cost };
+  }
+  return best;
+}
+
+// ---- groups ----
+
+function* dspGroups(words, syms, pipeBoxes, k, bx) {
+  const items = words.map((w) => ({ w, b: w.box, size: w.el.size, yc: (w.box.y0 + w.box.y1) / 2 }));
+  const pipeAt = new DspIndex(pipeBoxes);
+  const symAt = new DspIndex(syms.filter((s) => !s.frame).map((s) => s.box));
+  const barrier = (a, b) => {
+    const p = bx({ x0: Math.min((a.x0 + a.x1) / 2, (b.x0 + b.x1) / 2) - 1, x1: Math.max((a.x0 + a.x1) / 2, (b.x0 + b.x1) / 2) + 1, y0: Math.min(a.y1, b.y1) - 1, y1: Math.max(a.y0, b.y0) + 1 });
+    const q = bx({ x0: Math.min(a.x1, b.x1) - 1, x1: Math.max(a.x0, b.x0) + 1, y0: Math.min(a.y0, b.y0) + 2, y1: Math.max(a.y1, b.y1) - 2 });
+    const zone = p.y1 > p.y0 ? p : q;
+    return pipeAt.some(zone, 0, (o) => dspHit(o, zone, 0)) || symAt.some(zone, 0, (o) => dspHit(o, zone, -2) && !(dspHit(o, bx(a), -2) && dspHit(o, bx(b), -2)));
+  };
+  const parent = items.map((_, i) => i);
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const links = [];
+  const pair = (a, i, b, j) => {
+    const lh = Math.max(a.size, b.size);
+    const gx = Math.max(a.b.x0 - b.b.x1, b.b.x0 - a.b.x1);
+    const gy = Math.max(a.b.y0 - b.b.y1, b.b.y0 - a.b.y1);
+    const level = Math.abs(a.yc - b.yc) < 0.5 * lh && gx < 1.5 * lh;
+    const lined = Math.min(Math.abs(a.b.x0 - b.b.x0), Math.abs(a.b.x1 - b.b.x1), Math.abs(a.b.x0 + a.b.x1 - b.b.x0 - b.b.x1) / 2) < lh;
+    const shared = -gx > 0.3 * Math.min(a.b.x1 - a.b.x0, b.b.x1 - b.b.x0);
+    const stacked = !level && gx < 0 && (lined || shared) && gy < 0.7 * lh;
+    if ((level || stacked) && !barrier(a.b, b.b)) links.push([Math.max(gx, gy), i, j]);
+  };
+  for (let i = 0; i < items.length; i++) {
+    yield;
+    for (let j = i + 1; j < items.length; j++) pair(items[i], i, items[j], j);
+  }
+  links.sort((a, b) => a[0] - b[0]);
+  const count = items.map(() => 1);
+  for (const [, i, j] of links) {
+    const a = find(i);
+    const b = find(j);
+    if (a === b || count[a] + count[b] > 8) continue;
+    parent[b] = a;
+    count[a] += count[b];
+  }
+  const map = new Map();
+  items.forEach((it, i) => {
+    const r = find(i);
+    if (!map.has(r)) map.set(r, []);
+    map.get(r).push(it);
+  });
+  return Array.from(map.values()).map((list) => {
+    list.sort((a, b) => a.yc - b.yc || a.b.x0 - b.b.x0);
+    const rows = [];
+    for (const it of list) {
+      const row = rows[rows.length - 1];
+      if (row && Math.abs(row[0].yc - it.yc) < 0.5 * Math.max(row[0].size, it.size)) row.push(it);
+      else rows.push([it]);
+    }
+    for (const r of rows) r.sort((a, b) => a.b.x0 - b.b.x0);
+    const box = { x0: Math.min(...list.map((i) => i.b.x0)), x1: Math.max(...list.map((i) => i.b.x1)), y0: Math.min(...list.map((i) => i.b.y0)), y1: Math.max(...list.map((i) => i.b.y1)) };
+    const votes = { start: 0, middle: 0, end: 0 };
+    for (const i of list) votes[i.w.el.anchor]++;
+    const align = votes.middle >= votes.start && votes.middle >= votes.end ? "c" : votes.start >= votes.end ? "l" : "r";
+    const at = bx(box);
+    let own = null;
+    for (const s of syms) {
+      const d = s.frame ? Infinity : dspGap(at, s.box);
+      if (d < 60 * Math.max(1, k) && (!own || d < own.d)) own = { s, d };
+    }
+    return { rows, box: at, align, own: own && own.s, value: list.some((i) => i.w.label && i.w.el.entity) };
+  });
+}
+
+function dspFontSize(px, bump) {
+  const n = px >= 21 ? 2 : px >= 16 ? 1 : 0;
+  return clamp(n + bump, 0, 2);
+}
+
+// Lays every group out in one size step and looks for free places.
+// forms: size step and narrow form of every group.
+function* dspLayout(groups, forms, env) {
+  const { W, H, k, measure, states, decimal, symAt, taken, search, work } = env;
+  const cut = [];
+  const build = (g, gi) => {
+    const { bump, narrow } = forms[gi];
+    const rows = g.rows.flatMap((items) => {
+      const cells = items.map((it) => {
+        const el = it.w.el;
+        const px = el.size * k;
+        if (it.w.label && el.entity) {
+          const slot = dspValueSlot(el, env.precisions);
+          slot.size = dspFontSize(px, bump);
+          const cell = { word: it.w, slot, px: DISPLAY_FONT[slot.size], bold: false, fixed: "", fw: 0, vw: dspReserve(slot, states, decimal, measure, slot.size) };
+          // A prefix never changes: it belongs to the picture and saves room in the value.
+          if (el.prefix && el.prefix.trim()) {
+            cell.fixed = el.prefix.trim();
+            cell.px = Math.min(18, DISPLAY_FONT[slot.size]);
+            cell.fw = Math.ceil(measure(cell.fixed, cell.px, false)) + Math.round(cell.px * 0.35);
+          }
+          return cell;
+        }
+        const size = g.value ? clamp(Math.round(px), 14, 18) : clamp(Math.round(px), 14, 30);
+        let text = it.w.text;
+        const bold = el.weight === "bold" || !!g.value;
+        const max = W - 40;
+        if (measure(text, size, bold) > max) {
+          cut.push(el.id);
+          while (text.length > 1 && measure(text + "…", size, bold) > max) text = text.slice(0, -1);
+          text = text.trim() + "…";
+        }
+        return { word: it.w, slot: null, px: size, bold, fixed: text, fw: Math.ceil(measure(text, size, bold)) + 1, vw: 0 };
+      });
+      const gap = 10;
+      const row = (list) => ({ cells: list, gap, w: list.reduce((n, c) => n + c.fw + c.vw, 0) + gap * (list.length - 1), h: Math.max(...list.map((c) => (c.slot ? DISPLAY_LINE[c.slot.size] : Math.round(c.px * 1.25)))) });
+      if (!narrow) return [row(cells)];
+      return cells.flatMap((c) => (c.slot && c.fixed ? [Object.assign({}, c, { slot: null, vw: 0 }), Object.assign({}, c, { fixed: "", fw: 0 })] : [c])).map((c) => row([c]));
+    });
+    const pad = g.value ? [9, 5] : [1, 1];
+    const w = Math.max(...rows.map((r) => r.w));
+    const h = rows.reduce((n, r) => n + r.h, 0);
+    const want = [(g.box.x0 + g.box.x1) / 2, (g.box.y0 + g.box.y1) / 2];
+    if (g.align === "l") want[0] = g.box.x0 + w / 2;
+    else if (g.align === "r") want[0] = g.box.x1 - w / 2;
+    const bw = w + 2 * pad[0];
+    const bh = h + 2 * pad[1];
+    const origin = [clamp(want[0], bw / 2 + 3, Math.max(bw / 2 + 3, W - bw / 2 - 3)), clamp(want[1], bh / 2 + 3, Math.max(bh / 2 + 3, H - bh / 2 - 3))];
+    return { rows, w, h, pad, bw, bh, origin, align: g.align, plate: g.value, own: g.own };
+  };
+  const built = [];
+  for (let i = 0; i < groups.length; i++) {
+    yield;
+    built.push(build(groups[i], i));
+  }
+  // A symbol nearer to the box than the group's own one.
+  const foreign = (g, b, d) => d > 4 && symAt.some(b, d - 4, (o) => o.s !== g.own && dspGap(b, o) + 4 < d);
+  const extra = (g) => (b, room) => {
+    if (!g.own) return 0;
+    const d = dspGap(b, g.own.box);
+    const c = 0.8 * Math.max(0, d - 12);
+    if (c >= room) return c;
+    // A caption must not look as if it belonged to the neighbour.
+    return foreign(g, b, d) ? c + 40 : c;
+  };
+  const first = [];
+  for (const g of built) {
+    yield;
+    first.push(search(g.origin, g.bw, g.bh, 300, extra(g)));
+  }
+  const orders = [
+    built.map((_, i) => i).sort((a, b) => (first[b] ? first[b].cost : 1e6) - (first[a] ? first[a].cost : 1e6)),
+    built.map((_, i) => i).sort((a, b) => (first[a] ? first[a].cost : 1e6) - (first[b] ? first[b].cost : 1e6)),
+    built.map((_, i) => i).sort((a, b) => built[b].bw * built[b].bh - built[a].bw * built[a].bh),
+  ];
+  let best = null;
+  for (const ord of orders) {
+    if (best && work.n > DISPLAY_WORK.simple) {
+      work.limited = true;
+      break;
+    }
+    const put = new DspIndex();
+    const at = [];
+    const fails = [];
+    let cost = 0;
+    for (const i of ord) {
+      yield;
+      const g = built[i];
+      // Without a free place among the fixed things there is none among the groups either.
+      const hit = first[i] && search(g.origin, g.bw, g.bh, 300, extra(g), put);
+      if (!hit) {
+        fails.push(i);
+        continue;
+      }
+      cost += hit.cost;
+      at[i] = hit.box;
+      put.add(Object.assign({ kind: "group", g: 6 }, hit.box));
+    }
+    if (!best || fails.length < best.fails.length || (fails.length === best.fails.length && cost < best.cost)) best = { at, fails, cost, put };
+  }
+  // No free place: the least bad one, reported as a warning.
+  for (const i of best.fails) {
+    yield;
+    const g = built[i];
+    let low = null;
+    for (const [dx, dy, d] of dspOffsets(work.n > DISPLAY_WORK.near ? 64 : 160)) {
+      const b = dspAround(g.origin[0] + dx, g.origin[1] + dy, g.bw, g.bh);
+      if (!dspInside(b, W, H, 0) && d > 0) continue;
+      if (low && d >= low.c) break;
+      work.n++;
+      const weigh = (o, area) => area * (o.kind === "group" ? 4 : 0.5);
+      const c = d + taken.sum(b, weigh) + best.put.sum(b, weigh);
+      if (!low || c < low.c) low = { c, b };
+    }
+    best.at[i] = low.b;
+    best.put.add(Object.assign({ kind: "group", g: 6 }, low.b));
+  }
+  built.forEach((g, i) => {
+    g.box = best.at[i];
+    g.moved = Math.hypot((g.box.x0 + g.box.x1) / 2 - g.origin[0], (g.box.y0 + g.box.y1) / 2 - g.origin[1]);
+    const gap = g.own ? dspGap(g.box, g.own.box) : 0;
+    g.stray = g.moved > 120 || (g.moved > 60 && !!g.own && foreign(g, g.box, gap));
+  });
+  return { groups: built, over: best.fails.map((i) => built[i]), cost: best.cost, cut, forms };
+}
+
 // ---- src/render/styles.js ----
 // Card stylesheet. Colours come from Home Assistant theme variables with fallbacks.
 // Animations live only inside a no-preference media query and only without .no-anim.
@@ -9021,6 +10271,440 @@ function svgSymbolPreview(type, symbolStyle) {
   return svg;
 }
 
+// ---- src/display/picture.js ----
+// Display export, part 3 (browser): draws the two background pictures from the plan
+// of displayCompile() and the preview of the live layer. Symbols come from the card's
+// own drawings; the SVG carries its own styles and no outside reference, so the canvas
+// is never tainted and nothing is requested from the network.
+
+const DSP_THEME = {
+  dark: { bg: "#1A1A1A", plate: "#2A2A2A", line: "#393939", ink: "#DADADA", muted: "#A6A6A6", stub: "#7a8794", generic: "#8A939C" },
+  light: { bg: "#FFFFFF", plate: "#EEEEEE", line: "#DDDDDD", ink: "#1B1B1B", muted: "#565656", stub: "#7a8794", generic: "#727272" },
+};
+const DSP_MEDIA = {
+  supply: "#e53935", return: "#1e88e5", dhw: "#fb8c00", dhw_circ: "#fb8c00", cold: "#43a047", gas: "#fdd835",
+  refrigerant: "#8e24aa", air_supply: "#26a69a", air_extract: "#8d6e63",
+};
+const DSP_FONT = "Roboto, \"Noto Sans\", Arial, sans-serif";
+
+// Styles of the picture: the card's own variables with the display's colours. The state
+// colour and every colour that could be read as a state are neutral.
+function dspPictureCss(look) {
+  const c = DSP_THEME[look];
+  const m = /:host \{([\s\S]*?)\n\}/.exec(CARD_CSS);
+  return ".hd-pic {" + (m ? m[1].replace(/\/\*[\s\S]*?\*\//g, "") : "") +
+    "\n--primary-text-color: " + c.ink + "; --secondary-text-color: #98a2ad; --card-background-color: " + c.bg + ";" +
+    " --hd-act: #98a2ad; --hd-stub: " + c.stub + "; color: #98a2ad;" +
+    " --hd-m-hot: #a9b3be; --hd-m-warm: #98a3af; --hd-m-amber: #8793a0; --hd-m-cool: #768290; --hd-m-cyan: #98a2ad;" +
+    " --hd-k-red: #a9b3be; --hd-k-orange: #a0abb6; --hd-k-yellow: #8793a0; --hd-k-green: #98a2ad; --hd-k-blue: #768290;" +
+    " --hd-i-green: #98a2ad; }\n" +
+    ".hd-pic .hit, .hd-pic .focus, .hd-pic .ovl { display: none; }";
+}
+
+function dspBuildSvg(plan, look, colors) {
+  const art = plan.art;
+  const c = DSP_THEME[look];
+  const svg = svgEl("svg", "hd-pic", { width: plan.width, height: plan.height, viewBox: "0 0 " + plan.width + " " + plan.height });
+  const style = svgEl("style");
+  style.textContent = dspPictureCss(look);
+  svg.appendChild(style);
+  svg.appendChild(svgEl("rect", "", { x: 0, y: 0, width: plan.width, height: plan.height, fill: c.bg }));
+  // A frame (air handling unit) stays behind the pipes that run through it.
+  const frames = svgEl("g", "p-symbols");
+  const pipes = svgEl("g", "p-pipes", { fill: "none", "stroke-linejoin": "round" });
+  const symbols = svgEl("g", "p-symbols");
+  const prev = useCustomSymbols(art.customDefs);
+  try {
+    for (const s of art.symbols) {
+      const item = svgBuildSymbol(Object.assign({}, s.cfg, { x: s.x, y: s.y, scale: 1 }), symbolDef(s.cfg.type), art.style);
+      const node = item.node.querySelector(".art");
+      node.setAttribute("transform", "translate(" + s.x + " " + s.y + ") rotate(" + svgNum(s.cfg.rotation) + ") scale(" + (s.cfg.mirror ? -s.scale : s.scale) + " " + s.scale + ")");
+      const g = svgEl("g", "", { "data-id": s.id });
+      g.appendChild(node);
+      (s.frame ? frames : symbols).appendChild(g);
+    }
+  } finally {
+    useCustomSymbols(prev);
+  }
+  svg.appendChild(frames);
+  svg.appendChild(pipes);
+  svg.appendChild(symbols);
+  for (const p of art.probes) {
+    svg.appendChild(svgEl("line", "", { x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, stroke: c.muted, "stroke-width": 2, "stroke-dasharray": "4 3" }));
+    svg.appendChild(svgEl("circle", "", { cx: p.x2, cy: p.y2, r: 4.5, fill: c.muted, stroke: c.bg, "stroke-width": 1.5 }));
+  }
+  for (const b of art.plates) svg.appendChild(svgEl("rect", "", { x: b.x + 0.5, y: b.y + 0.5, width: b.w - 1, height: b.h - 1, rx: 8, fill: c.plate, stroke: c.line }));
+  const color = (p) => colors[p.id] || DSP_MEDIA[p.medium] || c.generic;
+  return { svg, pipes, color };
+}
+
+// Letters inside a symbol (T, P, M ...) stay readable when the symbol is mirrored or upside
+// down: each text turns around the middle of its own box. Needs the drawing in the page.
+function dspUprightTexts(plan, svg) {
+  const cfgs = new Map(plan.art.symbols.map((s) => [s.id, s.cfg]));
+  for (const g of svg.querySelectorAll(".p-symbols > g")) {
+    const cfg = cfgs.get(g.getAttribute("data-id"));
+    const turn = cfg.rotation === 180;
+    if (!cfg.mirror && !turn) continue;
+    for (const node of g.querySelectorAll("text")) {
+      const own = node.getAttribute("transform") || "";
+      const b = node.getBBox();
+      if (own || !(b.width > 0)) continue;
+      const x = b.x + b.width / 2;
+      const y = b.y + b.height / 2;
+      const parts = ["translate(" + svgNum(x) + " " + svgNum(y) + ")"];
+      if (turn) parts.push("rotate(180)");
+      if (cfg.mirror) parts.push("scale(-1 1)");
+      parts.push("translate(" + svgNum(-x) + " " + svgNum(-y) + ")");
+      node.setAttribute("transform", parts.join(" "));
+    }
+  }
+}
+
+// Answers whether a picture point lies on the painted part of a symbol.
+function dspSolidTest(svg, group) {
+  const inv = svg.getScreenCTM().inverse();
+  const list = [];
+  for (const e of group.querySelectorAll("*")) {
+    if (typeof e.isPointInFill !== "function" || e.closest("defs, clipPath, mask, pattern")) continue;
+    const st = getComputedStyle(e);
+    const o = Number(st.opacity);
+    const ctm = e.getScreenCTM();
+    if (!ctm || st.display === "none") continue;
+    list.push({ e, m: inv.multiply(ctm).inverse(), fill: st.fill !== "none" && o * Number(st.fillOpacity) >= 0.5, stroke: st.stroke !== "none" && o * Number(st.strokeOpacity) >= 0.5 });
+  }
+  return (x, y) => list.some((q) => {
+    const p = new DOMPoint(x, y).matrixTransform(q.m);
+    return (q.fill && q.e.isPointInFill(p)) || (q.stroke && q.e.isPointInStroke(p));
+  });
+}
+
+// Runs every pipe end on to the casing of its symbol. The thin connection stub of the
+// drawing is cut out there, so the pipe arrives in full width. A pipe stops where half of
+// its width has met the casing: it never runs over a part of the symbol.
+// Returns { open, cuts }: the open ends and the parts to cut away (dspCut).
+async function dspConnect(plan, svg, pause) {
+  const open = [];
+  const groups = new Map();
+  for (const g of svg.querySelectorAll(".p-symbols > g")) groups.set(g.getAttribute("data-id"), g);
+  const cuts = new Map();
+  const tests = new Map();
+  const symOf = new Map(plan.art.symbols.map((s) => [s.id, s]));
+  for (const p of plan.art.pipes) {
+    if (!(await pause())) return null;
+    p.draw = p.pts.map((q) => q.slice());
+    p.ends.forEach((end, e) => {
+      if (!end || !groups.has(end.sym)) return;
+      const sym = symOf.get(end.sym);
+      if (!tests.has(end.sym)) tests.set(end.sym, dspSolidTest(svg, groups.get(end.sym)));
+      const solid = tests.get(end.sym);
+      const v = p.draw[e ? p.draw.length - 1 : 0];
+      const u = p.draw[e ? p.draw.length - 2 : 1];
+      const len = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1;
+      const along = [(v[0] - u[0]) / len, (v[1] - u[1]) / len];
+      const limit = Math.max(16, 20 * sym.scale);
+      const ways = end.n ? [end.n, along] : [along];
+      const met = (n, z, w) => solid(v[0] + n[0] * z - n[1] * w, v[1] + n[1] * z + n[0] * w);
+      const march = (n, half) => {
+        for (let z = 0; z <= limit; z += 0.5) if (half.every((w) => met(n, z, w))) return z;
+        return -1;
+      };
+      // Full width, unless half of it is already stopped well before that. (On a round
+      // casing the rest follows within a few pixels.)
+      const stop = (n, half) => {
+        for (let z = 0; z <= limit; z += 0.5) {
+          if (half.reduce((c, w) => c + (met(n, z, w) ? 1 : 0), 0) * 2 < half.length) continue;
+          for (let q = z; q <= z + p.width / 2 + 1; q += 0.5) if (half.every((w) => met(n, q, w))) return q;
+          return z;
+        }
+        return -1;
+      };
+      const h = p.width * 0.38;
+      let hit = null;
+      for (const half of [[-h, -h / 2, 0, h / 2, h], [0]]) {
+        for (const n of ways) {
+          const z = stop(n, half);
+          if (z >= 0 && !hit) hit = { n, z, wide: half.length > 1 };
+        }
+        if (hit) break;
+      }
+      if (!hit) {
+        open.push(p.id);
+        return;
+      }
+      if (hit.z <= 0.5 && hit.wide) {
+        v[0] += hit.n[0] * 1.5;
+        v[1] += hit.n[1] * 1.5;
+        end.reach = true;
+        return;
+      }
+      const to = [v[0] + hit.n[0] * (hit.z + 1.5), v[1] + hit.n[1] * (hit.z + 1.5)];
+      if (hit.wide) {
+        const w = p.width / 2 - 0.3;
+        const s = [-hit.n[1] * w, hit.n[0] * w];
+        const a = [v[0] - hit.n[0] * 3, v[1] - hit.n[1] * 3];
+        // On a round casing only the part in front of the curve is cut away.
+        // (A stub that is wide on one side starts at the port itself: cut it off fully.)
+        const sides = [-h, h].map((q) => march(hit.n, [q]));
+        const depth = Math.min(...sides) > 1 ? Math.min(...sides) : hit.z;
+        const b = [v[0] + hit.n[0] * depth, v[1] + hit.n[1] * depth];
+        if (!cuts.has(end.sym)) cuts.set(end.sym, []);
+        cuts.get(end.sym).push([[a[0] + s[0], a[1] + s[1]], [b[0] + s[0], b[1] + s[1]], [b[0] - s[0], b[1] - s[1]], [a[0] - s[0], a[1] - s[1]]]);
+      }
+      if (e) p.draw.push(to);
+      else p.draw.unshift(to);
+      end.reach = true;
+    });
+  }
+  return { open, cuts };
+}
+
+function dspCut(plan, svg, cuts) {
+  const groups = new Map();
+  for (const g of svg.querySelectorAll(".p-symbols > g")) groups.set(g.getAttribute("data-id"), g);
+  let n = 0;
+  for (const [id, list] of cuts) {
+    const clip = svgEl("clipPath", "", { id: "hd-cut-" + n });
+    const poly = (a) => a.map((q, i) => (i ? "L" : "M") + svgNum(q[0]) + " " + svgNum(q[1])).join("") + "Z";
+    clip.appendChild(svgEl("path", "", { "clip-rule": "evenodd", d: "M-9 -9H" + (plan.width + 9) + "V" + (plan.height + 9) + "H-9Z" + list.map(poly).join("") }));
+    svg.insertBefore(clip, svg.firstChild);
+    groups.get(id).setAttribute("clip-path", "url(#hd-cut-" + n + ")");
+    n++;
+  }
+}
+
+// Path of a pipe with its bridges; width, joints and the background gap under a crossing.
+function dspDrawPipes(plan, layer, color, bg) {
+  const num = (v) => svgNum(v);
+  const arcs = plan.art.arcs;
+  const byId = new Map(plan.art.pipes.map((p) => [p.id, p]));
+  const same = (a, b) => Math.abs(a[0] - b[0]) < 1.5 && Math.abs(a[1] - b[1]) < 1.5;
+  for (const p of plan.art.pipes) {
+    let d = "M" + num(p.draw[0][0]) + " " + num(p.draw[0][1]);
+    for (let i = 1; i < p.draw.length; i++) {
+      const a = p.draw[i - 1];
+      const b = p.draw[i];
+      if (a[1] === b[1]) {
+        const dir = b[0] > a[0] ? 1 : -1;
+        const on = arcs.filter((c) => c.bridge && c.over === p.id && c.y === a[1] && (c.x - a[0]) * dir > 0 && (b[0] - c.x) * dir > 0).sort((c, e) => (c.x - e.x) * dir);
+        for (const c of on) d += "L" + num(c.x - dir * c.r) + " " + num(c.y) + "A" + c.r + " " + c.r + " 0 0 " + (dir > 0 ? 1 : 0) + " " + num(c.x + dir * c.r) + " " + num(c.y);
+      }
+      d += "L" + num(b[0]) + " " + num(b[1]);
+    }
+    const path = svgEl("path", "p-pipe", { "data-id": p.id, d, stroke: color(p), "stroke-width": p.width });
+    layer.appendChild(path);
+    if (p.dashed) {
+      path.setAttribute("stroke-dasharray", num(p.width * 1.7) + " " + num(p.width));
+      // A dashed pipe must not end in a gap: its ends at a symbol are solid.
+      p.ends.forEach((end, e) => {
+        if (!end || !end.reach) return;
+        const list = e ? p.draw.slice().reverse() : p.draw;
+        let left = p.width * 2.2;
+        let ds = "M" + num(list[0][0]) + " " + num(list[0][1]);
+        for (let i = 1; i < list.length && left > 0; i++) {
+          const len = Math.hypot(list[i][0] - list[i - 1][0], list[i][1] - list[i - 1][1]) || 1;
+          const t0 = Math.min(1, left / len);
+          ds += "L" + num(list[i - 1][0] + (list[i][0] - list[i - 1][0]) * t0) + " " + num(list[i - 1][1] + (list[i][1] - list[i - 1][1]) * t0);
+          left -= len;
+        }
+        layer.appendChild(svgEl("path", "p-end", { d: ds, stroke: color(p), "stroke-width": p.width }));
+      });
+    }
+    // Two pipes of one colour that meet at their ends get a full corner.
+    for (const v of [p.pts[0], p.pts[p.pts.length - 1]]) {
+      if (plan.art.pipes.some((o) => o !== p && color(o) === color(p) && [o.pts[0], o.pts[o.pts.length - 1]].some((u) => same(u, v)))) {
+        layer.appendChild(svgEl("circle", "", { cx: v[0], cy: v[1], r: p.width / 2, fill: color(p) }));
+      }
+    }
+  }
+  for (const c of arcs) {
+    const p = byId.get(c.over);
+    if (c.bridge) {
+      const at = (deg) => [c.x - c.r * Math.cos((deg * Math.PI) / 180), c.y - c.r * Math.sin((deg * Math.PI) / 180)];
+      const [a, b] = [at(42), at(138)];
+      layer.appendChild(svgEl("path", "", { d: "M" + num(a[0]) + " " + num(a[1]) + "A" + c.r + " " + c.r + " 0 0 1 " + num(b[0]) + " " + num(b[1]), stroke: bg, "stroke-width": c.width + 7 }));
+      layer.appendChild(svgEl("path", "p-arc", { d: "M" + (c.x - c.r - 2) + " " + c.y + "H" + (c.x - c.r) + "A" + c.r + " " + c.r + " 0 0 1 " + (c.x + c.r) + " " + c.y + "H" + (c.x + c.r + 2), stroke: color(p), "stroke-width": c.width }));
+    } else {
+      const w = c.underWidth / 2;
+      layer.appendChild(svgEl("path", "", { d: "M" + (c.x - w) + " " + c.y + "H" + (c.x + w), stroke: bg, "stroke-width": c.width + 6 }));
+      layer.appendChild(svgEl("path", "p-over", { d: "M" + (c.x - w - 3) + " " + c.y + "H" + (c.x + w + 3), stroke: color(p), "stroke-width": c.width }));
+    }
+  }
+}
+
+// Contrast of a pipe's own colour against the picture below which it is reported.
+const DSP_CONTRAST = 2;
+
+// The theme variables of the card with the colours of one picture.
+function dspThemeVars(look) {
+  const c = DSP_THEME[look];
+  return {
+    "--primary-text-color": c.ink, "--secondary-text-color": c.muted, "--disabled-text-color": c.muted, "--divider-color": c.line,
+    "--primary-background-color": c.bg, "--secondary-background-color": c.plate, "--card-background-color": c.bg, "--ha-card-background": c.bg,
+  };
+}
+
+// Resolves the pipes' own colours (names, var()) for one picture. Returns { colors, faint }:
+// faint = ids of the pipes that can hardly be seen on its background.
+function dspColors(plan, host, look) {
+  const colors = {};
+  const faint = [];
+  const probe = document.createElement("span");
+  const vars = dspThemeVars(look);
+  for (const k of Object.keys(vars)) probe.style.setProperty(k, vars[k]);
+  host.appendChild(probe);
+  const ctx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  const light = (fill) => {
+    ctx.fillStyle = DSP_THEME[look].bg;
+    ctx.fillRect(0, 0, 1, 1);
+    ctx.fillStyle = fill;
+    ctx.fillRect(0, 0, 1, 1);
+    const q = Array.from(ctx.getImageData(0, 0, 1, 1).data).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : Math.pow((v / 255 + 0.055) / 1.055, 2.4)));
+    return 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2] + 0.05;
+  };
+  const back = light(DSP_THEME[look].bg);
+  for (const p of plan.art.pipes) {
+    if (!p.color) continue;
+    probe.style.color = "";
+    probe.style.color = p.color;
+    const name = /^var\((--[\w-]+)\)$/.exec(p.color);
+    const c = name && !getComputedStyle(probe).getPropertyValue(name[1]).trim() ? "" : getComputedStyle(probe).color;
+    if (!probe.style.color || !/^(rgb|color|hsl|#|lab|lch|oklab|oklch)/.test(c)) continue;
+    colors[p.id] = c;
+    const own = light(c);
+    if (Math.max(own, back) / Math.min(own, back) < DSP_CONTRAST) faint.push(p.id);
+  }
+  probe.remove();
+  return { colors, faint };
+}
+
+function dspCanvasMeasure() {
+  const ctx = document.createElement("canvas").getContext("2d");
+  return (text, px, bold) => {
+    ctx.font = (bold ? "700 " : "400 ") + px + "px " + DSP_FONT;
+    return ctx.measureText(text).width;
+  };
+}
+
+// Characters that XML does not allow; a drawing with one would not load as a picture.
+const DSP_NOT_XML = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
+
+// Gives the page its turn when the last one is over 20 ms old; false = not wanted any more.
+function dspPause(wanted) {
+  let last = Date.now();
+  return async () => {
+    if (Date.now() - last > 20) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      last = Date.now();
+    }
+    return !wanted || wanted();
+  };
+}
+
+// Draws one picture. Returns { look, url, base64, bytes, width, height }, null when stopped.
+// `ends`: result of dspConnect from the other picture (the geometry is the same).
+async function dspRenderOne(plan, look, host, ends, pause) {
+  const { colors, faint } = dspColors(plan, host, look);
+  const { svg, pipes, color } = dspBuildSvg(plan, look, colors);
+  if (!(await pause())) return null;
+  const box = document.createElement("div");
+  box.setAttribute("aria-hidden", "true");
+  box.style.cssText = "position:fixed;left:-20000px;top:0;width:" + plan.width + "px;height:" + plan.height + "px;pointer-events:none;";
+  const root = box.attachShadow({ mode: "open" });
+  root.appendChild(svg);
+  host.appendChild(box);
+  try {
+    dspUprightTexts(plan, svg);
+    if (!ends) ends = await dspConnect(plan, svg, pause);
+    if (!ends) return null;
+    dspCut(plan, svg, ends.cuts);
+    dspDrawPipes(plan, pipes, color, DSP_THEME[look].bg);
+  } finally {
+    box.remove();
+  }
+  if (!(await pause())) return null;
+  const source = new XMLSerializer().serializeToString(svg).replace(DSP_NOT_XML, "");
+  const img = new Image();
+  await new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = () => reject(new Error("picture"));
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
+  });
+  const canvas = document.createElement("canvas");
+  canvas.width = plan.width;
+  canvas.height = plan.height;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0, plan.width, plan.height);
+  for (const x of plan.art.texts) {
+    ctx.font = (x.bold ? "700 " : "400 ") + x.px + "px " + DSP_FONT;
+    ctx.fillStyle = DSP_THEME[look].muted;
+    ctx.fillText(x.text, x.x, x.y);
+  }
+  const url = canvas.toDataURL("image/png");
+  const base64 = url.slice(url.indexOf(",") + 1);
+  const pad = /=*$/.exec(base64)[0].length;
+  return { look, url, base64, bytes: (base64.length / 4) * 3 - pad, width: plan.width, height: plan.height, faint, ends };
+}
+
+// Both pictures: { dark, light, open }. `wanted`: answers false when the result is not
+// needed any more (then null is returned).
+async function displayRender(plan, host, wanted) {
+  const pause = dspPause(wanted);
+  const dark = await dspRenderOne(plan, "dark", host, null, pause);
+  const light = dark && (await dspRenderOne(plan, "light", host, dark.ends, pause));
+  return light && { dark, light, open: dark.ends.open };
+}
+
+// ---- preview of the live layer ----
+
+const DSP_TONE = { r: "#4CAF50", o: "#4CAF50", f: "#F44336", w: "#FFC107", m: "#039be5", h: "#FB8C00", c: "#1e88e5", d: "#1e88e5", u: "#787878", x: "#787878", z: "#787878", i: "#787878", 0: "#787878" };
+const DSP_GLYPH = { r: "▶", x: "■", f: "!", w: "!", m: "M", u: "?", h: "H", c: "C", d: "D", i: "–", 0: "○", o: "O", z: "Z" };
+
+// Sample live layer over a picture, with the current states.
+function displayPreview(plan, look, states) {
+  const c = DSP_THEME[look];
+  const svg = svgEl("svg", "dsp-live", { viewBox: "0 0 " + plan.width + " " + plan.height, "aria-hidden": "true" });
+  const text = (x, y, px, fill, s, anchor, bold) => svgText("text", "", s, { x, y: svgNum(y + px * 0.35), "font-size": px, "font-weight": bold ? 700 : 400, "font-family": DSP_FONT, fill, "text-anchor": anchor });
+  const mark = (x, y, r, st) => {
+    const g = svgEl("g", "dsp-mark", { "data-state": st });
+    g.appendChild(svgEl("circle", "", { cx: x, cy: y, r, fill: DSP_TONE[st] || c.muted, stroke: c.bg, "stroke-width": 1.5 }));
+    g.appendChild(text(x, y, r * 1.2, st === "w" ? "#1B1B1B" : "#FFFFFF", DSP_GLYPH[st] || "", "middle", true));
+    return g;
+  };
+  for (const s of plan.slots) {
+    const v = displayEval(s, states, plan.decimal);
+    if (s.k === "V") {
+      const px = DISPLAY_FONT[s.size];
+      const y = s.y + DISPLAY_LINE[s.size] / 2 - 1;
+      const lead = v.state === "-" ? 0 : DISPLAY_LEAD;
+      const label = displayWireText(v.text);
+      const node = text(s.align === "l" ? s.x + lead : s.align === "r" ? s.x + s.w : s.x + (s.w + lead) / 2, y, px, c.ink, label, s.align === "l" ? "start" : s.align === "r" ? "end" : "middle", false);
+      svg.appendChild(node);
+      if (lead) {
+        const w = dspCanvasMeasure()(label, px, false);
+        svg.appendChild(mark(s.align === "l" ? s.x + 7 : (s.align === "r" ? s.x + s.w - w : s.x + (s.w + lead - w) / 2) - 11, y, 7, v.state));
+      }
+    } else if (s.k === "M") {
+      if (v.state !== "-") svg.appendChild(mark(s.x, s.y, 12, v.state));
+    } else if (s.k === "P") {
+      svg.appendChild(svgEl("rect", "", { x: s.x, y: s.y, width: s.w, height: 8, rx: 4, fill: c.line, stroke: c.muted }));
+      if (v.text) svg.appendChild(svgEl("rect", "", { x: s.x, y: s.y, width: svgNum((s.w * Number(v.text)) / 100), height: 8, rx: 4, fill: "#0A93D2" }));
+    } else if (s.k === "F") {
+      if (v.state === "r") {
+        const turn = { e: 0, s: 90, w: 180, n: 270 }[s.dir];
+        svg.appendChild(svgEl("path", "dsp-flow", { d: "M9 0L-7 -9V9Z", transform: "translate(" + s.x + " " + s.y + ") rotate(" + turn + ")", fill: "#FFFFFF", stroke: "#1B1B1B", "stroke-width": 2 }));
+      }
+    } else if (s.k === "A") {
+      const on = v.state === "f";
+      const g = svgEl("g", "", { transform: "translate(" + s.x + " " + s.y + ")", fill: on ? "#F44336" : c.muted });
+      g.appendChild(svgEl("path", "", { d: "M0 -11C1.2 -11 2 -10.3 2 -9.3C5.3 -8.4 7.2 -5.6 7.2 -1.8V3L9.6 6.2V7.6H-9.6V6.2L-7.2 3V-1.8C-7.2 -5.6 -5.3 -8.4 -2 -9.3C-2 -10.3 -1.2 -11 0 -11ZM-2.8 9.4A2.8 2.8 0 0 0 2.8 9.4Z" }));
+      svg.appendChild(g);
+      if (on) svg.appendChild(text(s.x + 16, s.y, 18, "#F44336", v.text, "start", true));
+    }
+  }
+  return svg;
+}
+
 // ---- src/render/alarm_ui.js ----
 // Alarm UI: acknowledgement store (browser session), header summary bell and
 // the in-card list of active alarms. All text goes through textContent.
@@ -9470,7 +11154,7 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
   display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 6px 8px;
   border-bottom: 1px solid var(--divider-color, #e0e0e0); background: var(--card-background-color, #fff);
 }
-.st-bar .grp { display: flex; gap: 2px; align-items: center; padding-right: 6px; margin-right: 2px; border-right: 1px solid var(--divider-color, #e0e0e0); }
+.st-bar .grp { display: flex; flex-wrap: wrap; max-width: 100%; gap: 2px; align-items: center; padding-right: 6px; margin-right: 2px; border-right: 1px solid var(--divider-color, #e0e0e0); }
 .st-bar .grp:last-child { border-right: 0; }
 .st-bar .spacer { flex: 1 1 auto; }
 .st-title { font-weight: 700; font-size: 15px; margin-right: 8px; white-space: nowrap; }
@@ -9557,6 +11241,28 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 .io textarea { flex: 1 1 auto; min-height: 200px; font-family: monospace; font-size: 13px; white-space: pre; }
 .io .msg { font-size: 13px; }
 .io .msg.err { color: var(--error-color, #db4437); }
+.ed-copy { position: fixed; left: -9999px; top: 0; width: 10px; height: 10px; opacity: 0; }
+.io-ts-old { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--warning-color, #c76b00); }
+.send .send-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 12px; align-items: start; }
+.send .pair[hidden], .send button[hidden] { display: none; }
+.send-info { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--divider-color, #d0d0d0); font-size: 14px; overflow-wrap: anywhere; }
+.send-info.err { border-color: var(--error-color, #db4437); border-left-width: 5px; }
+.send-info.ok { border-color: var(--success-color, #2e7d32); border-left-width: 5px; }
+.send .msg { overflow-wrap: anywhere; }
+.send .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.send h3 { margin: 4px 0; }
+.send .msg.ok { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--success-color, #2e7d32); border-left-width: 5px; }
+.send-entity { font-weight: 700; user-select: all; -webkit-user-select: all; }
+.send-warns { font-size: 13px; overflow-wrap: anywhere; }
+.send-warns ul { margin: 4px 0 0; padding-left: 18px; }
+.send-warns li { margin: 2px 0; }
+.send-prev { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; }
+.send-fig { margin: 0; min-width: 0; font-size: 12px; color: var(--secondary-text-color, #727272); }
+.send-pic { position: relative; border: 1px solid var(--divider-color, #d0d0d0); border-radius: 6px; overflow: hidden; max-width: var(--send-w); }
+.send-pic img { display: block; width: 100%; height: auto; }
+.send-pic svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.send-prev.full { grid-template-columns: 1fr; overflow-x: auto; }
+.send-prev.full .send-pic { width: var(--send-w); max-width: none; }
 .io-tessera { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
 .io-tessera[hidden] { display: none; }
 .io-ts-budget { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--divider-color, #d0d0d0); background: var(--lovelace-background, rgba(127, 127, 127, 0.08)); font-weight: 500; }
@@ -10210,6 +11916,454 @@ function edBuildProps(S, out) {
   else if (ref.kind === "bell") edBellProps(S, ref, el, out);
 }
 
+// ---- src/editor/send.js ----
+// "Send to display" panel of the drawing editor: name, size, true preview, warnings
+// and the send button. Contract: docs/DISPLAY.md. Nothing is sent before the click;
+// everything goes through hass.callWS.
+
+// The running or last finished sending. Kept outside the panel (like the clipboard), so
+// closing the panel or the studio neither loses the result nor allows a second one meanwhile.
+let ED_SEND_JOB = null;
+const SEND_PATIENCE = 120000; // ms; a lost answer does not block forever
+
+function edSendRunning() {
+  return !!ED_SEND_JOB && !ED_SEND_JOB.done && Date.now() - ED_SEND_JOB.at < SEND_PATIENCE;
+}
+
+// Name of the drawing: no control characters, at most 60 characters, whole emoji only.
+function edSendName(v) {
+  const text = String(v).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/[\ud800-\udfff]/gu, "").trim();
+  const signs = typeof Intl === "object" && Intl.Segmenter ? Array.from(new Intl.Segmenter().segment(text), (s) => s.segment) : Array.from(text);
+  let out = "";
+  let n = 0;
+  for (const s of signs) {
+    n += Array.from(s).length;
+    if (n > DISPLAY_LIMITS.name) break;
+    out += s;
+  }
+  return out.trim();
+}
+
+const SEND_PRESETS = [[1228, 685]];
+
+// Decimal sign of the user's number format.
+function edSendDecimal(hass) {
+  return formatNumber(1.5, 1, numberLocale(hass), false).indexOf(",") >= 0 ? "," : ".";
+}
+
+// Display precision of the entity registry, used where a label sets none.
+function edSendPrecisions(cfg, hass) {
+  const out = {};
+  const reg = hass && hass.entities && typeof hass.entities === "object" ? hass.entities : {};
+  for (const l of cfg.labels) {
+    const e = l.entity && Object.prototype.hasOwnProperty.call(reg, l.entity) ? reg[l.entity] : null;
+    if (e && Number.isInteger(e.display_precision)) out[l.entity] = e.display_precision;
+  }
+  return out;
+}
+
+// Copies text; on plain http (no clipboard API) with a selected, hidden text field.
+function edCopyText(text, root) {
+  const old = () => {
+    const ta = edNode("textarea", "ed-copy");
+    ta.value = text;
+    ta.readOnly = true;
+    root.appendChild(ta);
+    const focus = root.getRootNode ? root.getRootNode().activeElement : null;
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (e) {
+      ok = false;
+    }
+    ta.remove();
+    if (focus && focus.focus) focus.focus();
+    return ok;
+  };
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    return navigator.clipboard.writeText(text).then(() => true, old);
+  }
+  return Promise.resolve(old());
+}
+
+// State of the integration: { ok, code, info, detail }.
+async function edSendCheck(hass) {
+  if (!hass || typeof hass.callWS !== "function") return { ok: false, code: "missing" };
+  if (hass.user && hass.user.is_admin === false) return { ok: false, code: "not_admin" };
+  let info;
+  try {
+    info = await hass.callWS({ type: "hvac_drawer/info" });
+  } catch (e) {
+    const code = e && e.code;
+    if (code === "unknown_command") return { ok: false, code: "missing" };
+    if (code === "unauthorized") return { ok: false, code: "not_admin" };
+    return { ok: false, code: "info_failed", detail: String((e && e.message) || code || "").slice(0, 300) };
+  }
+  const fmt = info && typeof info === "object" ? toNumber(info.fmt) : null;
+  if (fmt === null || fmt < DISPLAY_FMT) return { ok: false, code: "too_old", info };
+  if (fmt > DISPLAY_FMT) return { ok: false, code: "card_old", info };
+  return { ok: true, code: "ok", info };
+}
+
+function edSendWarnNames(cfg, ids, lang) {
+  const out = [];
+  for (const id of ids) {
+    if (id === "-") continue;
+    const s = cfg.symbols.find((x) => x.id === id);
+    const l = cfg.labels.find((x) => x.id === id);
+    const x = cfg.texts.find((q) => q.id === id);
+    const name = s ? s.name || t(lang, "sym." + s.type) : l ? l.entity || (l.prefix + (l.suffix || "")).trim() : x ? "„" + x.text.slice(0, 24) + "”" : id;
+    if (name.indexOf("sym.") === 0) out.push(id);
+    else out.push(name);
+  }
+  return out.slice(0, 6).join(", ") + (out.length > 6 ? " …" : "");
+}
+
+class EdSendPanel {
+  constructor(studio) {
+    this.s = studio;
+    this.lang = studio.lang;
+    this.cfg = normalizeConfig(studio.doc || {}).config;
+    this.name = edSendName(this.cfg.title || "") || "HVAC";
+    this.size = SEND_PRESETS[0].slice();
+    this.custom = false;
+    this.check = null;
+    this.pics = null;
+    this.plan = null;
+    this.turn = 0;
+    this._build();
+  }
+
+  t(key, params) {
+    return t(this.lang, "ed.send." + key, params);
+  }
+
+  _build() {
+    const el = (this.el = edNode("div", "io send"));
+    el.id = "ed-send-panel";
+    el.setAttribute("role", "region");
+    el.setAttribute("aria-label", this.t("title"));
+    el.appendChild(edNode("h3", "", this.t("title")));
+    el.appendChild(edNode("div", "ed-muted", this.t("intro")));
+    this.infoEl = edNode("div", "send-info", this.t("checking"));
+    this.infoEl.setAttribute("role", "status");
+    el.appendChild(this.infoEl);
+    const row = edNode("div", "send-fields");
+    const nameF = edTextField(this.t("name"), this.name, (v) => {
+      const ok = this._setName(v);
+      this.nameEl.value = this.name;
+      return ok;
+    }, { key: "send.name" });
+    this.nameEl = nameF.querySelector("input");
+    this.nameEl.addEventListener("input", () => this._setName(this.nameEl.value));
+    row.appendChild(nameF);
+    const opts = SEND_PRESETS.map((p) => [p.join("x"), p.join(" × ") + " px"]).concat([["custom", this.t("size_custom")]]);
+    const sizeF = edSelectField(this.t("size"), SEND_PRESETS[0].join("x"), opts, (v) => {
+      this.custom = v === "custom";
+      this.customEl.hidden = !this.custom;
+      if (!this.custom) this._setSize(v.split("x").map(Number));
+    }, "send.size", this.t("size_hint"));
+    row.appendChild(sizeF);
+    this.sizeSel = sizeF.querySelector("select");
+    this.customEl = edNode("div", "pair");
+    this.customEl.hidden = true;
+    const num = (i, key) => {
+      const f = edTextField(this.t(key), this.size[i], (v) => {
+        const n = toNumber(v);
+        const next = this.size.slice();
+        next[i] = n === null ? 0 : Math.round(n);
+        return this._setSize(next, i);
+      }, { type: "number", key: "send." + key, step: "1" });
+      const input = f.querySelector("input");
+      // Redraw shortly after typing stops, without waiting for the field to be left.
+      input.addEventListener("input", () => {
+        clearTimeout(this.typing);
+        this.typing = setTimeout(() => {
+          if (!this.closed && input.value !== "") input.dispatchEvent(new Event("change"));
+        }, 400);
+      });
+      input.min = DISPLAY_LIMITS.min;
+      input.max = DISPLAY_LIMITS.max;
+      this.customEl.appendChild(f);
+      return input;
+    };
+    this.numEls = [num(0, "width"), num(1, "height")];
+    row.appendChild(this.customEl);
+    el.appendChild(row);
+    this.slugEl = edNode("div", "ed-muted send-slug");
+    el.appendChild(this.slugEl);
+    const btns = edNode("div", "row");
+    const mk = (label, fn, cls) => {
+      const b = edNode("button", "ed-btn" + (cls ? " " + cls : ""), label);
+      b.type = "button";
+      b.addEventListener("click", fn);
+      btns.appendChild(b);
+      return b;
+    };
+    this.sendBtn = mk(this.t("send"), () => this._send(), "primary send-go");
+    this.retryBtn = mk(this.t("retry"), () => this._check(), "send-retry");
+    this.retryBtn.hidden = true;
+    mk(t(this.lang, "ed.io.close"), () => this.s._closeIo());
+    el.appendChild(btns);
+    this.msgEl = edNode("div", "msg");
+    this.msgEl.setAttribute("role", "status");
+    el.appendChild(this.msgEl);
+    this.warnEl = edNode("div", "send-warns");
+    el.appendChild(this.warnEl);
+    const head = edNode("div", "row");
+    head.appendChild(edNode("b", "", this.t("preview")));
+    head.appendChild(edCheckField(this.t("full_size"), false, (v) => this.prevEl.classList.toggle("full", v), "send.full"));
+    el.appendChild(head);
+    this.prevEl = edNode("div", "send-prev");
+    el.appendChild(this.prevEl);
+    el.appendChild(edNode("div", "ed-muted", this.t("preview_note")));
+    this._setName(this.name);
+  }
+
+  start() {
+    this.nameEl.focus();
+    this._check();
+    this._showJob();
+    return this._draw();
+  }
+
+  stop() {
+    clearTimeout(this.typing);
+    this.turn++;
+    this.closed = true;
+  }
+
+  _known() {
+    const list = this.check && this.check.info && Array.isArray(this.check.info.schematics) ? this.check.info.schematics : [];
+    return list.filter((x) => x && typeof x === "object");
+  }
+
+  _setName(v) {
+    this.name = edSendName(v);
+    this.slug = displaySlug(this.name);
+    this._sync();
+    return this.name.length > 0;
+  }
+
+  _setSize(size, field) {
+    clearTimeout(this.typing);
+    // Leaving the field commits the same size again: no redraw, or the click on "Send" is lost.
+    if (size[0] === this.size[0] && size[1] === this.size[1]) return field === undefined || (size[field] >= DISPLAY_LIMITS.min && size[field] <= DISPLAY_LIMITS.max);
+    this.size = size;
+    const bad = size.map((n) => !(n >= DISPLAY_LIMITS.min && n <= DISPLAY_LIMITS.max));
+    this.sizeOk = !bad[0] && !bad[1];
+    this.numEls.forEach((n, i) => {
+      n.value = String(size[i]);
+      n.setAttribute("aria-invalid", bad[i] ? "true" : "false");
+    });
+    this._say("");
+    this._draw();
+    return field === undefined ? true : !bad[field];
+  }
+
+  _say(text, err) {
+    this.msgEl.textContent = text;
+    this.msgEl.className = "msg" + (err ? " err" : "");
+  }
+
+  // Reason why sending is not possible now (i18n key), or null.
+  _block() {
+    if (!this.check) return "checking";
+    if (!this.check.ok) return this.check.code;
+    if (!this.name) return "no_name";
+    if (this.sizeOk === false) return "bad_size";
+    const known = this._known();
+    if (known.length >= DISPLAY_LIMITS.drawings && !known.some((x) => x.slug === this.slug)) return "full";
+    if (this.failed) return this.failed;
+    if (!this.pics || !this.plan) return "drawing";
+    if (this.pics.dark.bytes > DISPLAY_LIMITS.png || this.pics.light.bytes > DISPLAY_LIMITS.png) return "png_big";
+    return null;
+  }
+
+  _sync() {
+    if (!this.sendBtn) return;
+    const why = this._block();
+    this.sendBtn.disabled = !!why || edSendRunning();
+    const p = { min: DISPLAY_LIMITS.min, max: DISPLAY_LIMITS.max, n: DISPLAY_LIMITS.drawings, version: (this.check && this.check.info && String(this.check.info.version || "?").slice(0, 20)) || "?", detail: (this.check && this.check.detail) || "" };
+    if (why === "too_long") Object.assign(p, { bytes: this.failedWith.bytes, max: this.failedWith.max });
+    const wait = why === "checking" || why === "drawing";
+    this.infoEl.textContent = this.t(why || "ready", p);
+    this.infoEl.className = "send-info" + (why && !wait ? " err" : why ? "" : " ok");
+    this.infoEl.setAttribute("data-code", why || "ready");
+    this.retryBtn.hidden = !(this.check && !this.check.ok);
+    const old = this._known().find((x) => x.slug === this.slug);
+    this.slugEl.textContent = this.t("slug", { slug: this.slug }) + " " + (old ? this.t("overwrite", { name: String(old.name || old.slug).slice(0, 60) }) : this.check && this.check.ok ? this.t("new") : "");
+  }
+
+  async _check() {
+    this.check = null;
+    this._sync();
+    const r = await edSendCheck(this.s.hass);
+    if (this.closed) return;
+    this.check = r;
+    // The first picture is drawn while the integration answers: again if it takes fewer elements.
+    if (this._maxSlots() !== this.drawnFor && this.sizeOk !== false) this._draw();
+    this._sync();
+  }
+
+  _maxSlots() {
+    const n = this.check && this.check.ok ? toNumber(this.check.info.max_slots) : null;
+    return n === null ? DISPLAY_LIMITS.slots : clamp(Math.floor(n), 1, DISPLAY_LIMITS.slots);
+  }
+
+  async _draw() {
+    const turn = ++this.turn;
+    this.pics = null;
+    this.plan = null;
+    this.failed = null;
+    this.prevEl.textContent = "";
+    this.warnEl.textContent = "";
+    this._sync();
+    if (this.sizeOk === false) return;
+    const hass = this.s.hass;
+    const wanted = () => turn === this.turn && !this.closed;
+    this.drawnFor = this._maxSlots();
+    try {
+      const plan = await displayCompileSliced(this.cfg, {
+        width: this.size[0], height: this.size[1], decimal: edSendDecimal(hass), states: (hass && hass.states) || {},
+        precisions: edSendPrecisions(this.cfg, hass), measure: dspCanvasMeasure(), maxSlots: this.drawnFor,
+      }, dspPause(wanted));
+      if (!plan || !wanted()) return;
+      if (!plan.ok) {
+        const why = plan.warnings.find((w) => w.code === "too_many_bytes");
+        this.failed = why ? "too_long" : "empty";
+        this.failedWith = why;
+        this._sync();
+        return;
+      }
+      const pics = await displayRender(plan, this.el, wanted);
+      if (!pics || !wanted()) return;
+      this.plan = plan;
+      this.pics = pics;
+      this._showPreview();
+      this._showWarnings();
+    } catch (e) {
+      if (!wanted()) return;
+      this.failed = "draw_failed";
+    }
+    this._sync();
+  }
+
+  _showPreview() {
+    const states = (this.s.hass && this.s.hass.states) || {};
+    for (const look of ["dark", "light"]) {
+      const pic = this.pics[look];
+      const fig = edNode("figure", "send-fig");
+      fig.setAttribute("data-look", look);
+      const box = edNode("div", "send-pic");
+      box.style.setProperty("--send-w", pic.width + "px");
+      const img = edNode("img");
+      img.alt = this.t("alt_" + look);
+      img.width = pic.width;
+      img.height = pic.height;
+      img.src = pic.url;
+      box.appendChild(img);
+      box.appendChild(displayPreview(this.plan, look, states));
+      fig.appendChild(box);
+      fig.appendChild(edNode("figcaption", "", this.t(look) + " · " + pic.width + " × " + pic.height + " px · " + Math.ceil(pic.bytes / 1024) + " KiB"));
+      this.prevEl.appendChild(fig);
+    }
+  }
+
+  _showWarnings() {
+    const list = this.plan.warnings.slice();
+    for (const look of ["dark", "light"]) {
+      const ids = this.pics[look].faint;
+      if (ids.length) list.push({ code: "faint_" + look, count: ids.length, ids });
+    }
+    if (this.pics.open.length) list.push({ code: "pipe_open", count: this.pics.open.length, ids: this.pics.open });
+    this.warnEl.appendChild(edNode("div", "send-sum", this.t("summary", { slots: this.plan.slots.length, taps: this.plan.taps.length, bytes: this.plan.bytes, max: DISPLAY_MAX_BYTES })));
+    if (!list.length) {
+      this.warnEl.appendChild(edNode("div", "ed-muted", this.t("no_warnings")));
+      return;
+    }
+    this.warnEl.appendChild(edNode("b", "", this.t("warnings", { n: list.length })));
+    const ul = edNode("ul");
+    for (const w of list) {
+      const names = edSendWarnNames(this.cfg, w.ids, this.lang);
+      const li = edNode("li", "", this.t("w_" + w.code, w) + (names ? " (" + names + ")" : ""));
+      li.setAttribute("data-code", w.code);
+      ul.appendChild(li);
+    }
+    this.warnEl.appendChild(ul);
+  }
+
+  async _send() {
+    if (edSendRunning() || this._block()) return;
+    const hass = this.s.hass;
+    const { plan, pics } = this;
+    const job = (ED_SEND_JOB = { name: this.name, bytes: plan.bytes, at: Date.now(), done: false, res: null, err: null });
+    this._sync();
+    this._showJob();
+    try {
+      job.res = await hass.callWS({
+        type: "hvac_drawer/publish", fmt: DISPLAY_FMT, slug: this.slug, name: this.name, width: plan.width, height: plan.height,
+        decimal: plan.decimal, png_dark: pics.dark.base64, png_light: pics.light.base64, slots: plan.slots, taps: plan.taps,
+      });
+    } catch (e) {
+      job.err = e || {};
+    }
+    job.done = true;
+    if (job.tell) job.tell();
+  }
+
+  // Shows the running or the not yet seen finished sending, also one started before reopening.
+  _showJob() {
+    const job = ED_SEND_JOB;
+    if (!job) return;
+    if (!job.done) {
+      if (edSendRunning()) this._say(this.t("sending", { name: job.name }));
+      job.tell = () => {
+        if (!this.closed && ED_SEND_JOB === job) this._showJob();
+      };
+      return;
+    }
+    ED_SEND_JOB = null;
+    this._showResult(job);
+  }
+
+  async _showResult(job) {
+    const { res, err } = job;
+    if (err) {
+      const code = ["invalid_format", "too_big", "bad_picture", "unauthorized", "unknown_command"].indexOf(err.code) >= 0 ? err.code : "other";
+      const detail = String(err.message || err.code || "").slice(0, 400);
+      this._say(job.name + ": " + this.t("err_" + code) + (detail ? " " + this.t("detail", { detail }) : ""), true);
+      this._sync();
+      return;
+    }
+    const entity = res && typeof res.entity_id === "string" ? res.entity_id : "";
+    if (!entity) {
+      this._say(this.t("err_other"), true);
+      this._sync();
+      return;
+    }
+    this._say("");
+    this.msgEl.classList.add("ok");
+    this.msgEl.appendChild(edNode("div", "", this.t("done", { name: job.name, bytes: toNumber(res.bytes) || job.bytes, max: toNumber(res.max_bytes) || DISPLAY_MAX_BYTES })));
+    const line = edNode("div", "row");
+    line.appendChild(edNode("span", "", this.t("choose")));
+    line.appendChild(edNode("code", "send-entity", entity));
+    const copy = edNode("button", "ed-btn", this.t("copy_entity"));
+    copy.type = "button";
+    copy.addEventListener("click", () => edCopyText(entity, this.el).then((ok) => {
+      copy.textContent = ok ? t(this.lang, "ed.io.copied") : this.t("copy_entity");
+    }));
+    line.appendChild(copy);
+    this.msgEl.appendChild(line);
+    this._sync();
+    const check = await edSendCheck(this.s.hass);
+    if (this.closed) return;
+    this.check = check;
+    this._sync();
+  }
+}
+
 // ---- src/editor/studio.js ----
 // Full-screen drawing studio (M3). Opened by the card editor; works on a copy
 // of the raw configuration and hands it back on "Done". It never calls a
@@ -10241,7 +12395,8 @@ const ED_ICONS = {
   pal: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   props: "M4 6h16M4 12h16M4 18h10",
   help: "M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01M12 22a10 10 0 110-20 10 10 0 010 20z",
-  io: "M12 3v12M7 10l5 5 5-5M4 21h16"
+  io: "M12 3v12M7 10l5 5 5-5M4 21h16",
+  send: "M3 4h18v12H3zM9 20h6M12 16v4M12 13V7M9 10l3-3 3 3"
 };
 
 function edIcon(name) {
@@ -10422,6 +12577,8 @@ class EdStudio {
     }
     const wasNative = this._native;
     const opener = this._opener;
+    if (this.sendPanel) this.sendPanel.stop();
+    this.sendPanel = null;
     this.io = null;
     this.help = null;
     this.shell = null;
@@ -10528,6 +12685,11 @@ class EdStudio {
     this.b.io.setAttribute("aria-expanded", "false");
     this.b.io.setAttribute("aria-controls", "ed-io-panel");
     g5.appendChild(this.b.io);
+    this.b.send = this._btn("send", t(L, "ed.send.title"), () => this._openSend());
+    this.b.send.setAttribute("data-act", "send");
+    this.b.send.setAttribute("aria-expanded", "false");
+    this.b.send.setAttribute("aria-controls", "ed-send-panel");
+    g5.appendChild(this.b.send);
     const tplSel = edNode("select", "ed-tpl-sel");
     tplSel.title = t(L, "ed.templates");
     tplSel.setAttribute("aria-label", t(L, "ed.templates"));
@@ -11663,6 +13825,7 @@ class EdStudio {
   // ---- import / export ----
 
   _openIo() {
+    if (this.sendPanel) this._closeIo();
     if (this.io) return;
     if (this.help) this._closeHelp(false);
     const L = this.lang;
@@ -11789,6 +13952,12 @@ class EdStudio {
     const noteEl = edNode("div", "ed-muted", t(L, "ed.io.note"));
     const renderTesseraPanel = (res) => {
       while (tsBox.firstChild) tsBox.removeChild(tsBox.firstChild);
+      const oldEl = edNode("div", "io-ts-old", t(L, "ed.tessera.old_method"));
+      const toSend = edNode("button", "ed-btn", t(L, "ed.send.title"));
+      toSend.type = "button";
+      toSend.addEventListener("click", () => this._openSend());
+      oldEl.appendChild(toSend);
+      tsBox.appendChild(oldEl);
       const bEl = edNode(
         "div",
         "io-ts-budget" + (res.bytes.fits ? "" : " over"),
@@ -11833,6 +14002,7 @@ class EdStudio {
       if (fileBtn) fileBtn.disabled = isTs;
       if (importBtn) importBtn.disabled = isTs;
       noteEl.textContent = t(L, isTs ? "ed.tessera.note" : "ed.io.note");
+      copyBtn.textContent = t(L, isTs ? "ed.tessera.copy_all" : "ed.io.copy");
       if (isTs) {
         lastTessera = edExportTessera(this.doc);
         // One chunk per line: each line is one item of the Tessera "schema" text list.
@@ -11846,14 +14016,16 @@ class EdStudio {
     };
     fmtSel.addEventListener("change", exportNow);
     mk(t(L, "ed.io.export"), exportNow);
-    mk(t(L, "ed.io.copy"), () => {
+    const copyBtn = mk(t(L, "ed.io.copy"), () => {
       if (!ta.value) exportNow();
-      const done = () => say(t(L, "ed.io.copied"), false);
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        navigator.clipboard.writeText(ta.value).then(done, () => {
+      // The whole text in one piece, also without the clipboard API (plain http).
+      edCopyText(ta.value, io).then((ok) => {
+        if (ok) say(t(L, "ed.io.copied"), false);
+        else {
           ta.select();
-        });
-      } else ta.select();
+          say(t(L, "ed.io.copy_manual"), true);
+        }
+      });
     });
     mk(t(L, "ed.io.download"), () => {
       if (!ta.value) exportNow();
@@ -11919,11 +14091,26 @@ class EdStudio {
     ta.focus();
   }
 
+  // ---- send to display ----
+
+  _openSend() {
+    if (this.sendPanel) return;
+    if (this.help) this._closeHelp(false);
+    if (this.io) this._closeIo();
+    this.sendPanel = new EdSendPanel(this);
+    this.io = this.sendPanel.el;
+    this.main.appendChild(this.io);
+    if (this.b && this.b.send) this.b.send.setAttribute("aria-expanded", "true");
+    this.sendPanel.start();
+  }
+
   _closeIo() {
     if (!this.io) return;
     this.io.parentNode.removeChild(this.io);
     this.io = null;
-    if (this.b && this.b.io) this.b.io.setAttribute("aria-expanded", "false");
+    if (this.sendPanel) this.sendPanel.stop();
+    this.sendPanel = null;
+    for (const k of ["io", "send"]) if (this.b && this.b[k]) this.b[k].setAttribute("aria-expanded", "false");
     this.view.focus();
   }
 }

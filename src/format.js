@@ -74,7 +74,10 @@ function formatCall(fn, ctx, stateObj, arg) {
   }
 }
 
-function formatLabel(label, stateObj, hass, lang) {
+// Text of a label. num(raw, precision) formats a number; stateText() and
+// attrText(attribute) return the formatter's own text or null (then the raw
+// value is used). Shared by the card and the display export.
+function formatLabelWith(label, stateObj, num, stateText, attrText) {
   if (!stateObj || typeof stateObj !== "object") return "?";
   if (stateObj.state === "unavailable" || stateObj.state === "unknown") return "—";
   const prefix = (label && label.prefix) || "";
@@ -83,22 +86,32 @@ function formatLabel(label, stateObj, hass, lang) {
   const raw = attr ? attrs[attr] : stateObj.state;
   const precision = label ? label.precision : null;
   const suffix = label && typeof label.suffix === "string" ? label.suffix : null;
-  const grouping = !(hass && hass.locale && hass.locale.number_format === "none");
   let text;
   if (precision !== null && precision !== undefined && toNumber(raw) !== null) {
     const unit = suffix !== null ? suffix : attr ? "" : attrs.unit_of_measurement;
-    text = formatNumber(raw, precision, numberLocale(hass), grouping);
+    text = num(raw, precision);
     if (unit) text += " " + unit;
   } else if (attr) {
-    text = formatCall(hass && hass.formatEntityAttributeValue, hass, stateObj, attr);
+    text = attrText(attr, raw);
     if (text === null) text = raw === undefined || raw === null ? "?" : formatPlain(raw);
     if (suffix) text += " " + suffix;
   } else {
-    text = formatCall(hass && hass.formatEntityState, hass, stateObj);
+    text = stateText();
     if (text === null) {
       const unit = suffix !== null ? suffix : attrs.unit_of_measurement;
       text = String(stateObj.state) + (unit ? " " + unit : "");
     }
   }
   return prefix + text;
+}
+
+function formatLabel(label, stateObj, hass, lang) {
+  const grouping = !(hass && hass.locale && hass.locale.number_format === "none");
+  return formatLabelWith(
+    label,
+    stateObj,
+    (raw, precision) => formatNumber(raw, precision, numberLocale(hass), grouping),
+    () => formatCall(hass && hass.formatEntityState, hass, stateObj),
+    (attr) => formatCall(hass && hass.formatEntityAttributeValue, hass, stateObj, attr)
+  );
 }

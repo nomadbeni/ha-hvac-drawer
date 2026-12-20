@@ -14,6 +14,11 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 - A rajzszerkesztő eszköztárának gombcsoportjai keskeny képernyőn több sorba törnek.
 
 ### Javítva
+- **Küldés a kijelzőre: a kép jobban követi a kártyát** (kijelzős próba visszajelzése, a `v1.7.0-beta.1` után):
+  - két csőből álló saroknál vagy elágazásnál nem készül felesleges csőszakasz a közeli szimbólumig, és a csatlakozási pontnál forduló cső nem ferdül el;
+  - a szimbólumok rögzített színei (pl. a hőcserélő piros és kék sarka, az érzékelő gyűrűje) megmaradnak; csak az állapot szerint színeződő rész semleges azoknál, amelyeknek állapotuk van;
+  - a csövek vastagsága a kártyáéval arányos (eddig 25%-kal vastagabb volt);
+  - az értékek mögött nincs doboz, csak ha az érték szabad hely híján rajzelemre kerül.
 - **`modern` stílus, három szelep (`valve_2way_motor`, `valve_3way_mix`, `valve_bypass`):** a rajz tengelye 3–4 egységgel a csatlakozási pontok mellett futott, ezért a cső nem a karima közepén érkezett. A tengely most a csatlakozási pontok vonalában van; a méret és a csatlakozási pontok nem változtak. A `modern` galériaképek újragenerálva.
 
 ## [1.6.0] – 2026-12-18

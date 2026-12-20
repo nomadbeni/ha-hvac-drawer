@@ -1967,6 +1967,19 @@ def test_send_pictures(browser):
     check(col["px"]["ink"] == [[218, 218, 218], [27, 27, 27]], name + ": text colour of each picture: %s" % col["px"]["ink"])
     check(col["px"]["own"] == [[255, 0, 170], [255, 0, 170]] and col["px"]["none"][0] != [26, 26, 26], name + ": other variables: %s" % col["px"])
     check(col["dark"] == ["black"] and col["light"] == ["white"], name + ": low contrast is reported: %s %s" % (col["dark"], col["light"]))
+    # Like on the card: fixed colours stay, a pipe that turns at the port stays upright.
+    like = page.evaluate("""async () => {
+      const { plan, at } = await draw({ options: { symbol_style: 'modern' },
+        symbols: [{ id: 'hx', type: 'plate_heat_exchanger', x: 330, y: 135 }, { id: 'live', type: 'plate_heat_exchanger', x: 430, y: 135, entity: 'switch.hx' }, { id: 'k', type: 'fireplace_water', x: 80, y: 120 }],
+        pipes: [{ id: 'a', medium: 'return', points: [[120, 130], [120, 160]] }, { id: 'b', medium: 'return', points: [[310, 160], [120, 160]] }] });
+      const px = (id, x, y) => { const s = plan.art.symbols.find((q) => q.id === id); return at.dark(s.x + x * plan.scale, s.y + y * plan.scale); };
+      const a = plan.art.pipes[0].draw, b = plan.art.pipes[1].draw;
+      return { hot: px('hx', -10.5, -26), cool: px('hx', 10.5, 26), bar: px('hx', 0, 0), liveHot: px('live', -10.5, -26), liveBar: px('live', 0, 0),
+        upright: a[a.length - 1][0] === a[a.length - 2][0], corner: b[b.length - 1][0] === a[a.length - 1][0] };
+    }""")
+    check(like["hot"][0] > like["hot"][2] + 80 and like["cool"][2] > like["cool"][0] + 80 and like["bar"][1] > like["bar"][0] + 60, name + ": fixed colours of a symbol stay: %s" % like)
+    check(like["liveHot"][0] > like["liveHot"][2] + 80 and max(like["liveBar"]) - min(like["liveBar"]) < 40, name + ": only the state-coloured part is neutral: %s" % like)
+    check(like["upright"] and like["corner"], name + ": pipe turns at the port without a slant or an extra piece: %s" % like)
     # Text of an own symbol stays inside it, whatever its anchor, and control characters do no harm.
     own = page.evaluate("""async () => {
       const res = { out: [], upright: 0 };

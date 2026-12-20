@@ -8788,6 +8788,23 @@ function dspFromSymbol(s, q) {
   return Math.hypot(Math.max(0, x), Math.max(0, y));
 }
 
+// Whether a point of the drawing lies on the line of a pipe.
+function dspOnPipe(p, q) {
+  for (let i = 1; i < p.points.length; i++) {
+    const a = p.points[i - 1];
+    const dx = p.points[i][0] - a[0];
+    const dy = p.points[i][1] - a[1];
+    const at = clamp(((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    if (Math.hypot(a[0] + dx * at - q[0], a[1] + dy * at - q[1]) < 1.5) return true;
+  }
+  return false;
+}
+
+// Whether the look of a symbol can change (it has a state mark on the display).
+function dspHasLook(e) {
+  return e.state_rules.length > 0 || !!e.manual || !!e.alarm || (!!e.entity && DISPLAY_LOOK_DOMAINS.indexOf(ruleDomain(e.entity)) >= 0);
+}
+
 function dspMeasure(text, px, bold) {
   let n = 0;
   for (const ch of String(text)) n += /[iljt.,:;|' ]/.test(ch) ? 0.3 : /[mwMW@%—]/.test(ch) ? 0.9 : 0.57;
@@ -8973,6 +8990,8 @@ function* dspCompile(cfg, opts) {
         }
       }
       if (best) return { sym: best.sym, n: best.n };
+      // A corner or a branch made of two pipes belongs to the pipes, not to a symbol nearby.
+      if (cfg.pipes.some((o) => o !== p && dspOnPipe(o, q))) return null;
       for (const s of syms) {
         const d = s.frame ? Infinity : dspFromSymbol(s.cfg, q);
         if (d <= 10 && (!best || d < best.d)) best = { d, sym: s.id };
@@ -8985,8 +9004,8 @@ function* dspCompile(cfg, opts) {
   const segs = [];
   for (const p of pipes) for (let i = 1; i < p.pts.length; i++) segs.push({ p, i, a: p.pts[i - 1], b: p.pts[i], hz: p.pts[i - 1][1] === p.pts[i][1], vt: p.pts[i - 1][0] === p.pts[i][0] });
   yield;
-  // Pipes are drawn strong, but neighbours stay apart.
-  let f = 1.25;
+  // Pipes are as wide as on the card, but neighbours stay apart.
+  let f = 1;
   for (const s of segs) {
     yield;
     for (const o of segs) {
@@ -9091,9 +9110,7 @@ function* dspCompile(cfg, opts) {
   for (const s of syms) {
     yield;
     const e = s.cfg;
-    const rules = e.state_rules.length > 0;
-    const look = !!e.entity && DISPLAY_LOOK_DOMAINS.indexOf(ruleDomain(e.entity)) >= 0;
-    if (!rules && !look && !e.manual && !e.alarm) {
+    if (!dspHasLook(e)) {
       if (e.entity && !cfg.labels.some((l) => l.entity === e.entity)) noMark.push(e.id);
     } else {
       const b = s.box;
@@ -9187,7 +9204,8 @@ function* dspCompile(cfg, opts) {
   const plates = [];
   const values = [];
   for (const g of chosen.groups) {
-    if (g.plate) plates.push({ x: Math.round(g.box.x0), y: Math.round(g.box.y0), w: Math.round(g.box.x1 - g.box.x0), h: Math.round(g.box.y1 - g.box.y0) });
+    // As on the card, a value has no box; only one that had to go over something gets it.
+    if (g.plate && chosen.over.indexOf(g) >= 0) plates.push({ x: Math.round(g.box.x0), y: Math.round(g.box.y0), w: Math.round(g.box.x1 - g.box.x0), h: Math.round(g.box.y1 - g.box.y0) });
     let y = g.box.y0 + g.pad[1];
     for (const row of g.rows) {
       const free = g.w - row.w;
@@ -9326,7 +9344,7 @@ function* dspCompile(cfg, opts) {
   return {
     ok: true, width: W, height: H, decimal, scale: k, slots, slotIds: all.map((e) => e.id), taps, bytes: worst, warnings,
     art: {
-      symbols: syms.map((s) => ({ id: s.id, cfg: s.cfg, x: s.x, y: s.y, scale: s.scale, box: s.box, frame: s.frame })),
+      symbols: syms.map((s) => ({ id: s.id, cfg: s.cfg, x: s.x, y: s.y, scale: s.scale, box: s.box, frame: s.frame, live: dspHasLook(s.cfg) })),
       pipes: pipes.map((p) => ({ id: p.id, pts: p.pts, ends: p.ends, medium: p.medium, color: p.color, dashed: p.dashed, width: p.width })),
       arcs, probes, plates, texts, style: cfg.options.symbol_style, customDefs: cfg.customDefs,
     },
@@ -10289,17 +10307,16 @@ const DSP_MEDIA = {
 };
 const DSP_FONT = "Roboto, \"Noto Sans\", Arial, sans-serif";
 
-// Styles of the picture: the card's own variables with the display's colours. The state
-// colour and every colour that could be read as a state are neutral.
+// Styles of the picture: the card's own variables with the display's colours, so fixed
+// colours are those of the card. Only the state-coloured part of a symbol whose look can
+// change is neutral: its state is shown by the live mark.
 function dspPictureCss(look) {
   const c = DSP_THEME[look];
   const m = /:host \{([\s\S]*?)\n\}/.exec(CARD_CSS);
   return ".hd-pic {" + (m ? m[1].replace(/\/\*[\s\S]*?\*\//g, "") : "") +
     "\n--primary-text-color: " + c.ink + "; --secondary-text-color: #98a2ad; --card-background-color: " + c.bg + ";" +
-    " --hd-act: #98a2ad; --hd-stub: " + c.stub + "; color: #98a2ad;" +
-    " --hd-m-hot: #a9b3be; --hd-m-warm: #98a3af; --hd-m-amber: #8793a0; --hd-m-cool: #768290; --hd-m-cyan: #98a2ad;" +
-    " --hd-k-red: #a9b3be; --hd-k-orange: #a0abb6; --hd-k-yellow: #8793a0; --hd-k-green: #98a2ad; --hd-k-blue: #768290;" +
-    " --hd-i-green: #98a2ad; }\n" +
+    " --hd-stub: " + c.stub + "; color: " + c.ink + "; }\n" +
+    ".hd-pic .p-live { --hd-act: #98a2ad; color: #98a2ad; }\n" +
     ".hd-pic .hit, .hd-pic .focus, .hd-pic .ovl { display: none; }";
 }
 
@@ -10321,7 +10338,7 @@ function dspBuildSvg(plan, look, colors) {
       const item = svgBuildSymbol(Object.assign({}, s.cfg, { x: s.x, y: s.y, scale: 1 }), symbolDef(s.cfg.type), art.style);
       const node = item.node.querySelector(".art");
       node.setAttribute("transform", "translate(" + s.x + " " + s.y + ") rotate(" + svgNum(s.cfg.rotation) + ") scale(" + (s.cfg.mirror ? -s.scale : s.scale) + " " + s.scale + ")");
-      const g = svgEl("g", "", { "data-id": s.id });
+      const g = svgEl("g", s.live ? "p-live" : "", { "data-id": s.id });
       g.appendChild(node);
       (s.frame ? frames : symbols).appendChild(g);
     }
@@ -10432,6 +10449,14 @@ async function dspConnect(plan, svg, pause) {
       }
       if (!hit) {
         open.push(p.id);
+        return;
+      }
+      if (hit.z <= 0.5 && hit.wide && hit.n[0] * along[0] + hit.n[1] * along[1] < 0.9) {
+        // The pipe turns at the port: moving its end would slant the last run.
+        const to = [v[0] + hit.n[0] * 1.5, v[1] + hit.n[1] * 1.5];
+        if (e) p.draw.push(to);
+        else p.draw.unshift(to);
+        end.reach = true;
         return;
       }
       if (hit.z <= 0.5 && hit.wide) {

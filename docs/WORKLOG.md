@@ -976,3 +976,20 @@ Az ellenőrzés (`docs/reviews/kiadatlan-2026-12-20-kijelzo-kuldes.md`) visszak�
 **Döntésre vár (tulajdonos):** a PR beolvasztása és a kiadás, előtte ajánlott a próba a valódi kijelzőn.
 
 **Próbakiadás (tulajdonosi jóváhagyással, 2026-12-20):** `v1.7.0-beta.1`, GitHub-próbakiadásként (pre-release) erről az ágról, a `main`-be olvasztás nélkül, hogy a tulajdonos HACS-ból kipróbálhassa. A kártya fejlécében `1.7.0` áll, mert a build csak `X.Y.Z` alakot fogad el. A végleges 1.7.0 kiadás és a beolvasztás a próba után, külön jóváhagyással.
+
+## 2026-12-20 – Claude (Anthropic) – m5-kijelzo-hasonlosag – A kijelzős kép eltérései a kártyától
+**Állapot:** a kártyaoldali javítás kész, független ellenőrzésre vár (az ág a `m5-kijelzo-kuldes` ágra épül)
+
+**Előzmény:** tesztelői visszajelzés két fényképpel: a kijelzőn nem minden úgy jelenik meg, mint a kártyán; a szivattyú színe nem követi az állapotot, a méret és az irány sem pontos. Kitalált rajzzal, a kártya és az elküldött kép egymás mellé tételével reprodukálva.
+
+**Javítva (`src/display/compile.js`, `src/display/picture.js`):**
+- Két csőből álló sarok: a csővéget a közeli szimbólumhoz tartozónak vette, és felesleges szakaszt húzott a házig. Ha a csővég egy másik csövön fekszik, már nem keres szimbólumot.
+- A csatlakozási pontnál forduló cső első szakasza 1,5 képponttal elferdült.
+- A szimbólumok rögzített színei megmaradnak; csak az állapotszínű rész semleges, és csak ott, ahol az állapot változhat.
+- A csövek a kártyával arányos vastagságúak; az értékek mögül elkerült a doboz (kivéve, ha rajzelem fölé kerülnek).
+
+**Nem javítva, döntésre vár (tulajdonos): a szimbólum állapotszíne.** A `docs/DISPLAY.md` (`fmt: 1`) szerint a háttérkép semleges, az állapotot csak a szimbólum sarkán lévő kis jel mutatja, ezért a szivattyú vagy a láng nem színeződhet át. Javaslat `fmt: 2`-re: a kártya képenként egy színmaszkot is küld (hol és mennyire látszik az állapotszín), az integráció ebből állapotváltáskor átszínezett képet készít, a plugin pedig a régi képet az új megérkezéséig kint hagyja. Mindhárom tárolót érinti.
+
+**Tudnivaló:** az élő értékek legnagyobb betűje 24 képpont (a szerződés három mérete), ezért erősen nagyított rajznál a szám kisebb, mint a kártyán.
+
+**Ellenőrzés:** `tools/build.py --check`, `tools/check.py`, `tools/test.py` (172 egységteszt, 895 böngészős ellenőrzés, 0 hiba). Valódi kijelzőn ez a javítás még nem futott; a hatáshoz a rajzot újra kell küldeni.

@@ -380,6 +380,10 @@ class EdSendPanel {
     const hass = this.s.hass;
     const { plan, pics } = this;
     const job = (ED_SEND_JOB = { name: this.name, bytes: plan.bytes, at: Date.now(), done: false, res: null, err: null });
+    // No answer in time: the open panel lets the user try again (a late answer is still shown).
+    job.timer = setTimeout(() => {
+      if (job.late) job.late();
+    }, SEND_PATIENCE + 50);
     this._sync();
     this._showJob();
     try {
@@ -390,6 +394,7 @@ class EdSendPanel {
     } catch (e) {
       job.err = e || {};
     }
+    clearTimeout(job.timer);
     job.done = true;
     if (job.tell) job.tell();
   }
@@ -402,6 +407,11 @@ class EdSendPanel {
       if (edSendRunning()) this._say(this.t("sending", { name: job.name }));
       job.tell = () => {
         if (!this.closed && ED_SEND_JOB === job) this._showJob();
+      };
+      job.late = () => {
+        if (this.closed || ED_SEND_JOB !== job) return;
+        this._say(job.name + ": " + this.t("no_answer"), true);
+        this._sync();
       };
       return;
     }

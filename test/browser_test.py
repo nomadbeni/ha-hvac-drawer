@@ -2073,6 +2073,16 @@ def test_send_panel_state(browser, base):
         send_code(p, "ready")
         check(p.js(count) == before + 1 and panel.locator(".send-go").is_enabled(), name + ": result shown after reopening, can send again")
         nm.fill("x y z")
+    # The answer is lost while the panel stays open: the button comes back by itself.
+    p.page.clock.install()
+    panel.locator(".send-go").click()
+    p.page.clock.run_for(119000)
+    check(panel.locator(".send-go").is_disabled(), name + ": waits two minutes for the answer")
+    p.page.clock.run_for(1500)
+    check(panel.locator(".send-go").is_enabled() and "Két percen belül" in panel.locator(".msg").text_content(), name + ": can send again after a lost answer, without reopening")
+    p.js("() => window.__answer()")
+    p.page.wait_for_function("() => document.querySelector('hvac-drawer-card-editor').shadowRoot.querySelector('.send .msg').textContent.includes('image.x_y_z')")
+    check(panel.locator(".send-go").is_enabled(), name + ": late answer is still shown")
     check(not p.errors, name + ": console errors: %s" % p.errors)
     p.close()
 

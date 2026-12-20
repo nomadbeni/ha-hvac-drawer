@@ -966,5 +966,7 @@ Az ellenőrzés (`docs/reviews/kiadatlan-2026-12-20-kijelzo-kuldes.md`) visszak�
 
 **Nyitva / tudnivaló:**
 - Valódi Home Assistant, Tessera plugin és kijelző továbbra sem volt a másik oldalon. Firefox, Safari és falitablet sebessége nincs mérve.
-- Nagyon keskeny (200×1280) méretnél már közepes rajznál is megjelenhet a `search_limited` figyelmeztetés.
-- A többi galériakép (`flat`, `illustrated`) és a `example-hybrid` kép újragenerálva ezen a gépen eltér a tárolóban lévőtől, pedig a rajzuk nem változott; ezeket nem cseréltem le, az ok nincs kivizsgálva.
+- A `search_limited` figyelmeztetés sűrű, közepes rajznál is megjelenhet: 480×320, 200×1280 és 1280×200 méretnél, egy esetben 800×480-nál is.
+- A többi galériakép (`flat`, `illustrated`) és a `example-hybrid` kép újragenerálva ezen a gépen eltér a tárolóban lévőtől, pedig a rajzuk nem változott; ezeket nem cseréltem le. Az utóellenőrzés szerint a `flat` galéria eltérése nem ettől a módosítástól van (a változatlan 1.6.0 kódból is futásonként más világos kép készült), az `illustrated` pontosan ugyanaz lett; az `example-hybrid` eltérésének oka nincs kivizsgálva.
+
+**Utóellenőrzés után (Claude, Anthropic):** eredménye „elfogadva megjegyzésekkel” (`docs/reviews/kiadatlan-2026-12-20-kijelzo-kuldes-utoellenorzes.md`). A P3-megjegyzések javítva: ha két percig nem jön válasz, a nyitva hagyott panelen is magától újra használható a Küldés gomb, és egy kései válasz is megjelenik (böngészős teszttel); a fenti két mondat pontosítva. Ezt az utolsó, kis javítást külön ellenőr még nem nézte meg.

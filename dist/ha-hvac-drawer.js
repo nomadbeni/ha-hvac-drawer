@@ -637,6 +637,7 @@ Object.assign(I18N.hu, {
   "ed.send.err_unauthorized": "Nincs jogosultság: csak rendszergazda küldhet.",
   "ed.send.err_unknown_command": "Az integráció közben elérhetetlenné vált.",
   "ed.send.err_other": "A küldés nem sikerült.",
+  "ed.send.no_answer": "Két percen belül nem érkezett válasz. Újra elküldheted.",
   "ed.send.too_long": "Ez a rajz túl sok élő elemet tartalmaz egy kijelzőhöz: a leírás legalább {bytes} bájt lenne, a korlát {max}. Vegyél ki értékeket vagy entitáshoz kötött szimbólumokat, vagy bontsd több rajzra.",
   "ed.send.w_search_limited": "Nagy rajz: a feliratok helyét egyszerűsített kereséssel állapítottuk meg. Nézd át az előnézetet.",
   "ed.send.w_faint_dark": "{count} cső saját színe alig látszik a sötét képen.",
@@ -997,6 +998,7 @@ Object.assign(I18N.en, {
   "ed.send.err_unauthorized": "Not allowed: only an administrator can send.",
   "ed.send.err_unknown_command": "The integration is no longer available.",
   "ed.send.err_other": "Sending failed.",
+  "ed.send.no_answer": "No answer within two minutes. You can send it again.",
   "ed.send.too_long": "This drawing has too many live elements for one display: its description would be at least {bytes} bytes, the limit is {max}. Remove values or symbols with entities, or split it into several drawings.",
   "ed.send.w_search_limited": "Large drawing: the places of the labels were found with a simplified search. Please check the preview.",
   "ed.send.w_faint_dark": "{count} pipe(s) have an own colour that can hardly be seen on the dark picture.",
@@ -12299,6 +12301,10 @@ class EdSendPanel {
     const hass = this.s.hass;
     const { plan, pics } = this;
     const job = (ED_SEND_JOB = { name: this.name, bytes: plan.bytes, at: Date.now(), done: false, res: null, err: null });
+    // No answer in time: the open panel lets the user try again (a late answer is still shown).
+    job.timer = setTimeout(() => {
+      if (job.late) job.late();
+    }, SEND_PATIENCE + 50);
     this._sync();
     this._showJob();
     try {
@@ -12309,6 +12315,7 @@ class EdSendPanel {
     } catch (e) {
       job.err = e || {};
     }
+    clearTimeout(job.timer);
     job.done = true;
     if (job.tell) job.tell();
   }
@@ -12321,6 +12328,11 @@ class EdSendPanel {
       if (edSendRunning()) this._say(this.t("sending", { name: job.name }));
       job.tell = () => {
         if (!this.closed && ED_SEND_JOB === job) this._showJob();
+      };
+      job.late = () => {
+        if (this.closed || ED_SEND_JOB !== job) return;
+        this._say(job.name + ": " + this.t("no_answer"), true);
+        this._sync();
       };
       return;
     }

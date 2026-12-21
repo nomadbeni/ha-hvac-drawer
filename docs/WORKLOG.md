@@ -1045,3 +1045,5 @@ Az ellenőrzés a nyitott PR-eket blokkoló hiba nélkül, megjegyzésekkel elfo
 - Az összefoglaló nem tudja megmondani, **melyik** entitás, szabály, felirat vagy rajzelem változott, mert az integráció csak a `d`, `v`, `s` attribútumokat teszi közzé (entitásazonosítót nem). Valódi kijelzőn és Home Assistanton nem próbáltam.
 
 **Döntésre vár (tulajdonos):** kell-e részletesebb (entitásszintű) eltérés újraküldés előtt? Ehhez az integrációnak a tárolt `slots` listát (vagy egy lenyomatát) is ki kellene adnia, pl. a `hvac_drawer/info` válaszában rajzonként; ez mindhárom tárolót érintő szerződésbővítés lenne, ezért nem csináltam meg.
+
+**Döntés (tulajdonos, 2026-12-21):** entitásszintű összefoglaló nem kell; a darabszám-, méret- és névösszefoglaló elég, a szerződés nem bővül.

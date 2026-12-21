@@ -84,9 +84,10 @@ Ha ezek ellentmondanak egymásnak, ez a fájl az erősebb, utána az `ARCHITECTU
 3. Kezdéskor írj a `docs/WORKLOG.md` végére egy „Elkezdve” bejegyzést (dátum, ügynök/modell, ág, feladat).
 4. Kis, értelmes commitok, magyar üzenettel, MI-jelölő sorral.
 5. A ROADMAP-ben a kész feladatot jelöld `[x]`-szel; ha valami nem készült el, ne jelöld késznek, írd le, mi hiányzik.
-6. Zárás: a WORKLOG-ba írd be, mit csináltál, mi maradt nyitva, mit kell tudnia a következőnek, milyen döntést vársz a tulajdonostól. Ez a legfontosabb átadó dokumentum.
-7. Pull request a `main`-be. **Saját PR-t nem olvasztasz be.** Beolvasztás csak a független ellenőrzés (`docs/REVIEW.md`) „elfogadva” eredménye és a tulajdonos jóváhagyása után.
-8. Nagy, a ROADMAP-ben nem szereplő bővítés, sémaváltás, új függőség vagy új jogosultságot igénylő funkció előtt kérdezd meg a tulajdonost (PR leírásban vagy a WORKLOG „Döntésre vár” részében).
+6. **Képes funkcióleírás karbantartása (`docs/FEATURES.md`):** minden új funkció, új szimbólum, új vagy módosított konfigurációs opció, illetve látható UI-változás esetén **kötelező bővíteni** a [`docs/FEATURES.md`](docs/FEATURES.md) fájlt (és vizuálisan releváns változásnál frissíteni / hozzáadni a kitalált adatokkal készült képernyőképeket a `docs/img/` mappában).
+7. Zárás: a WORKLOG-ba írd be, mit csináltál, mi maradt nyitva, mit kell tudnia a következőnek, milyen döntést vársz a tulajdonostól. Ez a legfontosabb átadó dokumentum.
+8. Pull request a `main`-be. **Saját PR-t nem olvasztasz be.** Beolvasztás csak a független ellenőrzés (`docs/REVIEW.md`) „elfogadva” eredménye és a tulajdonos jóváhagyása után.
+9. Nagy, a ROADMAP-ben nem szereplő bővítés, sémaváltás, új függőség vagy új jogosultságot igénylő funkció előtt kérdezd meg a tulajdonost (PR leírásban vagy a WORKLOG „Döntésre vár” részében).
 
 ### A független ellenőrző
 

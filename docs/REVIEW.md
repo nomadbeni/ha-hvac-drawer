@@ -64,6 +64,7 @@ Az ellenőrző nem javít csendben. Apró, egyértelmű javítást (elírás, hi
 - [ ] WORKLOG bejegyzés megvan, a nyitott pontok és döntések egyértelműek
 - [ ] ROADMAP jelölések igazak
 - [ ] `docs/CONFIG.md` és a kód egyezik (minden mező dokumentált, nincs dokumentált, de nem létező mező)
+- [ ] `docs/FEATURES.md` (és vizuális változásnál `docs/img/`) frissítve az új funkciókkal, szimbólumokkal és beállításokkal
 
 ## Jelentés sablon
 

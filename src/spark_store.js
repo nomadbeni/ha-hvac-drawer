@@ -115,13 +115,8 @@ const SparkStore = class SparkStore {
   // Uses seenKeys (when provided) to avoid appending duplicate points for labels sharing a key.
   appendLive(labelCfg, stateObj, now = Date.now(), seenKeys = null) {
     if (!labelCfg || !labelCfg.sparkline || !labelCfg.entity) return null;
-    if (!stateObj || isUnavailable(stateObj)) return null;
-    const raw = labelCfg.attribute
-      ? stateObj.attributes && typeof stateObj.attributes === "object"
-        ? stateObj.attributes[labelCfg.attribute]
-        : undefined
-      : stateObj.state;
-    if (raw === undefined || raw === null || typeof raw === "boolean") return null;
+    const raw = labelRawValue(labelCfg, stateObj);
+    if (raw === null || typeof raw === "boolean") return null;
     const num = toNumber(raw);
     if (num === null) return null;
 

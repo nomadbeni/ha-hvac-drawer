@@ -119,19 +119,23 @@ function computeSymbolView(sym, states, acks) {
   return { look, unavailable, missing, manual, position, alarm, state: stateObj ? String(stateObj.state) : null };
 }
 
+function labelRawValue(label, stateObj) {
+  if (!stateObj || isUnavailable(stateObj)) return null;
+  const v = label && label.attribute
+    ? stateObj.attributes && typeof stateObj.attributes === "object"
+      ? stateObj.attributes[label.attribute]
+      : undefined
+    : stateObj.state;
+  return v === undefined ? null : v;
+}
+
 function computeLabelView(label, states) {
   const entity = label && label.entity ? label.entity : null;
   const stateObj = entity ? ruleState(states, entity) : undefined;
   const missing = !!entity && !stateObj;
   const unavailable = entity ? isUnavailable(stateObj) : false;
   const look = unavailable ? "unavailable" : resolveLook(label && label.state_rules, entity, states);
-  let raw = null;
-  if (stateObj && !unavailable) {
-    const v = label.attribute
-      ? stateObj.attributes && typeof stateObj.attributes === "object" ? stateObj.attributes[label.attribute] : undefined
-      : stateObj.state;
-    raw = v === undefined ? null : v;
-  }
+  const raw = labelRawValue(label, stateObj);
   return { look, unavailable, missing, raw, stateObj: stateObj || null };
 }
 

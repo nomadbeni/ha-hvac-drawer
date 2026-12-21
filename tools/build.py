@@ -40,6 +40,7 @@ ORDER = [
     "editor/yaml.js",
     "editor/tessera.js",
     "display/compile.js",
+    "display/forecast.js",
     "render/styles.js",
     "render/svg.js",
     "display/picture.js",
@@ -77,6 +78,7 @@ PURE = [
     "editor/yaml.js",
     "editor/tessera.js",
     "display/compile.js",
+    "display/forecast.js",
 ]
 
 

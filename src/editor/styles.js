@@ -118,6 +118,13 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 .io-ts-old { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--warning-color, #c76b00); }
 .send .send-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 12px; align-items: start; }
 .send .pair[hidden], .send button[hidden] { display: none; }
+.send-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0; }
+.send-preset[aria-pressed="true"] { background: var(--primary-color, #03a9f4); border-color: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
+.send-preset[aria-pressed="true"]::before { content: "✓ "; }
+.send-preset.tile { font-weight: 700; }
+.send-size strong { white-space: nowrap; }
+.send-diff { padding: 6px 10px; border-radius: 6px; border: 1px dashed var(--divider-color, #d0d0d0); font-size: 14px; overflow-wrap: anywhere; }
+.send-diff[hidden] { display: none; }
 .send-info { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--divider-color, #d0d0d0); font-size: 14px; overflow-wrap: anywhere; }
 .send-info.err { border-color: var(--error-color, #db4437); border-left-width: 5px; }
 .send-info.ok { border-color: var(--success-color, #2e7d32); border-left-width: 5px; }

@@ -187,6 +187,7 @@ class EdStudio {
     const old = this.hass;
     this.hass = hass;
     if (!this.shell || !old || !hass || old.states === hass.states) return;
+    if (this.sendPanel) this.sendPanel.statesChanged();
     // Live looks only: redraw the scene when an entity the drawing uses changed
     // (the card's own list: entities, manual, rule and alarm_when entities, ...).
     if (!this.cfg) return;

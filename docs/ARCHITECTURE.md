@@ -42,6 +42,7 @@ src/
   display/           küldés a kijelzőre (docs/DISPLAY.md)
     wire.js          tiszta függvények: az élő elemek szövege és állapota, csomagolás (d, v, s)
     compile.js       tiszta függvények: rajz + célméret → élő elemek, érinthető területek, képleírás, figyelmeztetések
+    forecast.js      tiszta függvények: küldés előtti értékdoboz-előrejelzés és eltérés az elküldött rajztól (#41)
     picture.js       a két háttérkép (SVG → canvas → PNG) és az előnézet élő rétege
   symbols/
     index.js         szimbólum-nyilvántartás (type → rajz, csatlakozási pontok, állapotok)

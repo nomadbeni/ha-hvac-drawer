@@ -34,6 +34,7 @@ src/
   rules.js           tiszta függvények: állapot → megjelenés (stílus, érték)
   alarms.js          tiszta függvények: riasztási feltétel, harang állapot, nyugtázás-token (M2)
   sparkline.js       tiszta függvények: előzménylista → pontok, ritkítás, SVG vonal/kitöltés (trend mini-grafikon)
+  spark_store.js     tiszta modul: trend gyorsítótár, lekéréstervezés, válaszfeldolgozás, élő pontok
   render/
     svg.js           SVG felépítés, elemek frissítése diff alapon
     pipes.js         csővezetékek, áramlás-animáció

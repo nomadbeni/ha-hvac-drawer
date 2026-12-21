@@ -1041,3 +1041,9 @@ Az ellenőrzés a nyitott PR-eket blokkoló hiba nélkül, megjegyzésekkel elfo
 **Ellenőrzés:** `build.py`, `check.py`, `test.py` (173 egységteszt, 897 böngészős ellenőrzés, 0 hiba). A „limits: nothing disappears without a warning” teszt új részei a javítás nélkül hibát jeleznek (mindkét javítást külön visszarontva kipróbáltam).
 
 **Tudnivaló:** a `w` túllépése valódi rajzon nem fordult elő (a szöveg előbb rövidül); a tesztben egy mesterségesen nagy szövegszélesség-mérő idézi elő. Kimaradó második nyíl esetén a fő nyíl megmarad, ezért ez figyelmeztetés, nem hiba.
+
+## 2026-12-21 – Claude (Anthropic) – fix-40-aramlasnyil-figyelmeztetes – Közös szerződés összehangolása
+**Állapot:** kész; a tulajdonos jóváhagyásával beolvasztásra kerül
+
+- `docs/DISPLAY.md`: a Tessera-plugin `javitas-16` ágának (0.6.2) két új pontja bájtra azonosan átvéve (türelmi idő a „nincs kép” válasznál, sarokjelvény a régi vagy hiányzó képnél). Enélkül az integráció `tools/check_contract.py` ellenőrzése elbukna, amint a plugin ága beolvad. A kártya kódja nem változott.
+- **Ellenőrzés:** a nyitott PR-eket (#44, #45, integráció #4, plugin #19, #20) egy külső MI átnézte (blokkoló hiba nélkül, a tulajdonos beillesztette a munkamenetbe; jelentés a `docs/reviews/`-ba nem készült). A tulajdonos 2026-12-21-én mind az öt PR beolvasztását jóváhagyta, új kiadás nélkül (kiadás az új funkciók után).

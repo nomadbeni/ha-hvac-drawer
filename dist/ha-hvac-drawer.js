@@ -72,6 +72,33 @@ function clamp(v, min, max) {
   return Math.min(max, Math.max(min, v));
 }
 
+// Domain-aware toggle service resolution for the internal action handler,
+// mirroring Home Assistant's frontend toggleEntity behavior.
+function resolveToggleService(entityId, stateObj) {
+  const id = typeof entityId === "string" ? entityId : "";
+  const dot = id.indexOf(".");
+  const domain = dot > 0 ? id.slice(0, dot) : "";
+  const state = stateObj && typeof stateObj.state === "string" ? stateObj.state : "";
+  switch (domain) {
+    case "lock":
+      return { domain: "lock", service: state === "locked" ? "unlock" : "lock" };
+    case "cover":
+      return { domain: "cover", service: state === "open" || state === "opening" ? "close_cover" : "open_cover" };
+    case "valve":
+      return { domain: "valve", service: state === "open" || state === "opening" ? "close_valve" : "open_valve" };
+    case "climate":
+      return { domain: "climate", service: state === "off" ? "turn_on" : "turn_off" };
+    case "water_heater":
+      return { domain: "water_heater", service: state === "off" ? "turn_on" : "turn_off" };
+    case "humidifier":
+      return { domain: "humidifier", service: state === "off" ? "turn_on" : "turn_off" };
+    case "media_player":
+      return { domain: "media_player", service: state === "off" || state === "standby" ? "turn_on" : "turn_off" };
+    default:
+      return { domain: "homeassistant", service: "toggle" };
+  }
+}
+
 // ---- src/i18n.js ----
 // User-visible strings (Hungarian and English). Fallback: English, then the key.
 
@@ -11852,7 +11879,11 @@ function actRun(ctx, cfg, kind) {
       if (entity) actFire(host, "hass-more-info", { entityId: entity });
       break;
     case "toggle":
-      if (entity) actCallService(hass, "homeassistant", "toggle", { entity_id: entity }, undefined, ctx.onServiceError);
+      if (entity) {
+        const stateObj = hass.states && Object.prototype.hasOwnProperty.call(hass.states, entity) ? hass.states[entity] : null;
+        const call = resolveToggleService(entity, stateObj);
+        actCallService(hass, call.domain, call.service, { entity_id: entity }, undefined, ctx.onServiceError);
+      }
       break;
     case "perform-action": {
       const parts = String(action.perform_action).split(".");

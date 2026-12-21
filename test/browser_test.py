@@ -297,6 +297,56 @@ def test_actions_old(browser, base):
     check(not p.errors, "actions(internal rejected callService): errors %s" % p.errors)
     p.close()
 
+    # domain-aware toggle in internal mode (lock, cover, valve, climate, switch)
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", handler="internal")
+    p.js("""() => {
+      const cfg = {
+        type: 'custom:hvac-drawer-card',
+        schema: 1,
+        canvas: { width: 600, height: 200 },
+        options: { action_handler: 'internal' },
+        symbols: [
+          { id: 't_lock', type: 'service_switch', x: 60, y: 100, entity: 'lock.gephaz_ajto', tap_action: { action: 'toggle' } },
+          { id: 't_cover', type: 'damper', x: 160, y: 100, entity: 'cover.nappali_redony', tap_action: { action: 'toggle' } },
+          { id: 't_valve', type: 'valve_2way_motor', x: 260, y: 100, entity: 'valve.kor1_keverszelep', tap_action: { action: 'toggle' } },
+          { id: 't_climate', type: 'thermostat', x: 360, y: 100, entity: 'climate.nappali_termosztat', tap_action: { action: 'toggle' } },
+          { id: 't_switch', type: 'pump', x: 460, y: 100, entity: 'switch.kazan_kor1_szivattyu', tap_action: { action: 'toggle' } },
+        ],
+      };
+      window.harness.card.setConfig(cfg);
+      window.harness.setState('lock.gephaz_ajto', 'locked');
+      window.harness.setState('cover.nappali_redony', 'open');
+      window.harness.setState('valve.kor1_keverszelep', 'closed');
+      window.harness.setState('climate.nappali_termosztat', 'off');
+      window.harness.setState('switch.kazan_kor1_szivattyu', 'on');
+    }""")
+    cases = [
+        ("t_lock", "lock.gephaz_ajto", "locked", "lock", "unlock"),
+        ("t_lock", "lock.gephaz_ajto", "unlocked", "lock", "lock"),
+        ("t_cover", "cover.nappali_redony", "open", "cover", "close_cover"),
+        ("t_cover", "cover.nappali_redony", "closed", "cover", "open_cover"),
+        ("t_valve", "valve.kor1_keverszelep", "open", "valve", "close_valve"),
+        ("t_valve", "valve.kor1_keverszelep", "closed", "valve", "open_valve"),
+        ("t_climate", "climate.nappali_termosztat", "off", "climate", "turn_on"),
+        ("t_climate", "climate.nappali_termosztat", "heat", "climate", "turn_off"),
+        ("t_switch", "switch.kazan_kor1_szivattyu", "on", "homeassistant", "toggle"),
+    ]
+    for sid, eid, st, exp_dom, exp_srv in cases:
+        p.js("([eid, st]) => window.harness.setState(eid, st)", [eid, st])
+        p.clear_log()
+        sym(p, sid).click()
+        calls = [e["detail"] for e in p.log() if e["type"] == "callService"]
+        check(
+            len(calls) == 1
+            and calls[0]["domain"] == exp_dom
+            and calls[0]["service"] == exp_srv
+            and calls[0]["data"].get("entity_id") == eid,
+            "internal toggle %s (%s) -> %s.%s, got %s" % (eid, st, exp_dom, exp_srv, calls),
+        )
+    check(not p.errors, "actions(internal domain-aware toggle): errors %s" % p.errors)
+    p.close()
+
 
 def visible(p, sid, cls):
     return p.js("""([sid, cls]) => {

@@ -385,7 +385,7 @@ bells:
 |---|---|---|
 | `none` | – | Nem csinál semmit. |
 | `more-info` | – | Standard HA részletes ablak (`entity` opcionális). |
-| `toggle` | – | Kapcsolás (`homeassistant.toggle`). |
+| `toggle` | – | Kapcsolás (a belső kezelőben tartományfüggő szolgáltatással: `lock`, `cover`, `valve`, `climate`, `water_heater`, `humidifier`, `media_player`, egyébként `homeassistant.toggle`). |
 | `perform-action` *(vagy `call-service`)* | `perform_action` | Szolgáltatáshívás (`data`, `target` opcionális). |
 | `navigate` | `navigation_path` | HA nézetre ugrás (`/` jellel kezdődik). |
 | `url` | `url_path` | `http://`, `https://` vagy `/` helyi útvonal. |

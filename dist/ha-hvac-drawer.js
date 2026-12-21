@@ -646,6 +646,8 @@ Object.assign(I18N.hu, {
   "ed.send.preview": "Előnézet",
   "ed.send.full_size": "Eredeti méret",
   "ed.send.preview_note": "A kép pontosan ez lesz. A gépek színe, valamint a fölötte látszó értékek, jelek és nyilak minták a mostani állapotokkal; a kijelző saját betűivel és jeleivel rajzolja őket.",
+  "ed.send.force_tint": "Lapos (flat) ikonstílus csak a kijelzőn",
+  "ed.send.w_anim_static": "A kártyán animált szimbólumok (szivattyú, ventilátor, kompresszor stb.) a kijelzőn állóképek maradnak; a kijelzőn az ikon színe mutatja az állapotot.",
   "ed.send.dark": "Sötét",
   "ed.send.light": "Világos",
   "ed.send.alt_dark": "Sötét háttérkép",
@@ -1041,6 +1043,8 @@ Object.assign(I18N.en, {
   "ed.send.preview": "Preview",
   "ed.send.full_size": "Actual size",
   "ed.send.preview_note": "This is exactly the picture. The colours of the machines and the values, marks and arrows on top are samples with the current states; the display draws them with its own fonts and signs.",
+  "ed.send.force_tint": "Flat icon style on display only",
+  "ed.send.w_anim_static": "Symbols animated on the card (pump, fan, compressor, etc.) stay static on the display; the icon color shows the state on the display.",
   "ed.send.dark": "Dark",
   "ed.send.light": "Light",
   "ed.send.alt_dark": "Dark background picture",
@@ -11514,7 +11518,8 @@ function displayPreview(plan, look, states) {
         svg.appendChild(mark(s.align === "l" ? s.x + 7 : (s.align === "r" ? s.x + s.w - w : s.x + (s.w + lead - w) / 2) - 11, y, 7, v.state));
       }
     } else if (s.k === "M") {
-      if (v.state !== "-") svg.appendChild(mark(s.x, s.y, 12, v.state));
+      const keep = !plan.tinted || v.state === "m" || v.state === "f" || v.state === "w" || v.state === "u";
+      if (keep && v.state !== "-") svg.appendChild(mark(s.x, s.y, 12, v.state));
     } else if (s.k === "P") {
       svg.appendChild(svgEl("rect", "", { x: s.x, y: s.y, width: s.w, height: 8, rx: 4, fill: c.line, stroke: c.muted }));
       if (v.text) svg.appendChild(svgEl("rect", "", { x: s.x, y: s.y, width: svgNum((s.w * Number(v.text)) / 100), height: 8, rx: 4, fill: "#0A93D2" }));
@@ -12073,7 +12078,7 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 .ed-copy { position: fixed; left: -9999px; top: 0; width: 10px; height: 10px; opacity: 0; }
 .io-ts-old { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--warning-color, #c76b00); }
 .send .send-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 12px; align-items: start; }
-.send .pair[hidden], .send button[hidden] { display: none; }
+.send .pair[hidden], .send button[hidden], .ed-btn[hidden], .ed-ico[hidden] { display: none; }
 .send-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0; }
 .send-preset[aria-pressed="true"] { background: var(--primary-color, #03a9f4); border-color: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
 .send-preset[aria-pressed="true"]::before { content: "✓ "; }
@@ -13000,6 +13005,13 @@ class EdSendPanel {
     el.appendChild(this.warnEl);
     const head = edNode("div", "row");
     head.appendChild(edNode("b", "", this.t("preview")));
+    this.forceTint = false;
+    if (this.cfg.options.symbol_style !== "flat") {
+      head.appendChild(edCheckField(this.t("force_tint"), false, (v) => {
+        this.forceTint = !!v;
+        this._draw();
+      }, "send.force_tint"));
+    }
     head.appendChild(edCheckField(this.t("full_size"), false, (v) => this.prevEl.classList.toggle("full", v), "send.full"));
     el.appendChild(head);
     this.prevEl = edNode("div", "send-prev");
@@ -13162,9 +13174,12 @@ class EdSendPanel {
     const wanted = () => turn === this.turn && !this.closed;
     this.drawnFor = this._maxSlots();
     try {
-      const plan = await displayCompileSliced(this.cfg, {
+      const exportCfg = this.forceTint
+        ? Object.assign({}, this.cfg, { options: Object.assign({}, this.cfg.options, { symbol_style: "flat", animations: false }) })
+        : this.cfg;
+      const plan = await displayCompileSliced(exportCfg, {
         width: this.size[0], height: this.size[1], decimal: edSendDecimal(hass), states: (hass && hass.states) || {},
-        precisions: edSendPrecisions(this.cfg, hass), measure: dspCanvasMeasure(), maxSlots: this.drawnFor,
+        precisions: edSendPrecisions(exportCfg, hass), measure: dspCanvasMeasure(), maxSlots: this.drawnFor,
       }, dspPause(wanted));
       if (!plan || !wanted()) return;
       if (!plan.ok) {
@@ -13217,6 +13232,8 @@ class EdSendPanel {
     if (this.pics.open.length) list.push({ code: "pipe_open", count: this.pics.open.length, ids: this.pics.open });
     const values = displayValueWarnings(this.plan, (this.s.hass && this.s.hass.states) || {});
     list.push(...values);
+    const hasAnim = this.cfg.options.animations !== false && this.cfg.symbols.some((s) => dspHasLook(s) && /pump|fan|compressor|burner|boiler|wheel|agitator|valve_.*motor/.test(s.type));
+    if (hasAnim) list.push({ code: "anim_static", count: 1, ids: [] });
     this.warnEl.appendChild(edNode("div", "send-sum", this.t("summary", { slots: this.plan.slots.length, taps: this.plan.taps.length, bytes: this.plan.bytes, max: DISPLAY_MAX_BYTES })));
     if (!list.length) {
       this.warnEl.appendChild(edNode("div", "ed-muted", this.t("no_warnings")));
@@ -13511,12 +13528,27 @@ class EdStudio {
     this._render(true);
     this._fit();
     this._setTool("select");
+    this._probeDisplayIntegration();
     this.view.focus();
+  }
+
+  // Show "Send to display" only when the hvac_drawer integration is installed (#54).
+  async _probeDisplayIntegration() {
+    if (this._sendProbed || !this.b || !this.b.send) return;
+    if (!this.hass || typeof this.hass.callWS !== "function") {
+      this.b.send.hidden = true;
+      return;
+    }
+    this._sendProbed = true;
+    const res = await edSendCheck(this.hass);
+    if (!this.b || !this.b.send) return;
+    this.b.send.hidden = res.code === "missing";
   }
 
   setHass(hass) {
     const old = this.hass;
     this.hass = hass;
+    if (!this._sendProbed && hass && typeof hass.callWS === "function") this._probeDisplayIntegration();
     if (!this.shell || !old || !hass || old.states === hass.states) return;
     if (this.sendPanel) this.sendPanel.statesChanged();
     // Live looks only: redraw the scene when an entity the drawing uses changed
@@ -13654,6 +13686,7 @@ class EdStudio {
     this.b.send.setAttribute("data-act", "send");
     this.b.send.setAttribute("aria-expanded", "false");
     this.b.send.setAttribute("aria-controls", "ed-send-panel");
+    this.b.send.hidden = true;
     g5.appendChild(this.b.send);
     const tplSel = edNode("select", "ed-tpl-sel");
     tplSel.title = t(L, "ed.templates");

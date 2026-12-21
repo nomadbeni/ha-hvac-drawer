@@ -212,6 +212,13 @@ class EdSendPanel {
     el.appendChild(this.warnEl);
     const head = edNode("div", "row");
     head.appendChild(edNode("b", "", this.t("preview")));
+    this.forceTint = false;
+    if (this.cfg.options.symbol_style !== "flat") {
+      head.appendChild(edCheckField(this.t("force_tint"), false, (v) => {
+        this.forceTint = !!v;
+        this._draw();
+      }, "send.force_tint"));
+    }
     head.appendChild(edCheckField(this.t("full_size"), false, (v) => this.prevEl.classList.toggle("full", v), "send.full"));
     el.appendChild(head);
     this.prevEl = edNode("div", "send-prev");
@@ -374,9 +381,12 @@ class EdSendPanel {
     const wanted = () => turn === this.turn && !this.closed;
     this.drawnFor = this._maxSlots();
     try {
-      const plan = await displayCompileSliced(this.cfg, {
+      const exportCfg = this.forceTint
+        ? Object.assign({}, this.cfg, { options: Object.assign({}, this.cfg.options, { symbol_style: "flat", animations: false }) })
+        : this.cfg;
+      const plan = await displayCompileSliced(exportCfg, {
         width: this.size[0], height: this.size[1], decimal: edSendDecimal(hass), states: (hass && hass.states) || {},
-        precisions: edSendPrecisions(this.cfg, hass), measure: dspCanvasMeasure(), maxSlots: this.drawnFor,
+        precisions: edSendPrecisions(exportCfg, hass), measure: dspCanvasMeasure(), maxSlots: this.drawnFor,
       }, dspPause(wanted));
       if (!plan || !wanted()) return;
       if (!plan.ok) {
@@ -429,6 +439,8 @@ class EdSendPanel {
     if (this.pics.open.length) list.push({ code: "pipe_open", count: this.pics.open.length, ids: this.pics.open });
     const values = displayValueWarnings(this.plan, (this.s.hass && this.s.hass.states) || {});
     list.push(...values);
+    const hasAnim = this.cfg.options.animations !== false && this.cfg.symbols.some((s) => dspHasLook(s) && /pump|fan|compressor|burner|boiler|wheel|agitator|valve_.*motor/.test(s.type));
+    if (hasAnim) list.push({ code: "anim_static", count: 1, ids: [] });
     this.warnEl.appendChild(edNode("div", "send-sum", this.t("summary", { slots: this.plan.slots.length, taps: this.plan.taps.length, bytes: this.plan.bytes, max: DISPLAY_MAX_BYTES })));
     if (!list.length) {
       this.warnEl.appendChild(edNode("div", "ed-muted", this.t("no_warnings")));

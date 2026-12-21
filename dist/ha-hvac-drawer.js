@@ -2664,7 +2664,7 @@ function displayWorstBytes(width, height, slots, taps, tinted, fmt) {
       obj.a = displayPackA(groups.map((g) => g.map((_, i) => i.toString(36)).join("")));
     }
   }
-  return JSON.stringify(obj).length;
+  return displayBytes(JSON.stringify(obj));
 }
 
 // ---- src/symbols/index.js ----

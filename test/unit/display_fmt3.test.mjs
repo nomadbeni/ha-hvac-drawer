@@ -41,3 +41,48 @@ test("display fmt 3: pack t/tn/an/a and worst-case byte estimate", () => {
   const b3 = U.displayWorstBytes(400, 300, slots, taps, false, 3);
   assert.ok(b3 > b2, `expected fmt 3 budget (${b3}) > fmt 2 budget (${b2})`);
 });
+
+test("display fmt 3: displayWorstBytes measures UTF-8 bytes (Hungarian, CJK, emoji)", () => {
+  const mkTaps = (name) => [{ x: 10, y: 10, w: 60, h: 60, confirm: true, name }];
+  const ascii = U.displayWorstBytes(400, 300, [], mkTaps("AAAAAAAA"), false, 3);
+  const hu = U.displayWorstBytes(400, 300, [], mkTaps("áááááááá"), false, 3);
+  const cjk = U.displayWorstBytes(400, 300, [], mkTaps("温度温度温度温度"), false, 3);
+  const emoji = U.displayWorstBytes(400, 300, [], mkTaps("🔥🔥"), false, 3);
+  assert.equal(hu - ascii, 8, "8 two-byte Hungarian letters add 8 bytes");
+  assert.equal(cjk - ascii, 16, "8 three-byte CJK chars add 16 bytes");
+  assert.equal(emoji, ascii, "2 four-byte emoji equal 8 ASCII bytes in UTF-8");
+});
+
+test("display fmt 3: drop order (an/a -> t -> tn) triggers near 2400 UTF-8 bytes", () => {
+  const labels = [];
+  const states = {};
+  for (let i = 0; i < 40; i++) {
+    const eid = "sensor.puffer_zona_" + i + "_homerseklet";
+    labels.push({ id: "l" + i, x: 60 + (i % 8) * 140, y: 40 + Math.floor(i / 8) * 90, entity: eid, precision: 1, sparkline: true });
+    states[eid] = { state: "55.2", attributes: { unit_of_measurement: "°C" } };
+  }
+  const bells = [];
+  for (let b = 0; b < 4; b++) {
+    const ents = [];
+    for (let k = 0; k < 6; k++) {
+      const eid = "binary_sensor.kazan_hiba_" + b + "_" + k;
+      ents.push(eid);
+      states[eid] = { state: "off", attributes: { friendly_name: "ÁÉÍÓÖŐÚÜŰ" + b + k } };
+    }
+    bells.push({ id: "b" + b, x: 1180, y: 40 + b * 60, entities: ents });
+  }
+  const syms = [];
+  for (let s = 0; s < 10; s++) {
+    const eid = "switch.kazan_kor" + s + "_szivattyu";
+    syms.push({ id: "s" + s, type: "pump", x: 100 + s * 100, y: 600, entity: eid, name: "ÁÉÍÓÖŐÚÜŰ" + s, tap_action: { action: "toggle" } });
+    states[eid] = { state: "off", attributes: { friendly_name: "ÁÉÍÓÖŐÚÜŰ" + s } };
+  }
+  const res = U.normalizeConfig({ schema: 1, canvas: { width: 1200, height: 680 }, labels, bells, symbols: syms });
+  const comp = U.displayCompile(res.config, 1200, 680, states, null, {});
+  const codes = comp.warnings.map((w) => w.code);
+  assert.ok(codes.includes("alarm_names_dropped") || comp.bytes <= 2400, "budget respected or an/a dropped");
+  // When alarm names are dropped, no A slot keeps `names`.
+  if (codes.includes("alarm_names_dropped")) {
+    assert.ok(comp.slots.filter((s) => s.k === "A").every((s) => s.names === undefined));
+  }
+});

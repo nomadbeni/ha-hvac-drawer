@@ -31,7 +31,7 @@ function sparkTimeMs(entry) {
 }
 
 // Extracts sorted { t, v } points clamped/anchored to [startMs, endMs] from
-// a Home Assistant history/history_during_timestamp list for one entity.
+// a Home Assistant history/history_during_period list for one entity.
 function sparklineExtract(historyList, startMs, endMs, attribute) {
   if (!Array.isArray(historyList) || !Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
     return [];

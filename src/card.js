@@ -360,7 +360,7 @@ class HvacDrawerCard extends HTMLElement {
     try {
       Promise.resolve(
         hass.callWS({
-          type: "history/history_during_timestamp",
+          type: "history/history_during_period",
           start_time: new Date(now - maxHours * 3600000).toISOString(),
           end_time: new Date(now).toISOString(),
           entity_ids: uniqueEntities,

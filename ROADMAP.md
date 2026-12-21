@@ -128,6 +128,12 @@ Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont, formátum: `docs/TES
 - [x] Kiadás v1.5.0 (tulajdonosi jóváhagyással, GitHub Release `v1.5.0`, 2026-12-15)
 - [x] Tessera: `hvac-tessera-v3` export (szimbólumonkénti méret, 18 entitás, jelmagyarázat-csövek kihagyása) a kísérő plugin 0.4.0-hoz (PR #37, független ellenőrzés: `docs/reviews/kiadatlan-2026-12-18-pr37.md`, elfogadva megjegyzésekkel, P2-1 és P3-2 javítva)
 - [x] Kiadás v1.6.0 (tulajdonosi jóváhagyással, GitHub Release `v1.6.0`, 2026-12-18)
+- [ ] Küldés a kijelzőre: kész háttérkép (sötét és világos) + élő elemek a HVAC Drawer integráción át (`docs/DISPLAY.md`)
+  - [x] Kártyaoldal megírva: közös tesztvektorok, elrendezés, képkészítés, szerkesztőpanel, HU/EN szövegek, tesztek
+  - [x] Első független ellenőrzés: visszaküldve (`docs/reviews/kiadatlan-2026-12-20-kijelzo-kuldes.md`); a P2-1..P2-4 és a P3-1..P3-5 hiba javítva, tesztekkel
+  - [ ] Próba a valódi integrációval és egy valódi kijelzővel (eddig csak utánzott `hass` objektummal futott)
+  - [ ] A javítások újbóli független ellenőrzése
+  - [ ] Kiadás (tulajdonosi jóváhagyással)
 
 ## Ötletek (nem ütemezett)
 

@@ -1,10 +1,10 @@
 # HVAC Drawer – gépészeti folyamatábra kártya Home Assistanthoz
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
-![Állapot: v1.6.0 (stabil)](https://img.shields.io/badge/%C3%A1llapot-v1.6.0%20(stabil)-green)
+![Állapot: v1.7.0 (próbakiadás)](https://img.shields.io/badge/%C3%A1llapot-v1.7.0%20(pr%C3%B3bakiad%C3%A1s)-orange)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-> **Állapot: v1.6.0 (stabil).** A megjelenítő kártya (rögzített `schema: 1`, szabálymotor, 91 beépített szimbólum lapos, modern 2.5D HMI és illusztrált stílusban + saját importált SVG, kattintás, 100+ elemes diff-frissítés), a riasztáskezelés (harang, riasztáslista, nyugtázás), a grafikus szerkesztő (teljes képernyős rajzfelület, beépített súgó, élő stílusváltó, egykattintásos sablon-sémák) elkészült és független MI-ellenőrzéseken átment; a Tessera kompakt séma export (`hvac-tessera-v3`, külön C++/LVGL plugin: [`tessera-hvac-drawer`](https://github.com/nomadbeni/tessera-hvac-drawer), legalább 0.4.0) **kísérleti**: egy valódi Tessera kijelzőn a rajz már megjelenik, a megjelenés finomítása folyik. Hol tart: [ROADMAP.md](ROADMAP.md).
+> **Állapot: v1.7.0 (próbakiadás, a legutóbbi stabil: v1.6.0).** A megjelenítő kártya (rögzített `schema: 1`, szabálymotor, 91 beépített szimbólum lapos, modern 2.5D HMI és illusztrált stílusban + saját importált SVG, kattintás, 100+ elemes diff-frissítés), a riasztáskezelés (harang, riasztáslista, nyugtázás), a grafikus szerkesztő (teljes képernyős rajzfelület, beépített súgó, élő stílusváltó, egykattintásos sablon-sémák) elkészült és független MI-ellenőrzéseken átment; a Tessera kompakt séma export (`hvac-tessera-v3`, külön C++/LVGL plugin: [`tessera-hvac-drawer`](https://github.com/nomadbeni/tessera-hvac-drawer), legalább 0.4.0) **kísérleti**: egy valódi Tessera kijelzőn a rajz már megjelenik, a megjelenés finomítása folyik. Hol tart: [ROADMAP.md](ROADMAP.md).
 
 Egyedi Lovelace kártya, amellyel gépészeti folyamatábrát (fűtés, hűtés, légtechnika) lehet rajzolni és élőben megjeleníteni a Home Assistantban, az épületfelügyeleti SCADA/HMI rendszerek mintájára, kisebb léptékben.
 
@@ -20,7 +20,8 @@ Egyedi Lovelace kártya, amellyel gépészeti folyamatábrát (fűtés, hűtés,
 - **Grafikus szerkesztő (M3, v0.3.0):** teljes képernyős rajzfelület a kártya szerkesztőablakából: szimbólumpaletta, húzd-és-ejtsd, derékszögű csőrajzolás rács- és csatlakozásipont-illesztéssel, tulajdonságpanel entitásválasztóval, visszavonás, YAML/JSON import–export, érintéssel és billentyűzettel is. Leírás: [docs/CONFIG.md 16.](docs/CONFIG.md#16-grafikus-szerkesztő).
 
 ![A rajzszerkesztő (kitalált adatok)](docs/img/editor-light.png)
-- **Tessera kijelzők (M5, v0.5.0, kísérleti):** kompakt séma export (`hvac-tessera-v2`: ≤ 64 karakteres darabok, 1280 B korlát, `e1`–`e12` kiosztás) a szerkesztőből a külön tárolóban elérhető natív LVGL Tessera pluginhez ([`tessera-hvac-drawer`](https://github.com/nomadbeni/tessera-hvac-drawer), leírás: [docs/TESSERA.md](docs/TESSERA.md)).
+- **Küldés a kijelzőre (kiadatlan, kísérleti):** a szerkesztő kész sötét és világos háttérképet készít a rajzból egy Tessera ESP32 kijelzőhöz, és a külön tárolóban lévő HVAC Drawer integrációnak adja át, amely az élő értékeket frissíti rajta. Leírás: [docs/GUIDE.md](docs/GUIDE.md), adatformátum: [docs/DISPLAY.md](docs/DISPLAY.md).
+- **Tessera kijelzők, régebbi módszer (M5, v0.5.0, kísérleti):** kompakt séma export (`hvac-tessera-v3`: ≤ 64 karakteres darabok, 1280 B korlát, `e1`–`e18` kiosztás) a szerkesztőből a külön tárolóban elérhető natív LVGL Tessera pluginhez ([`tessera-hvac-drawer`](https://github.com/nomadbeni/tessera-hvac-drawer), leírás: [docs/TESSERA.md](docs/TESSERA.md)).
 - Világos és sötét HA téma, magyar és angol felület, billentyűzettel és képernyőolvasóval is kezelhető. Nincs külső hálózati kérés.
 
 ## Telepítés
@@ -89,7 +90,8 @@ A képek kitalált adatokkal készültek. A hozzájuk tartozó teljes konfigurá
 | [ROADMAP.md](ROADMAP.md) | Ütemterv, mérföldkövek, állapot |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Felépítés, konfigurációs séma, döntések |
 | [docs/SYMBOLS.md](docs/SYMBOLS.md) | Szimbólumkönyvtár |
-| [docs/TESSERA.md](docs/TESSERA.md) | Tessera ESP32 kijelzők – kompakt séma specifikáció (`hvac-tessera-v2`, örökölt `v1`) |
+| [docs/DISPLAY.md](docs/DISPLAY.md) | Küldés a kijelzőre – a kártya, az integráció és a Tessera plugin közös adatformátuma |
+| [docs/TESSERA.md](docs/TESSERA.md) | Tessera ESP32 kijelzők, régebbi módszer – kompakt séma specifikáció (`hvac-tessera-v3`, örökölt `v2`, `v1`) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Hibajelentés, ötlet, közreműködés |
 | [AGENTS.md](AGENTS.md) | Szabályok a fejlesztő MI-ügynököknek |
 | [docs/REVIEW.md](docs/REVIEW.md) | A független ellenőrzés rendje |
@@ -119,11 +121,13 @@ A tárolóban minden kódot és leírást teljes egészében mesterséges intell
 
 **HVAC Drawer** is a custom Home Assistant Lovelace card (installable through HACS as a custom repository, category *Dashboard*) for drawing and displaying live mechanical schematics (heating, cooling, ventilation), similar to a small SCADA/HMI. Symbols are bound to entities and change appearance according to configurable state rules; tapping a symbol behaves like any HA entity (toggle, more-info, perform action, navigate). An alarm bell shows when bound entities are in a fault state, with an in-card list of active alarms and per-tab acknowledgement (v0.2.0). A full-screen graphical editor (palette, drag and drop, right-angled pipes snapping to ports, property panel, undo, YAML/JSON import/export) came with v0.3.0; 69 built-in symbols and sanitised custom SVG symbol import came with v0.4.0; compact schematic export (`hvac-tessera-v1`, now `v2`) for the companion native LVGL Tessera ESP32 plugin ([`tessera-hvac-drawer`](https://github.com/nomadbeni/tessera-hvac-drawer)) came with v0.5.0; frozen `schema: 1` with migrations, 100+ element performance optimizations, accessibility audit, and selectable **Modern (2.5D HMI)** symbol style (`options.symbol_style`) arrived with **v1.0.0**; the **Illustrated** symbol style and the fireplace with water jacket and water tap symbols came with v1.4.0.
 
-**Status:** v1.6.0 (stable): the display card, alarm handling, graphical editor (with one-click schematic templates), 91 built-in symbols (flat, modern 2.5D HMI and illustrated styles), custom SVG import, performance/accessibility audit, and frozen `schema: 1` are done and passed independent AI reviews. The Tessera compact schematic export (`hvac-tessera-v3`, companion plugin 0.4.0 or newer) is **experimental**: the drawing now shows on one real Tessera display, and its look is still being refined. See [ROADMAP.md](ROADMAP.md).
+**Status:** v1.7.0 (pre-release, latest stable: v1.6.0): the display card, alarm handling, graphical editor (with one-click schematic templates), 91 built-in symbols (flat, modern 2.5D HMI and illustrated styles), custom SVG import, performance/accessibility audit, and frozen `schema: 1` are done and passed independent AI reviews. The Tessera compact schematic export (`hvac-tessera-v3`, companion plugin 0.4.0 or newer) is **experimental**: the drawing now shows on one real Tessera display, and its look is still being refined. See [ROADMAP.md](ROADMAP.md).
 
 **Install:** HACS → Custom repositories → `https://github.com/nomadbeni/ha-hvac-drawer`, category *Dashboard* (HACS downloads the latest GitHub release, first: v0.1.0); or manually copy `dist/ha-hvac-drawer.js` to `config/www/` and add `/local/ha-hvac-drawer.js` as a JavaScript module resource. Then use `type: custom:hvac-drawer-card`.
 
 **User guide & configuration:** see the step-by-step [User guide](docs/GUIDE.md#english-guide) (installation, editor shortcuts, entity binding, alarms, troubleshooting), the full reference [docs/CONFIG.md](docs/CONFIG.md) (Hungarian, with an English summary at the end), and the example [examples/hybrid-heating.yaml](examples/hybrid-heating.yaml) (fictional heat pump + gas boiler hybrid heating schematic).
+
+**Send to display (unreleased, experimental):** the editor can turn a drawing into a finished dark and light background picture for a Tessera ESP32 display and hand it to the HVAC Drawer integration (separate repository), which keeps the live values up to date. See [docs/GUIDE.md](docs/GUIDE.md#8-custom-svg-symbols--tessera-esp32-export).
 
 **Not affiliated** with Home Assistant / Open Home Foundation, the Tessera project or any building-automation vendor. All symbols are original drawings, based on the repository owner's own icon set.
 

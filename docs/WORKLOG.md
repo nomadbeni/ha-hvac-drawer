@@ -920,3 +920,59 @@ Bejegyzés sablon:
 - Verziószám `1.6.0` (`src/version.js`, újraépített `dist/ha-hvac-drawer.js`), `CHANGELOG.md` (`[1.6.0] – 2026-12-18`), `README.md` (HU/EN állapotsor), `ROADMAP.md`.
 - Kiadás: GitHub Release `v1.6.0` a `dist/ha-hvac-drawer.js` csatolmánnyal, a tulajdonos jóváhagyása után.
 - Nyitva: valós Tessera kijelzős próba a v3 sémával és a plugin 0.4.0-val (tulajdonos); a plugin P3-2 (sok riasztás a felugró ablakban) és P3-3 (fűtés/hűtés csak tónusban tér el) megjegyzése ehhez kötött.
+
+## 2026-12-20 – Claude (Anthropic) – m5-kijelzo-kuldes – Küldés a kijelzőre (kártyaoldal)
+**Állapot:** elkezdve
+
+- Feladat: a `docs/DISPLAY.md` szerződés kártyaoldala: közös tesztvektorok, elrendezés, háttérképek, szerkesztőpanel, a kompakt séma megjelölése régebbi módszerként. Az integráció és a Tessera plugin külön tárolóban, ugyanezen szerződés alapján készül.
+
+## 2026-12-20 – Claude (Anthropic) – m5-kijelzo-kuldes – Küldés a kijelzőre (kártyaoldal), zárás
+**Állapot:** a kártyaoldal kész, nincs commitolva (független ellenőrzésre és a valódi integrációval való próbára vár)
+
+**Elkészült:**
+- `tools/display_vectors.mjs` → `test/fixtures/display-vectors.json`: 259 kiértékelési eset és csomagolási minták a kártya saját kódjából; egységteszt ellenőrzi, hogy naprakész.
+- `src/display/wire.js`, `compile.js`, `picture.js`, `src/editor/send.js`; a `formatLabel` közös része külön függvényben (`formatLabelWith`).
+- Szerkesztőpanel: integráció-ellenőrzés, név, méret, kétszínű előnézet élő mintával, figyelmeztetések, küldés csak kattintásra. A kompakt séma régebbi módszerként jelölve, egyben másolható.
+- `tools/test.py`: 166 egységteszt, 860 böngészős ellenőrzés, 0 hiba. A csővég-ellenőrzés szándékosan rövidített csövekkel hibát jelzett (kipróbálva, a módosítás nem maradt benne).
+
+**Nyitva / tudnivaló:**
+- Csak utánzott `hass.callWS` hívással futott. Valódi integráció, valódi Tessera plugin és kijelző még nem volt a másik oldalon.
+- A leírás méretét a kártya csak becsli; a végső döntés (`too_big`) az integrációé.
+- A szöveges állapotok a kijelzőn lefordítatlanok; az érték előtagja a háttérképbe kerül, nem az élő elembe.
+- A keresztező csöveknél mindig áthidalás látszik; négyágú csomóponthoz a csöveket végponttal kell egymáshoz kötni.
+- A szaggatott cső tömör végén nagyításban enyhe vastagodás látszik.
+
+**Próbarajz:** `test/fixtures/display-workshop.js`, a semmiből tervezett, kitalált tanműhely fűtése (gázkazán, hidraulikus váltó, két kevert radiátoros kör, légfűtő, HMV-tároló cirkulációval; 21 cső, 16 szimbólum, 13 felirat, 11 szöveg, 1 harang, 3 keresztezés). Mind a 24 szimbólumhoz kötött csővéget a böngészős teszt a ténylegesen elküldött képeken ellenőrzi.
+
+**Javítva az új próbarajz alapján (`src/display/compile.js`):** kis méretnél egy érték a saját köréből egy másik berendezés mellé kerülhetett. A helyétől messze került csoport most keskenyebb alakot (az előtag az érték fölött), majd kisebb betűt próbál, és csak akkor marad távol, ha így sem fér el (figyelmeztetéssel).
+
+**A szerződés pontosítása után:** a kijelzőről kapcsolható entitástípusok listája a `docs/DISPLAY.md` szerinti kilenc típus; a többi figyelmeztetéssel kimarad (egységteszt a dokumentumból olvassa a listát).
+
+**Nyitva (szimbólumkészlet, nem a küldés hibája):** a `valve_3way_mix` `modern` rajzának átmenő tengelye 3 egységgel a csatlakozási pontok mellett fut (`src/symbols/modern.js`), ezért a cső a karimához ér, de nem a közepén; a kártyán is így látszik.
+
+## 2026-12-20 – Claude (Anthropic) – m5-kijelzo-kuldes – Az ellenőrzés hibáinak javítása
+**Állapot:** javítva, nincs commitolva; újbóli független ellenőrzésre vár
+
+Az ellenőrzés (`docs/reviews/kiadatlan-2026-12-20-kijelzo-kuldes.md`) visszaküldte a változtatást. Javítva:
+- **P2-1 (lefagyás):** rácsos térbeli index, számolt (géptől független) keresési korlát `search_limited` figyelmeztetéssel, 20 ms-os szeletek, és azonnali elutasítás, ha már az élő elemek leírása sem fér a bájtkorlátba. Asztali gépen, más terhelés nélkül, böngészőben 5 futásból: 500 elem (50 érték) a panel megnyitásától a kész képekig 638–692 ms, a leghosszabb megszakítás nélküli szakasz 55 ms; 500 elem 125 értékkel 42–45 ms alatt elutasítva.
+- **P2-2 (cső a szelepen):** a `modern` `valve_2way_motor`, `valve_3way_mix` és `valve_bypass` tengelye a csatlakozási pontok vonalában van (a kártyán is), ezzel az előző bejegyzés nyitott pontja lezárva. A cső emellett megáll, ha a fél szélessége már tömör részhez ért.
+- **P2-3 (csőszín):** a téma változói képenként oldódnak fel; a háttértől alig elütő saját színre figyelmeztetés jön (2:1 kontraszt alatt).
+- **P2-4:** tükrözött vagy 180°-ban forgatott saját szimbólum szövege a saját dobozának közepe körül fordul.
+- **P3-1..P3-5:** az integráció `max_slots` korlátja érvényesül; 45°-nál nincs téves csővég-figyelmeztetés; a név vezérlőkarakter nélkül, egész karaktereknél vágva; vezérlőkarakter a saját szimbólumban nem rontja el a képet; küldés közben bezárt panelnél nincs második küldés, az eredmény újranyitáskor látszik.
+
+**Ellenőrzés:** `tools/test.py`: 170 egységteszt, 889 böngészős ellenőrzés, 0 hiba; `build.py`, `check.py`, `display_vectors.mjs --check` rendben. Mind a 14 kipróbált visszarontást (a javítás kikapcsolva) jelezte valamelyik teszt. A HVAC Drawer integráció 0.1.0 leírás- és képellenőrzője 36 teljes küldeményt (4 rajz, 3 stílus, 3 méret) elfogadott, a bájtszám mindenhol egyezett.
+
+**Módosított teszt:** a „nothing disappears without a warning” 150 feliratos rajza most azonnali elutasítást vár (`too_many_bytes`), a `slot_limit` külön, kisebb rajzon van ellenőrizve.
+
+**Nyitva / tudnivaló:**
+- Valódi Home Assistant, Tessera plugin és kijelző továbbra sem volt a másik oldalon. Firefox, Safari és falitablet sebessége nincs mérve.
+- A `search_limited` figyelmeztetés sűrű, közepes rajznál is megjelenhet: 480×320, 200×1280 és 1280×200 méretnél, egy esetben 800×480-nál is.
+- A többi galériakép (`flat`, `illustrated`) és a `example-hybrid` kép újragenerálva ezen a gépen eltér a tárolóban lévőtől, pedig a rajzuk nem változott; ezeket nem cseréltem le. Az utóellenőrzés szerint a `flat` galéria eltérése nem ettől a módosítástól van (a változatlan 1.6.0 kódból is futásonként más világos kép készült), az `illustrated` pontosan ugyanaz lett; az `example-hybrid` eltérésének oka nincs kivizsgálva.
+
+**Utóellenőrzés után (Claude, Anthropic):** eredménye „elfogadva megjegyzésekkel” (`docs/reviews/kiadatlan-2026-12-20-kijelzo-kuldes-utoellenorzes.md`). A P3-megjegyzések javítva: ha két percig nem jön válasz, a nyitva hagyott panelen is magától újra használható a Küldés gomb, és egy kései válasz is megjelenik (böngészős teszttel); a fenti két mondat pontosítva. Ezt az utolsó, kis javítást külön ellenőr is átnézte: elfogadva, megjegyzés nélkül (`docs/reviews/kiadatlan-2026-12-20-kijelzo-kuldes-021567a.md`).
+
+**Közös próba:** a kártya böngészőben elküldött, kitalált rajza az integráció 0.1.0 saját ellenőrzésén és kiértékelésén át a Tessera-plugin 0.5.0 számítógépes előnézetében jelent meg, 1228×685 képponton, figyelmeztetés nélkül, sötét és világos nézetben, hibás állapottal is. Koppintás ebben a futásban nem volt; valódi Home Assistanton és kijelzőn a végleges változat még nem futott.
+
+**Döntésre vár (tulajdonos):** a PR beolvasztása és a kiadás, előtte ajánlott a próba a valódi kijelzőn.
+
+**Próbakiadás (tulajdonosi jóváhagyással, 2026-12-20):** `v1.7.0-beta.1`, GitHub-próbakiadásként (pre-release) erről az ágról, a `main`-be olvasztás nélkül, hogy a tulajdonos HACS-ból kipróbálhassa. A kártya fejlécében `1.7.0` áll, mert a build csak `X.Y.Z` alakot fogad el. A végleges 1.7.0 kiadás és a beolvasztás a próba után, külön jóváhagyással.

@@ -1,0 +1,260 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { load, readSource } from "./load.mjs";
+import { text as vectorText } from "../../tools/display_vectors.mjs";
+
+const U = load();
+const ROOT = new URL("../../", import.meta.url);
+const read = (p) => fs.readFileSync(new URL(p, ROOT), "utf8");
+const fixtures = {};
+vm.runInNewContext(read("test/fixtures/hybrid.js") + read("test/fixtures/display-workshop.js") + read("test/fixtures/display-big.js"), { window: fixtures });
+const big = (n, valued) => JSON.parse(JSON.stringify(fixtures.HD_FIXTURES.big(n, valued)));
+const FX = JSON.parse(JSON.stringify(fixtures.HD_FIXTURES));
+const compile = (raw, o = {}) => U.displayCompile(U.normalizeConfig(raw).config, { width: 1228, height: 685, decimal: ",", states: {}, ...o });
+const drawing = (o) => ({ canvas: { width: 400, height: 200 }, ...o });
+const codes = (p) => p.warnings.map((w) => w.code);
+
+test("shared vectors are generated from the current code", () => {
+  assert.equal(read("test/fixtures/display-vectors.json"), vectorText);
+});
+
+test("vectors cover every kind, look character and packed text", () => {
+  const v = JSON.parse(vectorText);
+  assert.deepEqual(new Set(v.eval.map((c) => c.slot.k)), new Set(["V", "M", "P", "F", "A"]));
+  const chars = new Set(v.eval.map((c) => c.state));
+  for (const c of "-rxfwmuhcdi0oz") assert.ok(chars.has(c), "state " + c);
+  assert.deepEqual(Object.keys(U.DISPLAY_LOOK_CHARS).sort(), U.LOOKS.slice().sort());
+  for (const c of v.eval) assert.ok(Buffer.byteLength(c.wire) <= 12, c.name);
+  for (const p of v.pack_v) {
+    for (const piece of p.v) assert.ok(Buffer.byteLength(piece) <= 48, p.name);
+    assert.equal(p.v.join("").split("|").length, Math.max(1, p.texts.length), p.name);
+  }
+  for (const p of v.pack_d) assert.ok(p.d.every((x) => /^[\x20-\x7e]{1,48}$/.test(x)), p.name);
+});
+
+test("slug", () => {
+  assert.equal(U.displaySlug("Tanműhely fűtés"), "tanmuhely_futes");
+  assert.equal(U.displaySlug("  --  "), "hvac");
+  assert.equal(U.displaySlug("a".repeat(23) + " b"), "a".repeat(23));
+  assert.equal(U.displaySlug("ŐŰ/1.2"), "ou_1_2");
+});
+
+// The contract's field rules, checked on a compiled payload.
+function checkPayload(p, W, H) {
+  assert.ok(p.slots.length <= 120 && p.taps.length <= 40);
+  const int = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
+  const allowed = {
+    V: ["k", "x", "y", "w", "size", "align", "entity", "attribute", "precision", "prefix", "suffix", "rules"],
+    M: ["k", "x", "y", "entity", "rules", "manual", "alarm"], P: ["k", "x", "y", "w", "entity", "position"],
+    F: ["k", "x", "y", "dir", "entity"], A: ["k", "x", "y", "entities", "alarm_when", "alarm_unavailable"],
+  };
+  for (const s of p.slots) {
+    assert.ok(int(s.x, W) && int(s.y, H), JSON.stringify(s));
+    for (const key of Object.keys(s)) assert.ok(allowed[s.k].includes(key), s.k + "." + key);
+    if (s.k === "V") assert.ok([0, 1, 2].includes(s.size) && "lcr".includes(s.align) && int(s.w, W) && s.entity);
+    if (s.k === "P") assert.ok(int(s.w, W) && s.position.min !== s.position.max);
+    if (s.k === "F") assert.ok("nesw".includes(s.dir) && s.entity);
+  }
+  for (const q of p.taps) assert.ok(q.w >= 48 && q.h >= 48 && int(q.x, W - q.w) && int(q.y, H - q.h) && typeof q.confirm === "boolean");
+  // d can be packed and unpacked: every number keeps its two characters.
+  const d = U.displayPackD(W, H, p.slots, p.taps).join("");
+  const len = { V: 9, M: 5, P: 7, F: 6, A: 5 };
+  assert.equal(d.length, 5 + p.slots.reduce((n, s) => n + len[s.k], 0) + 10 * p.taps.length);
+}
+
+test("workshop: everything is placed, nothing overlaps", () => {
+  const raw = FX.workshop.config;
+  const p = compile(raw, { states: FX.workshop.states });
+  checkPayload(p, 1228, 685);
+  assert.deepEqual(codes(p), []);
+  const n = (k) => p.slots.filter((s) => s.k === k).length;
+  assert.equal(n("V"), raw.labels.length);
+  assert.equal(n("A"), 1);
+  assert.equal(n("M"), raw.symbols.filter((s) => s.entity && s.type !== "temp_sensor").length);
+  assert.equal(n("P"), 2);
+  assert.ok(n("F") >= raw.pipes.filter((x) => x.flow).length);
+  // values: free of symbols, pipes and each other
+  const line = [18, 22, 30];
+  const boxes = p.slots.filter((s) => s.k === "V").map((s) => ({ x0: s.x, y0: s.y, x1: s.x + s.w, y1: s.y + line[s.size] - 2, id: s.entity }));
+  const solid = p.art.symbols.map((s) => ({ ...s.box, id: s.id }));
+  for (const q of p.art.pipes) for (let i = 1; i < q.pts.length; i++) solid.push(...U.dspSegBoxes(q.pts[i - 1], q.pts[i], q.width).map((b) => ({ ...b, id: q.id })));
+  boxes.forEach((b, i) => {
+    for (const o of solid) assert.ok(!U.dspOverlap(b, o), b.id + " over " + o.id);
+    for (const o of boxes.slice(i + 1)) assert.ok(!U.dspOverlap(b, o), b.id + " over " + o.id);
+  });
+  assert.deepEqual(p.art.arcs.map((a) => [a.over, a.under, a.bridge]), [["gerinc_elore", "muhely_vissza", true], ["gerinc_vissza", "tarolo_elore", true], ["gerinc_vissza", "gerinc_elore", true]]);
+  const boiler = p.slots.find((s) => s.k === "M" && s.entity === "climate.kazan_szabalyzo");
+  assert.equal(boiler.alarm.entity, "binary_sensor.kazan_zavar");
+  assert.equal(boiler.rules.length, 1);
+});
+
+test("other sizes: every value stays in the picture, every problem is reported", () => {
+  for (const [w, h] of [[480, 320], [800, 480], [200, 1280], [1280, 200], [600, 1000]]) {
+    for (const f of ["workshop", "hybrid"]) {
+      const p = compile(FX[f].config, { width: w, height: h, states: FX[f].states });
+      checkPayload(p, w, h);
+      const labels = FX[f].config.labels.filter((l) => l.entity).length;
+      const left = (p.warnings.find((x) => x.code === "slot_limit") || { count: 0 }).count;
+      assert.equal(p.slots.filter((s) => s.k === "V").length + left, labels, f + " " + w);
+      if (p.scale < 0.6) assert.ok(codes(p).includes("small_scale"));
+    }
+  }
+});
+
+test("a value stays in its own circuit when room is short", () => {
+  const raw = JSON.parse(JSON.stringify(FX.workshop.config));
+  raw.labels.find((l) => l.id === "e_terem_cel").tap_action = { action: "toggle", entity: "switch.tanterem_szivattyu" };
+  const gap = (a, b) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.y0 - b.y1, b.y0 - a.y1));
+  let p = null;
+  // With the cautious built-in text widths and with widths close to a browser's font.
+  for (const measure of [undefined, (text, px) => text.length * px * 0.53]) {
+    p = compile(raw, { width: 800, height: 480, states: FX.workshop.states, measure });
+    checkPayload(p, 800, 480);
+    for (const [entity, circuit] of [["sensor.muhely_eloremeno", /muhely/], ["number.muhely_alapjel", /muhely/], ["sensor.tanterem_eloremeno", /terem/], ["number.tanterem_alapjel", /terem/], ["sensor.tarolo_homerseklet", /tarolo|cirk/]]) {
+      const v = p.slots.find((s) => s.k === "V" && s.entity === entity);
+      const box = { x0: v.x, x1: v.x + v.w, y0: v.y, y1: v.y + [16, 20, 28][v.size] };
+      const near = p.art.symbols.slice().sort((a, b) => gap(box, a.box) - gap(box, b.box))[0];
+      assert.match(near.id, circuit, entity + " " + JSON.stringify(v));
+    }
+  }
+  // The prefix stands above its value; the label is still one label with one tap area.
+  assert.equal(p.art.texts.filter((x) => x.id === "e_terem_cel").length, 1);
+  assert.equal(p.taps.filter((q) => q.entity === "switch.tanterem_szivattyu").length, 1);
+});
+
+test("values: prefix goes into the picture, precision hint, sizes", () => {
+  const raw = drawing({ labels: [{ x: 100, y: 100, entity: "sensor.a", prefix: "cél: ", suffix: "fok" }, { x: 300, y: 100, entity: "sensor.b", precision: 2, attribute: "t" }] });
+  const p = compile(raw, { states: { "sensor.a": { state: "21.456", attributes: {} }, "sensor.b": { state: "x", attributes: { t: 5 } } }, precisions: { "sensor.a": 1, "sensor.b": 0 } });
+  assert.deepEqual([p.slots[0].precision, p.slots[0].prefix, p.slots[0].suffix], [1, undefined, "fok"]);
+  assert.deepEqual([p.slots[1].precision, p.slots[1].attribute], [2, "t"]);
+  assert.ok(p.art.texts.some((x) => x.text === "cél:"));
+});
+
+test("flow arrows follow the order of the points", () => {
+  const dirs = [[[0, 0], [200, 0], "e"], [[200, 0], [0, 0], "w"], [[0, 0], [0, 200], "s"], [[0, 200], [0, 0], "n"]];
+  for (const [a, b, dir] of dirs) {
+    const p = compile(drawing({ pipes: [{ points: [a, b], flow: "switch.p" }] }));
+    assert.ok(p.slots.length && p.slots.every((s) => s.k === "F" && s.dir === dir), dir);
+  }
+  const slant = compile(drawing({ pipes: [{ points: [[0, 0], [200, 150]], flow: "switch.p" }] }));
+  assert.ok(codes(slant).includes("flow_slant"));
+});
+
+test("taps: only an explicit toggle on a switchable entity", () => {
+  const s = (id, x, o) => ({ id, type: "pump", x, y: 100, ...o });
+  const p = compile(drawing({ symbols: [
+    s("a", 40, { entity: "switch.a" }), s("b", 110, { entity: "switch.b", tap_action: { action: "toggle" } }),
+    s("c", 180, { entity: "switch.c", tap_action: { action: "toggle", confirmation: true } }),
+    s("d", 250, { entity: "sensor.d", tap_action: { action: "toggle" } }),
+    s("e", 320, { entity: "switch.e", tap_action: { action: "navigate", navigation_path: "/x" } }),
+    s("f", 390, { entity: "switch.f", tap_action: { action: "toggle", entity: "switch.masik" } }),
+  ] }));
+  assert.deepEqual(p.taps.map((q) => [q.entity, q.confirm]), [["switch.b", false], ["switch.c", true], ["switch.masik", false]]);
+  const q = compile(drawing({ symbols: [s("a", 40, { entity: "switch.a", tap_action: { action: "toggle", confirmation: { text: "Biztos?" } } })] }));
+  assert.equal(q.taps[0].confirm, true);
+  assert.deepEqual(q.warnings.find((w) => w.code === "confirm_text").ids, ["a"]);
+  assert.deepEqual(p.warnings.filter((w) => /tap|action/.test(w.code)).map((w) => [w.code, w.ids]), [["tap_domain", ["d"]], ["actions_omitted", ["e"]]]);
+});
+
+test("taps: exactly the domains of the contract", () => {
+  const line = read("docs/DISPLAY.md").split("\n").find((l) => l.includes("Megengedett entitástípusok"));
+  const allowed = [...line.split("Megengedett entitástípusok")[1].split(";")[0].matchAll(/`([a-z_]+)`/g)].map((m) => m[1]);
+  assert.ok(allowed.length >= 9);
+  for (const dom of [...allowed, "lock", "alarm_control_panel", "script", "scene", "button", "automation", "media_player", "vacuum", "siren", "sensor", "group"]) {
+    const p = compile(drawing({ symbols: [{ id: "a", type: "pump", x: 100, y: 100, entity: dom + ".x", tap_action: { action: "toggle" } }] }));
+    assert.equal(p.taps.length, allowed.includes(dom) ? 1 : 0, dom);
+    assert.equal(codes(p).includes("tap_domain"), !allowed.includes(dom), dom);
+  }
+});
+
+test("positions: explicit, by valve type, or none", () => {
+  const p = compile(drawing({ symbols: [
+    { type: "valve_2way_motor", x: 50, y: 100, entity: "valve.a" },
+    { type: "valve_2way_motor", x: 150, y: 100, entity: "switch.b" },
+    { type: "pump", x: 250, y: 100, entity: "sensor.c", position: { min: 0, max: 10 } },
+  ] }));
+  assert.deepEqual(p.slots.filter((s) => s.k === "P").map((s) => [s.entity, s.position]), [["valve.a", { min: 0, max: 100 }], ["sensor.c", { min: 0, max: 10 }]]);
+});
+
+test("limits: nothing disappears without a warning", () => {
+  const labels = Array.from({ length: 150 }, (_, i) => ({ x: 40 + (i % 15) * 70, y: 20 + Math.floor(i / 15) * 40, entity: "sensor.t" + i }));
+  // 150 values never fit into the description: refused at once, with the reason.
+  const p = compile({ canvas: { width: 1100, height: 420 }, labels });
+  assert.deepEqual([p.ok, codes(p)], [false, ["too_many_bytes"]]);
+  assert.ok(p.warnings[0].bytes > 2400 && p.warnings[0].max === 2400);
+  const few = compile({ canvas: { width: 1100, height: 420 }, labels: labels.slice(0, 40) }, { maxSlots: 30 });
+  assert.equal(few.slots.length, 30);
+  assert.equal(few.warnings.find((w) => w.code === "slot_limit").count, 10);
+  const taps = Array.from({ length: 45 }, (_, i) => ({ type: "pump", x: 40 + (i % 15) * 70, y: 40 + Math.floor(i / 15) * 100, entity: "switch.s" + i, tap_action: { action: "toggle" } }));
+  const q = compile({ symbols: taps });
+  assert.equal(q.taps.length, 40);
+  assert.equal(q.warnings.find((w) => w.code === "tap_limit").count, 5);
+  assert.deepEqual(codes(compile({ symbols: [{ type: "nincs_ilyen", x: 1, y: 1 }, { type: "pump", x: 50, y: 50 }] })), ["unknown_symbol"]);
+  const none = compile({});
+  assert.deepEqual([none.ok, none.warnings[0].code], [false, "empty"]);
+});
+
+test("crossing without room has no bridge, a tee has no crossing", () => {
+  const cross = (x) => compile(drawing({ pipes: [{ id: "h", points: [[0, 100], [300, 100]] }, { id: "v", points: [[x, 0], [x, 200]] }] })).art.arcs;
+  assert.deepEqual(cross(150).map((a) => a.bridge), [true]);
+  assert.deepEqual(cross(4).map((a) => a.bridge), [false]);
+  const tee = compile(drawing({ pipes: [{ points: [[0, 100], [300, 100]] }, { points: [[150, 100], [150, 200]] }] }));
+  assert.equal(tee.art.arcs.length, 0);
+});
+
+test("every display text exists in hu and en", () => {
+  const src = readSource("display/compile.js") + readSource("editor/send.js");
+  const keys = new Set([...src.matchAll(/warn\("([a-z_]+)"/g)].map((m) => "ed.send.w_" + m[1]));
+  for (const m of readSource("editor/send.js").matchAll(/this\.t\("([a-z_]+)"[,)]/g)) keys.add("ed.send." + m[1]);
+  for (const c of ["missing", "not_admin", "too_old", "card_old", "info_failed", "full", "png_big", "bad_size", "no_name", "ready", "err_invalid_format", "err_too_big", "err_bad_picture", "err_unauthorized", "err_unknown_command", "err_other", "w_pipe_open", "w_empty"]) keys.add("ed.send." + c);
+  assert.ok(keys.size > 50);
+  for (const k of keys) for (const lang of ["hu", "en"]) assert.notEqual(U.t(lang, k), k, lang + " " + k);
+});
+
+test("500 elements: fast, in short slices, the same picture every time", async () => {
+  const cfg = U.normalizeConfig(big(500, 50)).config;
+  const opts = { width: 1228, height: 685, decimal: ",", states: {} };
+  let longest = 0;
+  let last = performance.now();
+  const start = last;
+  const pause = async () => {
+    longest = Math.max(longest, performance.now() - last);
+    await new Promise((res) => setImmediate(res));
+    last = performance.now();
+    return true;
+  };
+  const p = await U.displayCompileSliced(cfg, opts, pause);
+  const total = performance.now() - start;
+  console.log("500 elements: " + Math.round(total) + " ms, longest slice " + Math.round(longest) + " ms");
+  // Wide limits for slow machines; the old search took tens of seconds in one block.
+  assert.ok(total < 5000, "total " + total);
+  assert.ok(longest < 250, "slice " + longest);
+  checkPayload(p, 1228, 685);
+  assert.ok(codes(p).includes("search_limited"));
+  assert.deepEqual(JSON.parse(JSON.stringify(U.displayCompile(cfg, opts))), JSON.parse(JSON.stringify(p)));
+  assert.equal(await U.displayCompileSliced(cfg, opts, async () => false), null);
+});
+
+test("too many live elements: refused before the search", () => {
+  const start = performance.now();
+  const p = compile(big(500, 125));
+  assert.deepEqual([p.ok, codes(p)], [false, ["too_many_bytes"]]);
+  assert.ok(performance.now() - start < 1000);
+});
+
+test("the search limit does not touch ordinary drawings", () => {
+  for (const f of ["workshop", "hybrid"]) {
+    for (const [width, height] of [[1228, 685], [800, 480], [480, 320]]) assert.ok(!codes(compile(FX[f].config, { width, height, states: FX[f].states })).includes("search_limited"), f + width);
+  }
+});
+
+test("a free pipe end beside a turned symbol does not belong to it", () => {
+  const ends = (rotation, x, y) => compile(drawing({ symbols: [{ id: "a", type: "boiler_gas", x: 200, y: 100, rotation }], pipes: [{ id: "p", points: [[x + 100, y], [x, y]] }] })).art.pipes[0].ends[1];
+  // Corner of the surrounding box at 45 degrees: 25 units away from the casing.
+  assert.equal(ends(45, 252, 48), null);
+  assert.equal(ends(0, 246, 70).sym, "a");
+  // On the side of the turned casing it still belongs to the symbol.
+  assert.equal(ends(45, 232, 68).sym, "a");
+});

@@ -39,6 +39,10 @@ src/
     labels.js        értékkiírás, formázás (hass.formatEntityState, ha van)
     alarm_ui.js      nyugtázás tárolása (sessionStorage), összesítő harang, riasztáslista (M2;
                      a harang SVG rajza az svg.js-ben van)
+  display/           küldés a kijelzőre (docs/DISPLAY.md)
+    wire.js          tiszta függvények: az élő elemek szövege és állapota, csomagolás (d, v, s)
+    compile.js       tiszta függvények: rajz + célméret → élő elemek, érinthető területek, képleírás, figyelmeztetések
+    picture.js       a két háttérkép (SVG → canvas → PNG) és az előnézet élő rétege
   symbols/
     index.js         szimbólum-nyilvántartás (type → rajz, csatlakozási pontok, állapotok)
     heating.js       első készlet (lásd docs/SYMBOLS.md)
@@ -47,6 +51,7 @@ src/
     model.js         tiszta függvények: munkapéldány, műveletek, illesztés, csőútvonal, előzmények, paletta
     yaml.js          tiszta függvények: korlátozott YAML-olvasó, YAML/JSON kiírás, import ellenőrzéssel
     tessera.js       tiszta függvények: Tessera kompakt séma export (`hvac-tessera-v3`: ≤ 64 karakteres darabok, 1280 B korlát, e1–e18, szimbólumonkénti méret; a `v2` és a `v1` csak értelmezés) (M5)
+    send.js          „Küldés a kijelzőre” panel (`hass.callWS`, csak kattintásra küld)
     styles.js        a szerkesztő stíluslapja
     props.js         tulajdonságpanel (createElement / textContent)
     studio.js        teljes képernyős rajzfelület (<dialog>, mutató- és billentyűkezelés)
@@ -54,6 +59,7 @@ src/
   i18n.js            HU/EN szótár
 tools/
   build.py           src → dist/ha-hvac-drawer.js (összefűzés, verziófejléc)
+  display_vectors.mjs  a kijelző közös tesztvektorai a kártya saját kódjából (`--check`: naprakész-e)
   check.py           szabályellenőrzés
   test.py            tesztfuttató (egység + Playwright)
 test/
@@ -216,6 +222,8 @@ Javasolt sorrend: B (gyors, natív), utána A, ha a kép-renderelés megoldható
 
 **Frissítés és tulajdonosi döntés (2026-12-05):** a Tessera újraellenőrzése során kiderült, hogy a Tessera már teljes **Plugin rendszerrel** rendelkezik (`MaxGramser/tessera-plugins`, Plugin API `0.31`, a `0.4.87` óta minden alkalmazásban aktív), amely saját GitHub tárolóból telepíthető natív C++/LVGL csempéket és teljes képernyős kártyákat tesz lehetővé több `kind: entity` opcióval és `tessera::action(...)` vezérléssel, **1280 bájt** `OPTIONS_BYTES` korláttal. A tulajdonos a **natív LVGL Tessera Plugin (külön tárolóban) + kompakt séma export a `ha-hvac-drawer` szerkesztőből** megoldást választotta (`docs/TESSERA.md`, `hvac-tessera-v1`).
 
+**Második út (2026-12-20): Küldés a kijelzőre.** Az egyszerűsített jelekkel rajzolt séma a valódi kijelzőn kevésbé olvasható, mint a kártya. A kártya ezért kész háttérképet ad (a saját szimbólumaival, a böngészőben rajzolva), a külön tárolóban lévő HVAC Drawer integráció tárolja és az élő elemek szövegét és állapotát számolja, a Tessera plugin pedig csak kiteszi őket. A közös szerződés a `docs/DISPLAY.md`, a közös tesztvektor a `test/fixtures/display-vectors.json`. A kompakt séma régebbi módszerként megmarad.
+
 ## 8. Biztonsági modell
 
 - A kártya a bejelentkezett felhasználó jogaival fut; nem kér több jogot, nem hív szolgáltatást magától.
@@ -252,4 +260,5 @@ Javasolt sorrend: B (gyors, natív), utána A, ha a kép-renderelés megoldható
 | 2026-12-05 | M5: natív LVGL Tessera Plugin (külön tároló) + kompakt séma export (`hvac-tessera-v1`) a szerkesztőben | A Tessera Plugin API 0.31 támogatja a natív LVGL rajzolást, több `kind: entity` opciót és érintéses HA műveletet minden ESP32 táblán; a 1280 B `OPTIONS_BYTES` korlát miatt kompakt 0–100 koordinátás formátum + `e1`–`e12` kiosztás készül (tulajdonosi döntés) |
 | 2026-12-09 | M5: kompakt séma `hvac-tessera-v2` (a `v1` helyett): ≤ 64 karakteres darabok szöveglistában (≤ 16), kétkarakteres base36 koordináták, képarány a fejlécben (`r=`), `u` jelző a riasztás-elérhetetlenségre | A Tessera szöveges opciója legfeljebb 64 karakter, így a `v1` (egyetlen ≤ 1023 B szöveg) nem jutott el a kijelzőre, és a tengelyenkénti skálázás torzított; a `v1` csak értelmezhető marad (tulajdonosi jóváhagyás a végleges formára még kell) |
 | 2026-12-18 | M5: kompakt séma `hvac-tessera-v3` (a `v2` helyett): a szimbólumrekord a forgatás után a rajz szerinti méretet is hordozza (`S<kind><xy><rot><w><h>…`), az entitásindex `0`–`h` (e1–e18), a 12. utáni entitások a bájtkeretből elsőként esnek ki (`entity_budget`), a semmihez nem csatlakozó rövid csövek (jelmagyarázat) kimaradnak | Az első valós kijelzős próbán a v2 egyforma szimbólummérete miatt a csövek nem értek a szimbólumokhoz, a 12 entitás kevés volt, és a jelmagyarázat-vonalak szöveg nélkül álltak; a tulajdonos 2026-12-18-án jóváhagyta. A `v2` csak értelmezhető marad, a plugin 0.4.0 mindkettőt olvassa |
+| 2026-12-20 | Küldés a kijelzőre: kész háttérkép + élő elemek a HVAC Drawer integráción át (`docs/DISPLAY.md`); a kompakt séma a régebbi módszer | A kártya saját szimbólumai a kijelzőn is ugyanúgy látszanak, nincs 18 entitásos korlát; a szerveroldalon nem kell SVG-t rajzolni, mert a képet a böngésző készíti. A kártya csak a `hass.callWS` hívást használja, kattintásra |
 | 2026-12-05 | M6: nem kerül beküldésre a HACS alapértelmezett tárolói közé (tulajdonosi döntés) | A kártya továbbra is HACS egyéni tárolóként (custom repository, kategória: Dashboard) telepíthető; nincs szükség a HACS default listára való felvételre |

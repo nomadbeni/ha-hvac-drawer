@@ -205,25 +205,25 @@
   regM("valve_2way_motor", () => {
     const c = act(K.teal);
     return (
-      flangeH(-20, 4, -1, 8, 7) +
-      flangeH(20, 4, 1, 8, 7) +
-      `<circle cx="0" cy="4" r="8.2" fill="${MID}" stroke="${LN}" stroke-width="1.2"/>` +
-      `<rect x="-14" y="1.8" width="28" height="4.4" rx="2" fill="${DK}" stroke="${LN}" stroke-width=".8"/>` +
-      `<rect x="-12.5" y="2.8" width="25" height="2.4" rx="1.2" fill="${c}"/>` +
-      mActuator(0, -19.5, 22, 13.5, c)
+      flangeH(-20, 0, -1, 8, 7) +
+      flangeH(20, 0, 1, 8, 7) +
+      `<circle cx="0" cy="0" r="8.2" fill="${MID}" stroke="${LN}" stroke-width="1.2"/>` +
+      `<rect x="-14" y="-2.2" width="28" height="4.4" rx="2" fill="${DK}" stroke="${LN}" stroke-width=".8"/>` +
+      `<rect x="-12.5" y="-1.2" width="25" height="2.4" rx="1.2" fill="${c}"/>` +
+      mActuator(0, -19.5, 22, 11, c)
     );
   });
 
   regM("valve_3way_mix", () => {
     const c = act(K.teal);
     return (
-      flangeH(-20, 3, -1, 8, 7) +
-      flangeH(20, 3, 1, 8, 7) +
+      flangeH(-20, 0, -1, 8, 7) +
+      flangeH(20, 0, 1, 8, 7) +
       flangeV(0, 20, 1, 8, 8) +
-      `<circle cx="0" cy="3" r="8" fill="${MID}" stroke="${LN}" stroke-width="1.2"/>` +
-      `<path d="M-13 3 H13 M0 3 V14" fill="none" stroke="${DK}" stroke-width="4.6" stroke-linecap="round"/>` +
-      `<path d="M-12 3 H12 M0 3 V13" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>` +
-      mActuator(0, -19.5, 22, 13.5, c)
+      `<circle cx="0" cy="0" r="8" fill="${MID}" stroke="${LN}" stroke-width="1.2"/>` +
+      `<path d="M-13 0 H13 M0 0 V14" fill="none" stroke="${DK}" stroke-width="4.6" stroke-linecap="round"/>` +
+      `<path d="M-12 0 H12 M0 0 V13" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>` +
+      mActuator(0, -19.5, 22, 11, c)
     );
   });
 
@@ -241,12 +241,12 @@
   regM("valve_bypass", () => {
     const c = act(K.gray);
     return (
-      flangeH(-20, 4, -1, 8, 7) +
-      flangeH(20, 4, 1, 8, 7) +
-      `<circle cx="0" cy="4" r="8" fill="${MID}" stroke="${LN}" stroke-width="1.2"/>` +
-      `<rect x="-12" y="2.2" width="24" height="3.6" rx="1.6" fill="${c}" stroke="${LN}" stroke-width=".8"/>` +
-      `<rect x="-7" y="-18" width="14" height="14" rx="3" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
-      `<path d="M0 -4 V-6 L-4 -8.2 L4 -10.5 L-4 -12.8 L4 -15 L0 -16.5" fill="none" stroke="${HI}" stroke-width="1.3" stroke-linejoin="round"/>` +
+      flangeH(-20, 0, -1, 8, 7) +
+      flangeH(20, 0, 1, 8, 7) +
+      `<circle cx="0" cy="0" r="8" fill="${MID}" stroke="${LN}" stroke-width="1.2"/>` +
+      `<rect x="-12" y="-1.8" width="24" height="3.6" rx="1.6" fill="${c}" stroke="${LN}" stroke-width=".8"/>` +
+      `<rect x="-7" y="-18" width="14" height="11.5" rx="3" fill="${DK}" stroke="${LN}" stroke-width="1.1"/>` +
+      `<path d="M0 -6.8 V-8 L-4 -9.6 L4 -11.4 L-4 -13.2 L4 -15 L0 -16.4" fill="none" stroke="${HI}" stroke-width="1.3" stroke-linejoin="round"/>` +
       `<rect x="-8" y="-19.5" width="16" height="3" rx="1.2" fill="${MID}" stroke="${LN}" stroke-width="1"/>`
     );
   });

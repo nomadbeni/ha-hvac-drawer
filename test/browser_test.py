@@ -8,9 +8,12 @@ rendering, actions, diff updates, error handling and the no-network rule.
 Usage: python3 test/browser_test.py [--update-screenshots]
 Exit code is non-zero when any check fails.
 """
+import base64
 import functools
+import importlib.util
 import http.server
 import os
+import struct
 import sys
 import threading
 
@@ -1671,6 +1674,419 @@ def test_sensor_probe(browser, base):
     p.close()
 
 
+WS_MOCK = """(mode) => {
+  const H = window.harness;
+  window.__ws = [];
+  const known = [{ slug: 'tanmuhely_futes', name: 'Tanműhely fűtés', entity_id: 'image.tanmuhely_futes', width: 1228, height: 685, rev: '00000000' }];
+  const fail = (code, message) => Promise.reject({ code, message });
+  const callWS = (m) => {
+    if (m.type === 'hvac_drawer/publish' && mode === 'slow') {
+      window.__ws.push({ type: m.type, name: m.name });
+      return new Promise((ok, no) => { window.__answer = (err) => (err ? no(err) : ok({ entity_id: 'image.' + m.slug, rev: '1a2b3c4d', bytes: 640, max_bytes: 2400 })); });
+    }
+    window.__ws.push(JSON.parse(JSON.stringify(m)));
+    const isInfo = m.type === 'hvac_drawer/info';
+    if (mode === 'unknown_command') return fail('unknown_command', 'Unknown command.');
+    if (isInfo && mode === 'info_error') return fail('home_assistant_error', '<b>boom</b>');
+    if (isInfo) {
+      return Promise.resolve({
+        version: '0.1.0', fmt: mode === 'too_old' ? undefined : mode === 'card_old' ? 2 : 1, max_slots: mode === 'few_slots' ? 5 : 120,
+        schematics: mode === 'full' ? Array.from({ length: 20 }, (_, i) => ({ slug: 'x' + i, name: 'X' + i })) : mode === 'known' ? known : [],
+      });
+    }
+    if (mode.startsWith('pub_')) return fail(mode.slice(4), 'slots[3].w <img src=x>');
+    return Promise.resolve({ entity_id: 'image.' + m.slug, rev: '1a2b3c4d', bytes: 640, max_bytes: 2400 });
+  };
+  H.hass = Object.assign({}, H.hass, { user: { id: 'user-1', name: 'Tester', is_admin: mode !== 'not_admin' } }, mode === 'no_callws' ? {} : { callWS });
+  H.editor.hass = H.hass;
+}"""
+SEND = "hvac-drawer-card-editor .send"
+
+
+def send_open(browser, base, mode, width=1366, theme="light", lang="hu", fixture="workshop"):
+    p = Page(browser, base, (width, 860))
+    with open(os.path.join(ROOT, "test", "fixtures", "display-workshop.js"), encoding="utf-8") as fh:
+        p.page.add_init_script(fh.read())
+    p.open("harness.html", fixture=fixture, theme=theme, editor="1", lang=lang)
+    p.js(WS_MOCK, mode)
+    ed_open(p)
+    p.loaded = len(p.requests)
+    p.page.locator('hvac-drawer-card-editor button[data-act="send"]').click()
+    return p
+
+
+def send_code(p, code):
+    p.page.wait_for_selector(SEND + ' .send-info[data-code="%s"]' % code)
+
+
+def png_size(b64):
+    raw = base64.b64decode(b64, validate=True)
+    assert raw[:8] == b"\x89PNG\r\n\x1a\n" and raw[12:16] == b"IHDR"
+    return struct.unpack(">II", raw[16:24])
+
+
+# Colours of the sent picture where every pipe meets its symbol: just before the end of
+# the pipe and just behind it (the casing). Runs on the bytes that were really sent.
+PIPE_ENDS = """async (key) => {
+  const m = window.__ws.find((q) => q.type === 'hvac_drawer/publish');
+  const plan = %s.sendPanel.plan;
+  const img = new Image();
+  img.src = 'data:image/png;base64,' + m[key];
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const x = c.getContext('2d');
+  x.drawImage(img, 0, 0);
+  const at = (a, b) => Array.from(x.getImageData(Math.round(a), Math.round(b), 1, 1).data);
+  const bg = at(1, 1);
+  const far = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 40;
+  const out = { bg, size: [c.width, c.height], ends: 0, gaps: [] };
+  for (const p of plan.art.pipes) {
+    p.ends.forEach((e, i) => {
+      if (!e) return;
+      out.ends++;
+      const list = i ? p.draw.slice().reverse() : p.draw;
+      const [v, u] = [list[0], list.find((q) => Math.hypot(q[0] - list[0][0], q[1] - list[0][1]) > 8)];
+      const l = Math.hypot(v[0] - u[0], v[1] - u[1]);
+      const n = [(v[0] - u[0]) / l, (v[1] - u[1]) / l];
+      // The first two pixels after the colour of the pipe are the dark outline of the
+      // casing, not the background (a light casing itself is close to a white background).
+      const px = (z) => at(v[0] + n[0] * z, v[1] + n[1] * z);
+      const pipe = px(-8);
+      let z = -7;
+      while (z <= 6 && !far(px(z), pipe)) z++;
+      if (!far(pipe, bg) || z > 6 || !far(px(z), bg) || !far(px(z + 1), bg)) out.gaps.push(p.id + (i ? ' end' : ' start') + ' ' + z);
+    });
+  }
+  return out;
+}"""
+
+
+def test_send_to_display(browser, base):
+    name = "send to display"
+    print(name)
+    for width, theme, lang in [(1366, "light", "hu"), (1366, "dark", "en"), (390, "light", "en"), (390, "dark", "hu")]:
+        tag = "%s (%dpx %s %s)" % (name, width, theme, lang)
+        p = send_open(browser, base, "ok", width, theme, lang)
+        send_code(p, "ready")
+        panel = p.page.locator(SEND)
+        check(panel.locator(".send-fig img").count() == 2 and panel.locator(".send-pic svg.dsp-live").count() == 2, tag + ": dark and light preview with live layer")
+        box = panel.bounding_box()
+        check(box["width"] <= width and panel.evaluate("el => el.scrollWidth <= el.clientWidth"), tag + ": no horizontal overflow")
+        check(panel.locator(".send-go").bounding_box()["height"] >= 30 and panel.locator(".send-go").is_enabled(), tag + ": send button usable")
+        check(p.js("window.__ws.map((m) => m.type)") == ["hvac_drawer/info"], tag + ": nothing is sent before the click")
+        check(panel.locator(".dsp-live text", has_text="53,7 °C" if lang == "hu" else "53.7 °C").count() == 2, tag + ": live sample with the user's decimal sign")
+        panel.locator(".send-go").click()
+        ent = panel.locator(".send-entity")
+        ent.wait_for()
+        check(ent.text_content() == "image.tanmuhely_futes", tag + ": entity to choose is shown")
+        m = p.js("window.__ws.find((q) => q.type === 'hvac_drawer/publish')")
+        check(sorted(m) == sorted(["type", "fmt", "slug", "name", "width", "height", "decimal", "png_dark", "png_light", "slots", "taps"]), tag + ": fields of the message: %s" % sorted(m))
+        check((m["fmt"], m["slug"], m["width"], m["height"], m["decimal"]) == (1, "tanmuhely_futes", 1228, 685, "," if lang == "hu" else "."), tag + ": header of the message")
+        check(png_size(m["png_dark"]) == (1228, 685) and png_size(m["png_light"]) == (1228, 685), tag + ": exact pixel size of both pictures")
+        check(m["png_dark"] != m["png_light"] and len(m["png_dark"]) < 1400000, tag + ": two different pictures below 1 MB")
+        check(len(m["slots"]) >= 30 and len(m["taps"]) == 2, tag + ": slots and taps")
+        for key, want in (("png_dark", [26, 26, 26, 255]), ("png_light", [255, 255, 255, 255])):
+            r = p.js(PIPE_ENDS % STUDIO, key)
+            check(r["bg"] == want and r["size"] == [1228, 685], tag + ": %s background %s %s" % (key, r["bg"], r["size"]))
+            check(r["ends"] == 24 and not r["gaps"], tag + ": %s every pipe reaches its symbol (%d ends): %s" % (key, r["ends"], r["gaps"]))
+        check(not [x for x in p.requests[p.loaded:] if not x.startswith("data:")], tag + ": no network request: %s" % p.requests[p.loaded:][:3])
+        check(not p.log(), tag + ": no service call or event: %s" % p.log())
+        check(not p.errors, tag + ": console errors: %s" % p.errors)
+        p.page.keyboard.press("Escape")
+        check(panel.count() == 0, tag + ": Escape closes the panel")
+        p.close()
+
+    for mode, code, words in [
+        ("no_callws", "missing", "HACS"), ("unknown_command", "missing", "HACS"), ("not_admin", "not_admin", "rendszergazda"),
+        ("too_old", "too_old", "régi"), ("card_old", "card_old", "kártyát"), ("info_error", "info_failed", "<b>boom</b>"), ("full", "full", "20"),
+    ]:
+        tag = "%s (%s)" % (name, mode)
+        p = send_open(browser, base, mode)
+        p.page.wait_for_selector(SEND + " .send-fig img")
+        send_code(p, code)
+        panel = p.page.locator(SEND)
+        check(words in panel.locator(".send-info").text_content(), tag + ": explained")
+        check(panel.locator(".send-go").is_disabled(), tag + ": cannot send")
+        check(panel.locator(".send-info b").count() == 0, tag + ": message shown as text")
+        if code in ("missing", "too_old"):
+            p.js(WS_MOCK, "ok")
+            panel.locator(".send-retry").click()
+            send_code(p, "ready")
+            check(panel.locator(".send-go").is_enabled(), tag + ": works after checking again")
+        check(not p.js("(window.__ws || []).some((m) => m.type !== 'hvac_drawer/info')"), tag + ": nothing sent")
+        check(not p.errors, tag + ": console errors: %s" % p.errors)
+        p.close()
+
+    for code, words in [("invalid_format", "leírását"), ("too_big", "túl nagy"), ("bad_picture", "képet"), ("unauthorized", "rendszergazda"), ("home_assistant_error", "nem sikerült")]:
+        tag = "%s (publish %s)" % (name, code)
+        p = send_open(browser, base, "pub_" + code)
+        send_code(p, "ready")
+        panel = p.page.locator(SEND)
+        panel.locator(".send-go").click()
+        err = panel.locator(".msg.err")
+        err.wait_for()
+        p.page.wait_for_function("(el) => el.textContent.includes('slots[3].w')", arg=err.element_handle())
+        check(words in err.text_content(), tag + ": explained: %r" % err.text_content())
+        check(err.locator("img").count() == 0 and panel.locator(".send-go").is_enabled(), tag + ": text only, can be repeated")
+        check(not p.errors, tag + ": console errors: %s" % p.errors)
+        p.close()
+
+    tag = name + " (name, size, slots)"
+    p = send_open(browser, base, "known")
+    send_code(p, "ready")
+    panel = p.page.locator(SEND)
+    check("Felülírja" in panel.locator(".send-slug").text_content(), tag + ": overwrite is announced")
+    nm = panel.locator('input[data-f="send.name"]')
+    nm.fill("")
+    send_code(p, "no_name")
+    nm.fill("Másik <kör>")
+    send_code(p, "ready")
+    check("masik_kor" in panel.locator(".send-slug").text_content() and "Új" in panel.locator(".send-slug").text_content(), tag + ": new identifier")
+    panel.locator('select[data-f="send.size"]').select_option("custom")
+    wi, hi = panel.locator('input[data-f="send.width"]'), panel.locator('input[data-f="send.height"]')
+    wi.fill("1400")
+    wi.dispatch_event("change")
+    send_code(p, "bad_size")
+    check(panel.locator(".send-go").is_disabled() and wi.get_attribute("aria-invalid") == "true", tag + ": size over the limit refused")
+    wi.fill("480")
+    hi.fill("321")  # no "change" event: the picture follows the typing
+    p.page.wait_for_function("() => { const q = %s.sendPanel; return q.pics && q.pics.dark.height === 321 && q.pics.dark.width === 480; }" % STUDIO)
+    send_code(p, "ready")
+    check(panel.locator('.send-warns li[data-code="small_scale"]').count() == 1, tag + ": warnings listed")
+    panel.locator(".send-go").click()
+    panel.locator(".send-entity").wait_for()
+    m = p.js("window.__ws.find((q) => q.type === 'hvac_drawer/publish')")
+    check(png_size(m["png_dark"]) == (480, 321) and png_size(m["png_light"]) == (480, 321) and (m["width"], m["height"]) == (480, 321), tag + ": custom size is exact")
+    check(m["name"] == "Másik <kör>" and m["slug"] == "masik_kor", tag + ": name and slug")
+    check(not p.errors, tag + ": console errors: %s" % p.errors)
+    p.close()
+
+    # Copying without the clipboard API (plain http): one piece, one button.
+    tag = name + " (old method copy)"
+    p = Page(browser, base, (1366, 860))
+    p.open("harness.html", fixture="hybrid", editor="1", lang="hu")
+    ed_open(p)
+    p.js("() => { Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }); window.__copied = null; document.addEventListener('copy', () => { let r = document; while (r.activeElement && r.activeElement.shadowRoot) r = r.activeElement.shadowRoot; window.__copied = r.activeElement && r.activeElement.value; }, true); }")
+    p.page.locator('hvac-drawer-card-editor button[aria-label="Import / export"]').click()
+    p.page.locator('hvac-drawer-card-editor .io select[data-f="io.format"]').select_option("tessera")
+    check(p.page.locator("hvac-drawer-card-editor .io-ts-old").is_visible(), tag + ": marked as the older method")
+    whole = p.page.locator("hvac-drawer-card-editor .io > textarea").input_value()
+    p.page.locator("hvac-drawer-card-editor .io button", has_text="Teljes séma másolása egyben").click()
+    p.page.wait_for_function("() => [...document.querySelector('hvac-drawer-card-editor').shadowRoot.querySelectorAll('.io .msg')].some((m) => m.textContent)")
+    check(p.js("window.__copied") == whole and len(whole.splitlines()) > 1, tag + ": whole schema copied in one piece")
+    p.page.locator("hvac-drawer-card-editor .io-ts-old button").click()
+    check(p.page.locator(SEND).count() == 1, tag + ": leads to the new panel")
+    check(not p.errors, tag + ": console errors: %s" % p.errors)
+    p.close()
+
+
+def source_page(browser):
+    """Page with the card's sources outside their closure, for tests of single functions."""
+    spec = importlib.util.spec_from_file_location("hd_build", os.path.join(ROOT, "tools", "build.py"))
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
+    page = browser.new_context().new_page()
+    page.set_content("<body></body>")
+    page.add_script_tag(content="\n".join(build.read_src(f) for f in build.ORDER))
+    page.evaluate("""() => { window.draw = async (raw, w, h) => {
+      const { config } = normalizeConfig(raw);
+      const plan = displayCompile(config, { width: w || 800, height: h || 480, decimal: ',', states: {} });
+      const pics = await displayRender(plan, document.body);
+      const at = {};
+      for (const look of ['dark', 'light']) {
+        const img = new Image(); img.src = pics[look].url; await img.decode();
+        const c = document.createElement('canvas'); c.width = plan.width; c.height = plan.height;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+        at[look] = (a, b) => Array.from(x.getImageData(Math.round(a), Math.round(b), 1, 1).data).slice(0, 3);
+      }
+      return { plan, pics, at };
+    }; }""")
+    return page
+
+
+def test_send_pictures(browser):
+    name = "send pictures"
+    print(name)
+    page = source_page(browser)
+    # A pipe ends at the valve: the drawing of the valve is the same with and without pipes.
+    lost = page.evaluate("""async () => {
+      const bad = [];
+      let n = 0;
+      // Flanges and body 4 units beside the line of the ports, like an off-centre own drawing.
+      const svgSym = "<svg viewBox='0 0 40 40'><rect x='0' y='20' width='7' height='8' fill='#ddd'/><rect x='33' y='20' width='7' height='8' fill='#ddd'/><circle cx='20' cy='24' r='8.2' fill='#ccc'/><rect x='6' y='21.8' width='28' height='4.4' fill='#777'/></svg>";
+      const own = { id: 'offset', name: 'Offset', width: 40, height: 40, svg: svgSym, ports: [{ name: 'a', x: -20, y: 0, dir: 'w' }, { name: 'b', x: 20, y: 0, dir: 'e' }] };
+      for (const type of ['valve_2way_motor', 'valve_bypass', 'valve_3way_mix', 'valve_2way', 'custom_offset']) for (const rotation of [0, 90, 180, 270]) {
+        const sym = { id: 's', type, x: 100, y: 100, rotation };
+        const base = { options: { symbol_style: 'modern' }, custom_symbols: [own], symbols: [sym], texts: [{ x: 0, y: 0, text: '.' }, { x: 200, y: 200, text: '.' }] };
+        const turn = (x, y) => { const r = rotation * Math.PI / 180; return [100 + x * Math.cos(r) - y * Math.sin(r), 100 + x * Math.sin(r) + y * Math.cos(r)]; };
+        const a = await draw(base);
+        const b = await draw(Object.assign({}, base, { pipes: [{ id: 'p', points: [turn(-60, 0), turn(-20, 0)] }, { id: 'q', points: [turn(20, 0), turn(60, 0)] }] }));
+        if (a.plan.scale !== b.plan.scale) { bad.push(type + ' scale'); continue; }
+        const k = a.plan.scale, s = a.plan.art.symbols[0];
+        if (!s) { bad.push(type + ' missing'); continue; }
+        n++;
+        let diff = 0;
+        // The body between the flanges, over its whole height.
+        for (let x = -11; x <= 11; x += 1) for (let y = -18; y <= 18; y += 1) {
+          const q = turn(x, y).map((v) => (v - 100) * k);
+          const u = a.at.dark(s.x + q[0], s.y + q[1]), v = b.at.dark(s.x + q[0], s.y + q[1]);
+          const bg = Math.abs(u[0] - 26) + Math.abs(u[1] - 26) + Math.abs(u[2] - 26) < 30;
+          if (!bg && Math.abs(u[0] - v[0]) + Math.abs(u[1] - v[1]) + Math.abs(u[2] - v[2]) > 60) diff++;
+        }
+        if (diff > 3) bad.push(type + ' ' + rotation + ': ' + diff);
+      }
+      return { bad, n };
+    }""")
+    check(lost["n"] == 20 and not lost["bad"], name + ": no pipe covers a valve: %s" % lost)
+    # Drawing of the modern valves: the casing lies evenly around the line of the ports.
+    off = page.evaluate("""async () => {
+      const bad = [];
+      for (const type of ['valve_2way_motor', 'valve_bypass', 'valve_3way_mix', 'valve_2way', 'valve_check']) {
+        const { plan, at } = await draw({ options: { symbol_style: 'modern' }, symbols: [{ id: 's', type, x: 0, y: 0 }] }, 800, 800);
+        const s = plan.art.symbols[0], k = plan.scale;
+        for (const side of [-1, 1]) {
+          const on = [];
+          for (let y = -10; y <= 10; y += 0.25) { const c = at.dark(s.x + side * 18.4 * k, s.y + y * k); if (Math.abs(c[0] - 26) + Math.abs(c[1] - 26) + Math.abs(c[2] - 26) > 40) on.push(y); }
+          if (!on.length || Math.abs(on[0] + on[on.length - 1]) > 0.8) bad.push(type + ' ' + on[0] + '..' + on[on.length - 1]);
+        }
+      }
+      return bad;
+    }""")
+    check(not off, name + ": flanges of the modern valves lie on the ports: %s" % off)
+    # Own colours of pipes follow the picture, not the theme of the page.
+    col = page.evaluate("""async () => {
+      const root = document.documentElement.style;
+      root.setProperty('--primary-text-color', '#111111'); root.setProperty('--my-pipe', '#ff00aa');
+      const pipe = (id, y, color) => ({ id, points: [[0, y], [200, y]], color });
+      const { plan, pics, at } = await draw({ pipes: [pipe('ink', 0, 'var(--primary-text-color)'), pipe('white', 40, 'white'), pipe('black', 80, '#000'), pipe('own', 120, 'var(--my-pipe)'), pipe('none', 160, 'var(--no-such)')] });
+      const px = {};
+      for (const p of plan.art.pipes) px[p.id] = [at.dark(400, p.pts[0][1]), at.light(400, p.pts[0][1])];
+      return { px, dark: pics.dark.faint, light: pics.light.faint };
+    }""")
+    check(col["px"]["ink"] == [[218, 218, 218], [27, 27, 27]], name + ": text colour of each picture: %s" % col["px"]["ink"])
+    check(col["px"]["own"] == [[255, 0, 170], [255, 0, 170]] and col["px"]["none"][0] != [26, 26, 26], name + ": other variables: %s" % col["px"])
+    check(col["dark"] == ["black"] and col["light"] == ["white"], name + ": low contrast is reported: %s %s" % (col["dark"], col["light"]))
+    # Text of an own symbol stays inside it, whatever its anchor, and control characters do no harm.
+    own = page.evaluate("""async () => {
+      const res = { out: [], upright: 0 };
+      const svg = "<svg viewBox='0 0 100 40'><rect x='1' y='1' width='98' height='38' fill='none' stroke='#888'/><text x='6' y='26' font-size='16' fill='#888'>ABC\u0007DEF</text></svg>";
+      const def = { id: 'felirat', name: 'F', width: 100, height: 40, svg };
+      for (const [rotation, mirror] of [[0, false], [180, false], [0, true], [180, true]]) {
+        const { config } = normalizeConfig({ custom_symbols: [def], symbols: [{ id: 's', type: 'custom_felirat', x: 100, y: 100, rotation, mirror }] });
+        const plan = displayCompile(config, { width: 800, height: 480, decimal: ',', states: {} });
+        const { svg: pic } = dspBuildSvg(plan, 'dark', {});
+        document.body.appendChild(pic);
+        dspUprightTexts(plan, pic);
+        if (!/ABC\\u0007DEF/.test(pic.querySelector('text').textContent)) res.out.push('text');
+        const t = pic.querySelector('text').getBoundingClientRect(), r = pic.querySelector('.p-symbols rect').getBoundingClientRect();
+        const m = pic.querySelector('text').getScreenCTM();
+        if (t.left < r.left - 1 || t.right > r.right + 1 || t.top < r.top - 1 || t.bottom > r.bottom + 1) res.out.push([rotation, mirror]);
+        if (m.a > 0 && m.d > 0) res.upright++;
+        pic.remove();
+        const done = await displayRender(plan, document.body);
+        res.bytes = done.dark.bytes;
+      }
+      return res;
+    }""")
+    check(own["out"] == [] and own["upright"] == 4 and own["bytes"] > 1000, name + ": text of an own symbol: %s" % own)
+    page.close()
+
+
+def test_send_large(browser, base):
+    name = "send large"
+    print(name)
+    with open(os.path.join(ROOT, "test", "fixtures", "display-big.js"), encoding="utf-8") as fh:
+        fixture = fh.read()
+    for valued, code in [(50, "ready"), (125, "too_long")]:
+        p = Page(browser, base, (1366, 860))
+        p.page.add_init_script(fixture + "\nHD_FIXTURES.big500 = { config: HD_FIXTURES.big(500, %d), states: {} };" % valued)
+        p.open("harness.html", fixture="big500", theme="light", editor="1", lang="hu")
+        p.js(WS_MOCK, "ok")
+        ed_open(p)
+        p.js("() => new Promise((ok) => requestIdleCallback(() => ok(true), { timeout: 5000 }))")
+        p.js("() => { window.__long = []; new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__long.push(Math.round(e.duration)))).observe({ type: 'longtask' }); }")
+        got = p.js("""(code) => new Promise((ok) => {
+          const root = document.querySelector('hvac-drawer-card-editor').shadowRoot;
+          const start = performance.now();
+          const look = () => {
+            const i = root.querySelector('.send-info');
+            if (i && i.getAttribute('data-code') === code) setTimeout(() => ok({ total: Math.round(performance.now() - start), long: window.__long }), 100);
+            else if (performance.now() - start > 60000) ok({ total: 60000, long: window.__long, code: i && i.getAttribute('data-code') });
+            else setTimeout(look, 5);
+          };
+          root.querySelector('button[data-act="send"]').click();
+          look();
+        })""", code)
+        got["total"] -= 100
+        print("  500 elements, %d values: %d ms until '%s', blocks over 50 ms: %s" % (valued, got["total"], code, got["long"]))
+        # Wide limits for slow machines.
+        check(got["total"] < 6000, name + ": time %s" % got)
+        check(max(got["long"] or [0]) < 300, name + ": longest block %s" % got["long"])
+        if code == "ready":
+            check(p.page.locator(SEND + ' li[data-code="search_limited"]').count() == 1, name + ": simplified search is reported")
+        else:
+            check("3050" in p.page.locator(SEND + " .send-info").text_content() and p.page.locator(SEND + " .send-go").is_disabled(), name + ": refused with the reason")
+        check(not p.errors, name + ": console errors: %s" % p.errors)
+        p.close()
+
+
+def test_send_panel_state(browser, base):
+    name = "send panel state"
+    print(name)
+    p = send_open(browser, base, "few_slots")
+    p.page.wait_for_function("() => { const q = %s.sendPanel; return q.plan && q.check && q.plan.slots.length === 5; }" % STUDIO, timeout=10000)
+    send_code(p, "ready")
+    check(p.page.locator(SEND + ' li[data-code="slot_limit"]').count() == 1, name + ": left out elements are listed")
+    p.page.locator(SEND + " .send-go").click()
+    p.page.locator(SEND + " .send-entity").wait_for()
+    check(p.js("window.__ws.find((m) => m.type === 'hvac_drawer/publish').slots.length") == 5, name + ": limit of the integration is kept")
+    p.close()
+
+    p = send_open(browser, base, "slow")
+    send_code(p, "ready")
+    panel = p.page.locator(SEND)
+    nm = panel.locator('input[data-f="send.name"]')
+    family = "\U0001F468\u200d\U0001F469\u200d\U0001F467"
+    for raw, want in [("a" * 59 + "\U0001F525" + "b", "a" * 59 + "\U0001F525"), ("a" * 60 + "\U0001F525", "a" * 60), ("a" * 57 + family, "a" * 57), ("x\u0007y\u0085z", "x y z")]:
+        p.js("([v]) => { const i = document.querySelector('hvac-drawer-card-editor').shadowRoot.querySelector('input[data-f=\"send.name\"]'); i.value = v; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); }", [raw])
+        got = p.js("%s.sendPanel.name" % STUDIO)
+        check(got == want and nm.input_value() == want, name + ": name %r -> %r" % (raw, got))
+    count = "window.__ws.filter((m) => m.type === 'hvac_drawer/publish').length"
+    opener = p.page.locator('hvac-drawer-card-editor button[data-act="send"]')
+    for err, words in [(None, "image.x_y_z"), ({"code": "too_big", "message": "x"}, "túl nagy")]:
+        before = p.js(count)
+        panel.locator(".send-go").click()
+        check(p.js(count) == before + 1 and panel.locator(".send-go").is_disabled(), name + ": sending")
+        p.page.keyboard.press("Escape")
+        check(panel.count() == 0, name + ": closed while sending")
+        opener.click()
+        p.page.wait_for_function("() => { const q = %s.sendPanel; return q.pics && q.check; }" % STUDIO)
+        check(panel.locator(".send-go").is_disabled() and "x y z" in panel.locator(".msg").text_content(), name + ": reopened: still sending, no second one")
+        if err:
+            p.page.keyboard.press("Escape")  # the answer arrives while the panel is closed
+            p.js("(e) => window.__answer(e)", err)
+            opener.click()
+        else:
+            p.js("() => window.__answer()")
+        p.page.wait_for_function("(w) => document.querySelector('hvac-drawer-card-editor').shadowRoot.querySelector('.send .msg').textContent.includes(w)", arg=words)
+        send_code(p, "ready")
+        check(p.js(count) == before + 1 and panel.locator(".send-go").is_enabled(), name + ": result shown after reopening, can send again")
+        nm.fill("x y z")
+    # The answer is lost while the panel stays open: the button comes back by itself.
+    p.page.clock.install()
+    panel.locator(".send-go").click()
+    p.page.clock.run_for(119000)
+    check(panel.locator(".send-go").is_disabled(), name + ": waits two minutes for the answer")
+    p.page.clock.run_for(1500)
+    check(panel.locator(".send-go").is_enabled() and "Két percen belül" in panel.locator(".msg").text_content(), name + ": can send again after a lost answer, without reopening")
+    p.js("() => window.__answer()")
+    p.page.wait_for_function("() => document.querySelector('hvac-drawer-card-editor').shadowRoot.querySelector('.send .msg').textContent.includes('image.x_y_z')")
+    check(panel.locator(".send-go").is_enabled(), name + ": late answer is still shown")
+    check(not p.errors, name + ": console errors: %s" % p.errors)
+    p.close()
+
+
 def main():
     srv = start_server()
     base = "http://127.0.0.1:%d" % srv.server_address[1]
@@ -1693,6 +2109,10 @@ def main():
             test_editor_help(browser, base)
             test_custom_symbols(browser, base)
             test_editor_tessera_export(browser, base)
+            test_send_to_display(browser, base)
+            test_send_pictures(browser)
+            test_send_panel_state(browser, base)
+            test_send_large(browser, base)
             test_performance_stress(browser, base)
             test_accessibility(browser, base)
             test_symbol_style(browser, base)

@@ -28,7 +28,8 @@ const ED_ICONS = {
   pal: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   props: "M4 6h16M4 12h16M4 18h10",
   help: "M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01M12 22a10 10 0 110-20 10 10 0 010 20z",
-  io: "M12 3v12M7 10l5 5 5-5M4 21h16"
+  io: "M12 3v12M7 10l5 5 5-5M4 21h16",
+  send: "M3 4h18v12H3zM9 20h6M12 16v4M12 13V7M9 10l3-3 3 3"
 };
 
 function edIcon(name) {
@@ -209,6 +210,8 @@ class EdStudio {
     }
     const wasNative = this._native;
     const opener = this._opener;
+    if (this.sendPanel) this.sendPanel.stop();
+    this.sendPanel = null;
     this.io = null;
     this.help = null;
     this.shell = null;
@@ -315,6 +318,11 @@ class EdStudio {
     this.b.io.setAttribute("aria-expanded", "false");
     this.b.io.setAttribute("aria-controls", "ed-io-panel");
     g5.appendChild(this.b.io);
+    this.b.send = this._btn("send", t(L, "ed.send.title"), () => this._openSend());
+    this.b.send.setAttribute("data-act", "send");
+    this.b.send.setAttribute("aria-expanded", "false");
+    this.b.send.setAttribute("aria-controls", "ed-send-panel");
+    g5.appendChild(this.b.send);
     const tplSel = edNode("select", "ed-tpl-sel");
     tplSel.title = t(L, "ed.templates");
     tplSel.setAttribute("aria-label", t(L, "ed.templates"));
@@ -1450,6 +1458,7 @@ class EdStudio {
   // ---- import / export ----
 
   _openIo() {
+    if (this.sendPanel) this._closeIo();
     if (this.io) return;
     if (this.help) this._closeHelp(false);
     const L = this.lang;
@@ -1576,6 +1585,12 @@ class EdStudio {
     const noteEl = edNode("div", "ed-muted", t(L, "ed.io.note"));
     const renderTesseraPanel = (res) => {
       while (tsBox.firstChild) tsBox.removeChild(tsBox.firstChild);
+      const oldEl = edNode("div", "io-ts-old", t(L, "ed.tessera.old_method"));
+      const toSend = edNode("button", "ed-btn", t(L, "ed.send.title"));
+      toSend.type = "button";
+      toSend.addEventListener("click", () => this._openSend());
+      oldEl.appendChild(toSend);
+      tsBox.appendChild(oldEl);
       const bEl = edNode(
         "div",
         "io-ts-budget" + (res.bytes.fits ? "" : " over"),
@@ -1620,6 +1635,7 @@ class EdStudio {
       if (fileBtn) fileBtn.disabled = isTs;
       if (importBtn) importBtn.disabled = isTs;
       noteEl.textContent = t(L, isTs ? "ed.tessera.note" : "ed.io.note");
+      copyBtn.textContent = t(L, isTs ? "ed.tessera.copy_all" : "ed.io.copy");
       if (isTs) {
         lastTessera = edExportTessera(this.doc);
         // One chunk per line: each line is one item of the Tessera "schema" text list.
@@ -1633,14 +1649,16 @@ class EdStudio {
     };
     fmtSel.addEventListener("change", exportNow);
     mk(t(L, "ed.io.export"), exportNow);
-    mk(t(L, "ed.io.copy"), () => {
+    const copyBtn = mk(t(L, "ed.io.copy"), () => {
       if (!ta.value) exportNow();
-      const done = () => say(t(L, "ed.io.copied"), false);
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        navigator.clipboard.writeText(ta.value).then(done, () => {
+      // The whole text in one piece, also without the clipboard API (plain http).
+      edCopyText(ta.value, io).then((ok) => {
+        if (ok) say(t(L, "ed.io.copied"), false);
+        else {
           ta.select();
-        });
-      } else ta.select();
+          say(t(L, "ed.io.copy_manual"), true);
+        }
+      });
     });
     mk(t(L, "ed.io.download"), () => {
       if (!ta.value) exportNow();
@@ -1706,11 +1724,26 @@ class EdStudio {
     ta.focus();
   }
 
+  // ---- send to display ----
+
+  _openSend() {
+    if (this.sendPanel) return;
+    if (this.help) this._closeHelp(false);
+    if (this.io) this._closeIo();
+    this.sendPanel = new EdSendPanel(this);
+    this.io = this.sendPanel.el;
+    this.main.appendChild(this.io);
+    if (this.b && this.b.send) this.b.send.setAttribute("aria-expanded", "true");
+    this.sendPanel.start();
+  }
+
   _closeIo() {
     if (!this.io) return;
     this.io.parentNode.removeChild(this.io);
     this.io = null;
-    if (this.b && this.b.io) this.b.io.setAttribute("aria-expanded", "false");
+    if (this.sendPanel) this.sendPanel.stop();
+    this.sendPanel = null;
+    for (const k of ["io", "send"]) if (this.b && this.b[k]) this.b[k].setAttribute("aria-expanded", "false");
     this.view.focus();
   }
 }

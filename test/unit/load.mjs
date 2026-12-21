@@ -27,7 +27,7 @@ export function load() {
     if (!fs.existsSync(file)) continue;
     const src = fs.readFileSync(file, "utf8");
     code += "\n" + src;
-    for (const m of src.matchAll(/^(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/gm)) names.push(m[1]);
+    for (const m of src.matchAll(/^(?:const|let|var|(?:async\s+)?function)\s+([A-Za-z_$][\w$]*)/gm)) names.push(m[1]);
   }
   const wrapped = '(function(){"use strict";' + code + "\nreturn {" + names.join(",") + "};})()";
   return vm.runInThisContext(wrapped, { filename: "bundle.js" });

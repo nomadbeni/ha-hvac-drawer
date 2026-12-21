@@ -4,6 +4,10 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
+### Javítva
+- **Küldés a kijelzőre:** ha a hosszú csövek második áramlásnyila az élőelem- vagy a bájtkorlát miatt kimarad, erről is figyelmeztetés jelenik meg (`flow_second`); eddig csendben maradt ki. Az élő elemek szélessége (`w`) is a kép szélességén belül marad, mint az `x` és az `y` (#40).
+- **README:** a kijelzőre küldés a funkciólistában is bétaként szerepel (csak a v1.7.0 próbakiadásban), a fejléccel és a változásnaplóval egyezően (#40).
+
 ## [1.7.0] – 2026-12-20 (próbakiadás: `v1.7.0-beta.1`, `v1.7.0-beta.2`)
 
 ### Hozzáadva

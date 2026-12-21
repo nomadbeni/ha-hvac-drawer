@@ -1023,3 +1023,21 @@ Az ellenőrzés a nyitott PR-eket blokkoló hiba nélkül, megjegyzésekkel elfo
 **Ellenőrzés:** `build.py --check`, `check.py`, `test.py` (173 egységteszt, 897 böngészős ellenőrzés, 0 hiba).
 
 **Tudnivaló:** a `v1.7.0-beta.2` és az integráció `v0.2.0-beta.1` próbakiadása még e javítások nélküli.
+
+## 2026-12-21 – Claude (Anthropic) – fix-40-aramlasnyil-figyelmeztetes – Elkezdve
+**Feladat:** a #40 hibajegy: figyelmeztetés a kimaradó második áramlásnyilakról, a README kijelzős feliratának egységesítése, a `w` mező korlátozása.
+
+**Tulajdonosi döntés rögzítése (2026-12-21):** a kijelzőre küldéshez tartozó mind az öt PR (a kártya #39 és #43, valamint az integráció és a Tessera-plugin tárolójának PR-jei) be van olvasztva a `main`-be, de béta marad. Stabil kiadás nincs; a kártya legutóbbi stabil kiadása a v1.6.0. Valódi kijelzős próba még nem volt.
+
+## 2026-12-21 – Claude (Anthropic) – fix-40-aramlasnyil-figyelmeztetes – A #40 javítása
+**Állapot:** kész, független ellenőrzésre vár (PR a `main`-be, nincs beolvasztva)
+
+**Mi változott:**
+- `src/display/compile.js`: ha a második áramlásnyilak az élőelem- (`maxSlots`) vagy a bájtkorlát (`DISPLAY_MAX_BYTES`) miatt kimaradnak, új `flow_second` figyelmeztetés sorolja fel a csöveket (eddig csendben maradtak ki, a `slot_limit` üres listát kapott). Új szöveg: `ed.send.w_flow_second` (hu, en).
+- Ugyanott a `w` mező a kimenetben `x`/`y` mintájára a kép szélességére korlátozva és kerekítve.
+- `README.md`: a funkciólista kijelzős sora (magyar és angol) „béta, csak a v1.7.0 próbakiadásban; stabil kiadásban még nincs, valódi kijelzőn még nem próbáltuk ki”, a fejléccel és a `CHANGELOG.md` v1.7.0 próbakiadásaival egyezően.
+- `CHANGELOG.md`: bejegyzés a `[Kiadatlan]` részben; verziószám nem változott, címke és kiadás nem készült.
+
+**Ellenőrzés:** `build.py`, `check.py`, `test.py` (173 egységteszt, 897 böngészős ellenőrzés, 0 hiba). A „limits: nothing disappears without a warning” teszt új részei a javítás nélkül hibát jeleznek (mindkét javítást külön visszarontva kipróbáltam).
+
+**Tudnivaló:** a `w` túllépése valódi rajzon nem fordult elő (a szöveg előbb rövidül); a tesztben egy mesterségesen nagy szövegszélesség-mérő idézi elő. Kimaradó második nyíl esetén a fő nyíl megmarad, ezért ez figyelmeztetés, nem hiba.

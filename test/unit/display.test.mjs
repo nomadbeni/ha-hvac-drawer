@@ -187,6 +187,16 @@ test("limits: nothing disappears without a warning", () => {
   const few = compile({ canvas: { width: 1100, height: 420 }, labels: labels.slice(0, 40) }, { maxSlots: 30 });
   assert.equal(few.slots.length, 30);
   assert.equal(few.warnings.find((w) => w.code === "slot_limit").count, 10);
+  // A long pipe gets a second arrow; when it does not fit, that is reported too.
+  const loop = { canvas: { width: 1200, height: 400 }, pipes: [{ id: "hosszu", points: [[20, 50], [1180, 50], [1180, 380], [20, 380]], flow: "switch.p" }] };
+  assert.deepEqual([compile(loop).slots.length, codes(compile(loop))], [2, []]);
+  const cut = compile(loop, { maxSlots: 1 });
+  assert.equal(cut.slots.length, 1);
+  assert.deepEqual(cut.warnings.map((w) => [w.code, w.count, w.ids]), [["flow_second", 1, ["hosszu"]]]);
+  // Even a text wider than the picture is described within it.
+  const wide = compile({ labels: [{ x: 10, y: 100, entity: "sensor.t" }] }, { width: 480, height: 320, measure: () => 3000 });
+  checkPayload(wide, 480, 320);
+  assert.equal(wide.slots[0].w, 480);
   const taps = Array.from({ length: 45 }, (_, i) => ({ type: "pump", x: 40 + (i % 15) * 70, y: 40 + Math.floor(i / 15) * 100, entity: "switch.s" + i, tap_action: { action: "toggle" } }));
   const q = compile({ symbols: taps });
   assert.equal(q.taps.length, 40);

@@ -319,7 +319,7 @@ pipes:
 | `size` | szám | `14` | Betűméret (`4 … 200`). |
 | `anchor` | `start` \| `middle` \| `end` | `middle` | Szöveg igazítása `x`-hez. |
 | `state_rules` | lista | `[]` | Szöveg színezése állapot/érték alapján (pl. `above: 65` → `warning`). |
-| `sparkline` | `boolean` / objektum | nincs | Trend mini-grafikon HA előzményekből (`history/history_during_timestamp`). |
+| `sparkline` | `boolean` / objektum | nincs | Trend mini-grafikon HA előzményekből (`history/history_during_period`). |
 | `tap_action` / `hold_action` / `double_tap_action` | művelet | `more-info` / `more-info` / `none` | Műveletek entitás esetén. |
 
 ### `sparkline` opciók

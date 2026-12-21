@@ -1141,3 +1141,12 @@ Az utóellenőrzés (`docs/reviews/kiadatlan-2026-12-21-pr44-45.md`, PR #46) né
 **Nyitva maradt:**
 - PR ellenőrzése és beolvasztása, majd próba valós Home Assistanton.
 - A nyitott `docs-reszletes-utmutato` PR-ben (#59) lévő `docs/FEATURES.md`-ben is érdemes `history/history_during_period`-ra javítani a nevet.
+
+## 2026-12-21 – Gemini (Google) – fix-issues-61-69 – Átnézési hibajegyek javítása (#61–#69)
+**Állapot:** elkezdve
+
+**Terv:** a kódkontrolból nyílt 9 hibajegy (#61–#69) javítása külön, friss kontextusú alügynökökkel (1 issue = 1 ügynök), függőségi hullámokban:
+1. hullám: #61 (konfigurációs automatikus azonosító előfoglalás), #66 (belső műveletkezelő tartományfüggő toggle), #68 (trend adatkezelés kiemelése `src/spark_store.js` tiszta modulba).
+2. hullám: #62 (csak `attribute`/`entity` feltétel elutasítása), #64 (trend WS-hiba naplózása és jelzése), #69 (közös `labelRawValue` kiolvasás).
+3. hullám: #67 (`alarm_when: { unavailable: false }` figyelmeztetés), #63 (trend inkrementális/ritkább újratöltés), #65 (trend lecsatolás-visszacsatolás utáni azonnali újratöltés).
+A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbővítés, tulajdonosi döntésre vár, ebbe az ágba nem kerül bele.

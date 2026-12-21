@@ -2655,6 +2655,89 @@ def test_sparkline(browser, base):
     check(not p.errors, name + " incremental: no console errors: %s" % p.errors)
     p.close()
 
+    # Issue #65: detaching card during initial WS fetch and re-attaching must immediately refetch and render.
+    p = Page(browser, base, (1366, 800))
+    p.open("harness.html", theme="light", lang="hu")
+    reconn = p.js("""async () => {
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+        const card = document.createElement('hvac-drawer-card');
+        host.appendChild(card);
+        const nowSec = Math.floor(Date.now() / 1000);
+        const histPayload = {
+            'sensor.puffer_felso_homerseklet': [
+                { s: '50.0', lu: nowSec - 10 * 3600 },
+                { s: '54.5', lu: nowSec - 3 * 3600 },
+                { s: '58.4', lu: nowSec - 600 },
+            ],
+        };
+        card.setConfig({
+            type: 'custom:hvac-drawer-card',
+            schema: 1,
+            canvas: { width: 400, height: 160 },
+            labels: [
+                { id: 'l1', x: 160, y: 60, entity: 'sensor.puffer_felso_homerseklet', precision: 1, sparkline: { hours: 24 } },
+            ],
+        });
+        let wsCalls = 0;
+        let resolveFirst = null;
+        card.hass = {
+            locale: { language: 'hu', number_format: 'comma_decimal' },
+            states: {
+                'sensor.puffer_felso_homerseklet': {
+                    entity_id: 'sensor.puffer_felso_homerseklet',
+                    state: '58.4',
+                    attributes: { friendly_name: 'Puffer felső', unit_of_measurement: '°C' },
+                },
+            },
+            callWS: () => {
+                wsCalls++;
+                if (wsCalls === 1) {
+                    return new Promise((resolve) => { resolveFirst = resolve; });
+                }
+                return Promise.resolve(histPayload);
+            },
+        };
+        const tick = () => new Promise((r) => setTimeout(r, 40));
+        const sp = () => card.shadowRoot.querySelector('.lbl-spark[data-for="l1"]');
+        const pathD = () => {
+            const el = sp();
+            return el && el.querySelector('.spark-line') ? el.querySelector('.spark-line').getAttribute('d') || '' : '';
+        };
+
+        const wsAfterMount = wsCalls;
+        // Detach card while the first WS request is still pending.
+        card.remove();
+        // Resolve stale first response while detached: must be discarded.
+        resolveFirst(histPayload);
+        await tick();
+        const hasAfterStale = sp() ? sp().getAttribute('data-has') : '';
+        const dAfterStale = pathD();
+
+        // Re-attach immediately (well inside the 60s throttle window).
+        host.appendChild(card);
+        await tick();
+        const wsAfterReconnect = wsCalls;
+        const hasAfterReconnect = sp() ? sp().getAttribute('data-has') : '';
+        const dAfterReconnect = pathD();
+        return {
+            wsAfterMount,
+            hasAfterStale,
+            dAfterStale,
+            wsAfterReconnect,
+            hasAfterReconnect,
+            dAfterReconnect,
+        };
+    }""")
+    check(reconn["wsAfterMount"] == 1, name + " reconnect: initial WS call fired (%s)" % reconn["wsAfterMount"])
+    check(reconn["hasAfterStale"] == "0" and reconn["dAfterStale"] == "",
+          name + " reconnect: stale response discarded while detached (%s, %r)" % (reconn["hasAfterStale"], reconn["dAfterStale"]))
+    check(reconn["wsAfterReconnect"] == 2, name + " reconnect: immediate 2nd WS call on re-attach (%s)" % reconn["wsAfterReconnect"])
+    check(reconn["hasAfterReconnect"] == "1" and bool(reconn["dAfterReconnect"]),
+          name + " reconnect: sparkline rendered after re-attach (has=%s, d=%r)" % (reconn["hasAfterReconnect"], reconn["dAfterReconnect"]))
+    check(not p.errors, name + " reconnect: no console errors: %s" % p.errors)
+    p.close()
+
 
 def main():
     srv = start_server()

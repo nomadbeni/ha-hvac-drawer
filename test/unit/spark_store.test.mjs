@@ -400,3 +400,122 @@ test("mixed batch: unloaded label and loaded incremental label share one WS call
     { t: t2, v: 30 },
   ]);
 });
+
+test("invalidate: resets fetchedAt for unloaded entries so reconnect refetches immediately within throttle window", () => {
+  const store = new U.SparkStore(60000);
+  const l1 = lbl("l1", "sensor.puffer_felso_homerseklet", 24);
+  const res = {
+    "sensor.puffer_felso_homerseklet": [
+      { s: "50.0", lu: (BASE - 10 * H) / 1000 },
+      { s: "55.0", lu: (BASE - H) / 1000 },
+    ],
+  };
+
+  const plan1 = store.planFetch([l1], BASE);
+  assert.ok(plan1);
+  assert.equal(plan1.gen, 0);
+  assert.equal(store.get(l1).fetchedAt, BASE);
+  assert.equal(store.get(l1).loaded, false);
+
+  // Disconnect before WS response arrives.
+  store.invalidate();
+  assert.equal(store.gen, 1);
+  assert.equal(store.get(l1).fetchedAt, 0);
+  assert.equal(store.get(l1).loaded, false);
+
+  // Stale WS response is discarded.
+  assert.equal(store.applyResponse(plan1, res, BASE), null);
+  assert.deepEqual(store.get(l1).points, []);
+  assert.equal(store.get(l1).loaded, false);
+
+  // Immediate reconnect (100ms later, well inside 60s throttle) plans a fresh fetch.
+  const plan2 = store.planFetch([l1], BASE + 100);
+  assert.ok(plan2);
+  assert.equal(plan2.gen, 1);
+  assert.deepEqual(plan2.due.map((l) => l.id), ["l1"]);
+
+  const updates = store.applyResponse(plan2, res, BASE + 100);
+  assert.ok(updates);
+  assert.equal(updates.length, 1);
+  assert.equal(store.get(l1).loaded, true);
+  assert.equal(store.get(l1).fetchedAt, BASE + 100);
+  assert.deepEqual(store.get(l1).points, [
+    { t: BASE - 10 * H, v: 50 },
+    { t: BASE - H, v: 55 },
+    { t: BASE + 100, v: 55 },
+  ]);
+});
+
+test("invalidate: keeps settled loaded entries throttled, but retries interrupted incremental refresh", () => {
+  const MIN = 60 * 1000;
+  const store = new U.SparkStore();
+  const l1 = lbl("l1", "sensor.puffer_felso_homerseklet", 24);
+  const initRes = {
+    "sensor.puffer_felso_homerseklet": [
+      { s: "50.0", lu: (BASE - 10 * H) / 1000 },
+      { s: "55.0", lu: (BASE - H) / 1000 },
+    ],
+  };
+
+  const plan1 = store.planFetch([l1], BASE);
+  store.applyResponse(plan1, initRes, BASE);
+  const pointsBefore = store.get(l1).points.slice();
+
+  // Disconnect & reconnect while settled (2m < 15m): does not reset fetchedAt, drop points, or refetch.
+  store.invalidate();
+  assert.equal(store.get(l1).fetchedAt, BASE);
+  assert.equal(store.get(l1).loaded, true);
+  assert.deepEqual(store.get(l1).points, pointsBefore);
+  assert.equal(store.planFetch([l1], BASE + 2 * MIN), null);
+
+  // At 15m, an incremental refresh starts and is interrupted by disconnect.
+  const t2 = BASE + 15 * MIN;
+  const incPlan = store.planFetch([l1], t2);
+  assert.ok(incPlan);
+  assert.equal(store.get(l1).fetchedAt, t2);
+  assert.equal(store.get(l1).lastSyncMs, BASE);
+
+  store.invalidate();
+  // fetchedAt reverts to lastSyncMs so reconnect retries the interrupted incremental fetch.
+  assert.equal(store.get(l1).fetchedAt, BASE);
+  assert.equal(store.applyResponse(incPlan, { "sensor.puffer_felso_homerseklet": [] }, t2), null);
+  const retryPlan = store.planFetch([l1], t2 + 100);
+  assert.ok(retryPlan);
+  assert.equal(retryPlan.gen, store.gen);
+  assert.equal(retryPlan.request.start_time, new Date(BASE).toISOString());
+});
+
+test("invalidate: resets fetchedAt even if a live point arrived before initial WS fetch completed", () => {
+  const store = new U.SparkStore(60000);
+  const l1 = lbl("l1", "sensor.puffer_felso_homerseklet", 24);
+
+  const live = store.appendLive(l1, { state: "48.0" }, BASE);
+  assert.ok(live);
+  assert.equal(live.loaded, false);
+  assert.equal(live.points.length, 1);
+
+  const plan1 = store.planFetch([l1], BASE);
+  assert.ok(plan1);
+  assert.equal(store.get(l1).fetchedAt, BASE);
+  assert.equal(store.get(l1).points.length, 1);
+
+  store.invalidate();
+  assert.equal(store.get(l1).fetchedAt, 0);
+  assert.equal(store.get(l1).loaded, false);
+  assert.deepEqual(store.get(l1).points, [{ t: BASE, v: 48 }]);
+
+  const plan2 = store.planFetch([l1], BASE + 250);
+  assert.ok(plan2);
+  assert.equal(plan2.gen, 1);
+  const updates = store.applyResponse(
+    plan2,
+    { "sensor.puffer_felso_homerseklet": [{ s: "46.0", lu: (BASE - 4 * H) / 1000 }] },
+    BASE + 250
+  );
+  assert.ok(updates);
+  assert.equal(store.get(l1).loaded, true);
+  assert.deepEqual(store.get(l1).points, [
+    { t: BASE - 4 * H, v: 46 },
+    { t: BASE + 250, v: 46 },
+  ]);
+});

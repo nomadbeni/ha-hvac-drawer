@@ -2599,6 +2599,12 @@ const SparkStore = class SparkStore {
 
   invalidate() {
     this.gen++;
+    // Reset in-flight fetch timestamps so reconnect retries immediately without
+    // discarding cached points or forcing refetches of already-settled series.
+    for (const entry of this._cache.values()) {
+      if (!entry) continue;
+      entry.fetchedAt = entry.loaded ? entry.lastSyncMs : 0;
+    }
   }
 
   get(cfg) {

@@ -78,11 +78,29 @@ test("display fmt 3: drop order (an/a -> t -> tn) triggers near 2400 UTF-8 bytes
     states[eid] = { state: "off", attributes: { friendly_name: "ÁÉÍÓÖŐÚÜŰ" + s } };
   }
   const res = U.normalizeConfig({ schema: 1, canvas: { width: 1200, height: 680 }, labels, bells, symbols: syms });
-  const comp = U.displayCompile(res.config, 1200, 680, states, null, {});
+  const comp = U.displayCompile(res.config, { width: 1200, height: 680, states });
   const codes = comp.warnings.map((w) => w.code);
   assert.ok(codes.includes("alarm_names_dropped") || comp.bytes <= 2400, "budget respected or an/a dropped");
   // When alarm names are dropped, no A slot keeps `names`.
   if (codes.includes("alarm_names_dropped")) {
     assert.ok(comp.slots.filter((s) => s.k === "A").every((s) => s.names === undefined));
   }
+});
+
+test("display select picker (#52): select / input_select compiles as kind=select with flag 2", () => {
+  const res = U.normalizeConfig({
+    schema: 1,
+    canvas: { width: 400, height: 200 },
+    labels: [{ id: "sel1", x: 200, y: 100, entity: "select.keringteto_uzemmod" }],
+  });
+  const states = {
+    "select.keringteto_uzemmod": { state: "Auto", attributes: { friendly_name: "Üzemmód", options: ["Ki", "Kézi", "Auto"] } },
+  };
+  const comp = U.displayCompile(res.config, { width: 400, height: 200, states });
+  assert.equal(comp.taps.length, 1);
+  assert.equal(comp.taps[0].kind, "select");
+  assert.equal(comp.taps[0].confirm, false);
+  assert.equal(comp.taps[0].name, "Üzemmód");
+  const d = U.displayPackD(400, 200, comp.slots, comp.taps, 3).join("");
+  assert.ok(d.endsWith("2"));
 });

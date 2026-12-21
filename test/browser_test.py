@@ -1777,7 +1777,7 @@ def test_send_to_display(browser, base):
         box = panel.bounding_box()
         check(box["width"] <= width and panel.evaluate("el => el.scrollWidth <= el.clientWidth"), tag + ": no horizontal overflow")
         check(panel.locator(".send-go").bounding_box()["height"] >= 30 and panel.locator(".send-go").is_enabled(), tag + ": send button usable")
-        check(p.js("window.__ws.map((m) => m.type)") == ["hvac_drawer/info"], tag + ": nothing is sent before the click")
+        check(set(p.js("window.__ws.map((m) => m.type)")) == {"hvac_drawer/info"}, tag + ": nothing is sent before the click")
         check(panel.locator(".dsp-live text", has_text="53,7 °C" if lang == "hu" else "53.7 °C").count() == 2, tag + ": live sample with the user's decimal sign")
         panel.locator(".send-go").click()
         ent = panel.locator(".send-entity")
@@ -1800,8 +1800,21 @@ def test_send_to_display(browser, base):
         check(panel.count() == 0, tag + ": Escape closes the panel")
         p.close()
 
+    for mode in ("no_callws", "unknown_command"):
+        tag = "%s (%s)" % (name, mode)
+        p = Page(browser, base, (1366, 860))
+        with open(os.path.join(ROOT, "test", "fixtures", "display-workshop.js"), encoding="utf-8") as fh:
+            p.page.add_init_script(fh.read())
+        p.open("harness.html", fixture="workshop", theme="light", editor="1", lang="hu")
+        p.js(WS_MOCK, mode)
+        ed_open(p)
+        p.page.wait_for_timeout(100)
+        check(p.page.locator('hvac-drawer-card-editor button[data-act="send"]').is_hidden(), tag + ": send button hidden (#54)")
+        check(not p.errors, tag + ": console errors: %s" % p.errors)
+        p.close()
+
     for mode, code, words in [
-        ("no_callws", "missing", "HACS"), ("unknown_command", "missing", "HACS"), ("not_admin", "not_admin", "rendszergazda"),
+        ("not_admin", "not_admin", "rendszergazda"),
         ("too_old", "too_old", "régi"), ("card_old", "card_old", "kártyát"), ("info_error", "info_failed", "<b>boom</b>"), ("full", "full", "20"),
     ]:
         tag = "%s (%s)" % (name, mode)

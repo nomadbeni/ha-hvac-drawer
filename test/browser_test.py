@@ -1690,7 +1690,7 @@ WS_MOCK = """(mode) => {
     if (isInfo && mode === 'info_error') return fail('home_assistant_error', '<b>boom</b>');
     if (isInfo) {
       return Promise.resolve({
-        version: '0.1.0', fmt: mode === 'too_old' ? undefined : mode === 'card_old' ? 2 : 1, max_slots: mode === 'few_slots' ? 5 : 120,
+        version: '0.1.0', fmt: mode === 'too_old' ? 1 : mode === 'card_old' ? 3 : 2, max_slots: mode === 'few_slots' ? 5 : 120,
         schematics: mode === 'full' ? Array.from({ length: 20 }, (_, i) => ({ slug: 'x' + i, name: 'X' + i })) : mode === 'known' ? known : [],
       });
     }
@@ -1781,8 +1781,8 @@ def test_send_to_display(browser, base):
         ent.wait_for()
         check(ent.text_content() == "image.tanmuhely_futes", tag + ": entity to choose is shown")
         m = p.js("window.__ws.find((q) => q.type === 'hvac_drawer/publish')")
-        check(sorted(m) == sorted(["type", "fmt", "slug", "name", "width", "height", "decimal", "png_dark", "png_light", "slots", "taps"]), tag + ": fields of the message: %s" % sorted(m))
-        check((m["fmt"], m["slug"], m["width"], m["height"], m["decimal"]) == (1, "tanmuhely_futes", 1228, 685, "," if lang == "hu" else "."), tag + ": header of the message")
+        check(sorted(m) == sorted(["type", "fmt", "slug", "name", "width", "height", "decimal", "png_dark", "png_light", "slots", "taps", "colors", "tint_dark", "tint_light", "tint_mask"]), tag + ": fields of the message: %s" % sorted(m))
+        check((m["fmt"], m["slug"], m["width"], m["height"], m["decimal"]) == (2, "tanmuhely_futes", 1228, 685, "," if lang == "hu" else "."), tag + ": header of the message")
         check(png_size(m["png_dark"]) == (1228, 685) and png_size(m["png_light"]) == (1228, 685), tag + ": exact pixel size of both pictures")
         check(m["png_dark"] != m["png_light"] and len(m["png_dark"]) < 1400000, tag + ": two different pictures below 1 MB")
         check(len(m["slots"]) >= 30 and len(m["taps"]) == 2, tag + ": slots and taps")
@@ -1967,6 +1967,79 @@ def test_send_pictures(browser):
     check(col["px"]["ink"] == [[218, 218, 218], [27, 27, 27]], name + ": text colour of each picture: %s" % col["px"]["ink"])
     check(col["px"]["own"] == [[255, 0, 170], [255, 0, 170]] and col["px"]["none"][0] != [26, 26, 26], name + ": other variables: %s" % col["px"])
     check(col["dark"] == ["black"] and col["light"] == ["white"], name + ": low contrast is reported: %s %s" % (col["dark"], col["light"]))
+    # Like on the card: fixed colours stay, a pipe that turns at the port stays upright.
+    like = page.evaluate("""async () => {
+      const { plan, at } = await draw({ options: { symbol_style: 'modern' },
+        symbols: [{ id: 'hx', type: 'plate_heat_exchanger', x: 330, y: 135 }, { id: 'live', type: 'plate_heat_exchanger', x: 430, y: 135, entity: 'switch.hx' }, { id: 'k', type: 'fireplace_water', x: 80, y: 120 }],
+        pipes: [{ id: 'a', medium: 'return', points: [[120, 130], [120, 160]] }, { id: 'b', medium: 'return', points: [[310, 160], [120, 160]] }] });
+      const px = (id, x, y) => { const s = plan.art.symbols.find((q) => q.id === id); return at.dark(s.x + x * plan.scale, s.y + y * plan.scale); };
+      const a = plan.art.pipes[0].draw, b = plan.art.pipes[1].draw;
+      return { hot: px('hx', -10.5, -26), cool: px('hx', 10.5, 26), bar: px('hx', 0, 0), liveHot: px('live', -10.5, -26), liveBar: px('live', 0, 0),
+        upright: a[a.length - 1][0] === a[a.length - 2][0], corner: b[b.length - 1][0] === a[a.length - 1][0] };
+    }""")
+    check(like["hot"][0] > like["hot"][2] + 80 and like["cool"][2] > like["cool"][0] + 80 and like["bar"][1] > like["bar"][0] + 60, name + ": fixed colours of a symbol stay: %s" % like)
+    check(like["liveHot"] == like["hot"] and like["liveBar"] == like["bar"], name + ": without a state a live symbol has its own colours too: %s" % like)
+    check(like["upright"] and like["corner"], name + ": pipe turns at the port without a slant or an extra piece: %s" % like)
+    # The tinted picture is the same as the drawing made with that state colour.
+    tint = page.evaluate("""async () => {
+      const out = [];
+      for (const symbol_style of ['flat', 'modern', 'illustrated']) {
+        const raw = { options: { symbol_style }, symbols: [
+          { id: 'sz', type: 'pump', x: 100, y: 100, entity: 'switch.a' }, { id: 'k', type: 'fireplace_water', x: 220, y: 100, rotation: 90, entity: 'switch.b', manual: { entity: 'input_boolean.m' } },
+          { id: 'fix', type: 'pump', x: 100, y: 200 }, { id: 't', type: 'boiler_gas', x: 340, y: 120, entity: 'switch.c' }], pipes: [{ id: 'p', points: [[120, 100], [190, 100]] }] };
+        const { plan, pics } = await draw(raw);
+        const on = { state: 'on', attributes: {} }, off = { state: 'off', attributes: {} };
+        const states = { 'switch.a': on, 'switch.b': off, 'switch.c': { state: 'odd', attributes: {} }, 'input_boolean.m': on };
+        for (const look of ['dark', 'light']) {
+          const paint = { sz: pics[look].colors.r, k: pics[look].colors.x };
+          const { colors } = dspColors(plan, document.body, look);
+          const { svg, pipes, color } = dspBuildSvg(plan, look, colors);
+          document.body.appendChild(svg);
+          dspCut(plan, svg, pics[look].ends.cuts);
+          dspDrawPipes(plan, pipes, color, DSP_THEME[look].bg);
+          for (const id of Object.keys(paint)) { const g = svg.querySelector('[data-id="' + id + '"]'); g.style.setProperty('--hd-act', paint[id]); g.style.color = paint[id]; }
+          const want = (await dspRaster(plan, new XMLSerializer().serializeToString(svg))).ctx.getImageData(0, 0, plan.width, plan.height).data;
+          svg.remove();
+          const img = new Image(); img.src = displayTinted(plan, pics, look, states); await img.decode();
+          const c = document.createElement('canvas'); c.width = plan.width; c.height = plan.height;
+          const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+          const got = x.getImageData(0, 0, plan.width, plan.height).data;
+          let worst = 0, changed = 0;
+          for (let i = 0; i < got.length; i++) { worst = Math.max(worst, Math.abs(got[i] - want[i])); if (Math.abs(got[i] - pics[look].data[i]) > 20) changed++; }
+          out.push([symbol_style, look, worst, changed > 200, pics.mask.bytes < 262144, /^#[0-9a-f]{6}$/.test(paint.sz), Object.keys(pics[look].colors).length]);
+        }
+      }
+      return out;
+    }""")
+    check(len(tint) == 6 and all(q[2] <= 4 and q[3:] == [True, True, True, 13] for q in tint), name + ": state colours as drawn by the card: %s" % tint)
+    # A label lying on a symbol stays whole when the symbol takes a state colour.
+    over = page.evaluate("""async () => {
+      const out = [];
+      const { plan } = await draw({ options: { symbol_style: 'flat' }, symbols: [{ id: 'sz', type: 'pump', x: 100, y: 100, entity: 'switch.a' }], texts: [{ x: 200, y: 200, text: 'MMMM' }] });
+      const states = { 'switch.a': { state: 'on', attributes: {} } };
+      const b = plan.art.symbols[0].box, label = Object.assign({}, plan.art.texts[0], { x: b.x0, y: (b.y0 + b.y1) / 2 + 5 });
+      const read = async (url) => {
+        const img = new Image(); img.src = url; await img.decode();
+        const c = document.createElement('canvas'); c.width = plan.width; c.height = plan.height;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0); return x;
+      };
+      for (const look of ['dark', 'light']) {
+        plan.art.texts = [];
+        const bare = await displayRender(plan, document.body, () => true);
+        const want = await read(displayTinted(plan, bare, look, states));
+        const before = want.getImageData(0, 0, plan.width, plan.height).data;
+        plan.art.texts = [label];
+        dspDrawTexts(plan, want, look);
+        const good = want.getImageData(0, 0, plan.width, plan.height).data;
+        const pics = await displayRender(plan, document.body, () => true);
+        const got = (await read(displayTinted(plan, pics, look, states))).getImageData(0, 0, plan.width, plan.height).data;
+        let worst = 0, crossed = 0;
+        for (let i = 0; i < got.length; i++) { worst = Math.max(worst, Math.abs(got[i] - good[i])); if (i % 4 === 0 && bare.mask.data[i] > 100 && Math.abs(good[i] - before[i]) > 20) crossed++; }
+        out.push([look, worst, crossed]);
+      }
+      return out;
+    }""")
+    check(len(over) == 2 and all(q[1] <= 6 and q[2] > 10 for q in over), name + ": a label over a coloured symbol stays whole: %s" % over)
     # Text of an own symbol stays inside it, whatever its anchor, and control characters do no harm.
     own = page.evaluate("""async () => {
       const res = { out: [], upright: 0 };

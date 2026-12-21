@@ -619,7 +619,7 @@ Object.assign(I18N.hu, {
   "ed.send.sending": "„{name}” küldése…",
   "ed.send.preview": "Előnézet",
   "ed.send.full_size": "Eredeti méret",
-  "ed.send.preview_note": "A kép pontosan ez lesz. A fölötte látszó értékek, jelek és nyilak minták a mostani állapotokkal; a kijelző saját betűivel és jeleivel rajzolja őket.",
+  "ed.send.preview_note": "A kép pontosan ez lesz. A gépek színe, valamint a fölötte látszó értékek, jelek és nyilak minták a mostani állapotokkal; a kijelző saját betűivel és jeleivel rajzolja őket.",
   "ed.send.dark": "Sötét",
   "ed.send.light": "Világos",
   "ed.send.alt_dark": "Sötét háttérkép",
@@ -644,6 +644,7 @@ Object.assign(I18N.hu, {
   "ed.send.w_faint_light": "{count} cső saját színe alig látszik a világos képen.",
   "ed.send.w_empty": "A rajz üres.",
   "ed.send.w_unknown_symbol": "{count} ismeretlen típusú szimbólum kimaradt.",
+  "ed.send.w_tint_left": "Az állapotszínek nem fértek a küldeménybe: a gépek semleges színűek, az állapotukat csak a jel mutatja.",
   "ed.send.w_small_scale": "A rajz {percent}%-ra kicsinyítve fér el; a szimbólumok aprók lesznek.",
   "ed.send.w_bell_over": "{count} harangnak nem volt szabad hely, takar valamit.",
   "ed.send.w_mark_skipped": "{count} szimbólum állapotjelet nem kap: az entitásának nincs megjeleníthető állapota, és felirat sem mutatja.",
@@ -980,7 +981,7 @@ Object.assign(I18N.en, {
   "ed.send.sending": "Sending “{name}”…",
   "ed.send.preview": "Preview",
   "ed.send.full_size": "Actual size",
-  "ed.send.preview_note": "This is exactly the picture. The values, marks and arrows on top are samples with the current states; the display draws them with its own fonts and signs.",
+  "ed.send.preview_note": "This is exactly the picture. The colours of the machines and the values, marks and arrows on top are samples with the current states; the display draws them with its own fonts and signs.",
   "ed.send.dark": "Dark",
   "ed.send.light": "Light",
   "ed.send.alt_dark": "Dark background picture",
@@ -1005,6 +1006,7 @@ Object.assign(I18N.en, {
   "ed.send.w_faint_light": "{count} pipe(s) have an own colour that can hardly be seen on the light picture.",
   "ed.send.w_empty": "The drawing is empty.",
   "ed.send.w_unknown_symbol": "{count} symbol(s) of unknown type were left out.",
+  "ed.send.w_tint_left": "The state colours did not fit: the machines stay neutral and only the mark shows their state.",
   "ed.send.w_small_scale": "The drawing only fits at {percent}%; the symbols will be tiny.",
   "ed.send.w_bell_over": "{count} bell(s) found no free place and cover something.",
   "ed.send.w_mark_skipped": "{count} symbol(s) get no state mark: their entity has no state to show and no label displays it.",
@@ -2186,7 +2188,7 @@ function formatLabel(label, stateObj, hass, lang) {
 // a published description. The card uses it for the preview; tools/display_vectors.mjs
 // turns it into the shared test vectors. Contract: docs/DISPLAY.md.
 
-const DISPLAY_FMT = 1;
+const DISPLAY_FMT = 2;
 const DISPLAY_CHUNK = 48;
 const DISPLAY_TEXT_BYTES = 12;
 const DISPLAY_MAX_BYTES = 2400;
@@ -2251,6 +2253,18 @@ function displayEval(slot, states, decimal) {
     return { text: String(view.count), state: view.count ? "f" : "-" };
   }
   return { text: "", state: "-" };
+}
+
+// State character that colours the body of a symbol ("M" slot): like on the card, manual
+// operation is only a sign and does not colour it.
+function displayBody(slot, states) {
+  return displayEval(Object.assign({}, slot, { manual: undefined }), states, ".").state;
+}
+
+// One colour channel of a tinted picture point: `dark` = the point with a black state
+// colour, `level` = how much of the state colour shows there.
+function displayTint(dark, level, color) {
+  return Math.min(255, dark + Math.floor((level * color) / 255));
 }
 
 function displayUtf8Len(ch) {
@@ -2325,9 +2339,9 @@ function displayPackS(states) {
 
 // Estimated size of the attributes in the worst case (every value 12 bytes).
 // The integration has the final word; the card only warns with this number.
-function displayWorstBytes(width, height, slots, taps) {
+function displayWorstBytes(width, height, slots, taps, tinted) {
   const worst = slots.map((s) => (s.k === "V" ? "x".repeat(DISPLAY_TEXT_BYTES) : s.k === "P" || s.k === "A" ? "100" : ""));
-  return JSON.stringify({
+  return JSON.stringify(Object.assign(tinted ? { p: "00000000" } : {}, {
     fmt: DISPLAY_FMT,
     rev: "00000000",
     n: slots.length,
@@ -2335,7 +2349,7 @@ function displayWorstBytes(width, height, slots, taps) {
     d: displayPackD(width, height, slots, taps),
     v: displayPackV(worst),
     s: displayPackS(slots.map(() => "x")),
-  }).length;
+  })).length;
 }
 
 // ---- src/symbols/index.js ----
@@ -8658,7 +8672,7 @@ function tesseraPreviewOmitted(cfg, parsed, kept) {
 // background pictures (src/display/picture.js draws them). Contract: docs/DISPLAY.md.
 // Anything that is left out, moved far or not readable is reported in `warnings`.
 
-const DISPLAY_LIMITS = { min: 200, max: 1280, slots: 120, taps: 40, tap: 48, name: 60, slug: 24, png: 1048576, drawings: 20 };
+const DISPLAY_LIMITS = { min: 200, max: 1280, slots: 120, taps: 40, tap: 48, name: 60, slug: 24, png: 1048576, tint: 262144, drawings: 20 };
 const DISPLAY_FONT = [14, 18, 24];
 // Sizes of the live elements on the display, in picture pixels.
 const DISPLAY_LINE = [18, 22, 30];
@@ -8786,6 +8800,23 @@ function dspFromSymbol(s, q) {
   const x = Math.abs(dx * Math.cos(rad) - dy * Math.sin(rad)) - (size[0] * s.scale) / 2;
   const y = Math.abs(dx * Math.sin(rad) + dy * Math.cos(rad)) - (size[1] * s.scale) / 2;
   return Math.hypot(Math.max(0, x), Math.max(0, y));
+}
+
+// Whether a point of the drawing lies on the line of a pipe.
+function dspOnPipe(p, q) {
+  for (let i = 1; i < p.points.length; i++) {
+    const a = p.points[i - 1];
+    const dx = p.points[i][0] - a[0];
+    const dy = p.points[i][1] - a[1];
+    const at = clamp(((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    if (Math.hypot(a[0] + dx * at - q[0], a[1] + dy * at - q[1]) < 1.5) return true;
+  }
+  return false;
+}
+
+// Whether the look of a symbol can change (it has a state mark on the display).
+function dspHasLook(e) {
+  return e.state_rules.length > 0 || !!e.manual || !!e.alarm || (!!e.entity && DISPLAY_LOOK_DOMAINS.indexOf(ruleDomain(e.entity)) >= 0);
 }
 
 function dspMeasure(text, px, bold) {
@@ -8973,6 +9004,8 @@ function* dspCompile(cfg, opts) {
         }
       }
       if (best) return { sym: best.sym, n: best.n };
+      // A corner or a branch made of two pipes belongs to the pipes, not to a symbol nearby.
+      if (cfg.pipes.some((o) => o !== p && dspOnPipe(o, q))) return null;
       for (const s of syms) {
         const d = s.frame ? Infinity : dspFromSymbol(s.cfg, q);
         if (d <= 10 && (!best || d < best.d)) best = { d, sym: s.id };
@@ -8985,8 +9018,8 @@ function* dspCompile(cfg, opts) {
   const segs = [];
   for (const p of pipes) for (let i = 1; i < p.pts.length; i++) segs.push({ p, i, a: p.pts[i - 1], b: p.pts[i], hz: p.pts[i - 1][1] === p.pts[i][1], vt: p.pts[i - 1][0] === p.pts[i][0] });
   yield;
-  // Pipes are drawn strong, but neighbours stay apart.
-  let f = 1.25;
+  // Pipes are as wide as on the card, but neighbours stay apart.
+  let f = 1;
   for (const s of segs) {
     yield;
     for (const o of segs) {
@@ -9091,9 +9124,7 @@ function* dspCompile(cfg, opts) {
   for (const s of syms) {
     yield;
     const e = s.cfg;
-    const rules = e.state_rules.length > 0;
-    const look = !!e.entity && DISPLAY_LOOK_DOMAINS.indexOf(ruleDomain(e.entity)) >= 0;
-    if (!rules && !look && !e.manual && !e.alarm) {
+    if (!dspHasLook(e)) {
       if (e.entity && !cfg.labels.some((l) => l.entity === e.entity)) noMark.push(e.id);
     } else {
       const b = s.box;
@@ -9187,7 +9218,8 @@ function* dspCompile(cfg, opts) {
   const plates = [];
   const values = [];
   for (const g of chosen.groups) {
-    if (g.plate) plates.push({ x: Math.round(g.box.x0), y: Math.round(g.box.y0), w: Math.round(g.box.x1 - g.box.x0), h: Math.round(g.box.y1 - g.box.y0) });
+    // As on the card, a value has no box; only one that had to go over something gets it.
+    if (g.plate && chosen.over.indexOf(g) >= 0) plates.push({ x: Math.round(g.box.x0), y: Math.round(g.box.y0), w: Math.round(g.box.x1 - g.box.x0), h: Math.round(g.box.y1 - g.box.y0) });
     let y = g.box.y0 + g.pad[1];
     for (const row of g.rows) {
       const free = g.w - row.w;
@@ -9311,7 +9343,13 @@ function* dspCompile(cfg, opts) {
   if (all.length > maxSlots || bytes() > DISPLAY_MAX_BYTES) all = order;
   warn("slot_limit", all.slice(maxSlots).map((e) => e.id), { max: maxSlots });
   all = all.slice(0, maxSlots);
-  const worst = bytes();
+  // The state colours need a little room in the description; without it the marks remain.
+  let tinted = all.some((e) => e.slot.k === "M");
+  if (tinted && displayWorstBytes(W, H, all.map((e) => e.slot), taps, true) > DISPLAY_MAX_BYTES) {
+    tinted = false;
+    warn("tint_left", ["-"]);
+  }
+  const worst = displayWorstBytes(W, H, all.map((e) => e.slot), taps, tinted);
   if (worst > DISPLAY_MAX_BYTES) warn("too_many_bytes", ["-"], { bytes: worst, max: DISPLAY_MAX_BYTES });
   if (cfg.options.show_unavailable === false) warn("unavailable_shown", ["-"]);
   const inPic = (v, max) => Math.round(clamp(v, 0, max));
@@ -9324,9 +9362,9 @@ function* dspCompile(cfg, opts) {
     return out;
   });
   return {
-    ok: true, width: W, height: H, decimal, scale: k, slots, slotIds: all.map((e) => e.id), taps, bytes: worst, warnings,
+    ok: true, width: W, height: H, decimal, scale: k, slots, slotIds: all.map((e) => e.id), taps, tinted, bytes: worst, warnings,
     art: {
-      symbols: syms.map((s) => ({ id: s.id, cfg: s.cfg, x: s.x, y: s.y, scale: s.scale, box: s.box, frame: s.frame })),
+      symbols: syms.map((s) => ({ id: s.id, cfg: s.cfg, x: s.x, y: s.y, scale: s.scale, box: s.box, frame: s.frame, live: dspHasLook(s.cfg), slot: all.findIndex((e) => e.slot.k === "M" && e.id === s.id) })),
       pipes: pipes.map((p) => ({ id: p.id, pts: p.pts, ends: p.ends, medium: p.medium, color: p.color, dashed: p.dashed, width: p.width })),
       arcs, probes, plates, texts, style: cfg.options.symbol_style, customDefs: cfg.customDefs,
     },
@@ -10289,18 +10327,22 @@ const DSP_MEDIA = {
 };
 const DSP_FONT = "Roboto, \"Noto Sans\", Arial, sans-serif";
 
-// Styles of the picture: the card's own variables with the display's colours. The state
-// colour and every colour that could be read as a state are neutral.
+// Styles of the picture: the card's own variables with the display's colours, so fixed
+// colours are those of the card. The integration colours the state-coloured part of the
+// p-tint symbols (dspTintOf). In a p-live symbol, which it cannot colour, that part is
+// neutral: only the live mark shows the state.
 function dspPictureCss(look) {
   const c = DSP_THEME[look];
   const m = /:host \{([\s\S]*?)\n\}/.exec(CARD_CSS);
   return ".hd-pic {" + (m ? m[1].replace(/\/\*[\s\S]*?\*\//g, "") : "") +
     "\n--primary-text-color: " + c.ink + "; --secondary-text-color: #98a2ad; --card-background-color: " + c.bg + ";" +
-    " --hd-act: #98a2ad; --hd-stub: " + c.stub + "; color: #98a2ad;" +
-    " --hd-m-hot: #a9b3be; --hd-m-warm: #98a3af; --hd-m-amber: #8793a0; --hd-m-cool: #768290; --hd-m-cyan: #98a2ad;" +
-    " --hd-k-red: #a9b3be; --hd-k-orange: #a0abb6; --hd-k-yellow: #8793a0; --hd-k-green: #98a2ad; --hd-k-blue: #768290;" +
-    " --hd-i-green: #98a2ad; }\n" +
+    " --hd-stub: " + c.stub + "; color: " + c.ink + "; }\n" +
+    ".hd-pic .p-live { --hd-act: #98a2ad; color: #98a2ad; }\n" +
     ".hd-pic .hit, .hd-pic .focus, .hd-pic .ovl { display: none; }";
+}
+
+function dspTinted(plan, s) {
+  return plan.tinted && s.live && s.slot >= 0;
 }
 
 function dspBuildSvg(plan, look, colors) {
@@ -10321,7 +10363,7 @@ function dspBuildSvg(plan, look, colors) {
       const item = svgBuildSymbol(Object.assign({}, s.cfg, { x: s.x, y: s.y, scale: 1 }), symbolDef(s.cfg.type), art.style);
       const node = item.node.querySelector(".art");
       node.setAttribute("transform", "translate(" + s.x + " " + s.y + ") rotate(" + svgNum(s.cfg.rotation) + ") scale(" + (s.cfg.mirror ? -s.scale : s.scale) + " " + s.scale + ")");
-      const g = svgEl("g", "", { "data-id": s.id });
+      const g = svgEl("g", !s.live ? "" : dspTinted(plan, s) ? "p-tint" : "p-live", { "data-id": s.id });
       g.appendChild(node);
       (s.frame ? frames : symbols).appendChild(g);
     }
@@ -10432,6 +10474,14 @@ async function dspConnect(plan, svg, pause) {
       }
       if (!hit) {
         open.push(p.id);
+        return;
+      }
+      if (hit.z <= 0.5 && hit.wide && hit.n[0] * along[0] + hit.n[1] * along[1] < 0.9) {
+        // The pipe turns at the port: moving its end would slant the last run.
+        const to = [v[0] + hit.n[0] * 1.5, v[1] + hit.n[1] * 1.5];
+        if (e) p.draw.push(to);
+        else p.draw.unshift(to);
+        end.reach = true;
         return;
       }
       if (hit.z <= 0.5 && hit.wide) {
@@ -10603,9 +10653,119 @@ function dspPause(wanted) {
   };
 }
 
+// Colour of every state character in the user's theme, as #rrggbb.
+function dspStateColors(svg, look) {
+  const out = {};
+  const probe = svgEl("g");
+  svg.appendChild(probe);
+  const ctx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  for (const name of Object.keys(DISPLAY_LOOK_CHARS)) {
+    probe.style.color = "var(--hd-c-" + (name === "defrost" ? "cooling" : name) + ")";
+    ctx.fillStyle = DSP_THEME[look].bg;
+    ctx.fillRect(0, 0, 1, 1);
+    ctx.fillStyle = getComputedStyle(probe).color;
+    ctx.fillRect(0, 0, 1, 1);
+    out[DISPLAY_LOOK_CHARS[name]] = "#" + Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3).map((v) => (v < 16 ? "0" : "") + v.toString(16)).join("");
+  }
+  probe.remove();
+  return out;
+}
+
+async function dspRaster(plan, source) {
+  const img = new Image();
+  await new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = () => reject(new Error("picture"));
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
+  });
+  const canvas = document.createElement("canvas");
+  canvas.width = plan.width;
+  canvas.height = plan.height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, plan.width, plan.height);
+  return { canvas, ctx };
+}
+
+function dspDrawTexts(plan, ctx, look) {
+  for (const x of plan.art.texts) {
+    ctx.font = (x.bold ? "700 " : "400 ") + x.px + "px " + DSP_FONT;
+    ctx.fillStyle = DSP_THEME[look].muted;
+    ctx.fillText(x.text, x.x, x.y);
+  }
+}
+
+function dspPng(canvas) {
+  const url = canvas.toDataURL("image/png");
+  const base64 = url.slice(url.indexOf(",") + 1);
+  return { url, base64, bytes: (base64.length / 4) * 3 - /=*$/.exec(base64)[0].length };
+}
+
+// The number of the symbol's slot + 1 at every picture point; in an overlap the smaller
+// symbol wins (a fan inside an air handling unit).
+function dspTintLabels(plan) {
+  const out = new Uint8Array(plan.width * plan.height);
+  const area = (b) => (b.x1 - b.x0) * (b.y1 - b.y0);
+  for (const s of plan.art.symbols.filter((q) => dspTinted(plan, q)).sort((a, b) => area(b.box) - area(a.box))) {
+    const x0 = Math.max(0, Math.floor(s.box.x0) - 3);
+    const x1 = Math.min(plan.width, Math.ceil(s.box.x1) + 3);
+    for (let y = Math.max(0, Math.floor(s.box.y0) - 3); y < Math.min(plan.height, Math.ceil(s.box.y1) + 3); y++) out.fill(s.slot + 1, y * plan.width + x0, y * plan.width + x1);
+  }
+  return out;
+}
+
+// The state-coloured part of a picture, from the same drawing with a black and a white state
+// colour: `tint` (the black one) and `mask` (what the white one adds, and whose it is).
+// The colours of a drawing only add up, so any state colour follows from these two.
+async function dspTintOf(plan, source, labels, look) {
+  const withMask = look === "dark";
+  const draw = async (color) => {
+    const out = await dspRaster(plan, source.replace("</style>", ".hd-pic .p-tint { --hd-act: " + color + "; color: " + color + "; }</style>"));
+    // A label that found no free place may cover a symbol: no state colour over it.
+    dspDrawTexts(plan, out.ctx, look);
+    return out;
+  };
+  const black = await draw("#000000");
+  const white = await draw("#ffffff");
+  const size = [0, 0, plan.width, plan.height];
+  const k = black.ctx.getImageData(...size);
+  const w = white.ctx.getImageData(...size);
+  for (let i = 0, n = 0; n < labels.length; i += 4, n++) {
+    const level = labels[n] ? Math.max(0, w.data[i] - k.data[i], w.data[i + 1] - k.data[i + 1], w.data[i + 2] - k.data[i + 2]) : 0;
+    if (!level) k.data[i] = k.data[i + 1] = k.data[i + 2] = 0;
+    w.data[i] = level;
+    w.data[i + 1] = level ? labels[n] : 0;
+    w.data[i + 2] = 0;
+  }
+  black.ctx.putImageData(k, 0, 0);
+  if (withMask) white.ctx.putImageData(w, 0, 0);
+  return { tint: Object.assign(dspPng(black.canvas), { data: k.data }), mask: withMask ? Object.assign(dspPng(white.canvas), { data: w.data }) : null };
+}
+
+// The picture as the integration gives it to the display in the current states (preview).
+function displayTinted(plan, pics, look, states) {
+  const pic = pics[look];
+  if (!pics.mask) return pic.url;
+  const paint = plan.slots.map((s) => {
+    const c = s.k === "M" ? pic.colors[displayBody(s, states)] : null;
+    return c ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : null;
+  });
+  const canvas = document.createElement("canvas");
+  canvas.width = plan.width;
+  canvas.height = plan.height;
+  const ctx = canvas.getContext("2d");
+  const out = new ImageData(new Uint8ClampedArray(pic.data), plan.width, plan.height);
+  const mask = pics.mask.data;
+  for (let i = 0; i < mask.length; i += 4) {
+    const c = mask[i + 1] ? paint[mask[i + 1] - 1] : null;
+    if (c) for (let q = 0; q < 3; q++) out.data[i + q] = displayTint(pic.tint.data[i + q], mask[i], c[q]);
+  }
+  ctx.putImageData(out, 0, 0);
+  return canvas.toDataURL("image/png");
+}
+
 // Draws one picture. Returns { look, url, base64, bytes, width, height }, null when stopped.
 // `ends`: result of dspConnect from the other picture (the geometry is the same).
-async function dspRenderOne(plan, look, host, ends, pause) {
+async function dspRenderOne(plan, look, host, ends, pause, labels) {
   const { colors, faint } = dspColors(plan, host, look);
   const { svg, pipes, color } = dspBuildSvg(plan, look, colors);
   if (!(await pause())) return null;
@@ -10615,7 +10775,9 @@ async function dspRenderOne(plan, look, host, ends, pause) {
   const root = box.attachShadow({ mode: "open" });
   root.appendChild(svg);
   host.appendChild(box);
+  let states = null;
   try {
+    states = dspStateColors(svg, look);
     dspUprightTexts(plan, svg);
     if (!ends) ends = await dspConnect(plan, svg, pause);
     if (!ends) return null;
@@ -10626,35 +10788,29 @@ async function dspRenderOne(plan, look, host, ends, pause) {
   }
   if (!(await pause())) return null;
   const source = new XMLSerializer().serializeToString(svg).replace(DSP_NOT_XML, "");
-  const img = new Image();
-  await new Promise((resolve, reject) => {
-    img.onload = resolve;
-    img.onerror = () => reject(new Error("picture"));
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
-  });
-  const canvas = document.createElement("canvas");
-  canvas.width = plan.width;
-  canvas.height = plan.height;
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(img, 0, 0, plan.width, plan.height);
-  for (const x of plan.art.texts) {
-    ctx.font = (x.bold ? "700 " : "400 ") + x.px + "px " + DSP_FONT;
-    ctx.fillStyle = DSP_THEME[look].muted;
-    ctx.fillText(x.text, x.x, x.y);
-  }
-  const url = canvas.toDataURL("image/png");
-  const base64 = url.slice(url.indexOf(",") + 1);
-  const pad = /=*$/.exec(base64)[0].length;
-  return { look, url, base64, bytes: (base64.length / 4) * 3 - pad, width: plan.width, height: plan.height, faint, ends };
+  const { canvas, ctx } = await dspRaster(plan, source);
+  dspDrawTexts(plan, ctx, look);
+  const pic = Object.assign(dspPng(canvas), { look, width: plan.width, height: plan.height, faint, ends });
+  if (!labels) return pic;
+  if (!(await pause())) return null;
+  const { tint, mask } = await dspTintOf(plan, source, labels, look);
+  return Object.assign(pic, { tint, mask, colors: states, data: ctx.getImageData(0, 0, plan.width, plan.height).data });
 }
 
-// Both pictures: { dark, light, open }. `wanted`: answers false when the result is not
+// Both pictures: { dark, light, open, mask }; `mask` is null without state colours, which
+// are left out (plan.tinted) when they would be too large to send. `wanted`: answers false when the result is not
 // needed any more (then null is returned).
 async function displayRender(plan, host, wanted) {
   const pause = dspPause(wanted);
-  const dark = await dspRenderOne(plan, "dark", host, null, pause);
-  const light = dark && (await dspRenderOne(plan, "light", host, dark.ends, pause));
-  return light && { dark, light, open: dark.ends.open };
+  const labels = plan.tinted ? dspTintLabels(plan) : null;
+  const dark = await dspRenderOne(plan, "dark", host, null, pause, labels);
+  const light = dark && (await dspRenderOne(plan, "light", host, dark.ends, pause, labels));
+  if (light && labels && [dark.tint, light.tint, dark.mask].some((p) => p.bytes > DISPLAY_LIMITS.tint)) {
+    plan.tinted = false;
+    plan.warnings.push({ code: "tint_left", count: 1, ids: ["-"] });
+    return displayRender(plan, host, wanted);
+  }
+  return light && { dark, light, open: dark.ends.open, mask: dark.mask || null };
 }
 
 // ---- preview of the live layer ----
@@ -12264,7 +12420,7 @@ class EdSendPanel {
       img.alt = this.t("alt_" + look);
       img.width = pic.width;
       img.height = pic.height;
-      img.src = pic.url;
+      img.src = displayTinted(this.plan, this.pics, look, states);
       box.appendChild(img);
       box.appendChild(displayPreview(this.plan, look, states));
       fig.appendChild(box);
@@ -12308,10 +12464,11 @@ class EdSendPanel {
     this._sync();
     this._showJob();
     try {
-      job.res = await hass.callWS({
+      const tint = pics.mask ? { colors: { dark: pics.dark.colors, light: pics.light.colors }, tint_dark: pics.dark.tint.base64, tint_light: pics.light.tint.base64, tint_mask: pics.mask.base64 } : {};
+      job.res = await hass.callWS(Object.assign(tint, {
         type: "hvac_drawer/publish", fmt: DISPLAY_FMT, slug: this.slug, name: this.name, width: plan.width, height: plan.height,
         decimal: plan.decimal, png_dark: pics.dark.base64, png_light: pics.light.base64, slots: plan.slots, taps: plan.taps,
-      });
+      }));
     } catch (e) {
       job.err = e || {};
     }

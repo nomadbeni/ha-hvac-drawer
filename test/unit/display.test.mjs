@@ -258,3 +258,52 @@ test("a free pipe end beside a turned symbol does not belong to it", () => {
   // On the side of the turned casing it still belongs to the symbol.
   assert.equal(ends(45, 232, 68).sym, "a");
 });
+
+test("a corner made of two pipes is not pulled to a symbol nearby", () => {
+  const two = (points) => compile(drawing({
+    symbols: [{ id: "k", type: "fireplace_water", x: 80, y: 120 }, { id: "far", type: "pump", x: 340, y: 160 }],
+    pipes: [{ id: "a", medium: "return", points: [[120, 130], [120, 160]] }, { id: "b", medium: "return", points }],
+  })).art.pipes;
+  for (const points of [[[320, 160], [120, 160]], [[320, 145], [120, 145]]]) {
+    const [a, b] = two(points);
+    assert.equal(a.ends[0].sym, "k");
+    assert.equal(b.ends[1], null);
+  }
+  assert.equal(two([[320, 160], [120, 160]])[0].ends[1], null);
+  // Without the other pipe the end still belongs to the symbol.
+  assert.equal(two([[320, 180], [118, 168]])[1].ends[1].sym, "k");
+});
+
+test("pipes keep the width of the card, values have no box, fixed symbols keep their colours", () => {
+  const p = compile(drawing({
+    symbols: [{ id: "hx", type: "plate_heat_exchanger", x: 200, y: 100 }, { id: "t", type: "temp_sensor", x: 100, y: 60, entity: "sensor.t" }, { id: "sz", type: "pump", x: 300, y: 75, entity: "switch.sz" },
+      { id: "r", type: "boiler_gas", x: 40, y: 150, entity: "sensor.t", state_rules: [{ when: { above: 40 }, look: "heating" }] }],
+    pipes: [{ id: "a", points: [[220, 75], [280, 75]], width: 5 }],
+    labels: [{ id: "l", x: 100, y: 20, entity: "sensor.t", size: 14 }],
+  }), { states: { "sensor.t": { state: "46", attributes: { unit_of_measurement: "°C" } }, "switch.sz": { state: "on", attributes: {} } } });
+  assert.equal(p.art.pipes[0].width, Math.round(5 * p.scale));
+  assert.equal(p.art.plates.length, 0);
+  assert.deepEqual(p.art.symbols.map((s) => [s.id, s.live]), [["hx", false], ["t", false], ["sz", true], ["r", true]]);
+  assert.deepEqual(p.slots.filter((s) => s.k === "M").length, 2);
+});
+
+test("state colours: manual operation does not colour, the room for them is counted", () => {
+  const slot = { k: "M", x: 1, y: 2, entity: "switch.sz", manual: { entity: "input_boolean.kezi" } };
+  const states = { "switch.sz": { state: "on", attributes: {} }, "input_boolean.kezi": { state: "on", attributes: {} } };
+  assert.equal(U.displayEval(slot, states, ",").state, "m");
+  assert.equal(U.displayBody(slot, states), "r");
+  assert.equal(U.displayWorstBytes(800, 480, [slot], [], true) - U.displayWorstBytes(800, 480, [slot], []), 15);
+  const one = compile(drawing({ symbols: [{ id: "sz", type: "pump", x: 100, y: 100, entity: "switch.sz" }] }));
+  assert.equal(one.tinted, true);
+  assert.equal(one.slots[one.art.symbols[0].slot].entity, "switch.sz");
+  assert.equal(compile(drawing({ symbols: [{ id: "hx", type: "plate_heat_exchanger", x: 100, y: 100 }] })).tinted, false);
+  // Close to the byte limit the colours go first, with a warning.
+  let seen = false;
+  for (let n = 60; n <= 120 && !seen; n++) {
+    const p = compile({ canvas: { width: 2000, height: 2000 }, symbols: [{ id: "sz", type: "pump", x: 1900, y: 1900, entity: "switch.sz" }], labels: Array.from({ length: n }, (_, i) => ({ id: "l" + i, x: 60 + (i % 10) * 190, y: 40 + Math.floor(i / 10) * 140, entity: "sensor.a" + i })) });
+    if (!p.ok) break;
+    assert.equal(p.tinted, !codes(p).includes("tint_left"));
+    assert.ok(p.bytes <= 2400 || codes(p).includes("too_many_bytes"));
+    seen = !p.tinted && !codes(p).includes("too_many_bytes");
+  }
+});

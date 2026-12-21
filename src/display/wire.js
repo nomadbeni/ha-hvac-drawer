@@ -2,7 +2,7 @@
 // a published description. The card uses it for the preview; tools/display_vectors.mjs
 // turns it into the shared test vectors. Contract: docs/DISPLAY.md.
 
-const DISPLAY_FMT = 1;
+const DISPLAY_FMT = 2;
 const DISPLAY_CHUNK = 48;
 const DISPLAY_TEXT_BYTES = 12;
 const DISPLAY_MAX_BYTES = 2400;
@@ -67,6 +67,18 @@ function displayEval(slot, states, decimal) {
     return { text: String(view.count), state: view.count ? "f" : "-" };
   }
   return { text: "", state: "-" };
+}
+
+// State character that colours the body of a symbol ("M" slot): like on the card, manual
+// operation is only a sign and does not colour it.
+function displayBody(slot, states) {
+  return displayEval(Object.assign({}, slot, { manual: undefined }), states, ".").state;
+}
+
+// One colour channel of a tinted picture point: `dark` = the point with a black state
+// colour, `level` = how much of the state colour shows there.
+function displayTint(dark, level, color) {
+  return Math.min(255, dark + Math.floor((level * color) / 255));
 }
 
 function displayUtf8Len(ch) {
@@ -141,9 +153,9 @@ function displayPackS(states) {
 
 // Estimated size of the attributes in the worst case (every value 12 bytes).
 // The integration has the final word; the card only warns with this number.
-function displayWorstBytes(width, height, slots, taps) {
+function displayWorstBytes(width, height, slots, taps, tinted) {
   const worst = slots.map((s) => (s.k === "V" ? "x".repeat(DISPLAY_TEXT_BYTES) : s.k === "P" || s.k === "A" ? "100" : ""));
-  return JSON.stringify({
+  return JSON.stringify(Object.assign(tinted ? { p: "00000000" } : {}, {
     fmt: DISPLAY_FMT,
     rev: "00000000",
     n: slots.length,
@@ -151,5 +163,5 @@ function displayWorstBytes(width, height, slots, taps) {
     d: displayPackD(width, height, slots, taps),
     v: displayPackV(worst),
     s: displayPackS(slots.map(() => "x")),
-  }).length;
+  })).length;
 }

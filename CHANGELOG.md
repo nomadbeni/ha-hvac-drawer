@@ -4,7 +4,7 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
-## [1.7.0] – 2026-12-20 (próbakiadás: `v1.7.0-beta.1`)
+## [1.7.0] – 2026-12-20 (próbakiadás: `v1.7.0-beta.1`, `v1.7.0-beta.2`)
 
 ### Hozzáadva
 - **Küldés a kijelzőre (`src/display/`, `src/editor/send.js`):** a rajzszerkesztő új gombja a rajzból pontosan a csempe méretében sötét és világos háttérképet készít, kiszámolja az élő elemek (érték, állapotjel, szelepállás, áramlásnyíl, harang) és az érinthető területek helyét, és kattintásra a HVAC Drawer integrációnak küldi (`hvac_drawer/publish`). Előnézet mindkét színben, figyelmeztetések az arrébb tett, rövidített vagy kihagyott elemekről, érthető üzenet, ha az integráció hiányzik, régi, vagy a felhasználó nem rendszergazda. Formátum: `docs/DISPLAY.md`; közös tesztvektorok: `test/fixtures/display-vectors.json` (`tools/display_vectors.mjs`).
@@ -14,6 +14,12 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 - A rajzszerkesztő eszköztárának gombcsoportjai keskeny képernyőn több sorba törnek.
 
 ### Javítva
+- **Küldés a kijelzőre: a kép jobban követi a kártyát** (kijelzős próba visszajelzése, a `v1.7.0-beta.1` után):
+  - két csőből álló saroknál vagy elágazásnál nem készül felesleges csőszakasz a közeli szimbólumig, és a csatlakozási pontnál forduló cső nem ferdül el;
+  - a szimbólumok rögzített színei (pl. a hőcserélő piros és kék sarka, az érzékelő gyűrűje) megmaradnak;
+  - **a gépek az állapotuk színét veszik fel**, mint a kártyán (járó szivattyú, égő láng): a kártya színezést is küld, az integráció állapotváltáskor ebből készít új képet. Az adatformátum `hvac-display` 2; **integráció 0.2.0 és Tessera-plugin 0.6.0 kell hozzá**, és a rajzot újra kell küldeni. Ha a színezés nem fér a küldeménybe, a gépek semlegesek maradnak, és figyelmeztetés jelenik meg. A szabad hely híján gépre kerülő felirat színezéskor is ép marad;
+  - a csövek vastagsága a kártyáéval arányos (eddig 25%-kal vastagabb volt);
+  - az értékek mögött nincs doboz, csak ha az érték szabad hely híján rajzelemre kerül.
 - **`modern` stílus, három szelep (`valve_2way_motor`, `valve_3way_mix`, `valve_bypass`):** a rajz tengelye 3–4 egységgel a csatlakozási pontok mellett futott, ezért a cső nem a karima közepén érkezett. A tengely most a csatlakozási pontok vonalában van; a méret és a csatlakozási pontok nem változtak. A `modern` galériaképek újragenerálva.
 
 ## [1.6.0] – 2026-12-18

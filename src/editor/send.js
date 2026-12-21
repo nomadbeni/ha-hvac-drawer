@@ -343,7 +343,7 @@ class EdSendPanel {
       img.alt = this.t("alt_" + look);
       img.width = pic.width;
       img.height = pic.height;
-      img.src = pic.url;
+      img.src = displayTinted(this.plan, this.pics, look, states);
       box.appendChild(img);
       box.appendChild(displayPreview(this.plan, look, states));
       fig.appendChild(box);
@@ -387,10 +387,11 @@ class EdSendPanel {
     this._sync();
     this._showJob();
     try {
-      job.res = await hass.callWS({
+      const tint = pics.mask ? { colors: { dark: pics.dark.colors, light: pics.light.colors }, tint_dark: pics.dark.tint.base64, tint_light: pics.light.tint.base64, tint_mask: pics.mask.base64 } : {};
+      job.res = await hass.callWS(Object.assign(tint, {
         type: "hvac_drawer/publish", fmt: DISPLAY_FMT, slug: this.slug, name: this.name, width: plan.width, height: plan.height,
         decimal: plan.decimal, png_dark: pics.dark.base64, png_light: pics.light.base64, slots: plan.slots, taps: plan.taps,
-      });
+      }));
     } catch (e) {
       job.err = e || {};
     }

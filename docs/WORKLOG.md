@@ -976,3 +976,50 @@ Az ellenőrzés (`docs/reviews/kiadatlan-2026-12-20-kijelzo-kuldes.md`) visszak�
 **Döntésre vár (tulajdonos):** a PR beolvasztása és a kiadás, előtte ajánlott a próba a valódi kijelzőn.
 
 **Próbakiadás (tulajdonosi jóváhagyással, 2026-12-20):** `v1.7.0-beta.1`, GitHub-próbakiadásként (pre-release) erről az ágról, a `main`-be olvasztás nélkül, hogy a tulajdonos HACS-ból kipróbálhassa. A kártya fejlécében `1.7.0` áll, mert a build csak `X.Y.Z` alakot fogad el. A végleges 1.7.0 kiadás és a beolvasztás a próba után, külön jóváhagyással.
+
+## 2026-12-20 – Claude (Anthropic) – m5-kijelzo-hasonlosag – A kijelzős kép eltérései a kártyától
+**Állapot:** a kártyaoldali javítás kész, független ellenőrzésre vár (az ág a `m5-kijelzo-kuldes` ágra épül)
+
+**Előzmény:** tesztelői visszajelzés két fényképpel: a kijelzőn nem minden úgy jelenik meg, mint a kártyán; a szivattyú színe nem követi az állapotot, a méret és az irány sem pontos. Kitalált rajzzal, a kártya és az elküldött kép egymás mellé tételével reprodukálva.
+
+**Javítva (`src/display/compile.js`, `src/display/picture.js`):**
+- Két csőből álló sarok: a csővéget a közeli szimbólumhoz tartozónak vette, és felesleges szakaszt húzott a házig. Ha a csővég egy másik csövön fekszik, már nem keres szimbólumot.
+- A csatlakozási pontnál forduló cső első szakasza 1,5 képponttal elferdült.
+- A szimbólumok rögzített színei megmaradnak; csak az állapotszínű rész semleges, és csak ott, ahol az állapot változhat.
+- A csövek a kártyával arányos vastagságúak; az értékek mögül elkerült a doboz (kivéve, ha rajzelem fölé kerülnek).
+
+**Nem javítva, döntésre vár (tulajdonos): a szimbólum állapotszíne.** A `docs/DISPLAY.md` (`fmt: 1`) szerint a háttérkép semleges, az állapotot csak a szimbólum sarkán lévő kis jel mutatja, ezért a szivattyú vagy a láng nem színeződhet át. Javaslat `fmt: 2`-re: a kártya képenként egy színmaszkot is küld (hol és mennyire látszik az állapotszín), az integráció ebből állapotváltáskor átszínezett képet készít, a plugin pedig a régi képet az új megérkezéséig kint hagyja. Mindhárom tárolót érinti.
+
+**Tudnivaló:** az élő értékek legnagyobb betűje 24 képpont (a szerződés három mérete), ezért erősen nagyított rajznál a szám kisebb, mint a kártyán.
+
+**Ellenőrzés:** `tools/build.py --check`, `tools/check.py`, `tools/test.py` (172 egységteszt, 895 böngészős ellenőrzés, 0 hiba). Valódi kijelzőn ez a javítás még nem futott; a hatáshoz a rajzot újra kell küldeni.
+
+## 2026-12-20 – Claude (Anthropic) – m5-kijelzo-hasonlosag – Állapotszín a kijelzőn (`hvac-display` 2)
+**Állapot:** kész mindhárom tárolóban, független ellenőrzésre vár. A tulajdonos a szerződés bővítését jóváhagyta; a feltöltés, a beolvasztás és a kiadás külön jóváhagyást kér.
+
+**Mi változott:**
+- Kártya: a háttérképen a gépek a saját színeikkel látszanak, és három kis kép (`tint_dark`, `tint_light`, `tint_mask`), valamint a téma állapotszínei (`colors`) is elmennek. A rajzot fekete és fehér állapotszínnel rajzolja ki; mivel az állapotszín csak összeadódik a képpel, ebből bármely szín kiszámolható. Az előnézet a mostani állapotok színeivel jelenik meg.
+- Integráció (0.2.0, `allapot-szin` ág): állapotváltáskor átszínezi a képet, és új képverziót (`p`) ad, két kép között legalább 3 másodperccel. A `rev` a rajz azonosítója marad, ezért az érintések közben is érvényesek.
+- Tessera-plugin (0.6.0, `kepes-szin` ág): a `p` szerint kéri a képet; a régi kép az új megérkezéséig kint marad.
+
+**Tudnivaló a következőnek:**
+- A kézi üzem a kártyán is csak jel, nem színez; a `displayBody` és az integráció `evaluate_body` ezért hagyja ki.
+- Átfedő gépeknél a színezés a kisebb befoglalójúé.
+- Frissítési sorrend: integráció és plugin, majd kártya, végül a rajz újraküldése. A `v1.7.0-beta.1` kártya az új integrációval nem küld (a kártya frissítését kéri); a már elküldött régi rajzok működnek tovább, színezés nélkül.
+
+**Ellenőrzés:** `build.py`, `check.py`, `test.py` (173 egységteszt, 896 böngészős ellenőrzés, 0 hiba; ebből egy a színezett képet veti össze a közvetlenül kirajzolttal, három stílusban, két témában). Integráció: 423 teszt, a kártya kódjával összevetve is. Plugin: C++-tesztek, hivatalos plugin-ellenőrző, teljes firmware-fordítás (jc8012p4a1). Közös próba kitalált rajzzal a számítógépes előnézetben, két állapottal, sötét és világos nézetben: rendben.
+
+**Nincs kipróbálva:** valódi Home Assistant és kijelző; a képcsere villogásmentessége futás közben (a Tessera forrása szerint a régi kép marad kint, de mozgásban nem láttuk).
+
+**Próbakiadás (tulajdonosi jóváhagyással, 2026-12-20):** `v1.7.0-beta.2` erről az ágról, az integráció `v0.2.0-beta.1` próbakiadásával és a Tessera-plugin `kepes-szin` ágával együtt, beolvasztás és független ellenőrzés nélkül. A kártya fejlécében továbbra is `1.7.0` áll. A független ellenőrzés és a kijelzős próba a beolvasztás előtt még hátravan.
+
+## 2026-12-20 – Claude (Anthropic) – m5-kijelzo-hasonlosag – A független ellenőrzés megjegyzéseinek javítása
+**Állapot:** javítva; a javítások utóellenőrzésére és a kijelzős próbára vár
+
+Az ellenőrzés a nyitott PR-eket blokkoló hiba nélkül, megjegyzésekkel elfogadta (a jelentését az ellenőrző adja be).
+- **Felirat a színezett gépen:** ha egy rögzített felirat szabad hely híján gépre került, az átszínezés felülírta a betűit. A színezés most a feliratokkal együtt készül, így a betűk alatt nincs állapotszín. Új böngészős teszt, amely a javítás nélkül hibát jelez.
+- Az integrációban javítva: képverzió visszaállított óránál, vezérlőkarakter a névben, gyorsítótár.
+
+**Ellenőrzés:** `build.py --check`, `check.py`, `test.py` (173 egységteszt, 897 böngészős ellenőrzés, 0 hiba).
+
+**Tudnivaló:** a `v1.7.0-beta.2` és az integráció `v0.2.0-beta.1` próbakiadása még e javítások nélküli.

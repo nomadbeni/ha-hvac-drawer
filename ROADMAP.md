@@ -132,12 +132,21 @@ Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont, formátum: `docs/TES
   - [x] Kártyaoldal megírva: közös tesztvektorok, elrendezés, képkészítés, szerkesztőpanel, HU/EN szövegek, tesztek
   - [x] Első független ellenőrzés: visszaküldve (`docs/reviews/kiadatlan-2026-12-20-kijelzo-kuldes.md`); a P2-1..P2-4 és a P3-1..P3-5 hiba javítva, tesztekkel
   - [ ] Próba a valódi integrációval és egy valódi kijelzővel (eddig csak utánzott `hass` objektummal futott)
-  - [ ] A javítások újbóli független ellenőrzése
+  - [x] A javítások újbóli független ellenőrzése (PR #44, #45 utóellenőrzése: `docs/reviews/kiadatlan-2026-12-21-pr44-45.md`, elfogadva megjegyzésekkel; a megjegyzések javítva: PR #47)
   - [ ] Kiadás (tulajdonosi jóváhagyással)
+
+## Tervezett (terv: `docs/plans/2026-12-21-trend-es-fmt3.md`)
+
+- [ ] Félbehagyott ágak rendezése mindhárom tárolóban (törlés csak tulajdonosi jóváhagyással)
+- [ ] Trend mini-grafikon felirat mellett, HA előzményekből (`labels[].sparkline`)
+- [ ] Közös formátum 3 (#42): elemnév a megerősítésben, trendjel, riasztáslista — előbb szerződés-javaslat és tulajdonosi jóváhagyás
 
 ## Ötletek (nem ütemezett)
 
-- Trend mini-grafikon felirat mellett (HA előzményekből)
-- Több oldal / navigáció sémák között egy kártyán belül
-- Német nyelv
 - Tartós, eszközök között közös riasztás-nyugtázás (pl. helper entitással)
+
+## Elvetve
+
+- Több oldal / navigáció sémák között egy kártyán belül (tulajdonosi döntés, 2026-12-21)
+- Német nyelv (tulajdonosi döntés, 2026-12-21)
+- Tessera kompakt séma v2 (#25): a kijelzőre küldés (`docs/DISPLAY.md`) váltja ki (tulajdonosi döntés, 2026-12-21)

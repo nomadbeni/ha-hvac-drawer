@@ -53,8 +53,8 @@ function checkPayload(p, W, H) {
   for (const s of p.slots) {
     assert.ok(int(s.x, W) && int(s.y, H), JSON.stringify(s));
     for (const key of Object.keys(s)) assert.ok(allowed[s.k].includes(key), s.k + "." + key);
-    if (s.k === "V") assert.ok([0, 1, 2].includes(s.size) && "lcr".includes(s.align) && int(s.w, W) && s.entity);
-    if (s.k === "P") assert.ok(int(s.w, W) && s.position.min !== s.position.max);
+    if (s.k === "V") assert.ok([0, 1, 2].includes(s.size) && "lcr".includes(s.align) && int(s.w, W - s.x) && s.entity);
+    if (s.k === "P") assert.ok(int(s.w, W - s.x) && s.position.min !== s.position.max);
     if (s.k === "F") assert.ok("nesw".includes(s.dir) && s.entity);
   }
   for (const q of p.taps) assert.ok(q.w >= 48 && q.h >= 48 && int(q.x, W - q.w) && int(q.y, H - q.h) && typeof q.confirm === "boolean");
@@ -196,7 +196,7 @@ test("limits: nothing disappears without a warning", () => {
   // Even a text wider than the picture is described within it.
   const wide = compile({ labels: [{ x: 10, y: 100, entity: "sensor.t" }] }, { width: 480, height: 320, measure: () => 3000 });
   checkPayload(wide, 480, 320);
-  assert.equal(wide.slots[0].w, 480);
+  assert.equal(wide.slots[0].x + wide.slots[0].w, 480);
   const taps = Array.from({ length: 45 }, (_, i) => ({ type: "pump", x: 40 + (i % 15) * 70, y: 40 + Math.floor(i / 15) * 100, entity: "switch.s" + i, tap_action: { action: "toggle" } }));
   const q = compile({ symbols: taps });
   assert.equal(q.taps.length, 40);

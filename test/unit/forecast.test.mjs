@@ -18,6 +18,11 @@ const V = (o) => ({ k: "V", x: 10, y: 10, w: 90, size: 2, align: "l", entity: "s
 test("text width: per character classes, sizes, wider in the large size", () => {
   assert.equal(U.displayTextWidth("88", 0), Math.ceil(2 * 0.58 * 14));
   assert.equal(U.displayTextWidth("", 2), 0);
+  // Accented letters count as their base letter (never as the narrower "other" class).
+  assert.equal(U.displayTextWidth("ÁÖŐÜŰ", 0), U.displayTextWidth("AOOUU", 0));
+  assert.equal(U.displayTextWidth("áéíóöőúüű", 1), U.displayTextWidth("aeiooouuu", 1));
+  assert.equal(U.displayTextWidth("Ω", 0), U.displayTextWidth("A", 0));
+  assert.ok(U.displayTextWidth("…", 0) >= U.displayTextWidth("M", 0));
   assert.ok(U.displayTextWidth("-12,5 °C", 0) < U.displayTextWidth("-12,5 °C", 1));
   assert.ok(U.displayTextWidth("-12,5 °C", 1) < U.displayTextWidth("-12,5 °C", 2));
   assert.ok(U.displayTextWidth("MW", 0) > U.displayTextWidth("88", 0));

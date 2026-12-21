@@ -251,6 +251,7 @@ class EdSendPanel {
   stop() {
     clearTimeout(this.typing);
     clearTimeout(this.statesTimer);
+    this.statesTimer = null;
     this.turn++;
     this.closed = true;
   }

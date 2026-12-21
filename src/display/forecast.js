@@ -17,6 +17,12 @@ const DISPLAY_EM = { digit: 0.58, narrow: 0.27, space: 0.26, slim: 0.36, minus: 
 const DISPLAY_EM_BOLD = [1, 1, 1.02];
 
 function displayCharEm(ch) {
+  // An accented Latin letter (Á, ő, Ű) is as wide as its base letter in Roboto.
+  if (ch > "\u007f") {
+    const base = ch.normalize("NFD")[0];
+    if (base !== ch && /[A-Za-z]/.test(base)) return displayCharEm(base);
+  }
+  if (ch === "\u2026") return DISPLAY_EM.wide;
   if (/[0-9]/.test(ch)) return DISPLAY_EM.digit;
   if (ch === " " || ch === "\u00a0" || ch === "\u202f") return DISPLAY_EM.space;
   if (/[.,:;'|!iIjl]/.test(ch)) return DISPLAY_EM.narrow;
@@ -26,6 +32,8 @@ function displayCharEm(ch) {
   if (/[mwMW%@]/.test(ch)) return DISPLAY_EM.wide;
   if (/[A-Z]/.test(ch)) return DISPLAY_EM.upper;
   if (/[a-z]/.test(ch)) return DISPLAY_EM.lower;
+  // Any other capital (Greek, Cyrillic) is counted as wide as a Latin one.
+  if (/\p{Lu}/u.test(ch)) return DISPLAY_EM.upper;
   return DISPLAY_EM.other;
 }
 

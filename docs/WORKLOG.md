@@ -1071,3 +1071,14 @@ Az ellenőrzés a nyitott PR-eket blokkoló hiba nélkül, megjegyzésekkel elfo
 **Döntésre vár (tulajdonos):** kell-e részletesebb (entitásszintű) eltérés újraküldés előtt? Ehhez az integrációnak a tárolt `slots` listát (vagy egy lenyomatát) is ki kellene adnia, pl. a `hvac_drawer/info` válaszában rajzonként; ez mindhárom tárolót érintő szerződésbővítés lenne, ezért nem csináltam meg.
 
 **Döntés (tulajdonos, 2026-12-21):** entitásszintű összefoglaló nem kell; a darabszám-, méret- és névösszefoglaló elég, a szerződés nem bővül.
+
+## 2026-12-21 – Claude (Anthropic) – fix-ellenorzes-megjegyzesek – Az utóellenőrzés megjegyzéseinek javítása
+**Állapot:** kész, független ellenőrzésre vár (PR a `main`-be, nincs beolvasztva)
+
+Az utóellenőrzés (`docs/reviews/kiadatlan-2026-12-21-pr44-45.md`, PR #46) négy kisebb megjegyzéséből hármat javít:
+- `src/display/forecast.js`, `displayCharEm`: az ékezetes latin betű az alapbetűje osztályába esik (Á → A, nagybetű 0,70 em; eddig 0,62 em, alulbecslés); a `…` széles; más nagybetű (görög, cirill) nagybetűként számít.
+- `src/display/compile.js`: `w` legfeljebb `W - x` (eddig csak `W`).
+- `src/editor/send.js`, `stop()`: a `statesTimer` törlés után `null`.
+- **Nem javítva:** a `displayReadD` elfogadja a jó hosszúságú, de hibás belső karakterű rekordot; csak a változás-összefoglalóhoz olvas, kárt nem okoz.
+
+**Ellenőrzés:** `build.py`, `check.py`, `test.py` (181 egységteszt, minden böngészős ellenőrzés átment). A közös tesztvektorok (`test/fixtures/display-vectors.json`) nem változtak.

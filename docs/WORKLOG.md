@@ -1150,3 +1150,28 @@ Az utóellenőrzés (`docs/reviews/kiadatlan-2026-12-21-pr44-45.md`, PR #46) né
 2. hullám: #62 (csak `attribute`/`entity` feltétel elutasítása), #64 (trend WS-hiba naplózása és jelzése), #69 (közös `labelRawValue` kiolvasás).
 3. hullám: #67 (`alarm_when: { unavailable: false }` figyelmeztetés), #63 (trend inkrementális/ritkább újratöltés), #65 (trend lecsatolás-visszacsatolás utáni azonnali újratöltés).
 A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbővítés, tulajdonosi döntésre vár, ebbe az ágba nem kerül bele.
+
+## 2026-12-21 – Gemini (Google) – fix-issues-61-69 – Átnézési hibajegyek javítása (#61–#69), zárás
+**Állapot:** befejezve (független ellenőrzésre vár, PR a `main`-be)
+
+**Elkészült** (mind a 9 hibajegy külön, friss kontextusú alügynökkel, külön commitban javítva):
+- **#61 (`src/config.js`, `test/unit/config.test.mjs`):** `cfgList` előre gyűjti az érvényes kifejezett azonosítókat (`reserved`), `nextId()` mind `used`-ot, mind `reserved`-et elkerüli; nincs hamis `dup_id`, valódi ismétlésnél továbbra is jelzi.
+- **#62 (`src/config.js`, `test/unit/config.test.mjs`, `test/unit/alarms.test.mjs`):** `cfgWhen` `bad_when` hibával elutasítja a csak `attribute`/`entity` mezőt tartalmazó, összehasonlítás nélküli feltételeket (`state_rules` és `alarm_when` alatt is), miközben az üres `{}` szabálynál megmarad.
+- **#63 (`src/spark_store.js`, `test/unit/spark_store.test.mjs`, `test/browser_test.py`, `docs/CONFIG.md`, `docs/FEATURES.md`, `docs/GUIDE.md`):** `SPARK_REFRESH_MS = 15 min` inkrementális frissítés (`lastSyncMs` alapú `start_time`, `sparkMergePoints` összefésülés bal oldali horgonnyal és ablakra vágással), közben csak élő hozzáfűzés.
+- **#64 (`src/card.js`, `src/render/svg.js`, `src/i18n.js`, `test/unit/i18n.test.mjs`, `test/browser_test.py`):** kártyánként egyszeri `console.warn` a WS parancsnévvel és biztonságos hibakóddal (titok és entitásérték nélkül) + lokalizált `<title>` (`spark.unavailable`) üres grafikonon hiba esetén.
+- **#65 (`src/spark_store.js`, `test/unit/spark_store.test.mjs`, `test/browser_test.py`):** `SparkStore.invalidate()` lecsatoláskor visszaállítja a be nem fejezett bejegyzések `fetchedAt` értékét (`loaded ? lastSyncMs : 0`), így visszacsatoláskor azonnal újraindul a megszakított lekérés.
+- **#66 (`src/util.js`, `src/actions.js`, `docs/CONFIG.md`, `docs/FEATURES.md`, `test/unit/util.test.mjs`, `test/browser_test.py`):** `resolveToggleService()` tiszta segédfüggvény tartományfüggő belső toggle-höz (`lock`, `cover`, `valve`, `climate`, `water_heater`, `humidifier`, `media_player`, egyébként `homeassistant.toggle`).
+- **#67 (`src/config.js`, `src/i18n.js`, `docs/CONFIG.md`, `docs/FEATURES.md`, `docs/GUIDE.md`, `test/unit/alarms.test.mjs`, `test/unit/i18n.test.mjs`, `test/browser_test.py`):** nem blokkoló `alarm_always_available` figyelmeztetés önálló `alarm_when: { unavailable: false }` feltételre (HU/EN, kártyán és szerkesztőben is megjelenik, a feltétel megmarad).
+- **#68 (`src/spark_store.js`, `tools/build.py`, `src/card.js`, `docs/ARCHITECTURE.md`, `test/unit/spark_store.test.mjs`):** trend gyorsítótár, tervezés, válaszfeldolgozás és élő pont-hozzáfűzés kiemelve a DOM-mentes `SparkStore` (`PURE`) modulba.
+- **#69 (`src/rules.js`, `src/spark_store.js`, `test/unit/rules.test.mjs`):** közös `labelRawValue(label, stateObj)` segédfüggvény a `computeLabelView` és a `SparkStore.appendLive` számára.
+- `dist/ha-hvac-drawer.js` újraépítve, `CHANGELOG.md` `[Kiadatlan]` rész bővítve.
+
+**Ellenőrzés:** `python3 tools/build.py --check`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (**215/215 egységteszt, 991/991 böngészős ellenőrzés, 0 hiba**).
+
+**Nyitva maradt:**
+- Független MI-ellenőrzés (`docs/REVIEW.md`) a PR-re és tulajdonosi jóváhagyás beolvasztás előtt.
+- **#57** (kijelzőn alapjel állítása: `number` / `input_number`): 3 tárolót érintő `hvac-display` szerződésbővítés, külön tulajdonosi döntés és szerződés-javaslat szükséges.
+
+**Döntésre vár (tulajdonos):**
+- A PR beolvasztása a független ellenőrzés után; új patch kiadás (`v1.7.2`) igénye.
+- A **#57** szerződés-javaslatának indítása.

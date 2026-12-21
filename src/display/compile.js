@@ -690,7 +690,8 @@ function* dspCompile(cfg, opts) {
   const slots = all.map((e) => {
     const s = e.slot;
     const out = { k: s.k, x: inPic(s.x, W), y: inPic(s.y, H) };
-    if (s.w !== undefined) out.w = inPic(s.w, W);
+    // The width ends within the picture too, not only the left edge.
+    if (s.w !== undefined) out.w = inPic(s.w, W - out.x);
     for (const key of ["size", "align", "dir", "entity", "attribute", "precision", "suffix", "rules", "manual", "alarm", "position", "entities", "alarm_when", "alarm_unavailable"]) {
       if (s[key] !== undefined) out[key] = s[key];
     }

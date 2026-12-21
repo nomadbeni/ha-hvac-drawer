@@ -33,6 +33,7 @@ src/
   config.js          séma ellenőrzés, alapértékek, migráció (schema verzió)
   rules.js           tiszta függvények: állapot → megjelenés (stílus, érték)
   alarms.js          tiszta függvények: riasztási feltétel, harang állapot, nyugtázás-token (M2)
+  sparkline.js       tiszta függvények: előzménylista → pontok, ritkítás, SVG vonal/kitöltés (trend mini-grafikon)
   render/
     svg.js           SVG felépítés, elemek frissítése diff alapon
     pipes.js         csővezetékek, áramlás-animáció
@@ -138,6 +139,7 @@ labels:
     state_rules:
       - when: { above: 80 }
         look: warning
+    sparkline: true                 # opcionális: trend mini-grafikon (vagy { hours, width, height, position, color })
 
 bells:
   - id: b1

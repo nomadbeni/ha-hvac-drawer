@@ -512,6 +512,14 @@ Object.assign(I18N.hu, {
   "ed.f.flow": "Áramlás entitás",
   "ed.f.dashed": "Szaggatott",
   "ed.f.precision": "Tizedesjegyek",
+  "ed.f.sparkline": "Trend mini-grafikon",
+  "ed.f.sparkline_hours": "Időablak (óra)",
+  "ed.f.sparkline_pos": "Pozíció",
+  "ed.spark_pos.right": "Jobbra",
+  "ed.spark_pos.left": "Balra",
+  "ed.spark_pos.below": "Alatta",
+  "ed.spark_pos.above": "Felette",
+  "spark.minmax": "Utolsó {h} óra: min {min}, max {max}",
   "ed.f.prefix": "Előtag",
   "ed.f.suffix": "Utótag (üres: mértékegység)",
   "ed.f.size": "Betűméret",
@@ -688,6 +696,7 @@ Object.assign(I18N.hu, {
   "ed.send.w_trend_dropped": "{count} érték trendjele a bájtkeret miatt kimaradt.",
   "ed.send.w_tap_names_dropped": "{count} érinthető elem neve a bájtkeret miatt kimaradt.",
   "ed.send.w_old_integration": "Régebbi integráció: fmt 2-ként megy ki (nevek, trendjel és riasztáslista nélkül).",
+  "ed.send.w_sparkline_left": "{count} felirat trend mini-grafikonja nem kerül a kijelzőre (a háttérkép statikus).",
   "ed.send.w_pipe_open": "{count} csővég nem éri el a szimbólumát.",
   "ed.io.copy_manual": "A böngésző nem engedte a másolást. A szöveg ki van jelölve: Ctrl+C.",
   "ed.tessera.copy_all": "Teljes séma másolása egyben",
@@ -780,6 +789,7 @@ Object.assign(I18N.hu, {
   "ed.help.guide_note": "A hivatkozás csak kattintásra nyílik meg új lapon; a kártya nem küld hálózati kéréseket.",
   "ed.fhelp.sym_entity": "HA entitás (pl. switch.kazan_szivattyu), amely a szimbólum élő állapotát vezérli.",
   "ed.fhelp.lbl_entity": "HA entitás (pl. sensor.puffer_homerseklet), amelynek értékét a felirat mutatja.",
+  "ed.fhelp.sparkline": "Kis vonaldiagram a HA előzményekből (1–168 óra).",
   "ed.fhelp.attribute": "Opcionális entitás-attribútum az állapot helyett (pl. current_position).",
   "ed.fhelp.alarm": "Hibajelző entitás: aktív állapotban hibajelzést és harangot aktivál.",
   "ed.fhelp.manual": "Kézi üzemmódot jelző entitás: aktív állapotban kéz ikont mutat.",
@@ -897,6 +907,14 @@ Object.assign(I18N.en, {
   "ed.f.flow": "Flow entity",
   "ed.f.dashed": "Dashed",
   "ed.f.precision": "Decimals",
+  "ed.f.sparkline": "Trend sparkline",
+  "ed.f.sparkline_hours": "Window (hours)",
+  "ed.f.sparkline_pos": "Position",
+  "ed.spark_pos.right": "Right",
+  "ed.spark_pos.left": "Left",
+  "ed.spark_pos.below": "Below",
+  "ed.spark_pos.above": "Above",
+  "spark.minmax": "Last {h} h: min {min}, max {max}",
   "ed.f.prefix": "Prefix",
   "ed.f.suffix": "Suffix (empty: unit)",
   "ed.f.size": "Font size",
@@ -1073,6 +1091,7 @@ Object.assign(I18N.en, {
   "ed.send.w_trend_dropped": "Trend marks of {count} value(s) were dropped to fit the byte budget.",
   "ed.send.w_tap_names_dropped": "Names of {count} tappable element(s) were dropped to fit the byte budget.",
   "ed.send.w_old_integration": "Older integration: sending as fmt 2 (without names, trend marks or alarm list).",
+  "ed.send.w_sparkline_left": "{count} label sparkline(s) are not sent to the display (the background picture is static).",
   "ed.send.w_pipe_open": "{count} pipe end(s) do not reach their symbol.",
   "ed.io.copy_manual": "The browser refused to copy. The text is selected: press Ctrl+C.",
   "ed.tessera.copy_all": "Copy the whole schema in one piece",
@@ -1165,6 +1184,7 @@ Object.assign(I18N.en, {
   "ed.help.guide_note": "This link opens in a new tab only when clicked; the card makes no network requests.",
   "ed.fhelp.sym_entity": "HA entity (e.g. switch.boiler_pump) driving this symbol's live state.",
   "ed.fhelp.lbl_entity": "HA entity (e.g. sensor.buffer_temp) whose value is displayed.",
+  "ed.fhelp.sparkline": "Small trend line chart from HA history (1–168 hours).",
   "ed.fhelp.attribute": "Optional entity attribute to read instead of state (e.g. current_position).",
   "ed.fhelp.alarm": "Fault entity: shows an alarm badge and triggers fault state when active.",
   "ed.fhelp.manual": "Manual override entity: displays a hand badge when active.",
@@ -1618,6 +1638,37 @@ function cfgAnchor(errors, path, v, def) {
   return cfgEnum(errors, path + ".anchor", "anchor", v, ["start", "middle", "end"], def);
 }
 
+function cfgSparkline(errors, path, raw) {
+  if (raw === undefined || raw === null || raw === false) return null;
+  if (raw === true) {
+    return { hours: 24, width: 56, height: 16, position: "right", color: null };
+  }
+  if (!isPlainObject(raw)) {
+    cfgErr(errors, path, "bad_value", { field: "sparkline" });
+    return null;
+  }
+  if (raw.enabled === false) return null;
+  if (raw.enabled !== undefined && typeof raw.enabled !== "boolean") {
+    cfgErr(errors, path + ".enabled", "bad_value", { field: "sparkline.enabled" });
+  }
+  const numInRange = (key, v, def, min, max) => {
+    if (v === undefined || v === null) return def;
+    const n = toNumber(v);
+    if (n === null || n < min || n > max) {
+      cfgErr(errors, path + "." + key, "bad_value", { field: "sparkline." + key });
+      return def;
+    }
+    return n;
+  };
+  return {
+    hours: numInRange("hours", raw.hours, 24, 1, 168),
+    width: numInRange("width", raw.width, 56, 20, 300),
+    height: numInRange("height", raw.height, 16, 8, 120),
+    position: cfgEnum(errors, path + ".position", "sparkline.position", raw.position, ["right", "left", "below", "above"], "right"),
+    color: cfgColor(errors, path + ".color", raw.color)
+  };
+}
+
 function cfgLabel(errors, item, path, id) {
   const x = cfgCoord(item.x);
   const y = cfgCoord(item.y);
@@ -1644,7 +1695,8 @@ function cfgLabel(errors, item, path, id) {
       suffix: cfgStr(item.suffix, 30),
       size: cfgNum(errors, path + ".size", "size", item.size, 14, 4, 200),
       anchor: cfgAnchor(errors, path, item.anchor, "middle"),
-      state_rules: cfgRules(errors, path + ".state_rules", item.state_rules)
+      state_rules: cfgRules(errors, path + ".state_rules", item.state_rules),
+      sparkline: cfgSparkline(errors, path + ".sparkline", item.sparkline)
     },
     cfgActions(errors, path, item, !!entity, "label")
   );
@@ -2227,6 +2279,175 @@ function formatLabel(label, stateObj, hass, lang) {
     () => formatCall(hass && hass.formatEntityState, hass, stateObj),
     (attr) => formatCall(hass && hass.formatEntityAttributeValue, hass, stateObj, attr)
   );
+}
+
+// ---- src/sparkline.js ----
+// Sparkline data extraction and SVG path geometry (pure, no DOM).
+
+const SPARK_MAX_POINTS = 120;
+const SPARK_BUCKETS = 58;
+const SPARK_PAD = 1.5;
+
+function sparkRound(n) {
+  return Math.round(n * 100) / 100;
+}
+
+function sparkTimeMs(entry) {
+  const raw =
+    entry.lu !== undefined
+      ? entry.lu
+      : entry.lc !== undefined
+        ? entry.lc
+        : entry.last_updated !== undefined
+          ? entry.last_updated
+          : entry.last_changed;
+  if (typeof raw === "number") {
+    if (!Number.isFinite(raw)) return null;
+    return raw < 1e12 ? raw * 1000 : raw;
+  }
+  if (typeof raw === "string" && raw) {
+    const n = toNumber(raw);
+    if (n !== null) return n < 1e12 ? n * 1000 : n;
+    const ms = Date.parse(raw);
+    return Number.isFinite(ms) ? ms : null;
+  }
+  return null;
+}
+
+// Extracts sorted { t, v } points clamped/anchored to [startMs, endMs] from
+// a Home Assistant history/history_during_timestamp list for one entity.
+function sparklineExtract(historyList, startMs, endMs, attribute) {
+  if (!Array.isArray(historyList) || !Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
+    return [];
+  }
+  const attr = typeof attribute === "string" && attribute ? attribute : null;
+  const rawPts = [];
+  for (const entry of historyList) {
+    if (!entry || typeof entry !== "object") continue;
+    const t = sparkTimeMs(entry);
+    if (t === null) continue;
+    let raw;
+    if (attr) {
+      const attrs =
+        (entry.a && typeof entry.a === "object" ? entry.a : null) ||
+        (entry.attributes && typeof entry.attributes === "object" ? entry.attributes : null);
+      raw = attrs ? attrs[attr] : undefined;
+    } else {
+      raw = entry.s !== undefined ? entry.s : entry.state;
+    }
+    if (raw === undefined || raw === null || typeof raw === "boolean" || raw === "unavailable" || raw === "unknown") {
+      continue;
+    }
+    const v = toNumber(raw);
+    if (v === null) continue;
+    rawPts.push({ t, v });
+  }
+  if (!rawPts.length) return [];
+  rawPts.sort((a, b) => a.t - b.t);
+
+  let anchor = null;
+  const inside = [];
+  for (const p of rawPts) {
+    if (p.t <= startMs) anchor = p;
+    else if (p.t <= endMs) inside.push(p);
+  }
+  const out = [];
+  if (anchor !== null) out.push({ t: startMs, v: anchor.v });
+  for (const p of inside) out.push(p);
+  if (out.length > 0 && out[out.length - 1].t < endMs) {
+    out.push({ t: endMs, v: out[out.length - 1].v });
+  }
+  return out;
+}
+
+// Min/max bucket downsampling so SVG path stays <= SPARK_MAX_POINTS while
+// preserving endpoints and column extrema in chronological order.
+function sparkDownsample(points, startMs, spanX, width) {
+  const n = points.length;
+  if (n <= SPARK_MAX_POINTS) return points;
+  const buckets = clamp(Math.floor(width), 16, SPARK_BUCKETS);
+  const minIdx = new Array(buckets).fill(-1);
+  const maxIdx = new Array(buckets).fill(-1);
+  for (let i = 1; i < n - 1; i++) {
+    const p = points[i];
+    const b = clamp(Math.floor(((p.t - startMs) / spanX) * buckets), 0, buckets - 1);
+    if (minIdx[b] < 0 || p.v < points[minIdx[b]].v) minIdx[b] = i;
+    if (maxIdx[b] < 0 || p.v > points[maxIdx[b]].v) maxIdx[b] = i;
+  }
+  const out = [points[0]];
+  for (let b = 0; b < buckets; b++) {
+    const lo = minIdx[b];
+    const hi = maxIdx[b];
+    if (lo < 0) continue;
+    if (lo === hi) out.push(points[lo]);
+    else if (lo < hi) out.push(points[lo], points[hi]);
+    else out.push(points[hi], points[lo]);
+  }
+  out.push(points[n - 1]);
+  return out;
+}
+
+// Pure geometry returning { line, area, last, min, max }.
+function sparklineBuildPaths(points, startMs, endMs, width, height) {
+  const empty = { line: "", area: "", last: null, min: null, max: null };
+  if (
+    !Array.isArray(points) ||
+    points.length === 0 ||
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    !(width > 0) ||
+    !(height > 0)
+  ) {
+    return empty;
+  }
+  const valid = [];
+  let min = Infinity;
+  let max = -Infinity;
+  for (const p of points) {
+    if (!p || typeof p.t !== "number" || !Number.isFinite(p.t) || typeof p.v !== "number" || !Number.isFinite(p.v)) {
+      continue;
+    }
+    valid.push(p);
+    if (p.v < min) min = p.v;
+    if (p.v > max) max = p.v;
+  }
+  if (!valid.length) return empty;
+
+  const pad = SPARK_PAD;
+  const base = sparkRound(height - pad);
+  if (valid.length === 1) {
+    const x0 = sparkRound(pad);
+    const x1 = sparkRound(width - pad);
+    const y = sparkRound(height / 2);
+    const line = "M" + x0 + " " + y + " L" + x1 + " " + y;
+    const area = line + " L" + x1 + " " + base + " L" + x0 + " " + base + " Z";
+    return { line, area, last: [x1, y], min, max };
+  }
+
+  const sMs = Number.isFinite(startMs) ? startMs : valid[0].t;
+  const eMs = Number.isFinite(endMs) ? endMs : valid[valid.length - 1].t;
+  const spanX = Math.max(1, eMs - sMs);
+  const sampled = valid.length > SPARK_MAX_POINTS ? sparkDownsample(valid, sMs, spanX, width) : valid;
+  const plotW = Math.max(0, width - 2 * pad);
+  const plotH = Math.max(0, height - 2 * pad);
+  const flat = min === max;
+  const midY = sparkRound(height / 2);
+
+  const coords = new Array(sampled.length);
+  for (let i = 0; i < sampled.length; i++) {
+    const p = sampled[i];
+    const x = sparkRound(pad + clamp((p.t - sMs) / spanX, 0, 1) * plotW);
+    const y = flat ? midY : sparkRound(height - pad - ((p.v - min) / (max - min)) * plotH);
+    coords[i] = [x, y];
+  }
+  let line = "M" + coords[0][0] + " " + coords[0][1];
+  for (let i = 1; i < coords.length; i++) {
+    line += " L" + coords[i][0] + " " + coords[i][1];
+  }
+  const x0 = coords[0][0];
+  const last = coords[coords.length - 1];
+  const area = line + " L" + last[0] + " " + base + " L" + x0 + " " + base + " Z";
+  return { line, area, last, min, max };
 }
 
 // ---- src/display/wire.js ----
@@ -9499,6 +9720,7 @@ function* dspCompile(cfg, opts) {
   const worst = displayWorstBytes(W, H, all.map((e) => e.slot), taps, tinted, DISPLAY_FMT);
   if (worst > DISPLAY_MAX_BYTES) warn("too_many_bytes", ["-"], { bytes: worst, max: DISPLAY_MAX_BYTES });
   if (cfg.options.show_unavailable === false) warn("unavailable_shown", ["-"]);
+  warn("sparkline_left", cfg.labels.filter((l) => l.sparkline).map((l) => l.id));
   const inPic = (v, max) => Math.round(clamp(v, 0, max));
   const slots = all.map((e) => {
     const s = e.slot;
@@ -10143,6 +10365,37 @@ svg.canvas {
 .lbl[data-look="unavailable"] { fill: var(--hd-c-unavailable); font-style: italic; }
 .lbl[data-look="stopped"], .lbl[data-look="idle"], .lbl[data-look="off"], .lbl[data-look="closed"] { fill: var(--hd-c-stopped); }
 
+/* label sparkline (trend mini-chart from HA history) */
+.lbl-spark {
+  --hd-spark-color: var(--hd-spark-custom, var(--primary-color, #03a9f4));
+  pointer-events: auto;
+}
+.lbl-spark[data-look="running"], .lbl-spark[data-look="open"] { --hd-spark-color: var(--hd-spark-custom, var(--hd-c-running)); }
+.lbl-spark[data-look="fault"] { --hd-spark-color: var(--hd-spark-custom, var(--hd-c-fault)); }
+.lbl-spark[data-look="warning"] { --hd-spark-color: var(--hd-spark-custom, var(--hd-c-warning)); }
+.lbl-spark[data-look="heating"] { --hd-spark-color: var(--hd-spark-custom, var(--hd-c-heating)); }
+.lbl-spark[data-look="cooling"], .lbl-spark[data-look="defrost"] { --hd-spark-color: var(--hd-spark-custom, var(--hd-c-cooling)); }
+.lbl-spark[data-look="manual"] { --hd-spark-color: var(--hd-spark-custom, var(--hd-c-manual)); }
+.lbl-spark[data-look="unavailable"] { --hd-spark-color: var(--hd-spark-custom, var(--hd-c-unavailable)); opacity: 0.6; }
+.lbl-spark .spark-area {
+  fill: var(--hd-spark-color);
+  fill-opacity: 0.16;
+  stroke: none;
+}
+.lbl-spark .spark-line {
+  fill: none;
+  stroke: var(--hd-spark-color);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lbl-spark .spark-dot {
+  fill: var(--hd-spark-color);
+  stroke: var(--hd-fill);
+  stroke-width: 0.8;
+}
+.lbl-spark[data-has="0"] .spark-dot { display: none; }
+
 /* alarm bells: none = dim outline, active = red + count (+ blink), acked = red + count + check mark */
 .bell-glyph { fill: none; stroke: var(--hd-c-stopped); stroke-width: 1.6; stroke-linejoin: round; opacity: 0.55; }
 .bell-clapper { fill: var(--hd-c-stopped); opacity: 0.55; }
@@ -10394,6 +10647,24 @@ function svgBuildLabel(cfg) {
   node.appendChild(item.title);
   item.span = svgEl("tspan");
   node.appendChild(item.span);
+  if (cfg.sparkline) {
+    const spark = svgEl("g", "lbl-spark", {
+      "data-for": cfg.id,
+      "data-look": "none",
+      "data-has": "0",
+      "aria-hidden": "true",
+    });
+    if (cfg.sparkline.color) spark.style.setProperty("--hd-spark-custom", cfg.sparkline.color);
+    item.sparkTitle = svgEl("title");
+    item.sparkArea = svgEl("path", "spark-area", { d: "" });
+    item.sparkLine = svgEl("path", "spark-line", { d: "" });
+    item.sparkDot = svgEl("circle", "spark-dot", { r: 1.8, cx: 0, cy: 0 });
+    spark.appendChild(item.sparkTitle);
+    spark.appendChild(item.sparkArea);
+    spark.appendChild(item.sparkLine);
+    spark.appendChild(item.sparkDot);
+    item.spark = spark;
+  }
   return item;
 }
 
@@ -10484,6 +10755,7 @@ function svgBuildScene(config) {
   const byId = new Map();
   for (const it of items) {
     layers[layerOf[it.kind]].appendChild(it.node);
+    if (it.spark) layers[layerOf[it.kind]].appendChild(it.spark);
     let list = byId.get(it.cfg.id);
     if (!list) byId.set(it.cfg.id, (list = []));
     list.push(it);
@@ -10555,6 +10827,68 @@ function svgUpdateSymbol(item, hass, lang, options, acks) {
   svgSetText(item.title, label);
 }
 
+function svgPositionSparkline(item) {
+  if (!item || !item.spark || !item.cfg || !item.cfg.sparkline) return;
+  const cfg = item.cfg;
+  const sp = cfg.sparkline;
+  const size = Number(cfg.size) || 14;
+  let tw = 0;
+  try {
+    if (typeof item.node.getComputedTextLength === "function") {
+      const len = item.node.getComputedTextLength();
+      if (Number.isFinite(len) && len > 0) tw = len;
+    }
+  } catch (e) {
+    tw = 0;
+  }
+  if (!(tw > 0)) {
+    tw = ((item.span && item.span.textContent) || "").length * size * 0.56;
+  }
+  const anchor = cfg.anchor || "middle";
+  const txLeft = anchor === "start" ? cfg.x : anchor === "end" ? cfg.x - tw : cfg.x - tw / 2;
+  const txRight = anchor === "start" ? cfg.x + tw : anchor === "end" ? cfg.x : cfg.x + tw / 2;
+  const txMid = (txLeft + txRight) / 2;
+  const gap = 6;
+  let sx;
+  let sy;
+  if (sp.position === "left") {
+    sx = txLeft - gap - sp.width;
+    sy = cfg.y - sp.height / 2;
+  } else if (sp.position === "below") {
+    sx = anchor === "start" ? txLeft : anchor === "end" ? txRight - sp.width : txMid - sp.width / 2;
+    sy = cfg.y + size * 0.55 + 3;
+  } else if (sp.position === "above") {
+    sx = anchor === "start" ? txLeft : anchor === "end" ? txRight - sp.width : txMid - sp.width / 2;
+    sy = cfg.y - size * 0.55 - 3 - sp.height;
+  } else {
+    sx = txRight + gap;
+    sy = cfg.y - sp.height / 2;
+  }
+  svgSetAttr(item.spark, "transform", "translate(" + svgNum(sx) + " " + svgNum(sy) + ")");
+  svgSetAttr(item.spark, "data-look", item.node.getAttribute("data-look") || "none");
+}
+
+function svgUpdateSparkline(item, points, startMs, endMs, lang) {
+  if (!item || !item.spark || !item.cfg || !item.cfg.sparkline) return;
+  const sp = item.cfg.sparkline;
+  const geom = sparklineBuildPaths(points, startMs, endMs, sp.width, sp.height);
+  svgSetAttr(item.sparkArea, "d", geom.area);
+  svgSetAttr(item.sparkLine, "d", geom.line);
+  if (geom.last) {
+    svgSetAttr(item.sparkDot, "cx", String(geom.last[0]));
+    svgSetAttr(item.sparkDot, "cy", String(geom.last[1]));
+    svgSetAttr(item.spark, "data-has", "1");
+    if (item.sparkTitle) {
+      const prec = item.cfg.precision !== null && item.cfg.precision !== undefined ? item.cfg.precision : 1;
+      const fmt = (n) => String(Math.round(n * Math.pow(10, prec)) / Math.pow(10, prec));
+      svgSetText(item.sparkTitle, t(lang || "en", "spark.minmax", { h: sp.hours, min: fmt(geom.min), max: fmt(geom.max) }));
+    }
+  } else {
+    svgSetAttr(item.spark, "data-has", "0");
+    if (item.sparkTitle) svgSetText(item.sparkTitle, "");
+  }
+}
+
 function svgUpdateLabel(item, hass, lang, options) {
   const cfg = item.cfg;
   const states = hass && hass.states ? hass.states : {};
@@ -10569,6 +10903,7 @@ function svgUpdateLabel(item, hass, lang, options) {
   const label = name ? name + ": " + text : text;
   svgSetAttr(item.node, "aria-label", label);
   svgSetText(item.title, label);
+  if (item.spark) svgPositionSparkline(item);
 }
 
 function svgUpdatePipe(item, hass, options) {
@@ -12240,6 +12575,39 @@ function edLabelProps(S, ref, el, out) {
   pair2.appendChild(edNumField(S, ref, "size", t(L, "ed.f.size"), el));
   out.appendChild(pair2);
   out.appendChild(edAnchorField(S, ref, el, "middle"));
+  const spBox = edNode("div", "box");
+  const spObj = isPlainObject(el.sparkline) ? el.sparkline : null;
+  const spOn = el.sparkline === true || (spObj !== null && spObj.enabled !== false);
+  spBox.appendChild(edCheckField(t(L, "ed.f.sparkline"), spOn, (on) => {
+    S.setField(ref, "sparkline", on ? true : null, true);
+  }, "sparkline", t(L, "ed.fhelp.sparkline")));
+  if (spOn) {
+    const spPair = edNode("div", "pair");
+    const curHours = spObj && spObj.hours !== undefined ? spObj.hours : 24;
+    const curPos = spObj && typeof spObj.position === "string" ? spObj.position : "right";
+    spPair.appendChild(edTextField(t(L, "ed.f.sparkline_hours"), curHours, (v) => {
+      const n = edNumOrNull(v);
+      if (n === null || n < 1 || n > 168) return false;
+      S.apply(() => {
+        const e = edFind(S.doc, ref);
+        const cur = isPlainObject(e.sparkline) ? Object.assign({}, e.sparkline) : {};
+        cur.hours = Math.round(n);
+        e.sparkline = cur;
+      }, false);
+      return true;
+    }, { type: "number", step: "1", key: "sparkline.hours" }));
+    const posOpts = ["right", "left", "below", "above"].map((p) => [p, t(L, "ed.spark_pos." + p)]);
+    spPair.appendChild(edSelectField(t(L, "ed.f.sparkline_pos"), posOpts.some((o) => o[0] === curPos) ? curPos : "right", posOpts, (v) => {
+      S.apply(() => {
+        const e = edFind(S.doc, ref);
+        const cur = isPlainObject(e.sparkline) ? Object.assign({}, e.sparkline) : {};
+        cur.position = v;
+        e.sparkline = cur;
+      }, false);
+    }, "sparkline.position"));
+    spBox.appendChild(spPair);
+  }
+  out.appendChild(spBox);
   for (const k of ED_ACTION_KEYS) out.appendChild(edActionBox(S, ref, el, k, "label"));
   out.appendChild(edRulesBox(S, ref, el));
 }
@@ -14796,6 +15164,7 @@ class HvacDrawerCardEditor extends HTMLElement {
 
 // The error panel lists at most this many entries, then a "+N more" line.
 const CARD_MAX_SHOWN_ERRORS = 50;
+const CARD_SPARK_THROTTLE_MS = 60000;
 
 class HvacDrawerCard extends HTMLElement {
   constructor() {
@@ -14816,6 +15185,9 @@ class HvacDrawerCard extends HTMLElement {
     this._panel = null;
     this._actionErr = null;
     this._actionErrTimer = null;
+    this._sparkCache = new Map();
+    this._sparkGen = 0;
+    this._sparkLabelsCache = [];
     this._onAck = () => this._refreshAlarms();
   }
 
@@ -14864,6 +15236,9 @@ class HvacDrawerCard extends HTMLElement {
     this._fatal = !!res.fatal;
     this._tracked = trackedEntities(config);
     this._alarmIds = alarmEntities(config);
+    this._sparkGen++;
+    this._sparkCache.clear();
+    this._sparkLabelsCache = (config && config.labels ? config.labels : []).filter((l) => l.sparkline && l.entity);
     this._list = null;
     this._rendered = false;
     if (this._hass || this._fatal || errors.length) this._renderFull();
@@ -14880,6 +15255,9 @@ class HvacDrawerCard extends HTMLElement {
       return;
     }
     if (!this._scene) return;
+    if (this._sparkLabelsCache.length && typeof (hass && hass.callWS) === "function") {
+      this._maybeFetchSparklines();
+    }
     const changed = new Set();
     const oldStates = old && old.states ? old.states : {};
     const newStates = hass && hass.states ? hass.states : {};
@@ -14899,9 +15277,19 @@ class HvacDrawerCard extends HTMLElement {
     const options = this._config.options;
     const acks = ackMap();
     const updated = [];
+    const seenSparkKeys = new Set();
     for (const id of changed) {
       for (const item of this._scene.byId.get(id) || []) {
         svgUpdateItem(item, hass, this._lang, options, acks);
+        if (
+          item.kind === "label" &&
+          item.spark &&
+          item.cfg.sparkline &&
+          item.cfg.entity &&
+          oldStates[item.cfg.entity] !== newStates[item.cfg.entity]
+        ) {
+          this._appendLiveSparkline(item, hass, seenSparkKeys);
+        }
         updated.push(item.kind + ":" + id);
       }
     }
@@ -14927,11 +15315,13 @@ class HvacDrawerCard extends HTMLElement {
   connectedCallback() {
     window.addEventListener(ACK_EVENT, this._onAck);
     if (this._config && !this._rendered && (this._hass || this._errors.length)) this._renderFull();
+    else this._maybeFetchSparklines();
   }
 
   disconnectedCallback() {
     window.removeEventListener(ACK_EVENT, this._onAck);
     this._clearActionErrTimer();
+    this._sparkGen++;
   }
 
   _clearActionErrTimer() {
@@ -15021,6 +15411,7 @@ class HvacDrawerCard extends HTMLElement {
       svgApplyRoles(item, lang);
       if (item.interactive) actAttach(item.node, item.cfg, ctx);
       svgUpdateItem(item, this._hass, lang, cfg.options, acks);
+      if (item.kind === "label" && item.spark) this._paintCachedSparkline(item);
     }
     const panel = document.createElement("div");
     panel.id = "hd-alarm-list";
@@ -15046,6 +15437,126 @@ class HvacDrawerCard extends HTMLElement {
       panel.hidden = false;
     }
     this._updateAlarmUi();
+    this._maybeFetchSparklines();
+  }
+
+  // ---- sparklines ----
+
+  _sparkKey(cfg) {
+    return cfg.entity + "|" + (cfg.attribute || "") + "|" + cfg.sparkline.hours;
+  }
+
+  _paintCachedSparkline(item) {
+    if (!item || !item.spark || !item.cfg.sparkline || !item.cfg.entity) return;
+    const entry = this._sparkCache.get(this._sparkKey(item.cfg));
+    if (entry) svgUpdateSparkline(item, entry.points, entry.startMs, entry.endMs, this._lang);
+  }
+
+  _appendLiveSparkline(item, hass, seenKeys) {
+    const cfg = item.cfg;
+    if (!cfg.sparkline || !cfg.entity) return;
+    const stateObj = hass && hass.states ? ruleState(hass.states, cfg.entity) : undefined;
+    if (!stateObj || isUnavailable(stateObj)) return;
+    const raw = cfg.attribute
+      ? stateObj.attributes && typeof stateObj.attributes === "object"
+        ? stateObj.attributes[cfg.attribute]
+        : undefined
+      : stateObj.state;
+    if (raw === undefined || raw === null || typeof raw === "boolean") return;
+    const num = toNumber(raw);
+    if (num === null) return;
+    const key = this._sparkKey(cfg);
+    let entry = this._sparkCache.get(key);
+    if (!seenKeys || !seenKeys.has(key)) {
+      if (seenKeys) seenKeys.add(key);
+      const now = Date.now();
+      const windowMs = cfg.sparkline.hours * 3600000;
+      if (!entry) {
+        entry = { points: [], fetchedAt: 0, startMs: now - windowMs, endMs: now };
+        this._sparkCache.set(key, entry);
+      }
+      const cutoff = now - windowMs;
+      const pruned = entry.points.filter((p) => p && p.t >= cutoff);
+      pruned.push({ t: now, v: num });
+      entry.points = pruned;
+      entry.startMs = cutoff;
+      entry.endMs = now;
+    }
+    if (entry) svgUpdateSparkline(item, entry.points, entry.startMs, entry.endMs, this._lang);
+  }
+
+  _maybeFetchSparklines() {
+    if (!this.isConnected || !this._scene || !this._config) return;
+    const labels = this._sparkLabelsCache;
+    if (!labels.length) return;
+    const hass = this._hass;
+    if (!hass || typeof hass.callWS !== "function") return;
+    const now = Date.now();
+    const due = [];
+    const seenKeys = new Set();
+    for (const l of labels) {
+      const key = this._sparkKey(l);
+      const cached = this._sparkCache.get(key);
+      if (cached && cached.fetchedAt > 0 && now - cached.fetchedAt < CARD_SPARK_THROTTLE_MS) continue;
+      due.push(l);
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        this._sparkCache.set(key, {
+          points: cached ? cached.points : [],
+          fetchedAt: now,
+          startMs: now - l.sparkline.hours * 3600000,
+          endMs: now,
+        });
+      }
+    }
+    if (!due.length) return;
+    let maxHours = 1;
+    let anyHasAttribute = false;
+    const uniqueEntities = [];
+    for (const l of due) {
+      if (l.sparkline.hours > maxHours) maxHours = l.sparkline.hours;
+      if (l.attribute) anyHasAttribute = true;
+      if (uniqueEntities.indexOf(l.entity) < 0) uniqueEntities.push(l.entity);
+    }
+    const gen = this._sparkGen;
+    try {
+      Promise.resolve(
+        hass.callWS({
+          type: "history/history_during_timestamp",
+          start_time: new Date(now - maxHours * 3600000).toISOString(),
+          end_time: new Date(now).toISOString(),
+          entity_ids: uniqueEntities,
+          minimal_response: !anyHasAttribute,
+          no_attributes: !anyHasAttribute,
+          significant_changes_only: false,
+        })
+      )
+        .then((res) => {
+          if (gen !== this._sparkGen) return;
+          const updatedKeys = new Set();
+          for (const l of due) {
+            const key = this._sparkKey(l);
+            if (!updatedKeys.has(key)) {
+              updatedKeys.add(key);
+              const list = res && typeof res === "object" && Array.isArray(res[l.entity]) ? res[l.entity] : [];
+              const startMs = now - l.sparkline.hours * 3600000;
+              const points = sparklineExtract(list, startMs, now, l.attribute);
+              this._sparkCache.set(key, { points, fetchedAt: now, startMs, endMs: now });
+            }
+            if (this._scene) {
+              const entry = this._sparkCache.get(key);
+              for (const item of this._scene.byId.get(l.id) || []) {
+                if (item.kind === "label" && item.spark && entry) {
+                  svgUpdateSparkline(item, entry.points, entry.startMs, entry.endMs, this._lang);
+                }
+              }
+            }
+          }
+        })
+        .catch(() => {});
+    } catch (e) {
+      // Missing history component or WS failure must never break the card.
+    }
   }
 
   // ---- alarms ----

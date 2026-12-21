@@ -312,7 +312,7 @@ test("label defaults and options", () => {
   assert.equal(l.anchor, "end");
   const d = U.normalizeConfig({ labels: [{ x: 5, y: 6 }] }).config.labels[0];
   assert.deepEqual({ ...d, tap_action: null, hold_action: null, double_tap_action: null }, {
-    id: "l1", x: 5, y: 6, entity: null, attribute: null, precision: null, prefix: "", suffix: null, size: 14, anchor: "middle", state_rules: [],
+    id: "l1", x: 5, y: 6, entity: null, attribute: null, precision: null, prefix: "", suffix: null, size: 14, anchor: "middle", state_rules: [], sparkline: null,
     tap_action: null, hold_action: null, double_tap_action: null
   });
   assert.equal(U.normalizeConfig({ labels: [{ x: 1, y: 1, precision: 99 }] }).config.labels[0].precision, 6);

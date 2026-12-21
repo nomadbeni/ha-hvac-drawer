@@ -148,6 +148,24 @@ function svgBuildLabel(cfg) {
   node.appendChild(item.title);
   item.span = svgEl("tspan");
   node.appendChild(item.span);
+  if (cfg.sparkline) {
+    const spark = svgEl("g", "lbl-spark", {
+      "data-for": cfg.id,
+      "data-look": "none",
+      "data-has": "0",
+      "aria-hidden": "true",
+    });
+    if (cfg.sparkline.color) spark.style.setProperty("--hd-spark-custom", cfg.sparkline.color);
+    item.sparkTitle = svgEl("title");
+    item.sparkArea = svgEl("path", "spark-area", { d: "" });
+    item.sparkLine = svgEl("path", "spark-line", { d: "" });
+    item.sparkDot = svgEl("circle", "spark-dot", { r: 1.8, cx: 0, cy: 0 });
+    spark.appendChild(item.sparkTitle);
+    spark.appendChild(item.sparkArea);
+    spark.appendChild(item.sparkLine);
+    spark.appendChild(item.sparkDot);
+    item.spark = spark;
+  }
   return item;
 }
 
@@ -238,6 +256,7 @@ function svgBuildScene(config) {
   const byId = new Map();
   for (const it of items) {
     layers[layerOf[it.kind]].appendChild(it.node);
+    if (it.spark) layers[layerOf[it.kind]].appendChild(it.spark);
     let list = byId.get(it.cfg.id);
     if (!list) byId.set(it.cfg.id, (list = []));
     list.push(it);
@@ -309,6 +328,68 @@ function svgUpdateSymbol(item, hass, lang, options, acks) {
   svgSetText(item.title, label);
 }
 
+function svgPositionSparkline(item) {
+  if (!item || !item.spark || !item.cfg || !item.cfg.sparkline) return;
+  const cfg = item.cfg;
+  const sp = cfg.sparkline;
+  const size = Number(cfg.size) || 14;
+  let tw = 0;
+  try {
+    if (typeof item.node.getComputedTextLength === "function") {
+      const len = item.node.getComputedTextLength();
+      if (Number.isFinite(len) && len > 0) tw = len;
+    }
+  } catch (e) {
+    tw = 0;
+  }
+  if (!(tw > 0)) {
+    tw = ((item.span && item.span.textContent) || "").length * size * 0.56;
+  }
+  const anchor = cfg.anchor || "middle";
+  const txLeft = anchor === "start" ? cfg.x : anchor === "end" ? cfg.x - tw : cfg.x - tw / 2;
+  const txRight = anchor === "start" ? cfg.x + tw : anchor === "end" ? cfg.x : cfg.x + tw / 2;
+  const txMid = (txLeft + txRight) / 2;
+  const gap = 6;
+  let sx;
+  let sy;
+  if (sp.position === "left") {
+    sx = txLeft - gap - sp.width;
+    sy = cfg.y - sp.height / 2;
+  } else if (sp.position === "below") {
+    sx = anchor === "start" ? txLeft : anchor === "end" ? txRight - sp.width : txMid - sp.width / 2;
+    sy = cfg.y + size * 0.55 + 3;
+  } else if (sp.position === "above") {
+    sx = anchor === "start" ? txLeft : anchor === "end" ? txRight - sp.width : txMid - sp.width / 2;
+    sy = cfg.y - size * 0.55 - 3 - sp.height;
+  } else {
+    sx = txRight + gap;
+    sy = cfg.y - sp.height / 2;
+  }
+  svgSetAttr(item.spark, "transform", "translate(" + svgNum(sx) + " " + svgNum(sy) + ")");
+  svgSetAttr(item.spark, "data-look", item.node.getAttribute("data-look") || "none");
+}
+
+function svgUpdateSparkline(item, points, startMs, endMs, lang) {
+  if (!item || !item.spark || !item.cfg || !item.cfg.sparkline) return;
+  const sp = item.cfg.sparkline;
+  const geom = sparklineBuildPaths(points, startMs, endMs, sp.width, sp.height);
+  svgSetAttr(item.sparkArea, "d", geom.area);
+  svgSetAttr(item.sparkLine, "d", geom.line);
+  if (geom.last) {
+    svgSetAttr(item.sparkDot, "cx", String(geom.last[0]));
+    svgSetAttr(item.sparkDot, "cy", String(geom.last[1]));
+    svgSetAttr(item.spark, "data-has", "1");
+    if (item.sparkTitle) {
+      const prec = item.cfg.precision !== null && item.cfg.precision !== undefined ? item.cfg.precision : 1;
+      const fmt = (n) => String(Math.round(n * Math.pow(10, prec)) / Math.pow(10, prec));
+      svgSetText(item.sparkTitle, t(lang || "en", "spark.minmax", { h: sp.hours, min: fmt(geom.min), max: fmt(geom.max) }));
+    }
+  } else {
+    svgSetAttr(item.spark, "data-has", "0");
+    if (item.sparkTitle) svgSetText(item.sparkTitle, "");
+  }
+}
+
 function svgUpdateLabel(item, hass, lang, options) {
   const cfg = item.cfg;
   const states = hass && hass.states ? hass.states : {};
@@ -323,6 +404,7 @@ function svgUpdateLabel(item, hass, lang, options) {
   const label = name ? name + ": " + text : text;
   svgSetAttr(item.node, "aria-label", label);
   svgSetText(item.title, label);
+  if (item.spark) svgPositionSparkline(item);
 }
 
 function svgUpdatePipe(item, hass, options) {

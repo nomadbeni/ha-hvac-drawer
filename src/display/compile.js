@@ -736,6 +736,7 @@ function* dspCompile(cfg, opts) {
   const worst = displayWorstBytes(W, H, all.map((e) => e.slot), taps, tinted, DISPLAY_FMT);
   if (worst > DISPLAY_MAX_BYTES) warn("too_many_bytes", ["-"], { bytes: worst, max: DISPLAY_MAX_BYTES });
   if (cfg.options.show_unavailable === false) warn("unavailable_shown", ["-"]);
+  warn("sparkline_left", cfg.labels.filter((l) => l.sparkline).map((l) => l.id));
   const inPic = (v, max) => Math.round(clamp(v, 0, max));
   const slots = all.map((e) => {
     const s = e.slot;

@@ -646,8 +646,8 @@ Object.assign(I18N.hu, {
   "ed.send.preview": "Előnézet",
   "ed.send.full_size": "Eredeti méret",
   "ed.send.preview_note": "A kép pontosan ez lesz. A gépek színe, valamint a fölötte látszó értékek, jelek és nyilak minták a mostani állapotokkal; a kijelző saját betűivel és jeleivel rajzolja őket.",
-  "ed.send.force_tint": "Színváltós (lapos) ikonok csak a kijelzőn",
-  "ed.send.w_anim_static": "A kártyán animált szimbólumok a kijelzőn állóképek maradnak; a színváltós (lapos) ikonok adják a legjobb állapotjelzést (a fenti kapcsolóval csak a leküldött képen váltható át).",
+  "ed.send.force_tint": "Lapos (flat) ikonstílus csak a kijelzőn",
+  "ed.send.w_anim_static": "A kártyán animált szimbólumok (szivattyú, ventilátor, kompresszor stb.) a kijelzőn állóképek maradnak; a kijelzőn az ikon színe mutatja az állapotot.",
   "ed.send.dark": "Sötét",
   "ed.send.light": "Világos",
   "ed.send.alt_dark": "Sötét háttérkép",
@@ -1043,8 +1043,8 @@ Object.assign(I18N.en, {
   "ed.send.preview": "Preview",
   "ed.send.full_size": "Actual size",
   "ed.send.preview_note": "This is exactly the picture. The colours of the machines and the values, marks and arrows on top are samples with the current states; the display draws them with its own fonts and signs.",
-  "ed.send.force_tint": "Tinted (flat) icons on display only",
-  "ed.send.w_anim_static": "Symbols animated on the card stay static on the display; tinted (flat) icons give the clearest state indication (use the toggle above to switch on the exported picture only).",
+  "ed.send.force_tint": "Flat icon style on display only",
+  "ed.send.w_anim_static": "Symbols animated on the card (pump, fan, compressor, etc.) stay static on the display; the icon color shows the state on the display.",
   "ed.send.dark": "Dark",
   "ed.send.light": "Light",
   "ed.send.alt_dark": "Dark background picture",
@@ -11518,7 +11518,8 @@ function displayPreview(plan, look, states) {
         svg.appendChild(mark(s.align === "l" ? s.x + 7 : (s.align === "r" ? s.x + s.w - w : s.x + (s.w + lead - w) / 2) - 11, y, 7, v.state));
       }
     } else if (s.k === "M") {
-      if (!plan.tinted && v.state !== "-") svg.appendChild(mark(s.x, s.y, 12, v.state));
+      const keep = !plan.tinted || v.state === "m" || v.state === "f" || v.state === "w" || v.state === "u";
+      if (keep && v.state !== "-") svg.appendChild(mark(s.x, s.y, 12, v.state));
     } else if (s.k === "P") {
       svg.appendChild(svgEl("rect", "", { x: s.x, y: s.y, width: s.w, height: 8, rx: 4, fill: c.line, stroke: c.muted }));
       if (v.text) svg.appendChild(svgEl("rect", "", { x: s.x, y: s.y, width: svgNum((s.w * Number(v.text)) / 100), height: 8, rx: 4, fill: "#0A93D2" }));
@@ -13005,10 +13006,12 @@ class EdSendPanel {
     const head = edNode("div", "row");
     head.appendChild(edNode("b", "", this.t("preview")));
     this.forceTint = false;
-    head.appendChild(edCheckField(this.t("force_tint"), false, (v) => {
-      this.forceTint = !!v;
-      this._draw();
-    }, "send.force_tint"));
+    if (this.cfg.options.symbol_style !== "flat") {
+      head.appendChild(edCheckField(this.t("force_tint"), false, (v) => {
+        this.forceTint = !!v;
+        this._draw();
+      }, "send.force_tint"));
+    }
     head.appendChild(edCheckField(this.t("full_size"), false, (v) => this.prevEl.classList.toggle("full", v), "send.full"));
     el.appendChild(head);
     this.prevEl = edNode("div", "send-prev");
@@ -13229,9 +13232,8 @@ class EdSendPanel {
     if (this.pics.open.length) list.push({ code: "pipe_open", count: this.pics.open.length, ids: this.pics.open });
     const values = displayValueWarnings(this.plan, (this.s.hass && this.s.hass.states) || {});
     list.push(...values);
-    if (!this.forceTint && this.cfg.options.animations !== false && this.cfg.symbols.some((s) => dspHasLook(s))) {
-      list.push({ code: "anim_static", count: 1, ids: [] });
-    }
+    const hasAnim = this.cfg.options.animations !== false && this.cfg.symbols.some((s) => dspHasLook(s) && /pump|fan|compressor|burner|boiler|wheel|agitator|valve_.*motor/.test(s.type));
+    if (hasAnim) list.push({ code: "anim_static", count: 1, ids: [] });
     this.warnEl.appendChild(edNode("div", "send-sum", this.t("summary", { slots: this.plan.slots.length, taps: this.plan.taps.length, bytes: this.plan.bytes, max: DISPLAY_MAX_BYTES })));
     if (!list.length) {
       this.warnEl.appendChild(edNode("div", "ed-muted", this.t("no_warnings")));

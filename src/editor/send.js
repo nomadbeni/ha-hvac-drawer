@@ -213,10 +213,12 @@ class EdSendPanel {
     const head = edNode("div", "row");
     head.appendChild(edNode("b", "", this.t("preview")));
     this.forceTint = false;
-    head.appendChild(edCheckField(this.t("force_tint"), false, (v) => {
-      this.forceTint = !!v;
-      this._draw();
-    }, "send.force_tint"));
+    if (this.cfg.options.symbol_style !== "flat") {
+      head.appendChild(edCheckField(this.t("force_tint"), false, (v) => {
+        this.forceTint = !!v;
+        this._draw();
+      }, "send.force_tint"));
+    }
     head.appendChild(edCheckField(this.t("full_size"), false, (v) => this.prevEl.classList.toggle("full", v), "send.full"));
     el.appendChild(head);
     this.prevEl = edNode("div", "send-prev");
@@ -437,9 +439,8 @@ class EdSendPanel {
     if (this.pics.open.length) list.push({ code: "pipe_open", count: this.pics.open.length, ids: this.pics.open });
     const values = displayValueWarnings(this.plan, (this.s.hass && this.s.hass.states) || {});
     list.push(...values);
-    if (!this.forceTint && this.cfg.options.animations !== false && this.cfg.symbols.some((s) => dspHasLook(s))) {
-      list.push({ code: "anim_static", count: 1, ids: [] });
-    }
+    const hasAnim = this.cfg.options.animations !== false && this.cfg.symbols.some((s) => dspHasLook(s) && /pump|fan|compressor|burner|boiler|wheel|agitator|valve_.*motor/.test(s.type));
+    if (hasAnim) list.push({ code: "anim_static", count: 1, ids: [] });
     this.warnEl.appendChild(edNode("div", "send-sum", this.t("summary", { slots: this.plan.slots.length, taps: this.plan.taps.length, bytes: this.plan.bytes, max: DISPLAY_MAX_BYTES })));
     if (!list.length) {
       this.warnEl.appendChild(edNode("div", "ed-muted", this.t("no_warnings")));

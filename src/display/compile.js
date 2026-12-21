@@ -671,7 +671,10 @@ function* dspCompile(cfg, opts) {
   const order = bells.concat(values, marks, bars, flows);
   let all = order.concat(second);
   const bytes = () => displayWorstBytes(W, H, all.map((e) => e.slot), taps);
-  if (all.length > maxSlots || bytes() > DISPLAY_MAX_BYTES) all = order;
+  if (all.length > maxSlots || bytes() > DISPLAY_MAX_BYTES) {
+    all = order;
+    warn("flow_second", second.map((e) => e.id));
+  }
   warn("slot_limit", all.slice(maxSlots).map((e) => e.id), { max: maxSlots });
   all = all.slice(0, maxSlots);
   // The state colours need a little room in the description; without it the marks remain.
@@ -687,7 +690,8 @@ function* dspCompile(cfg, opts) {
   const slots = all.map((e) => {
     const s = e.slot;
     const out = { k: s.k, x: inPic(s.x, W), y: inPic(s.y, H) };
-    for (const key of ["w", "size", "align", "dir", "entity", "attribute", "precision", "suffix", "rules", "manual", "alarm", "position", "entities", "alarm_when", "alarm_unavailable"]) {
+    if (s.w !== undefined) out.w = inPic(s.w, W);
+    for (const key of ["size", "align", "dir", "entity", "attribute", "precision", "suffix", "rules", "manual", "alarm", "position", "entities", "alarm_when", "alarm_unavailable"]) {
       if (s[key] !== undefined) out[key] = s[key];
     }
     return out;

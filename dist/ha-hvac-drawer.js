@@ -675,6 +675,7 @@ Object.assign(I18N.hu, {
   "ed.send.w_value_raw": "{count} érték szöveges állapot: a kijelző lefordítás nélkül írja ki (pl. on, off).",
   "ed.send.w_flow_slant": "{count} ferde cső nyila csak a fő irányt mutatja.",
   "ed.send.w_flow_none": "{count} csövön nem fért el az áramlásnyíl.",
+  "ed.send.w_flow_second": "{count} csövön a második áramlásnyíl kimaradt, mert az élő elemek száma vagy a leírás mérete elérte a korlátot.",
   "ed.send.w_tap_domain": "{count} elem kapcsolása kimaradt: ilyen típusú entitást a kijelzőről nem lehet kapcsolni (pl. zár, riasztóközpont, szkript).",
   "ed.send.w_actions_omitted": "{count} elem egyéb művelete (navigálás, hosszú vagy dupla érintés, szolgáltatás) a kijelzőn nem működik.",
   "ed.send.w_confirm_text": "{count} elem saját megerősítő kérdése vagy kivételei a kijelzőn nem érvényesek; ott általános kérdés jelenik meg.",
@@ -1055,6 +1056,7 @@ Object.assign(I18N.en, {
   "ed.send.w_value_raw": "{count} value(s) are text states; the display shows them untranslated (e.g. on, off).",
   "ed.send.w_flow_slant": "{count} slanted pipe(s) have an arrow that only shows the main direction.",
   "ed.send.w_flow_none": "{count} pipe(s) had no room for a flow arrow.",
+  "ed.send.w_flow_second": "{count} pipe(s) lost their second flow arrow because the live element count or the description size reached its limit.",
   "ed.send.w_tap_domain": "{count} element(s) lost their toggle: this kind of entity cannot be toggled from the display (e.g. lock, alarm panel, script).",
   "ed.send.w_actions_omitted": "{count} element(s) have other actions (navigation, hold, double tap, service) that do not work on the display.",
   "ed.send.w_confirm_text": "{count} element(s) have their own confirmation text or exemptions; the display asks a general question instead.",
@@ -9376,7 +9378,10 @@ function* dspCompile(cfg, opts) {
   const order = bells.concat(values, marks, bars, flows);
   let all = order.concat(second);
   const bytes = () => displayWorstBytes(W, H, all.map((e) => e.slot), taps);
-  if (all.length > maxSlots || bytes() > DISPLAY_MAX_BYTES) all = order;
+  if (all.length > maxSlots || bytes() > DISPLAY_MAX_BYTES) {
+    all = order;
+    warn("flow_second", second.map((e) => e.id));
+  }
   warn("slot_limit", all.slice(maxSlots).map((e) => e.id), { max: maxSlots });
   all = all.slice(0, maxSlots);
   // The state colours need a little room in the description; without it the marks remain.
@@ -9392,7 +9397,8 @@ function* dspCompile(cfg, opts) {
   const slots = all.map((e) => {
     const s = e.slot;
     const out = { k: s.k, x: inPic(s.x, W), y: inPic(s.y, H) };
-    for (const key of ["w", "size", "align", "dir", "entity", "attribute", "precision", "suffix", "rules", "manual", "alarm", "position", "entities", "alarm_when", "alarm_unavailable"]) {
+    if (s.w !== undefined) out.w = inPic(s.w, W);
+    for (const key of ["size", "align", "dir", "entity", "attribute", "precision", "suffix", "rules", "manual", "alarm", "position", "entities", "alarm_when", "alarm_unavailable"]) {
       if (s[key] !== undefined) out[key] = s[key];
     }
     return out;

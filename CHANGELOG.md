@@ -10,6 +10,11 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
   - **Értékdoboz-előrejelzés:** figyelmeztetés, ha egy érték a kijelzőn várhatóan csak kisebb betűvel fér a dobozába (`value_shrink`), vagy a legkisebb betűvel is kilóg belőle (`value_over`). Becslés a kijelző betűkészletével (Roboto, 14/18/24 képpont, inkább bővebben) a mostani állapotra és a legrosszabb esetre (előjel és számjegyek); az állapotok változását követi. A küldést nem akadályozza. Új, tiszta függvények: `src/display/forecast.js`.
   - **Változás-összefoglaló újraküldés előtt:** ha ugyanazzal az azonosítóval (`slug`) már van rajz, a panel megmutatja, mi változik: élő elemek fajtánként (pl. „+2 érték, −1 kapcsoló”), méret, név, illetve hogy az elemek helye változott-e. Az előző rajz adatait a képentitás `d` attribútumából olvassa; a szerződés és az integráció nem változott. Hogy melyik entitás vagy szabály változott, az nem látható (az integráció nem teszi közzé).
 
+### Javítva
+- **Küldés a kijelzőre:** ha a hosszú csövek második áramlásnyila az élőelem- vagy a bájtkorlát miatt kimarad, erről is figyelmeztetés jelenik meg (`flow_second`); eddig csendben maradt ki. Az élő elemek szélessége (`w`) is a kép szélességén belül marad, mint az `x` és az `y` (#40).
+- **`docs/DISPLAY.md`:** a közös szerződés két új pontja a Tessera-plugin 0.6.2-ből (türelmi idő a hiányzó képnél, sarokjelvény a régi vagy hiányzó képnél), hogy a három tárolóban egyezzen; a kártya működése nem változott.
+- **README:** a kijelzőre küldés a funkciólistában is bétaként szerepel (csak a v1.7.0 próbakiadásban), a fejléccel és a változásnaplóval egyezően (#40).
+
 ## [1.7.0] – 2026-12-20 (próbakiadás: `v1.7.0-beta.1`, `v1.7.0-beta.2`)
 
 ### Hozzáadva

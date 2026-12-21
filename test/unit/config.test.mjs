@@ -149,6 +149,59 @@ test("auto ids and duplicate ids", () => {
   assert.equal(r.config.texts[0].id, "t1");
 });
 
+test("auto ids skip later explicit ids without false dup_id", () => {
+  const r = U.normalizeConfig({
+    symbols: [
+      { type: "pump", x: 1, y: 1 },
+      { id: "s1", type: "pump", x: 2, y: 2 }
+    ],
+    pipes: [
+      { points: [[0, 0], [1, 1]] },
+      { id: "p1", points: [[2, 2], [3, 3]] }
+    ]
+  });
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.config.symbols.map((s) => s.id), ["s2", "s1"]);
+  assert.deepEqual(r.config.pipes.map((p) => p.id), ["p2", "p1"]);
+});
+
+test("multiple auto ids interleaved with explicit ids", () => {
+  const r = U.normalizeConfig({
+    symbols: [
+      { type: "pump", x: 1, y: 1 },
+      { id: "s1", type: "pump", x: 2, y: 2 },
+      { type: "pump", x: 3, y: 3 },
+      { id: "s3", type: "pump", x: 4, y: 4 },
+      { type: "pump", x: 5, y: 5 }
+    ]
+  });
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.config.symbols.map((s) => s.id), ["s2", "s1", "s4", "s3", "s5"]);
+});
+
+test("real duplicate explicit ids report dup_id and avoid colliding with later explicit ids", () => {
+  const r = U.normalizeConfig({
+    symbols: [
+      { id: "s1", type: "pump", x: 1, y: 1 },
+      { id: "s1", type: "pump", x: 2, y: 2 },
+      { id: "s2", type: "pump", x: 3, y: 3 }
+    ]
+  });
+  assert.deepEqual(r.errors, [{ path: "symbols[1].id", code: "dup_id", params: { id: "s1" } }]);
+  assert.deepEqual(r.config.symbols.map((s) => s.id), ["s1", "s3", "s2"]);
+});
+
+test("auto ids still avoid explicit id of a dropped element", () => {
+  const r = U.normalizeConfig({
+    symbols: [
+      { type: "pump", x: 1, y: 1 },
+      { id: "s1", type: "pump" }
+    ]
+  });
+  assert.deepEqual(codes(r), ["bad_coord"]);
+  assert.deepEqual(r.config.symbols.map((s) => s.id), ["s2"]);
+});
+
 test("symbol: required fields drop the element, others are kept", () => {
   const r = U.normalizeConfig({
     symbols: [

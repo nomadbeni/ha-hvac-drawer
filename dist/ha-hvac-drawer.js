@@ -1446,7 +1446,20 @@ function cfgWhen(errors, path, raw) {
     else cfgErr(errors, path + ".unavailable", "bad_when");
   }
   // A rule with an invalid condition is dropped (it must not match everything).
-  return errors.length > before ? null : out;
+  if (errors.length > before) return null;
+  // A condition with only selector keys (attribute/entity) and no comparison
+  // would match unconditionally; reject it as bad_when.
+  const hasComparison =
+    out.state !== undefined ||
+    out.state_not !== undefined ||
+    out.above !== undefined ||
+    out.below !== undefined ||
+    out.unavailable !== undefined;
+  if (Object.keys(out).length && !hasComparison) {
+    cfgErr(errors, path, "bad_when");
+    return null;
+  }
+  return out;
 }
 
 function cfgRules(errors, path, raw) {

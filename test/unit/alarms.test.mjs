@@ -167,6 +167,62 @@ test("config: invalid bells are reported, the rest survives", () => {
   assert.ok(codes(many).includes("bells[0].entities:too_many"));
 });
 
+test("config: selector-only alarm_when conditions are rejected and do not permanently alarm", () => {
+  const single = norm({
+    bells: [{ x: 1, y: 1, entities: ["sensor.puffer_felso_homerseklet"], alarm_when: { attribute: "x" } }]
+  });
+  assert.deepEqual(codes(single), ["bells[0].alarm_when:bad_when"]);
+  assert.deepEqual(single.config.bells[0].alarm_when, []);
+  const st = states(S("sensor.puffer_felso_homerseklet", "52.4"), S("sensor.a", "25"));
+  assert.equal(U.alarmActive("sensor.puffer_felso_homerseklet", st, single.config.bells[0]), false);
+  assert.equal(U.computeBellView(single.config.bells[0], st, new Map()).status, "none");
+
+  const multi = norm({
+    bells: [{
+      x: 1, y: 1,
+      entities: ["sensor.puffer_felso_homerseklet"],
+      alarm_when: [
+        { attribute: "x" },
+        { entity: "sensor.a" },
+        { entity: "sensor.a", attribute: "x" }
+      ]
+    }]
+  });
+  assert.deepEqual(codes(multi), [
+    "bells[0].alarm_when[0]:bad_when",
+    "bells[0].alarm_when[1]:bad_when",
+    "bells[0].alarm_when[2]:bad_when"
+  ]);
+  assert.deepEqual(multi.config.bells[0].alarm_when, []);
+  assert.equal(U.alarmActive("sensor.puffer_felso_homerseklet", st, multi.config.bells[0]), false);
+
+  const symAlarm = norm({
+    symbols: [{
+      type: "pump", x: 1, y: 1,
+      alarm: { entity: "sensor.puffer_felso_homerseklet", alarm_when: { entity: "sensor.a", attribute: "x" } }
+    }]
+  });
+  assert.deepEqual(codes(symAlarm), ["symbols[0].alarm.alarm_when:bad_when"]);
+  assert.deepEqual(symAlarm.config.symbols[0].alarm.alarm_when, []);
+  assert.equal(U.alarmActive("sensor.puffer_felso_homerseklet", st, symAlarm.config.symbols[0].alarm), false);
+
+  const valid = norm({
+    bells: [{
+      x: 1, y: 1,
+      entities: ["climate.hp"],
+      alarm_when: [
+        { attribute: "hvac_action", state: "heating" },
+        { entity: "sensor.a", above: 80 }
+      ]
+    }]
+  });
+  assert.deepEqual(valid.errors, []);
+  assert.deepEqual(valid.config.bells[0].alarm_when, [
+    { attribute: "hvac_action", state: "heating" },
+    { entity: "sensor.a", above: 80 }
+  ]);
+});
+
 test("config: symbol alarm shorthand, object and errors", () => {
   const r = norm({
     symbols: [

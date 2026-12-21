@@ -329,6 +329,39 @@ test("state_rules: every when key survives, bad ones reported", () => {
   assert.equal(sym({ state_rules: new Array(500).fill({ look: "off" }) }).config.symbols[0].state_rules.length, 50);
 });
 
+test("state_rules: selector-only when conditions are rejected, empty and full conditions allowed", () => {
+  const bad = sym({
+    state_rules: [
+      { when: { attribute: "x" }, look: "fault" },
+      { when: { entity: "sensor.a" }, look: "fault" },
+      { when: { entity: "sensor.a", attribute: "x" }, look: "fault" }
+    ]
+  });
+  assert.deepEqual(bad.config.symbols[0].state_rules, []);
+  assert.deepEqual(
+    bad.errors.map((e) => [e.path, e.code]),
+    [
+      ["symbols[0].state_rules[0].when", "bad_when"],
+      ["symbols[0].state_rules[1].when", "bad_when"],
+      ["symbols[0].state_rules[2].when", "bad_when"]
+    ]
+  );
+
+  const ok = sym({
+    state_rules: [
+      { when: {}, look: "running" },
+      { when: { attribute: "hvac_action", state: "heating" }, look: "heating" },
+      { when: { entity: "sensor.a", above: 80 }, look: "warning" },
+      { when: { entity: "sensor.a", attribute: "temp", below: 10 }, look: "cooling" },
+      { when: { entity: "sensor.a", unavailable: true }, look: "unavailable" }
+    ]
+  });
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.config.symbols[0].state_rules.length, 5);
+  assert.deepEqual(ok.config.symbols[0].state_rules[0], { when: {}, look: "running" });
+  assert.deepEqual(ok.config.symbols[0].state_rules[1], { when: { attribute: "hvac_action", state: "heating" }, look: "heating" });
+});
+
 test("pipe: defaults, points, colors", () => {
   const f = (o) => U.normalizeConfig({ pipes: [Object.assign({ points: [[0, 0], [10, 0]] }, o)] });
   const p = f({}).config.pipes[0];

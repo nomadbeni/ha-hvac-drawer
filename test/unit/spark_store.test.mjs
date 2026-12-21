@@ -188,4 +188,215 @@ test("appendLive: prunes old points, appends numeric readings, skips invalid sta
   assert.deepEqual(fetchAfterLive.due.map((l) => l.id), ["l3"]);
   // Placeholder preserves existing live points until WS response arrives.
   assert.deepEqual(store.get(lAttr).points, [{ t: BASE + H, v: 22.3 }]);
+  assert.equal(store.get(lAttr).loaded, false);
+});
+
+test("incremental refresh: skips per-minute refetch once loaded, fetches incrementally after SPARK_REFRESH_MS", () => {
+  const MIN = 60 * 1000;
+  const store = new U.SparkStore();
+  const l1 = lbl("l1", "sensor.puffer_felso_homerseklet", 24);
+  const l2 = lbl("l2", "sensor.puffer_also_homerseklet", 6);
+
+  // Initial fetch requests full 24h window.
+  const plan1 = store.planFetch([l1, l2], BASE);
+  assert.ok(plan1);
+  assert.equal(plan1.request.start_time, new Date(BASE - 24 * H).toISOString());
+  assert.equal(plan1.incrementalKeys.size, 0);
+  assert.equal(store.get(l1).loaded, false);
+  assert.equal(store.get(l1).fullFetchedAt, 0);
+
+  store.applyResponse(
+    plan1,
+    {
+      "sensor.puffer_felso_homerseklet": [
+        { s: "50.0", lu: (BASE - 20 * H) / 1000 },
+        { s: "55.0", lu: (BASE - 2 * H) / 1000 },
+      ],
+      "sensor.puffer_also_homerseklet": [
+        { s: "38.0", lu: (BASE - 4 * H) / 1000 },
+        { s: "40.0", lu: (BASE - 1 * H) / 1000 },
+      ],
+    },
+    BASE
+  );
+
+  const e1 = store.get(l1);
+  assert.equal(e1.loaded, true);
+  assert.equal(e1.fullFetchedAt, BASE);
+  assert.equal(e1.lastSyncMs, BASE);
+
+  // Inside SPARK_REFRESH_MS (15m), no redundant WS fetch is planned (even past 60s throttle).
+  assert.equal(store.planFetch([l1, l2], BASE + 1 * MIN), null);
+  assert.equal(store.planFetch([l1, l2], BASE + 5 * MIN), null);
+  assert.equal(store.planFetch([l1, l2], BASE + 15 * MIN - 1), null);
+
+  // Live update inside the refresh interval still appends without triggering WS fetch.
+  const liveEntry = store.appendLive(l1, { state: "56.5" }, BASE + 5 * MIN);
+  assert.ok(liveEntry);
+  assert.equal(liveEntry.loaded, true);
+  assert.equal(liveEntry.lastSyncMs, BASE);
+  assert.equal(store.planFetch([l1, l2], BASE + 10 * MIN), null);
+
+  // At SPARK_REFRESH_MS (15m), incremental fetch starts from lastSyncMs (BASE), NOT BASE + 15m - 24h.
+  const t2 = BASE + 15 * MIN;
+  const plan2 = store.planFetch([l1, l2], t2);
+  assert.ok(plan2);
+  assert.equal(plan2.request.start_time, new Date(BASE).toISOString());
+  assert.equal(plan2.request.end_time, new Date(t2).toISOString());
+  assert.equal(plan2.incrementalKeys.size, 2);
+
+  // Apply incremental response: authoritative history in [BASE, t2] replaces live reading and merges with prior points.
+  const updates = store.applyResponse(
+    plan2,
+    {
+      "sensor.puffer_felso_homerseklet": [
+        { s: "55.0", lu: BASE / 1000 },
+        { s: "56.5", lu: (BASE + 5 * MIN) / 1000 },
+        { s: "58.0", lu: (BASE + 12 * MIN) / 1000 },
+      ],
+      "sensor.puffer_also_homerseklet": [
+        { s: "41.0", lu: (BASE + 10 * MIN) / 1000 },
+      ],
+    },
+    t2
+  );
+  assert.ok(updates);
+  const merged1 = store.get(l1);
+  assert.equal(merged1.loaded, true);
+  assert.equal(merged1.fullFetchedAt, BASE);
+  assert.equal(merged1.lastSyncMs, t2);
+  assert.equal(merged1.startMs, t2 - 24 * H);
+  assert.equal(merged1.endMs, t2);
+  assert.deepEqual(merged1.points, [
+    { t: BASE - 20 * H, v: 50 },
+    { t: BASE - 2 * H, v: 55 },
+    { t: BASE, v: 55 },
+    { t: BASE + 5 * MIN, v: 56.5 },
+    { t: BASE + 12 * MIN, v: 58 },
+    { t: t2, v: 58 },
+  ]);
+
+  const merged2 = store.get(l2);
+  assert.deepEqual(merged2.points, [
+    { t: BASE - 4 * H, v: 38 },
+    { t: BASE - 1 * H, v: 40 },
+    { t: BASE, v: 40 },
+    { t: BASE + 10 * MIN, v: 41 },
+    { t: t2, v: 41 },
+  ]);
+});
+
+test("incremental merge: preserves left anchor on prune and handles empty incremental history", () => {
+  const MIN = 60 * 1000;
+  const store = new U.SparkStore();
+  const l1 = lbl("l1", "sensor.puffer_felso_homerseklet", 1);
+
+  const plan1 = store.planFetch([l1], BASE);
+  store.applyResponse(
+    plan1,
+    {
+      "sensor.puffer_felso_homerseklet": [
+        { s: "40.0", lu: (BASE - 50 * MIN) / 1000 },
+        { s: "45.0", lu: (BASE - 20 * MIN) / 1000 },
+      ],
+    },
+    BASE
+  );
+
+  // At BASE + 15m, windowStart is BASE - 45m: point at BASE - 50m becomes anchor at BASE - 45m.
+  // Incremental history returns empty [] (no state change during interval): existing points must stay and extend to t2.
+  const t2 = BASE + 15 * MIN;
+  const plan2 = store.planFetch([l1], t2);
+  assert.ok(plan2);
+  assert.equal(plan2.request.start_time, new Date(BASE).toISOString());
+
+  store.applyResponse(plan2, { "sensor.puffer_felso_homerseklet": [] }, t2);
+  const e = store.get(l1);
+  assert.equal(e.startMs, BASE - 45 * MIN);
+  assert.equal(e.endMs, t2);
+  assert.deepEqual(e.points, [
+    { t: BASE - 45 * MIN, v: 40 },
+    { t: BASE - 20 * MIN, v: 45 },
+    { t: BASE, v: 45 },
+    { t: t2, v: 45 },
+  ]);
+});
+
+test("incremental fallback: long gap >= windowMs triggers full-window fetch and replaces old points", () => {
+  const store = new U.SparkStore();
+  const l1 = lbl("l1", "sensor.puffer_felso_homerseklet", 1);
+
+  const plan1 = store.planFetch([l1], BASE);
+  store.applyResponse(
+    plan1,
+    { "sensor.puffer_felso_homerseklet": [{ s: "40.0", lu: (BASE - 0.5 * H) / 1000 }] },
+    BASE
+  );
+
+  // Tab asleep for 2 hours (> 1h window): must request full window [t2 - 1h, t2].
+  const t2 = BASE + 2 * H;
+  const plan2 = store.planFetch([l1], t2);
+  assert.ok(plan2);
+  assert.equal(plan2.incrementalKeys.size, 0);
+  assert.equal(plan2.request.start_time, new Date(t2 - H).toISOString());
+
+  store.applyResponse(
+    plan2,
+    { "sensor.puffer_felso_homerseklet": [{ s: "62.0", lu: (t2 - 0.25 * H) / 1000 }] },
+    t2
+  );
+  const e = store.get(l1);
+  assert.equal(e.fullFetchedAt, t2);
+  assert.equal(e.lastSyncMs, t2);
+  assert.deepEqual(e.points, [
+    { t: t2 - 0.25 * H, v: 62 },
+    { t: t2, v: 62 },
+  ]);
+});
+
+test("mixed batch: unloaded label and loaded incremental label share one WS call and apply per-key", () => {
+  const MIN = 60 * 1000;
+  const store = new U.SparkStore();
+  const lLoaded = lbl("l1", "sensor.puffer_felso_homerseklet", 24);
+  const lNew = lbl("l2", "sensor.puffer_also_homerseklet", 2);
+
+  const plan1 = store.planFetch([lLoaded], BASE);
+  store.applyResponse(
+    plan1,
+    { "sensor.puffer_felso_homerseklet": [{ s: "50", lu: (BASE - 10 * H) / 1000 }] },
+    BASE
+  );
+
+  const t2 = BASE + 15 * MIN;
+  const plan2 = store.planFetch([lLoaded, lNew], t2);
+  assert.ok(plan2);
+  // Request start_time is min(BASE, t2 - 2h) = t2 - 2h (much smaller than 24h).
+  assert.equal(plan2.request.start_time, new Date(t2 - 2 * H).toISOString());
+  assert.ok(plan2.incrementalKeys.has(U.sparkKey(lLoaded)));
+  assert.ok(!plan2.incrementalKeys.has(U.sparkKey(lNew)));
+
+  store.applyResponse(
+    plan2,
+    {
+      "sensor.puffer_felso_homerseklet": [
+        { s: "50", lu: (BASE - 10 * H) / 1000 },
+        { s: "54", lu: (BASE + 10 * MIN) / 1000 },
+      ],
+      "sensor.puffer_also_homerseklet": [{ s: "30", lu: (t2 - H) / 1000 }],
+    },
+    t2
+  );
+
+  // lLoaded preserved its 10h-old point and merged the new incremental point.
+  assert.deepEqual(store.get(lLoaded).points, [
+    { t: BASE - 10 * H, v: 50 },
+    { t: BASE, v: 50 },
+    { t: BASE + 10 * MIN, v: 54 },
+    { t: t2, v: 54 },
+  ]);
+  // lNew received its full 2h window.
+  assert.deepEqual(store.get(lNew).points, [
+    { t: t2 - H, v: 30 },
+    { t: t2, v: 30 },
+  ]);
 });

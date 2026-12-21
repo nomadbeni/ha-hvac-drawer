@@ -330,7 +330,7 @@ Rövid alak: `sparkline: true` (24 óra, `56×16`, `right`). Objektumként:
 - `height`: magasság rajzegységben (`8 … 120`, alap `16`).
 - `position`: `"right"` | `"left"` | `"below"` | `"above"` (alap `"right"`).
 - `color`: opcionális CSS-szín (alap: a HA témaszíne).
-- Legfeljebb percenként kérdez le (`hass.callWS`), közben az élő állapotváltozásokat is hozzáfűzi az ablakon belül. Kijelzőre küldéskor nem kerül a statikus háttérképre (`sparkline_left` figyelmeztetés).
+- Első betöltéskor lekéri a teljes időablakot (`hass.callWS`), ezután élő állapotváltozásokkal bővül, és legfeljebb 15 percenként frissít inkrementálisan (csak az utolsó szinkronizálás óta eltelt időszakra). Kijelzőre küldéskor nem kerül a statikus háttérképre (`sparkline_left` figyelmeztetés).
 
 ---
 

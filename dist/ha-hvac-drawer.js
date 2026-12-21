@@ -2523,18 +2523,71 @@ function sparklineBuildPaths(points, startMs, endMs, width, height) {
 // Pure sparkline cache, fetch planning, response application, and live point updates (no DOM).
 
 const SPARK_THROTTLE_MS = 60000;
+const SPARK_REFRESH_MS = 15 * 60 * 1000;
 
 function sparkKey(cfg) {
   if (!cfg || !cfg.entity || !cfg.sparkline) return "";
   return cfg.entity + "|" + (cfg.attribute || "") + "|" + cfg.sparkline.hours;
 }
 
+// Merges incremental history points covering [fetchStartMs, endMs] into cached points,
+// preserving a left-edge anchor at windowStart, dropping stale points < windowStart,
+// replacing live/older points in [fetchStartMs, endMs] when authoritative history is
+// present, and extending the last known value to endMs when incremental history is empty.
+function sparkMergePoints(existingPoints, incomingPoints, windowStart, fetchStartMs, endMs) {
+  const prev = Array.isArray(existingPoints) ? existingPoints : [];
+  const next = Array.isArray(incomingPoints) ? incomingPoints : [];
+  const hasIncoming = next.length > 0;
+  const incomingStartsAtFetch = hasIncoming && next[0].t === fetchStartMs;
+
+  let anchor = null;
+  const kept = [];
+  for (const p of prev) {
+    if (!p || typeof p.t !== "number" || !Number.isFinite(p.t) || typeof p.v !== "number" || !Number.isFinite(p.v)) {
+      continue;
+    }
+    if (p.t > endMs) continue;
+    if (hasIncoming) {
+      if (p.t > fetchStartMs) continue;
+      if (p.t === fetchStartMs && incomingStartsAtFetch) continue;
+    }
+    if (p.t <= windowStart) {
+      anchor = p;
+    } else {
+      kept.push(p);
+    }
+  }
+
+  const out = [];
+  const pushPoint = (pt) => {
+    if (out.length && out[out.length - 1].t === pt.t) {
+      out[out.length - 1] = pt;
+    } else {
+      out.push(pt);
+    }
+  };
+
+  if (anchor !== null) pushPoint({ t: windowStart, v: anchor.v });
+  for (const p of kept) pushPoint(p);
+  for (const p of next) {
+    if (p.t >= windowStart && p.t <= endMs) pushPoint(p);
+  }
+  if (out.length > 0 && out[out.length - 1].t < endMs) {
+    pushPoint({ t: endMs, v: out[out.length - 1].v });
+  }
+  return out;
+}
+
 const SparkStore = class SparkStore {
-  constructor(throttleMs = SPARK_THROTTLE_MS) {
+  constructor(throttleMs = SPARK_THROTTLE_MS, refreshMs = SPARK_REFRESH_MS) {
     this._throttleMs =
       typeof throttleMs === "number" && Number.isFinite(throttleMs) && throttleMs >= 0
         ? throttleMs
         : SPARK_THROTTLE_MS;
+    this._refreshMs =
+      typeof refreshMs === "number" && Number.isFinite(refreshMs) && refreshMs >= 0
+        ? refreshMs
+        : SPARK_REFRESH_MS;
     this._cache = new Map();
     this.gen = 0;
   }
@@ -2554,7 +2607,9 @@ const SparkStore = class SparkStore {
   }
 
   // Plans a history/history_during_period WS request for labels whose cached
-  // entry is missing or older than the throttle window. Returns null if none are due.
+  // entry is due: unloaded entries respect _throttleMs (60s) and fetch the full
+  // window; loaded entries wait _refreshMs (15m) and fetch incrementally from
+  // lastSyncMs (falling back to full window if the gap >= windowMs).
   planFetch(labels, now = Date.now()) {
     if (!Array.isArray(labels) || !labels.length) return null;
     const ts = Number.isFinite(now) ? now : Date.now();
@@ -2565,27 +2620,43 @@ const SparkStore = class SparkStore {
       const key = sparkKey(l);
       if (!dueKeys.has(key)) {
         const cached = this._cache.get(key);
-        if (cached && cached.fetchedAt > 0 && ts - cached.fetchedAt < this._throttleMs) continue;
+        if (cached && cached.fetchedAt > 0) {
+          const minInterval = cached.loaded ? this._refreshMs : this._throttleMs;
+          if (ts - cached.fetchedAt < minInterval) continue;
+        }
         dueKeys.set(key, l);
       }
       due.push(l);
     }
     if (!due.length) return null;
 
-    let maxHours = 1;
+    let minFetchStartMs = Infinity;
     let anyHasAttribute = false;
     const entitySet = new Set();
     const uniqueEntities = [];
+    const sinceByKey = new Map();
+    const incrementalKeys = new Set();
     for (const [key, l] of dueKeys) {
       const cached = this._cache.get(key);
       const windowMs = l.sparkline.hours * 3600000;
+      const windowStart = ts - windowMs;
+      const isIncremental = Boolean(
+        cached && cached.loaded && cached.lastSyncMs > windowStart && cached.lastSyncMs <= ts
+      );
+      const fetchStartMs = isIncremental ? cached.lastSyncMs : windowStart;
+      sinceByKey.set(key, fetchStartMs);
+      if (isIncremental) incrementalKeys.add(key);
+      if (fetchStartMs < minFetchStartMs) minFetchStartMs = fetchStartMs;
+
       this._cache.set(key, {
         points: cached ? cached.points : [],
         fetchedAt: ts,
-        startMs: ts - windowMs,
-        endMs: ts,
+        fullFetchedAt: cached ? cached.fullFetchedAt : 0,
+        lastSyncMs: cached ? cached.lastSyncMs : 0,
+        loaded: cached ? cached.loaded : false,
+        startMs: cached && cached.loaded ? cached.startMs : windowStart,
+        endMs: cached && cached.loaded ? cached.endMs : ts,
       });
-      if (l.sparkline.hours > maxHours) maxHours = l.sparkline.hours;
       if (l.attribute) anyHasAttribute = true;
       if (!entitySet.has(l.entity)) {
         entitySet.add(l.entity);
@@ -2597,9 +2668,11 @@ const SparkStore = class SparkStore {
       gen: this.gen,
       now: ts,
       due,
+      sinceByKey,
+      incrementalKeys,
       request: {
         type: "history/history_during_period",
-        start_time: new Date(ts - maxHours * 3600000).toISOString(),
+        start_time: new Date(minFetchStartMs).toISOString(),
         end_time: new Date(ts).toISOString(),
         entity_ids: uniqueEntities,
         minimal_response: !anyHasAttribute,
@@ -2622,9 +2695,33 @@ const SparkStore = class SparkStore {
       let entry = updated.get(key);
       if (!entry) {
         const list = res && typeof res === "object" && Array.isArray(res[l.entity]) ? res[l.entity] : [];
-        const startMs = ts - l.sparkline.hours * 3600000;
-        const points = sparklineExtract(list, startMs, ts, l.attribute);
-        entry = { points, fetchedAt: ts, startMs, endMs: ts };
+        const windowStart = ts - l.sparkline.hours * 3600000;
+        const prev = this._cache.get(key);
+        const plannedSince = plan.sinceByKey && plan.sinceByKey.has(key) ? plan.sinceByKey.get(key) : windowStart;
+        const isIncremental = Boolean(
+          plan.incrementalKeys &&
+            plan.incrementalKeys.has(key) &&
+            prev &&
+            prev.loaded &&
+            plannedSince > windowStart &&
+            plannedSince <= ts
+        );
+        let points;
+        if (isIncremental) {
+          const incoming = sparklineExtract(list, plannedSince, ts, l.attribute);
+          points = sparkMergePoints(prev.points, incoming, windowStart, plannedSince, ts);
+        } else {
+          points = sparklineExtract(list, windowStart, ts, l.attribute);
+        }
+        entry = {
+          points,
+          fetchedAt: ts,
+          fullFetchedAt: isIncremental && prev.fullFetchedAt > 0 ? prev.fullFetchedAt : ts,
+          lastSyncMs: ts,
+          loaded: true,
+          startMs: windowStart,
+          endMs: ts,
+        };
         this._cache.set(key, entry);
         updated.set(key, entry);
       }
@@ -2650,7 +2747,15 @@ const SparkStore = class SparkStore {
       const windowMs = labelCfg.sparkline.hours * 3600000;
       const cutoff = ts - windowMs;
       if (!entry) {
-        entry = { points: [], fetchedAt: 0, startMs: cutoff, endMs: ts };
+        entry = {
+          points: [],
+          fetchedAt: 0,
+          fullFetchedAt: 0,
+          lastSyncMs: 0,
+          loaded: false,
+          startMs: cutoff,
+          endMs: ts,
+        };
         this._cache.set(key, entry);
       }
       const pruned = entry.points.filter((p) => p && p.t >= cutoff);

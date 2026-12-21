@@ -85,6 +85,7 @@ A képek kitalált adatokkal készültek. A hozzájuk tartozó teljes konfigurá
 | Fájl | Tartalom |
 |---|---|
 | [docs/GUIDE.md](docs/GUIDE.md) | Használati útmutató (lépésről lépésre, GYIK, hibaelhárítás) |
+| [docs/FEATURES.md](docs/FEATURES.md) | Teljes, képes funkció- és beállítási útmutató (minden opció, szimbólumstílus, trend, kijelzőre küldés) |
 | [docs/CONFIG.md](docs/CONFIG.md) | Konfigurációs referencia (minden kulcs, hibakód, szimbólumtípus) |
 | [examples/](examples/) | Kipróbálható példák (`hybrid-heating.yaml`) |
 | [ROADMAP.md](ROADMAP.md) | Ütemterv, mérföldkövek, állapot |

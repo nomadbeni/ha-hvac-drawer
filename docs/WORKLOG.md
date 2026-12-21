@@ -1119,8 +1119,20 @@ Az utóellenőrzés (`docs/reviews/kiadatlan-2026-12-21-pr44-45.md`, PR #46) né
 - Valós Home Assistant példányban kipróbálás (`history/history_during_timestamp` valódi recorder adattal).
 - C. rész (közös formátum 3, #42): az 1. lépés (`m8-fmt3-szerzodes` dokumentum-PR mindhárom tárolóban) külön következik; a 2–4. lépéshez a tulajdonos jóváhagyása kell.
 
-## 2026-12-21 – Gemini (Google) – fix-sparkline-ws-command – Trend mini-grafikon WS parancsnév javítása
+## 2026-12-21 – Gemini (Google) – docs-reszletes-utmutato – Képes funkcióútmutató és dokumentációs szabály
 **Állapot:** befejezve (PR a `main`-be, független ellenőrzésre vár)
+
+**Elkészült:**
+- **`docs/FEATURES.md`:** teljes, képes magyar útmutató a `v1.7.0` (`schema: 1`) minden funkciójáról, a 3 szimbólumstílusról (`flat`, `illustrated`, `modern`), minden szimbólum-beállításról (`rotation`, `scale`, `mirror`, `alarm`, `manual`, `position`, `params.circuits`, `probe`, `state_rules`), mind a 91 beépített szimbólumról, a saját SVG szimbólumokról, a 10 csőközégről, a trend mini-grafikonról (`sparkline`), a riasztáskezelésről, a grafikus szerkesztőről, a kijelzőre küldésről (`hvac-display` 3 béta és `hvac-tessera-v3`) és a hibakódokról.
+- **Új képernyőképek (`docs/img/`, kitalált adatokkal, a `dist/ha-hvac-drawer.js`-ből generálva):** `styles-comparison-light.png`, `styles-comparison-dark.png`, `symbol-states-showcase.png`, `sparkline-demo.png`, `send-dialog.png`.
+- **Kötelező szabály (`AGENTS.md`, `docs/REVIEW.md`):** minden új funkció, új szimbólum, új/módosított konfigurációs opció vagy látható UI-változás esetén kötelező bővíteni a `docs/FEATURES.md` fájlt (és vizuálisan releváns változásnál frissíteni / hozzáadni a képeket a `docs/img/` mappában).
+- **`README.md`:** hivatkozás a `docs/FEATURES.md`-re a Dokumentáció táblázatban.
+
+**Nyitva maradt:**
+- Pull request ellenőrzése és beolvasztása tulajdonosi jóváhagyással.
+
+## 2026-12-21 – Gemini (Google) – fix-sparkline-ws-command – Trend mini-grafikon WS parancsnév javítása
+**Állapot:** befejezve (beolvasztva a `main`-be: PR #60)
 
 **Elkészült:**
 - Valós Home Assistant próbán derült ki, hogy a `src/card.js` a nem létező `history/history_during_timestamp` WebSocket parancsot hívta a helyes `history/history_during_period` helyett, és a `.catch(() => {})` csendben elnyelte az `unknown_command` hibát.

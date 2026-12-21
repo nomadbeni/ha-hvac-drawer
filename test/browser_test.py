@@ -77,13 +77,20 @@ class Page:
         self.page = self.ctx.new_page()
         self.base = base
         self.errors = []
+        self.warnings = []
         self.requests = []
         self.dialogs = []
         self.dialog_accept = False
-        self.page.on("console", lambda m: self.errors.append("console: " + m.text) if m.type == "error" else None)
+        self.page.on("console", self._on_console)
         self.page.on("pageerror", lambda e: self.errors.append("pageerror: " + str(e)))
         self.page.on("request", lambda r: self.requests.append(r.url))
         self.page.on("dialog", self._on_dialog)
+
+    def _on_console(self, m):
+        if m.type == "error":
+            self.errors.append("console: " + m.text)
+        elif m.type == "warning":
+            self.warnings.append(m.text)
 
     def _on_dialog(self, d):
         self.dialogs.append(d.message)
@@ -2385,7 +2392,9 @@ def test_sparkline(browser, base):
         check(not ext, tag + ": external requests: %s" % ext)
         p.close()
 
-    # callWS error must leave the card and label intact, with no console errors.
+    # callWS error must leave the card and label intact, emit console.warn ONCE per card
+    # with the command and safe error code (never raw message/entity), set a localized tooltip,
+    # and produce zero console errors.
     p = Page(browser, base, (1366, 800))
     p.open("harness.html", theme="light", lang="en")
     err_info = p.js("""() => {
@@ -2397,27 +2406,91 @@ def test_sparkline(browser, base):
             canvas: { width: 400, height: 160 },
             labels: [{ id: 'l1', x: 160, y: 60, entity: 'sensor.puffer_felso_homerseklet', sparkline: true }],
         });
-        card.hass = {
+        let wsCalls = 0;
+        const states = {
+            'sensor.puffer_felso_homerseklet': {
+                entity_id: 'sensor.puffer_felso_homerseklet',
+                state: '55.0',
+                attributes: { friendly_name: 'Buffer top', unit_of_measurement: '°C' },
+            },
+        };
+        const makeHass = () => ({
             locale: { language: 'en', number_format: 'language' },
+            states,
+            callWS: () => {
+                wsCalls++;
+                return Promise.reject({ code: 'unknown_command', message: 'secret_detail_should_not_log' });
+            },
+        });
+        card.hass = makeHass();
+        return new Promise((resolve) => setTimeout(() => {
+            // Trigger a second WS error on the same card without calling setConfig.
+            card._sparkStore._throttleMs = 0;
+            card.hass = makeHass();
+            setTimeout(() => {
+                const sr = card.shadowRoot;
+                const lbl = sr.querySelector('.lbl[data-id="l1"]');
+                const sp = sr.querySelector('.lbl-spark[data-for="l1"]');
+                const spTitle = sp ? sp.querySelector('title') : null;
+                resolve({
+                    text: lbl ? lbl.textContent : '',
+                    has: sp ? sp.getAttribute('data-has') : '',
+                    title: spTitle ? spTitle.textContent : '',
+                    wsCalls,
+                });
+            }, 60);
+        }, 60));
+    }""")
+    check("55" in err_info["text"], name + " ws error (en): label intact")
+    check(err_info["has"] == "0", name + " ws error (en): no sparkline drawn")
+    check(err_info["wsCalls"] == 2, name + " ws error (en): two failing WS calls occurred (%s)" % err_info["wsCalls"])
+    check(err_info["title"] == "History unavailable", name + " ws error (en): sparkline title=%r" % err_info["title"])
+    check(len(p.warnings) == 1, name + " ws error (en): exactly one console.warn per card, got %s" % p.warnings)
+    if p.warnings:
+        w = p.warnings[0]
+        check("history/history_during_period" in w and "unknown_command" in w,
+              name + " ws error (en): warning includes command and code, got %r" % w)
+        check("secret_detail_should_not_log" not in w and "sensor.puffer_felso_homerseklet" not in w,
+              name + " ws error (en): warning omits raw message and entity, got %r" % w)
+    check(not p.errors, name + " ws error (en): no console errors: %s" % p.errors)
+    p.close()
+
+    # Hungarian localized tooltip + synchronous throw in callWS
+    p = Page(browser, base, (1366, 800))
+    p.open("harness.html", theme="light", lang="hu")
+    err_hu = p.js("""() => {
+        const card = document.createElement('hvac-drawer-card');
+        document.body.appendChild(card);
+        card.setConfig({
+            type: 'custom:hvac-drawer-card',
+            schema: 1,
+            canvas: { width: 400, height: 160 },
+            labels: [{ id: 'l1', x: 160, y: 60, entity: 'sensor.puffer_felso_homerseklet', sparkline: true }],
+        });
+        card.hass = {
+            locale: { language: 'hu', number_format: 'comma_decimal' },
             states: {
                 'sensor.puffer_felso_homerseklet': {
                     entity_id: 'sensor.puffer_felso_homerseklet',
                     state: '55.0',
-                    attributes: { friendly_name: 'Buffer top', unit_of_measurement: '°C' },
+                    attributes: { friendly_name: 'Puffer felső', unit_of_measurement: '°C' },
                 },
             },
-            callWS: () => Promise.reject(new Error('history disabled')),
+            callWS: () => { throw new TypeError('sync boom'); },
         };
-        return new Promise((resolve) => setTimeout(() => {
-            const sr = card.shadowRoot;
-            const lbl = sr.querySelector('.lbl[data-id="l1"]');
-            const sp = sr.querySelector('.lbl-spark[data-for="l1"]');
-            resolve({ text: lbl ? lbl.textContent : '', has: sp ? sp.getAttribute('data-has') : '' });
-        }, 60));
+        const sr = card.shadowRoot;
+        const sp = sr.querySelector('.lbl-spark[data-for="l1"]');
+        const spTitle = sp ? sp.querySelector('title') : null;
+        return {
+            has: sp ? sp.getAttribute('data-has') : '',
+            title: spTitle ? spTitle.textContent : '',
+        };
     }""")
-    check("55" in err_info["text"], name + " ws error: label intact")
-    check(err_info["has"] == "0", name + " ws error: no sparkline drawn")
-    check(not p.errors, name + " ws error: no console errors: %s" % p.errors)
+    check(err_hu["has"] == "0", name + " ws error (hu sync): no sparkline drawn")
+    check(err_hu["title"] == "Az előzmény nem érhető el", name + " ws error (hu sync): sparkline title=%r" % err_hu["title"])
+    check(len(p.warnings) == 1 and "history/history_during_period" in p.warnings[0] and "TypeError" in p.warnings[0],
+          name + " ws error (hu sync): single warning with command and error name, got %s" % p.warnings)
+    check(not p.errors, name + " ws error (hu sync): no console errors: %s" % p.errors)
     p.close()
 
     # 20 sparkline labels performance check.

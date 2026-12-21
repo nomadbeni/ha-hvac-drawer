@@ -547,6 +547,7 @@ Object.assign(I18N.hu, {
   "ed.spark_pos.below": "Alatta",
   "ed.spark_pos.above": "Felette",
   "spark.minmax": "Utolsó {h} óra: min {min}, max {max}",
+  "spark.unavailable": "Az előzmény nem érhető el",
   "ed.f.prefix": "Előtag",
   "ed.f.suffix": "Utótag (üres: mértékegység)",
   "ed.f.size": "Betűméret",
@@ -944,6 +945,7 @@ Object.assign(I18N.en, {
   "ed.spark_pos.below": "Below",
   "ed.spark_pos.above": "Above",
   "spark.minmax": "Last {h} h: min {min}, max {max}",
+  "spark.unavailable": "History unavailable",
   "ed.f.prefix": "Prefix",
   "ed.f.suffix": "Suffix (empty: unit)",
   "ed.f.size": "Font size",
@@ -11108,6 +11110,12 @@ function svgUpdateSparkline(item, points, startMs, endMs, lang) {
   }
 }
 
+function svgSetSparklineError(item, lang) {
+  if (!item || !item.spark || !item.sparkTitle) return;
+  if (item.spark.getAttribute("data-has") === "1") return;
+  svgSetText(item.sparkTitle, t(lang || "en", "spark.unavailable"));
+}
+
 function svgUpdateLabel(item, hass, lang, options) {
   const cfg = item.cfg;
   const states = hass && hass.states ? hass.states : {};
@@ -15439,6 +15447,7 @@ class HvacDrawerCard extends HTMLElement {
     this._actionErrTimer = null;
     this._sparkStore = new SparkStore();
     this._sparkLabelsCache = [];
+    this._sparkWarned = false;
     this._onAck = () => this._refreshAlarms();
   }
 
@@ -15489,6 +15498,7 @@ class HvacDrawerCard extends HTMLElement {
     this._alarmIds = alarmEntities(config);
     this._sparkStore.clear();
     this._sparkLabelsCache = (config && config.labels ? config.labels : []).filter((l) => l.sparkline && l.entity);
+    this._sparkWarned = false;
     this._list = null;
     this._rendered = false;
     if (this._hass || this._fatal || errors.length) this._renderFull();
@@ -15727,9 +15737,33 @@ class HvacDrawerCard extends HTMLElement {
             }
           }
         })
-        .catch(() => {});
+        .catch((err) => this._onSparkError(plan, err));
     } catch (e) {
       // Missing history component or WS failure must never break the card.
+      this._onSparkError(plan, e);
+    }
+  }
+
+  _onSparkError(plan, err) {
+    if (!plan || plan.gen !== this._sparkStore.gen) return;
+    if (!this._sparkWarned) {
+      this._sparkWarned = true;
+      const cmd = (plan.request && plan.request.type) || "history/history_during_period";
+      const code =
+        err && typeof err.code === "string" && err.code
+          ? err.code
+          : err && err.name
+            ? String(err.name)
+            : "error";
+      console.warn("[hvac-drawer] sparkline WS failed (" + cmd + "): " + code);
+    }
+    if (!this._scene || !Array.isArray(plan.due)) return;
+    for (const label of plan.due) {
+      for (const item of this._scene.byId.get(label.id) || []) {
+        if (item.kind === "label" && item.spark) {
+          svgSetSparklineError(item, this._lang);
+        }
+      }
     }
   }
 

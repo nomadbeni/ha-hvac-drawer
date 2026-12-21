@@ -24,6 +24,7 @@ class HvacDrawerCard extends HTMLElement {
     this._actionErrTimer = null;
     this._sparkStore = new SparkStore();
     this._sparkLabelsCache = [];
+    this._sparkWarned = false;
     this._onAck = () => this._refreshAlarms();
   }
 
@@ -74,6 +75,7 @@ class HvacDrawerCard extends HTMLElement {
     this._alarmIds = alarmEntities(config);
     this._sparkStore.clear();
     this._sparkLabelsCache = (config && config.labels ? config.labels : []).filter((l) => l.sparkline && l.entity);
+    this._sparkWarned = false;
     this._list = null;
     this._rendered = false;
     if (this._hass || this._fatal || errors.length) this._renderFull();
@@ -312,9 +314,33 @@ class HvacDrawerCard extends HTMLElement {
             }
           }
         })
-        .catch(() => {});
+        .catch((err) => this._onSparkError(plan, err));
     } catch (e) {
       // Missing history component or WS failure must never break the card.
+      this._onSparkError(plan, e);
+    }
+  }
+
+  _onSparkError(plan, err) {
+    if (!plan || plan.gen !== this._sparkStore.gen) return;
+    if (!this._sparkWarned) {
+      this._sparkWarned = true;
+      const cmd = (plan.request && plan.request.type) || "history/history_during_period";
+      const code =
+        err && typeof err.code === "string" && err.code
+          ? err.code
+          : err && err.name
+            ? String(err.name)
+            : "error";
+      console.warn("[hvac-drawer] sparkline WS failed (" + cmd + "): " + code);
+    }
+    if (!this._scene || !Array.isArray(plan.due)) return;
+    for (const label of plan.due) {
+      for (const item of this._scene.byId.get(label.id) || []) {
+        if (item.kind === "label" && item.spark) {
+          svgSetSparklineError(item, this._lang);
+        }
+      }
     }
   }
 

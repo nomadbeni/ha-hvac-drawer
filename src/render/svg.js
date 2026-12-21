@@ -390,6 +390,12 @@ function svgUpdateSparkline(item, points, startMs, endMs, lang) {
   }
 }
 
+function svgSetSparklineError(item, lang) {
+  if (!item || !item.spark || !item.sparkTitle) return;
+  if (item.spark.getAttribute("data-has") === "1") return;
+  svgSetText(item.sparkTitle, t(lang || "en", "spark.unavailable"));
+}
+
 function svgUpdateLabel(item, hass, lang, options) {
   const cfg = item.cfg;
   const states = hass && hass.states ? hass.states : {};

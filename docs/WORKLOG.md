@@ -1101,3 +1101,20 @@ Az utóellenőrzés (`docs/reviews/kiadatlan-2026-12-21-pr44-45.md`, PR #46) né
 - **Eldobva:** a német fordítás és a több oldal commitolatlan munkája (a tulajdonos elvetette mindkettőt).
 - **Törölve:** a beolvasztott és a lecserélt helyi és távoli ágak mindhárom tárolóban, a kártya `feat-roadmap-bundle`, `sub-*` és `subagent-*` ága, a Tessera-plugin `fix/issue-3-kodszabalyok` és `proba-kepes-hatter` távoli ága, valamint a beolvasztott ágak munkafái. A távoli tárolókban most csak a `main` és a nyitott PR-ek ágai vannak.
 - **Nem nyúltam hozzá:** a tulajdonos kijelzős próbakörnyezetének munkafái (a kártya `m5-kijelzo-hasonlosag`, a Tessera-plugin `kepes-szin` és `proba-kepes-hatter`, az integráció `allapot-szin` ága, és két leválasztott munkafa). Ezek az ágak helyben megmaradtak, mert munkafa használja őket. Ha a próbakörnyezet már nem kell, a munkafákkal együtt törölhetők.
+
+## 2026-12-21 – Gemini (Google) – m7-trend – Trend mini-grafikon felirat mellett (terv B. rész)
+**Állapot:** befejezve (független ellenőrzésre vár, `m7-trend` ág)
+
+**Elkészült:**
+- **Átvétel a `wip-sparkline-ack-2026-12-15` ágról (csak a trend rész, a nyugtázás/`ack*` és `options.ack_entity` kimaradt):** `src/sparkline.js` (tiszta függvények, DOM nélkül), a `src/config.js` `cfgSparkline`, a `src/render/svg.js` és `src/render/styles.js` trend rajza, valamint a `src/card.js` `callWS` előzménylekérése (átnézve és javítva: `cfgSparkline` tartományon kívüli értékre most hibát jelez; `set hass` periodikus lekérés-ellenőrzés `CARD_SPARK_THROTTLE_MS` mellett; `sparkTitle` min/max tooltip a szótárból; élő pontoknál ablakra vágás `now - windowMs`).
+- **Build (`tools/build.py`):** `sparkline.js` az `ORDER` és a `PURE` listában.
+- **Szerkesztő (`src/editor/props.js`), szótár (`src/i18n.js`):** a felirat tulajdonságai között be/ki kapcsoló, időablak (óra, 1–168) és pozíció (`right | left | below | above`), HU/EN szövegek.
+- **Kijelzőre küldés (`src/display/compile.js`):** trendes feliratnál új `sparkline_left` figyelmeztetés; a statikus háttérképre nem kerül, a közös tesztvektorok nem változtak.
+- **Dokumentáció:** `docs/CONFIG.md` 6. pont, `docs/ARCHITECTURE.md`, `docs/GUIDE.md`, `CHANGELOG.md` (`[Kiadatlan]`), `ROADMAP.md`.
+- **Tesztek:** új egységtesztek (`test/unit/sparkline.test.mjs`, 6 teszt), `test/unit/config.test.mjs` alapérték frissítve (`sparkline: null`), új böngészős teszt (`test_sparkline` a `test/browser_test.py`-ban: 390/1366 px, világos/sötét, `callWS` gúnyolva, percenként legfeljebb 1 hívás, részleges frissítés, `callWS` hibaág, 20 feliratos teljesítménypróba).
+- **Ellenőrzés:** `python3 tools/build.py --check`, `python3 tools/check.py`, `python3 tools/test.py` — **186/186 egységteszt, 961/961 böngészős ellenőrzés, 0 hiba**.
+
+**Nyitva maradt:**
+- Független MI-ellenőrzés (`docs/REVIEW.md`), PR a `main`-be és tulajdonosi jóváhagyás.
+- Valós Home Assistant példányban kipróbálás (`history/history_during_timestamp` valódi recorder adattal).
+- C. rész (közös formátum 3, #42): az 1. lépés (`m8-fmt3-szerzodes` dokumentum-PR mindhárom tárolóban) külön következik; a 2–4. lépéshez a tulajdonos jóváhagyása kell.

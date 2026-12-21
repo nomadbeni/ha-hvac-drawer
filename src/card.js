@@ -2,6 +2,7 @@
 
 // The error panel lists at most this many entries, then a "+N more" line.
 const CARD_MAX_SHOWN_ERRORS = 50;
+const CARD_SPARK_THROTTLE_MS = 60000;
 
 class HvacDrawerCard extends HTMLElement {
   constructor() {
@@ -22,6 +23,9 @@ class HvacDrawerCard extends HTMLElement {
     this._panel = null;
     this._actionErr = null;
     this._actionErrTimer = null;
+    this._sparkCache = new Map();
+    this._sparkGen = 0;
+    this._sparkLabelsCache = [];
     this._onAck = () => this._refreshAlarms();
   }
 
@@ -70,6 +74,9 @@ class HvacDrawerCard extends HTMLElement {
     this._fatal = !!res.fatal;
     this._tracked = trackedEntities(config);
     this._alarmIds = alarmEntities(config);
+    this._sparkGen++;
+    this._sparkCache.clear();
+    this._sparkLabelsCache = (config && config.labels ? config.labels : []).filter((l) => l.sparkline && l.entity);
     this._list = null;
     this._rendered = false;
     if (this._hass || this._fatal || errors.length) this._renderFull();
@@ -86,6 +93,9 @@ class HvacDrawerCard extends HTMLElement {
       return;
     }
     if (!this._scene) return;
+    if (this._sparkLabelsCache.length && typeof (hass && hass.callWS) === "function") {
+      this._maybeFetchSparklines();
+    }
     const changed = new Set();
     const oldStates = old && old.states ? old.states : {};
     const newStates = hass && hass.states ? hass.states : {};
@@ -105,9 +115,19 @@ class HvacDrawerCard extends HTMLElement {
     const options = this._config.options;
     const acks = ackMap();
     const updated = [];
+    const seenSparkKeys = new Set();
     for (const id of changed) {
       for (const item of this._scene.byId.get(id) || []) {
         svgUpdateItem(item, hass, this._lang, options, acks);
+        if (
+          item.kind === "label" &&
+          item.spark &&
+          item.cfg.sparkline &&
+          item.cfg.entity &&
+          oldStates[item.cfg.entity] !== newStates[item.cfg.entity]
+        ) {
+          this._appendLiveSparkline(item, hass, seenSparkKeys);
+        }
         updated.push(item.kind + ":" + id);
       }
     }
@@ -133,11 +153,13 @@ class HvacDrawerCard extends HTMLElement {
   connectedCallback() {
     window.addEventListener(ACK_EVENT, this._onAck);
     if (this._config && !this._rendered && (this._hass || this._errors.length)) this._renderFull();
+    else this._maybeFetchSparklines();
   }
 
   disconnectedCallback() {
     window.removeEventListener(ACK_EVENT, this._onAck);
     this._clearActionErrTimer();
+    this._sparkGen++;
   }
 
   _clearActionErrTimer() {
@@ -227,6 +249,7 @@ class HvacDrawerCard extends HTMLElement {
       svgApplyRoles(item, lang);
       if (item.interactive) actAttach(item.node, item.cfg, ctx);
       svgUpdateItem(item, this._hass, lang, cfg.options, acks);
+      if (item.kind === "label" && item.spark) this._paintCachedSparkline(item);
     }
     const panel = document.createElement("div");
     panel.id = "hd-alarm-list";
@@ -252,6 +275,126 @@ class HvacDrawerCard extends HTMLElement {
       panel.hidden = false;
     }
     this._updateAlarmUi();
+    this._maybeFetchSparklines();
+  }
+
+  // ---- sparklines ----
+
+  _sparkKey(cfg) {
+    return cfg.entity + "|" + (cfg.attribute || "") + "|" + cfg.sparkline.hours;
+  }
+
+  _paintCachedSparkline(item) {
+    if (!item || !item.spark || !item.cfg.sparkline || !item.cfg.entity) return;
+    const entry = this._sparkCache.get(this._sparkKey(item.cfg));
+    if (entry) svgUpdateSparkline(item, entry.points, entry.startMs, entry.endMs, this._lang);
+  }
+
+  _appendLiveSparkline(item, hass, seenKeys) {
+    const cfg = item.cfg;
+    if (!cfg.sparkline || !cfg.entity) return;
+    const stateObj = hass && hass.states ? ruleState(hass.states, cfg.entity) : undefined;
+    if (!stateObj || isUnavailable(stateObj)) return;
+    const raw = cfg.attribute
+      ? stateObj.attributes && typeof stateObj.attributes === "object"
+        ? stateObj.attributes[cfg.attribute]
+        : undefined
+      : stateObj.state;
+    if (raw === undefined || raw === null || typeof raw === "boolean") return;
+    const num = toNumber(raw);
+    if (num === null) return;
+    const key = this._sparkKey(cfg);
+    let entry = this._sparkCache.get(key);
+    if (!seenKeys || !seenKeys.has(key)) {
+      if (seenKeys) seenKeys.add(key);
+      const now = Date.now();
+      const windowMs = cfg.sparkline.hours * 3600000;
+      if (!entry) {
+        entry = { points: [], fetchedAt: 0, startMs: now - windowMs, endMs: now };
+        this._sparkCache.set(key, entry);
+      }
+      const cutoff = now - windowMs;
+      const pruned = entry.points.filter((p) => p && p.t >= cutoff);
+      pruned.push({ t: now, v: num });
+      entry.points = pruned;
+      entry.startMs = cutoff;
+      entry.endMs = now;
+    }
+    if (entry) svgUpdateSparkline(item, entry.points, entry.startMs, entry.endMs, this._lang);
+  }
+
+  _maybeFetchSparklines() {
+    if (!this.isConnected || !this._scene || !this._config) return;
+    const labels = this._sparkLabelsCache;
+    if (!labels.length) return;
+    const hass = this._hass;
+    if (!hass || typeof hass.callWS !== "function") return;
+    const now = Date.now();
+    const due = [];
+    const seenKeys = new Set();
+    for (const l of labels) {
+      const key = this._sparkKey(l);
+      const cached = this._sparkCache.get(key);
+      if (cached && cached.fetchedAt > 0 && now - cached.fetchedAt < CARD_SPARK_THROTTLE_MS) continue;
+      due.push(l);
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        this._sparkCache.set(key, {
+          points: cached ? cached.points : [],
+          fetchedAt: now,
+          startMs: now - l.sparkline.hours * 3600000,
+          endMs: now,
+        });
+      }
+    }
+    if (!due.length) return;
+    let maxHours = 1;
+    let anyHasAttribute = false;
+    const uniqueEntities = [];
+    for (const l of due) {
+      if (l.sparkline.hours > maxHours) maxHours = l.sparkline.hours;
+      if (l.attribute) anyHasAttribute = true;
+      if (uniqueEntities.indexOf(l.entity) < 0) uniqueEntities.push(l.entity);
+    }
+    const gen = this._sparkGen;
+    try {
+      Promise.resolve(
+        hass.callWS({
+          type: "history/history_during_timestamp",
+          start_time: new Date(now - maxHours * 3600000).toISOString(),
+          end_time: new Date(now).toISOString(),
+          entity_ids: uniqueEntities,
+          minimal_response: !anyHasAttribute,
+          no_attributes: !anyHasAttribute,
+          significant_changes_only: false,
+        })
+      )
+        .then((res) => {
+          if (gen !== this._sparkGen) return;
+          const updatedKeys = new Set();
+          for (const l of due) {
+            const key = this._sparkKey(l);
+            if (!updatedKeys.has(key)) {
+              updatedKeys.add(key);
+              const list = res && typeof res === "object" && Array.isArray(res[l.entity]) ? res[l.entity] : [];
+              const startMs = now - l.sparkline.hours * 3600000;
+              const points = sparklineExtract(list, startMs, now, l.attribute);
+              this._sparkCache.set(key, { points, fetchedAt: now, startMs, endMs: now });
+            }
+            if (this._scene) {
+              const entry = this._sparkCache.get(key);
+              for (const item of this._scene.byId.get(l.id) || []) {
+                if (item.kind === "label" && item.spark && entry) {
+                  svgUpdateSparkline(item, entry.points, entry.startMs, entry.endMs, this._lang);
+                }
+              }
+            }
+          }
+        })
+        .catch(() => {});
+    } catch (e) {
+      // Missing history component or WS failure must never break the card.
+    }
   }
 
   // ---- alarms ----

@@ -180,12 +180,27 @@ class EdStudio {
     this._render(true);
     this._fit();
     this._setTool("select");
+    this._probeDisplayIntegration();
     this.view.focus();
+  }
+
+  // Show "Send to display" only when the hvac_drawer integration is installed (#54).
+  async _probeDisplayIntegration() {
+    if (this._sendProbed || !this.b || !this.b.send) return;
+    if (!this.hass || typeof this.hass.callWS !== "function") {
+      this.b.send.hidden = true;
+      return;
+    }
+    this._sendProbed = true;
+    const res = await edSendCheck(this.hass);
+    if (!this.b || !this.b.send) return;
+    this.b.send.hidden = res.code === "missing";
   }
 
   setHass(hass) {
     const old = this.hass;
     this.hass = hass;
+    if (!this._sendProbed && hass && typeof hass.callWS === "function") this._probeDisplayIntegration();
     if (!this.shell || !old || !hass || old.states === hass.states) return;
     if (this.sendPanel) this.sendPanel.statesChanged();
     // Live looks only: redraw the scene when an entity the drawing uses changed
@@ -323,6 +338,7 @@ class EdStudio {
     this.b.send.setAttribute("data-act", "send");
     this.b.send.setAttribute("aria-expanded", "false");
     this.b.send.setAttribute("aria-controls", "ed-send-panel");
+    this.b.send.hidden = true;
     g5.appendChild(this.b.send);
     const tplSel = edNode("select", "ed-tpl-sel");
     tplSel.title = t(L, "ed.templates");

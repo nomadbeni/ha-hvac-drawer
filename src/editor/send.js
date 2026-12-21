@@ -84,8 +84,9 @@ async function edSendCheck(hass) {
     return { ok: false, code: "info_failed", detail: String((e && e.message) || code || "").slice(0, 300) };
   }
   const fmt = info && typeof info === "object" ? toNumber(info.fmt) : null;
-  if (fmt === null || fmt < DISPLAY_FMT) return { ok: false, code: "too_old", info };
+  if (fmt === null || fmt < DISPLAY_FMT_TINTED) return { ok: false, code: "too_old", info };
   if (fmt > DISPLAY_FMT) return { ok: false, code: "card_old", info };
+  if (fmt < DISPLAY_FMT) return { ok: true, code: "ok", info, oldFmt: fmt };
   return { ok: true, code: "ok", info };
 }
 
@@ -211,6 +212,13 @@ class EdSendPanel {
     el.appendChild(this.warnEl);
     const head = edNode("div", "row");
     head.appendChild(edNode("b", "", this.t("preview")));
+    this.forceTint = false;
+    if (this.cfg.options.symbol_style !== "flat") {
+      head.appendChild(edCheckField(this.t("force_tint"), false, (v) => {
+        this.forceTint = !!v;
+        this._draw();
+      }, "send.force_tint"));
+    }
     head.appendChild(edCheckField(this.t("full_size"), false, (v) => this.prevEl.classList.toggle("full", v), "send.full"));
     el.appendChild(head);
     this.prevEl = edNode("div", "send-prev");
@@ -373,9 +381,12 @@ class EdSendPanel {
     const wanted = () => turn === this.turn && !this.closed;
     this.drawnFor = this._maxSlots();
     try {
-      const plan = await displayCompileSliced(this.cfg, {
+      const exportCfg = this.forceTint
+        ? Object.assign({}, this.cfg, { options: Object.assign({}, this.cfg.options, { symbol_style: "flat", animations: false }) })
+        : this.cfg;
+      const plan = await displayCompileSliced(exportCfg, {
         width: this.size[0], height: this.size[1], decimal: edSendDecimal(hass), states: (hass && hass.states) || {},
-        precisions: edSendPrecisions(this.cfg, hass), measure: dspCanvasMeasure(), maxSlots: this.drawnFor,
+        precisions: edSendPrecisions(exportCfg, hass), measure: dspCanvasMeasure(), maxSlots: this.drawnFor,
       }, dspPause(wanted));
       if (!plan || !wanted()) return;
       if (!plan.ok) {
@@ -428,6 +439,8 @@ class EdSendPanel {
     if (this.pics.open.length) list.push({ code: "pipe_open", count: this.pics.open.length, ids: this.pics.open });
     const values = displayValueWarnings(this.plan, (this.s.hass && this.s.hass.states) || {});
     list.push(...values);
+    const hasAnim = this.cfg.options.animations !== false && this.cfg.symbols.some((s) => dspHasLook(s) && /pump|fan|compressor|burner|boiler|wheel|agitator|valve_.*motor/.test(s.type));
+    if (hasAnim) list.push({ code: "anim_static", count: 1, ids: [] });
     this.warnEl.appendChild(edNode("div", "send-sum", this.t("summary", { slots: this.plan.slots.length, taps: this.plan.taps.length, bytes: this.plan.bytes, max: DISPLAY_MAX_BYTES })));
     if (!list.length) {
       this.warnEl.appendChild(edNode("div", "ed-muted", this.t("no_warnings")));
@@ -457,10 +470,23 @@ class EdSendPanel {
     this._sync();
     this._showJob();
     try {
+      const sendFmt = this.check && this.check.oldFmt ? this.check.oldFmt : DISPLAY_FMT;
+      const sendSlots = sendFmt >= DISPLAY_FMT ? plan.slots : plan.slots.map((s) => {
+        const copy = Object.assign({}, s);
+        delete copy.trend;
+        delete copy.names;
+        return copy;
+      });
+      const sendTaps = sendFmt >= DISPLAY_FMT ? plan.taps : plan.taps.filter((t) => t.kind !== "select").map((t) => {
+        const copy = Object.assign({}, t);
+        delete copy.name;
+        delete copy.kind;
+        return copy;
+      });
       const tint = pics.mask ? { colors: { dark: pics.dark.colors, light: pics.light.colors }, tint_dark: pics.dark.tint.base64, tint_light: pics.light.tint.base64, tint_mask: pics.mask.base64 } : {};
       job.res = await hass.callWS(Object.assign(tint, {
-        type: "hvac_drawer/publish", fmt: DISPLAY_FMT, slug: this.slug, name: this.name, width: plan.width, height: plan.height,
-        decimal: plan.decimal, png_dark: pics.dark.base64, png_light: pics.light.base64, slots: plan.slots, taps: plan.taps,
+        type: "hvac_drawer/publish", fmt: sendFmt, slug: this.slug, name: this.name, width: plan.width, height: plan.height,
+        decimal: plan.decimal, png_dark: pics.dark.base64, png_light: pics.light.base64, slots: sendSlots, taps: sendTaps,
       }));
     } catch (e) {
       job.err = e || {};

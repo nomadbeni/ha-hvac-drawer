@@ -434,6 +434,39 @@ function edLabelProps(S, ref, el, out) {
   pair2.appendChild(edNumField(S, ref, "size", t(L, "ed.f.size"), el));
   out.appendChild(pair2);
   out.appendChild(edAnchorField(S, ref, el, "middle"));
+  const spBox = edNode("div", "box");
+  const spObj = isPlainObject(el.sparkline) ? el.sparkline : null;
+  const spOn = el.sparkline === true || (spObj !== null && spObj.enabled !== false);
+  spBox.appendChild(edCheckField(t(L, "ed.f.sparkline"), spOn, (on) => {
+    S.setField(ref, "sparkline", on ? true : null, true);
+  }, "sparkline", t(L, "ed.fhelp.sparkline")));
+  if (spOn) {
+    const spPair = edNode("div", "pair");
+    const curHours = spObj && spObj.hours !== undefined ? spObj.hours : 24;
+    const curPos = spObj && typeof spObj.position === "string" ? spObj.position : "right";
+    spPair.appendChild(edTextField(t(L, "ed.f.sparkline_hours"), curHours, (v) => {
+      const n = edNumOrNull(v);
+      if (n === null || n < 1 || n > 168) return false;
+      S.apply(() => {
+        const e = edFind(S.doc, ref);
+        const cur = isPlainObject(e.sparkline) ? Object.assign({}, e.sparkline) : {};
+        cur.hours = Math.round(n);
+        e.sparkline = cur;
+      }, false);
+      return true;
+    }, { type: "number", step: "1", key: "sparkline.hours" }));
+    const posOpts = ["right", "left", "below", "above"].map((p) => [p, t(L, "ed.spark_pos." + p)]);
+    spPair.appendChild(edSelectField(t(L, "ed.f.sparkline_pos"), posOpts.some((o) => o[0] === curPos) ? curPos : "right", posOpts, (v) => {
+      S.apply(() => {
+        const e = edFind(S.doc, ref);
+        const cur = isPlainObject(e.sparkline) ? Object.assign({}, e.sparkline) : {};
+        cur.position = v;
+        e.sparkline = cur;
+      }, false);
+    }, "sparkline.position"));
+    spBox.appendChild(spPair);
+  }
+  out.appendChild(spBox);
   for (const k of ED_ACTION_KEYS) out.appendChild(edActionBox(S, ref, el, k, "label"));
   out.appendChild(edRulesBox(S, ref, el));
 }

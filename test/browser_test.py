@@ -2231,6 +2231,170 @@ def test_send_panel_state(browser, base):
     p.close()
 
 
+def test_sparkline(browser, base):
+    name = "sparkline"
+    print(name)
+    for width, theme in ((390, "light"), (1366, "dark")):
+        p = Page(browser, base, (width, 800))
+        p.open("harness.html", theme=theme, lang="hu")
+        info = p.js("""() => {
+            const card = document.querySelector('hvac-drawer-card');
+            let wsCalls = 0;
+            const nowSec = Math.floor(Date.now() / 1000);
+            const states = {
+                'sensor.puffer_felso_homerseklet': {
+                    entity_id: 'sensor.puffer_felso_homerseklet',
+                    state: '58.4',
+                    attributes: { friendly_name: 'Puffer felső', unit_of_measurement: '°C' },
+                    last_changed: new Date().toISOString(),
+                    last_updated: new Date().toISOString(),
+                },
+                'sensor.puffer_also_homerseklet': {
+                    entity_id: 'sensor.puffer_also_homerseklet',
+                    state: '42.0',
+                    attributes: { friendly_name: 'Puffer alsó', unit_of_measurement: '°C' },
+                    last_changed: new Date().toISOString(),
+                    last_updated: new Date().toISOString(),
+                },
+            };
+            card.setConfig({
+                type: 'custom:hvac-drawer-card',
+                schema: 1,
+                canvas: { width: 400, height: 160 },
+                labels: [
+                    { id: 'l1', x: 160, y: 60, entity: 'sensor.puffer_felso_homerseklet', precision: 1, sparkline: true },
+                    { id: 'l2', x: 160, y: 110, entity: 'sensor.puffer_also_homerseklet', precision: 1, sparkline: { hours: 12, width: 60, height: 18, position: 'below' } },
+                ],
+            });
+            const makeHass = (st) => ({
+                locale: { language: 'hu', number_format: 'comma_decimal' },
+                states: st,
+                callWS: (msg) => {
+                    wsCalls++;
+                    if (msg.type === 'history/history_during_timestamp') {
+                        return Promise.resolve({
+                            'sensor.puffer_felso_homerseklet': [
+                                { s: '50.0', lu: nowSec - 20 * 3600 },
+                                { s: '54.2', lu: nowSec - 10 * 3600 },
+                                { s: '58.4', lu: nowSec - 600 },
+                            ],
+                            'sensor.puffer_also_homerseklet': [
+                                { s: '38.0', lu: nowSec - 10 * 3600 },
+                                { s: '42.0', lu: nowSec - 600 },
+                            ],
+                        });
+                    }
+                    return Promise.resolve({});
+                },
+            });
+            card.hass = makeHass(states);
+            return new Promise((resolve) => setTimeout(() => {
+                const sr = card.shadowRoot;
+                const sp1 = sr.querySelector('.lbl-spark[data-for="l1"]');
+                const sp2 = sr.querySelector('.lbl-spark[data-for="l2"]');
+                const d1Before = sp1 ? sp1.querySelector('.spark-line').getAttribute('d') : '';
+                const aria1 = sr.querySelector('.lbl[data-id="l1"]').getAttribute('aria-label') || '';
+                const hidden1 = sp1 ? sp1.getAttribute('aria-hidden') : '';
+                const has1 = sp1 ? sp1.getAttribute('data-has') : '';
+                const has2 = sp2 ? sp2.getAttribute('data-has') : '';
+                const wsAfterInit = wsCalls;
+                const nextStates = Object.assign({}, states, {
+                    'sensor.puffer_felso_homerseklet': Object.assign({}, states['sensor.puffer_felso_homerseklet'], { state: '65.0' }),
+                });
+                card.hass = makeHass(nextStates);
+                const d1After = sp1 ? sp1.querySelector('.spark-line').getAttribute('d') : '';
+                const wsAfterUpdate = wsCalls;
+                const lastUpdated = (card._stats && card._stats.lastUpdated) || [];
+                const overflow = document.documentElement.scrollWidth > window.innerWidth + 1;
+                resolve({ d1Before, d1After, aria1, hidden1, has1, has2, wsAfterInit, wsAfterUpdate, lastUpdated, overflow });
+            }, 80));
+        }""")
+        tag = "%s %dpx %s" % (name, width, theme)
+        check(info["has1"] == "1" and info["has2"] == "1", tag + ": sparklines rendered")
+        check(info["hidden1"] == "true", tag + ": sparkline aria-hidden")
+        check("58,4" in info["aria1"] or "58.4" in info["aria1"], tag + ": label aria-label preserved")
+        check(info["wsAfterInit"] == 1 and info["wsAfterUpdate"] == 1, tag + ": callWS throttled to 1 call (%s/%s)" % (info["wsAfterInit"], info["wsAfterUpdate"]))
+        check(info["d1Before"] and info["d1After"] and info["d1Before"] != info["d1After"], tag + ": live update appends point")
+        check(info["lastUpdated"] == ["l1"], tag + ": partial update touches only l1 (%s)" % info["lastUpdated"])
+        check(not info["overflow"], tag + ": no horizontal overflow")
+        check(not p.errors, tag + ": console errors: %s" % p.errors)
+        ext = [u for u in p.requests if not u.startswith(base)]
+        check(not ext, tag + ": external requests: %s" % ext)
+        p.close()
+
+    # callWS error must leave the card and label intact, with no console errors.
+    p = Page(browser, base, (1366, 800))
+    p.open("harness.html", theme="light", lang="en")
+    err_info = p.js("""() => {
+        const card = document.createElement('hvac-drawer-card');
+        document.body.appendChild(card);
+        card.setConfig({
+            type: 'custom:hvac-drawer-card',
+            schema: 1,
+            canvas: { width: 400, height: 160 },
+            labels: [{ id: 'l1', x: 160, y: 60, entity: 'sensor.puffer_felso_homerseklet', sparkline: true }],
+        });
+        card.hass = {
+            locale: { language: 'en', number_format: 'language' },
+            states: {
+                'sensor.puffer_felso_homerseklet': {
+                    entity_id: 'sensor.puffer_felso_homerseklet',
+                    state: '55.0',
+                    attributes: { friendly_name: 'Buffer top', unit_of_measurement: '°C' },
+                },
+            },
+            callWS: () => Promise.reject(new Error('history disabled')),
+        };
+        return new Promise((resolve) => setTimeout(() => {
+            const sr = card.shadowRoot;
+            const lbl = sr.querySelector('.lbl[data-id="l1"]');
+            const sp = sr.querySelector('.lbl-spark[data-for="l1"]');
+            resolve({ text: lbl ? lbl.textContent : '', has: sp ? sp.getAttribute('data-has') : '' });
+        }, 60));
+    }""")
+    check("55" in err_info["text"], name + " ws error: label intact")
+    check(err_info["has"] == "0", name + " ws error: no sparkline drawn")
+    check(not p.errors, name + " ws error: no console errors: %s" % p.errors)
+    p.close()
+
+    # 20 sparkline labels performance check.
+    p = Page(browser, base, (1366, 800))
+    p.open("harness.html", theme="light", lang="hu")
+    perf = p.js("""() => {
+        const card = document.querySelector('hvac-drawer-card');
+        const labels = [];
+        const states = {};
+        const nowSec = Math.floor(Date.now() / 1000);
+        const hist = {};
+        for (let i = 0; i < 20; i++) {
+            const eid = 'sensor.puffer_zona_' + i + '_homerseklet';
+            labels.push({ id: 'l' + i, x: 80 + (i % 5) * 140, y: 40 + Math.floor(i / 5) * 60, entity: eid, sparkline: true });
+            states[eid] = { entity_id: eid, state: String(40 + i), attributes: { unit_of_measurement: '°C' } };
+            hist[eid] = [{ s: String(35 + i), lu: nowSec - 7200 }, { s: String(40 + i), lu: nowSec - 600 }];
+        }
+        card.setConfig({ type: 'custom:hvac-drawer-card', schema: 1, canvas: { width: 800, height: 320 }, labels });
+        let calls = 0;
+        const hassOf = (st) => ({
+            locale: { language: 'hu', number_format: 'comma_decimal' },
+            states: st,
+            callWS: () => { calls++; return Promise.resolve(hist); },
+        });
+        card.hass = hassOf(states);
+        const t0 = performance.now();
+        for (let tick = 1; tick <= 10; tick++) {
+            const eid = 'sensor.puffer_zona_' + (tick % 20) + '_homerseklet';
+            const next = Object.assign({}, states, { [eid]: Object.assign({}, states[eid], { state: String(45 + tick * 0.5) }) });
+            card.hass = hassOf(next);
+        }
+        const elapsed = performance.now() - t0;
+        return { calls, elapsed };
+    }""")
+    check(perf["calls"] == 1, name + " perf: single WS call for 20 labels (%s)" % perf["calls"])
+    check(perf["elapsed"] < 500, name + " perf: 10 updates under 500ms (%.1f ms)" % perf["elapsed"])
+    check(not p.errors, name + " perf: no console errors: %s" % p.errors)
+    p.close()
+
+
 def main():
     srv = start_server()
     base = "http://127.0.0.1:%d" % srv.server_address[1]
@@ -2262,6 +2426,7 @@ def main():
             test_accessibility(browser, base)
             test_symbol_style(browser, base)
             test_sensor_probe(browser, base)
+            test_sparkline(browser, base)
             if UPDATE:
                 screenshots(browser, base)
         finally:

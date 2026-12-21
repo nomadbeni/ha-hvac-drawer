@@ -430,6 +430,37 @@ function cfgAnchor(errors, path, v, def) {
   return cfgEnum(errors, path + ".anchor", "anchor", v, ["start", "middle", "end"], def);
 }
 
+function cfgSparkline(errors, path, raw) {
+  if (raw === undefined || raw === null || raw === false) return null;
+  if (raw === true) {
+    return { hours: 24, width: 56, height: 16, position: "right", color: null };
+  }
+  if (!isPlainObject(raw)) {
+    cfgErr(errors, path, "bad_value", { field: "sparkline" });
+    return null;
+  }
+  if (raw.enabled === false) return null;
+  if (raw.enabled !== undefined && typeof raw.enabled !== "boolean") {
+    cfgErr(errors, path + ".enabled", "bad_value", { field: "sparkline.enabled" });
+  }
+  const numInRange = (key, v, def, min, max) => {
+    if (v === undefined || v === null) return def;
+    const n = toNumber(v);
+    if (n === null || n < min || n > max) {
+      cfgErr(errors, path + "." + key, "bad_value", { field: "sparkline." + key });
+      return def;
+    }
+    return n;
+  };
+  return {
+    hours: numInRange("hours", raw.hours, 24, 1, 168),
+    width: numInRange("width", raw.width, 56, 20, 300),
+    height: numInRange("height", raw.height, 16, 8, 120),
+    position: cfgEnum(errors, path + ".position", "sparkline.position", raw.position, ["right", "left", "below", "above"], "right"),
+    color: cfgColor(errors, path + ".color", raw.color)
+  };
+}
+
 function cfgLabel(errors, item, path, id) {
   const x = cfgCoord(item.x);
   const y = cfgCoord(item.y);
@@ -456,7 +487,8 @@ function cfgLabel(errors, item, path, id) {
       suffix: cfgStr(item.suffix, 30),
       size: cfgNum(errors, path + ".size", "size", item.size, 14, 4, 200),
       anchor: cfgAnchor(errors, path, item.anchor, "middle"),
-      state_rules: cfgRules(errors, path + ".state_rules", item.state_rules)
+      state_rules: cfgRules(errors, path + ".state_rules", item.state_rules),
+      sparkline: cfgSparkline(errors, path + ".sparkline", item.sparkline)
     },
     cfgActions(errors, path, item, !!entity, "label")
   );

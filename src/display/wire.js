@@ -2,9 +2,12 @@
 // a published description. The card uses it for the preview; tools/display_vectors.mjs
 // turns it into the shared test vectors. Contract: docs/DISPLAY.md.
 
-const DISPLAY_FMT = 2;
+const DISPLAY_FMT = 3;
+const DISPLAY_FMT_TINTED = 2;
 const DISPLAY_CHUNK = 48;
 const DISPLAY_TEXT_BYTES = 12;
+const DISPLAY_NAME_BYTES = 24;
+const DISPLAY_MAX_ALARM_NAMES = 12;
 const DISPLAY_MAX_BYTES = 2400;
 const DISPLAY_LOOK_CHARS = {
   running: "r", stopped: "x", fault: "f", warning: "w", manual: "m", unavailable: "u", heating: "h",
@@ -131,11 +134,28 @@ function displayNN(v) {
   return s.length < 2 ? "0" + s : s;
 }
 
-function displayPackD(width, height, slots, taps) {
-  let d = "1" + displayNN(width) + displayNN(height);
+function displayCleanName(text, maxBytes, isAlarm) {
+  const limit = maxBytes || DISPLAY_NAME_BYTES;
+  const re = isAlarm ? /[|;\u0000-\u001f\u007f-\u009f]/g : /[|\u0000-\u001f\u007f-\u009f]/g;
+  const clean = String(text || "").replace(re, " ").trim();
+  if (displayBytes(clean) <= limit) return clean;
+  let out = "";
+  let n = 0;
+  for (const ch of clean) {
+    const b = displayUtf8Len(ch);
+    if (n + b > limit) break;
+    out += ch;
+    n += b;
+  }
+  return out.trimEnd();
+}
+
+function displayPackD(width, height, slots, taps, fmt) {
+  const isV3 = fmt >= DISPLAY_FMT;
+  let d = (isV3 ? "2" : "1") + displayNN(width) + displayNN(height);
   for (const s of slots) {
     d += s.k + displayNN(s.x) + displayNN(s.y);
-    if (s.k === "V") d += displayNN(s.w) + s.size + s.align;
+    if (s.k === "V") d += displayNN(s.w) + s.size + s.align + (isV3 ? (s.trend ? "1" : "0") : "");
     else if (s.k === "P") d += displayNN(s.w);
     else if (s.k === "F") d += s.dir;
   }
@@ -151,17 +171,45 @@ function displayPackS(states) {
   return displayChunks(states.join(""));
 }
 
+function displayPackT(trends) {
+  return displayChunks(trends.join(""));
+}
+
+function displayPackTN(names) {
+  return displayChunks(names.map((n) => displayCleanName(n, DISPLAY_NAME_BYTES, false)).join("|"));
+}
+
+function displayPackAN(groups) {
+  return displayChunks(groups.map((g) => (g || []).slice(0, DISPLAY_MAX_ALARM_NAMES).map((n) => displayCleanName(n, DISPLAY_NAME_BYTES, true)).join("|")).join(";"));
+}
+
+function displayPackA(activeGroups) {
+  return displayChunks(activeGroups.join("|"));
+}
+
 // Estimated size of the attributes in the worst case (every value 12 bytes).
 // The integration has the final word; the card only warns with this number.
-function displayWorstBytes(width, height, slots, taps, tinted) {
+function displayWorstBytes(width, height, slots, taps, tinted, fmt) {
+  const effFmt = fmt === undefined ? DISPLAY_FMT_TINTED : fmt;
   const worst = slots.map((s) => (s.k === "V" ? "x".repeat(DISPLAY_TEXT_BYTES) : s.k === "P" || s.k === "A" ? "100" : ""));
-  return JSON.stringify(Object.assign(tinted ? { p: "00000000" } : {}, {
-    fmt: DISPLAY_FMT,
+  const obj = Object.assign(tinted ? { p: "00000000" } : {}, {
+    fmt: effFmt,
     rev: "00000000",
     n: slots.length,
     alt: "x".repeat(DISPLAY_CHUNK),
-    d: displayPackD(width, height, slots, taps),
+    d: displayPackD(width, height, slots, taps, effFmt),
     v: displayPackV(worst),
     s: displayPackS(slots.map(() => "x")),
-  })).length;
+  });
+  if (effFmt >= DISPLAY_FMT) {
+    if (slots.some((s) => s.k === "V" && s.trend)) obj.t = displayPackT(slots.map((s) => (s.k === "V" && s.trend ? "+" : ".")));
+    if ((taps || []).some((t) => t.name)) obj.tn = displayPackTN((taps || []).map((t) => t.name || ""));
+    const bells = slots.filter((s) => s.k === "A");
+    if (bells.some((b) => Array.isArray(b.names) && b.names.length)) {
+      const groups = bells.map((b) => (b.names || []).slice(0, DISPLAY_MAX_ALARM_NAMES));
+      obj.an = displayPackAN(groups);
+      obj.a = displayPackA(groups.map((g) => g.map((_, i) => i.toString(36)).join("")));
+    }
+  }
+  return JSON.stringify(obj).length;
 }

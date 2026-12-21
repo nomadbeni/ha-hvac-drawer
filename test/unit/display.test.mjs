@@ -46,9 +46,9 @@ function checkPayload(p, W, H) {
   assert.ok(p.slots.length <= 120 && p.taps.length <= 40);
   const int = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
   const allowed = {
-    V: ["k", "x", "y", "w", "size", "align", "entity", "attribute", "precision", "prefix", "suffix", "rules"],
+    V: ["k", "x", "y", "w", "size", "align", "entity", "attribute", "precision", "prefix", "suffix", "rules", "trend"],
     M: ["k", "x", "y", "entity", "rules", "manual", "alarm"], P: ["k", "x", "y", "w", "entity", "position"],
-    F: ["k", "x", "y", "dir", "entity"], A: ["k", "x", "y", "entities", "alarm_when", "alarm_unavailable"],
+    F: ["k", "x", "y", "dir", "entity"], A: ["k", "x", "y", "entities", "alarm_when", "alarm_unavailable", "names"],
   };
   for (const s of p.slots) {
     assert.ok(int(s.x, W) && int(s.y, H), JSON.stringify(s));

@@ -84,8 +84,9 @@ async function edSendCheck(hass) {
     return { ok: false, code: "info_failed", detail: String((e && e.message) || code || "").slice(0, 300) };
   }
   const fmt = info && typeof info === "object" ? toNumber(info.fmt) : null;
-  if (fmt === null || fmt < DISPLAY_FMT) return { ok: false, code: "too_old", info };
+  if (fmt === null || fmt < DISPLAY_FMT_TINTED) return { ok: false, code: "too_old", info };
   if (fmt > DISPLAY_FMT) return { ok: false, code: "card_old", info };
+  if (fmt < DISPLAY_FMT) return { ok: true, code: "ok", info, oldFmt: fmt };
   return { ok: true, code: "ok", info };
 }
 
@@ -457,10 +458,22 @@ class EdSendPanel {
     this._sync();
     this._showJob();
     try {
+      const sendFmt = this.check && this.check.oldFmt ? this.check.oldFmt : DISPLAY_FMT;
+      const sendSlots = sendFmt >= DISPLAY_FMT ? plan.slots : plan.slots.map((s) => {
+        const copy = Object.assign({}, s);
+        delete copy.trend;
+        delete copy.names;
+        return copy;
+      });
+      const sendTaps = sendFmt >= DISPLAY_FMT ? plan.taps : plan.taps.map((t) => {
+        const copy = Object.assign({}, t);
+        delete copy.name;
+        return copy;
+      });
       const tint = pics.mask ? { colors: { dark: pics.dark.colors, light: pics.light.colors }, tint_dark: pics.dark.tint.base64, tint_light: pics.light.tint.base64, tint_mask: pics.mask.base64 } : {};
       job.res = await hass.callWS(Object.assign(tint, {
-        type: "hvac_drawer/publish", fmt: DISPLAY_FMT, slug: this.slug, name: this.name, width: plan.width, height: plan.height,
-        decimal: plan.decimal, png_dark: pics.dark.base64, png_light: pics.light.base64, slots: plan.slots, taps: plan.taps,
+        type: "hvac_drawer/publish", fmt: sendFmt, slug: this.slug, name: this.name, width: plan.width, height: plan.height,
+        decimal: plan.decimal, png_dark: pics.dark.base64, png_light: pics.light.base64, slots: sendSlots, taps: sendTaps,
       }));
     } catch (e) {
       job.err = e || {};

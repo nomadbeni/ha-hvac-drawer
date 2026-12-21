@@ -1690,7 +1690,7 @@ WS_MOCK = """(mode) => {
     if (isInfo && mode === 'info_error') return fail('home_assistant_error', '<b>boom</b>');
     if (isInfo) {
       return Promise.resolve({
-        version: '0.1.0', fmt: mode === 'too_old' ? 1 : mode === 'card_old' ? 3 : 2, max_slots: mode === 'few_slots' ? 5 : 120,
+        version: '0.3.0', fmt: mode === 'too_old' ? 1 : mode === 'card_old' ? 4 : 3, max_slots: mode === 'few_slots' ? 5 : 120,
         schematics: mode === 'full' ? Array.from({ length: 20 }, (_, i) => ({ slug: 'x' + i, name: 'X' + i })) : mode === 'known' ? known : [],
       });
     }
@@ -1785,7 +1785,7 @@ def test_send_to_display(browser, base):
         check(ent.text_content() == "image.tanmuhely_futes", tag + ": entity to choose is shown")
         m = p.js("window.__ws.find((q) => q.type === 'hvac_drawer/publish')")
         check(sorted(m) == sorted(["type", "fmt", "slug", "name", "width", "height", "decimal", "png_dark", "png_light", "slots", "taps", "colors", "tint_dark", "tint_light", "tint_mask"]), tag + ": fields of the message: %s" % sorted(m))
-        check((m["fmt"], m["slug"], m["width"], m["height"], m["decimal"]) == (2, "tanmuhely_futes", 1228, 685, "," if lang == "hu" else "."), tag + ": header of the message")
+        check((m["fmt"], m["slug"], m["width"], m["height"], m["decimal"]) == (3, "tanmuhely_futes", 1228, 685, "," if lang == "hu" else "."), tag + ": header of the message")
         check(png_size(m["png_dark"]) == (1228, 685) and png_size(m["png_light"]) == (1228, 685), tag + ": exact pixel size of both pictures")
         check(m["png_dark"] != m["png_light"] and len(m["png_dark"]) < 1400000, tag + ": two different pictures below 1 MB")
         check(len(m["slots"]) >= 30 and len(m["taps"]) == 2, tag + ": slots and taps")

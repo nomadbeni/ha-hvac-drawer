@@ -684,6 +684,10 @@ Object.assign(I18N.hu, {
   "ed.send.w_slot_limit": "Legfeljebb {max} élő elem lehet; {count} kimaradt.",
   "ed.send.w_too_many_bytes": "A leírás becsült mérete {bytes} bájt, a korlát {max}; az integráció várhatóan elutasítja.",
   "ed.send.w_unavailable_shown": "A kijelző a nem elérhető entitást akkor is jelzi, ha ez a kártyán ki van kapcsolva.",
+  "ed.send.w_alarm_names_dropped": "{count} harang riasztásnevei a bájtkeret miatt kimaradtak (a darabszám megmarad).",
+  "ed.send.w_trend_dropped": "{count} érték trendjele a bájtkeret miatt kimaradt.",
+  "ed.send.w_tap_names_dropped": "{count} érinthető elem neve a bájtkeret miatt kimaradt.",
+  "ed.send.w_old_integration": "Régebbi integráció: fmt 2-ként megy ki (nevek, trendjel és riasztáslista nélkül).",
   "ed.send.w_pipe_open": "{count} csővég nem éri el a szimbólumát.",
   "ed.io.copy_manual": "A böngésző nem engedte a másolást. A szöveg ki van jelölve: Ctrl+C.",
   "ed.tessera.copy_all": "Teljes séma másolása egyben",
@@ -1065,6 +1069,10 @@ Object.assign(I18N.en, {
   "ed.send.w_slot_limit": "At most {max} live elements are possible; {count} were left out.",
   "ed.send.w_too_many_bytes": "The estimated size of the description is {bytes} bytes, the limit is {max}; the integration will probably refuse it.",
   "ed.send.w_unavailable_shown": "The display marks unavailable entities even though the card has this switched off.",
+  "ed.send.w_alarm_names_dropped": "Alarm names of {count} bell(s) were dropped to fit the byte budget (count stays).",
+  "ed.send.w_trend_dropped": "Trend marks of {count} value(s) were dropped to fit the byte budget.",
+  "ed.send.w_tap_names_dropped": "Names of {count} tappable element(s) were dropped to fit the byte budget.",
+  "ed.send.w_old_integration": "Older integration: sending as fmt 2 (without names, trend marks or alarm list).",
   "ed.send.w_pipe_open": "{count} pipe end(s) do not reach their symbol.",
   "ed.io.copy_manual": "The browser refused to copy. The text is selected: press Ctrl+C.",
   "ed.tessera.copy_all": "Copy the whole schema in one piece",
@@ -2226,9 +2234,12 @@ function formatLabel(label, stateObj, hass, lang) {
 // a published description. The card uses it for the preview; tools/display_vectors.mjs
 // turns it into the shared test vectors. Contract: docs/DISPLAY.md.
 
-const DISPLAY_FMT = 2;
+const DISPLAY_FMT = 3;
+const DISPLAY_FMT_TINTED = 2;
 const DISPLAY_CHUNK = 48;
 const DISPLAY_TEXT_BYTES = 12;
+const DISPLAY_NAME_BYTES = 24;
+const DISPLAY_MAX_ALARM_NAMES = 12;
 const DISPLAY_MAX_BYTES = 2400;
 const DISPLAY_LOOK_CHARS = {
   running: "r", stopped: "x", fault: "f", warning: "w", manual: "m", unavailable: "u", heating: "h",
@@ -2355,11 +2366,28 @@ function displayNN(v) {
   return s.length < 2 ? "0" + s : s;
 }
 
-function displayPackD(width, height, slots, taps) {
-  let d = "1" + displayNN(width) + displayNN(height);
+function displayCleanName(text, maxBytes, isAlarm) {
+  const limit = maxBytes || DISPLAY_NAME_BYTES;
+  const re = isAlarm ? /[|;\u0000-\u001f\u007f-\u009f]/g : /[|\u0000-\u001f\u007f-\u009f]/g;
+  const clean = String(text || "").replace(re, " ").trim();
+  if (displayBytes(clean) <= limit) return clean;
+  let out = "";
+  let n = 0;
+  for (const ch of clean) {
+    const b = displayUtf8Len(ch);
+    if (n + b > limit) break;
+    out += ch;
+    n += b;
+  }
+  return out.trimEnd();
+}
+
+function displayPackD(width, height, slots, taps, fmt) {
+  const isV3 = fmt >= DISPLAY_FMT;
+  let d = (isV3 ? "2" : "1") + displayNN(width) + displayNN(height);
   for (const s of slots) {
     d += s.k + displayNN(s.x) + displayNN(s.y);
-    if (s.k === "V") d += displayNN(s.w) + s.size + s.align;
+    if (s.k === "V") d += displayNN(s.w) + s.size + s.align + (isV3 ? (s.trend ? "1" : "0") : "");
     else if (s.k === "P") d += displayNN(s.w);
     else if (s.k === "F") d += s.dir;
   }
@@ -2375,19 +2403,47 @@ function displayPackS(states) {
   return displayChunks(states.join(""));
 }
 
+function displayPackT(trends) {
+  return displayChunks(trends.join(""));
+}
+
+function displayPackTN(names) {
+  return displayChunks(names.map((n) => displayCleanName(n, DISPLAY_NAME_BYTES, false)).join("|"));
+}
+
+function displayPackAN(groups) {
+  return displayChunks(groups.map((g) => (g || []).slice(0, DISPLAY_MAX_ALARM_NAMES).map((n) => displayCleanName(n, DISPLAY_NAME_BYTES, true)).join("|")).join(";"));
+}
+
+function displayPackA(activeGroups) {
+  return displayChunks(activeGroups.join("|"));
+}
+
 // Estimated size of the attributes in the worst case (every value 12 bytes).
 // The integration has the final word; the card only warns with this number.
-function displayWorstBytes(width, height, slots, taps, tinted) {
+function displayWorstBytes(width, height, slots, taps, tinted, fmt) {
+  const effFmt = fmt === undefined ? DISPLAY_FMT_TINTED : fmt;
   const worst = slots.map((s) => (s.k === "V" ? "x".repeat(DISPLAY_TEXT_BYTES) : s.k === "P" || s.k === "A" ? "100" : ""));
-  return JSON.stringify(Object.assign(tinted ? { p: "00000000" } : {}, {
-    fmt: DISPLAY_FMT,
+  const obj = Object.assign(tinted ? { p: "00000000" } : {}, {
+    fmt: effFmt,
     rev: "00000000",
     n: slots.length,
     alt: "x".repeat(DISPLAY_CHUNK),
-    d: displayPackD(width, height, slots, taps),
+    d: displayPackD(width, height, slots, taps, effFmt),
     v: displayPackV(worst),
     s: displayPackS(slots.map(() => "x")),
-  })).length;
+  });
+  if (effFmt >= DISPLAY_FMT) {
+    if (slots.some((s) => s.k === "V" && s.trend)) obj.t = displayPackT(slots.map((s) => (s.k === "V" && s.trend ? "+" : ".")));
+    if ((taps || []).some((t) => t.name)) obj.tn = displayPackTN((taps || []).map((t) => t.name || ""));
+    const bells = slots.filter((s) => s.k === "A");
+    if (bells.some((b) => Array.isArray(b.names) && b.names.length)) {
+      const groups = bells.map((b) => (b.names || []).slice(0, DISPLAY_MAX_ALARM_NAMES));
+      obj.an = displayPackAN(groups);
+      obj.a = displayPackA(groups.map((g) => g.map((_, i) => i.toString(36)).join("")));
+    }
+  }
+  return JSON.stringify(obj).length;
 }
 
 // ---- src/symbols/index.js ----
@@ -9351,7 +9407,12 @@ function* dspCompile(cfg, opts) {
     };
     const [x, w] = size(box.x0, box.x1, W);
     const [y, h] = size(box.y0, box.y1, H);
-    taps.push({ x, y, w, h, entity, confirm: !!act.confirmation });
+    const stObj = states && states[entity];
+    const fn = stObj && stObj.attributes && typeof stObj.attributes.friendly_name === "string" ? stObj.attributes.friendly_name : "";
+    const tapName = displayCleanName(el.name || fn || "", DISPLAY_NAME_BYTES, false);
+    const tapEntry = { x, y, w, h, entity, confirm: !!act.confirmation };
+    if (tapName) tapEntry.name = tapName;
+    taps.push(tapEntry);
     tapIds.push(el.id);
     if (act.confirmation && typeof act.confirmation === "object") confirmText.push(el.id);
   };
@@ -9390,7 +9451,52 @@ function* dspCompile(cfg, opts) {
     tinted = false;
     warn("tint_left", ["-"]);
   }
-  const worst = displayWorstBytes(W, H, all.map((e) => e.slot), taps, tinted);
+  // Carry fmt 3 metadata on V (trend from sparkline if present) and A (names up to 12).
+  for (const e of values) {
+    if (e.word && e.word.el && e.word.el.sparkline) e.slot.trend = true;
+  }
+  for (const e of bells) {
+    const ents = (e.slot.entities || []).slice(0, DISPLAY_MAX_ALARM_NAMES);
+    const names = ents.map((eid) => {
+      const stObj = states && states[eid];
+      const fn = stObj && stObj.attributes && typeof stObj.attributes.friendly_name === "string" ? stObj.attributes.friendly_name : "";
+      return displayCleanName(fn || eid.split(".")[1] || eid, DISPLAY_NAME_BYTES, true);
+    });
+    if (names.length) e.slot.names = names;
+  }
+  // Drop order for optional fmt 3 extras when exceeding DISPLAY_MAX_BYTES: an/a -> t -> tn.
+  const estFmt3 = () => displayWorstBytes(W, H, all.map((e) => e.slot), taps, tinted, DISPLAY_FMT);
+  if (estFmt3() > DISPLAY_MAX_BYTES && all.some((e) => e.slot.k === "A" && e.slot.names)) {
+    const ids = [];
+    for (const e of all) {
+      if (e.slot.k === "A" && e.slot.names) {
+        delete e.slot.names;
+        ids.push(e.id);
+      }
+    }
+    warn("alarm_names_dropped", ids);
+  }
+  if (estFmt3() > DISPLAY_MAX_BYTES && all.some((e) => e.slot.k === "V" && e.slot.trend)) {
+    const ids = [];
+    for (const e of all) {
+      if (e.slot.k === "V" && e.slot.trend) {
+        delete e.slot.trend;
+        ids.push(e.id);
+      }
+    }
+    warn("trend_dropped", ids);
+  }
+  if (estFmt3() > DISPLAY_MAX_BYTES && taps.some((q) => q.name)) {
+    const ids = [];
+    for (let i = 0; i < taps.length; i++) {
+      if (taps[i].name) {
+        delete taps[i].name;
+        ids.push(tapIds[i] || "-");
+      }
+    }
+    warn("tap_names_dropped", ids);
+  }
+  const worst = displayWorstBytes(W, H, all.map((e) => e.slot), taps, tinted, DISPLAY_FMT);
   if (worst > DISPLAY_MAX_BYTES) warn("too_many_bytes", ["-"], { bytes: worst, max: DISPLAY_MAX_BYTES });
   if (cfg.options.show_unavailable === false) warn("unavailable_shown", ["-"]);
   const inPic = (v, max) => Math.round(clamp(v, 0, max));
@@ -9399,7 +9505,7 @@ function* dspCompile(cfg, opts) {
     const out = { k: s.k, x: inPic(s.x, W), y: inPic(s.y, H) };
     // The width ends within the picture too, not only the left edge.
     if (s.w !== undefined) out.w = inPic(s.w, W - out.x);
-    for (const key of ["size", "align", "dir", "entity", "attribute", "precision", "suffix", "rules", "manual", "alarm", "position", "entities", "alarm_when", "alarm_unavailable"]) {
+    for (const key of ["size", "align", "dir", "entity", "attribute", "precision", "suffix", "rules", "manual", "alarm", "position", "entities", "alarm_when", "alarm_unavailable", "trend", "names"]) {
       if (s[key] !== undefined) out[key] = s[key];
     }
     return out;
@@ -12379,8 +12485,9 @@ async function edSendCheck(hass) {
     return { ok: false, code: "info_failed", detail: String((e && e.message) || code || "").slice(0, 300) };
   }
   const fmt = info && typeof info === "object" ? toNumber(info.fmt) : null;
-  if (fmt === null || fmt < DISPLAY_FMT) return { ok: false, code: "too_old", info };
+  if (fmt === null || fmt < DISPLAY_FMT_TINTED) return { ok: false, code: "too_old", info };
   if (fmt > DISPLAY_FMT) return { ok: false, code: "card_old", info };
+  if (fmt < DISPLAY_FMT) return { ok: true, code: "ok", info, oldFmt: fmt };
   return { ok: true, code: "ok", info };
 }
 
@@ -12752,10 +12859,22 @@ class EdSendPanel {
     this._sync();
     this._showJob();
     try {
+      const sendFmt = this.check && this.check.oldFmt ? this.check.oldFmt : DISPLAY_FMT;
+      const sendSlots = sendFmt >= DISPLAY_FMT ? plan.slots : plan.slots.map((s) => {
+        const copy = Object.assign({}, s);
+        delete copy.trend;
+        delete copy.names;
+        return copy;
+      });
+      const sendTaps = sendFmt >= DISPLAY_FMT ? plan.taps : plan.taps.map((t) => {
+        const copy = Object.assign({}, t);
+        delete copy.name;
+        return copy;
+      });
       const tint = pics.mask ? { colors: { dark: pics.dark.colors, light: pics.light.colors }, tint_dark: pics.dark.tint.base64, tint_light: pics.light.tint.base64, tint_mask: pics.mask.base64 } : {};
       job.res = await hass.callWS(Object.assign(tint, {
-        type: "hvac_drawer/publish", fmt: DISPLAY_FMT, slug: this.slug, name: this.name, width: plan.width, height: plan.height,
-        decimal: plan.decimal, png_dark: pics.dark.base64, png_light: pics.light.base64, slots: plan.slots, taps: plan.taps,
+        type: "hvac_drawer/publish", fmt: sendFmt, slug: this.slug, name: this.name, width: plan.width, height: plan.height,
+        decimal: plan.decimal, png_dark: pics.dark.base64, png_light: pics.light.base64, slots: sendSlots, taps: sendTaps,
       }));
     } catch (e) {
       job.err = e || {};

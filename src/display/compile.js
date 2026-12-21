@@ -644,7 +644,12 @@ function* dspCompile(cfg, opts) {
     };
     const [x, w] = size(box.x0, box.x1, W);
     const [y, h] = size(box.y0, box.y1, H);
-    taps.push({ x, y, w, h, entity, confirm: !!act.confirmation });
+    const stObj = states && states[entity];
+    const fn = stObj && stObj.attributes && typeof stObj.attributes.friendly_name === "string" ? stObj.attributes.friendly_name : "";
+    const tapName = displayCleanName(el.name || fn || "", DISPLAY_NAME_BYTES, false);
+    const tapEntry = { x, y, w, h, entity, confirm: !!act.confirmation };
+    if (tapName) tapEntry.name = tapName;
+    taps.push(tapEntry);
     tapIds.push(el.id);
     if (act.confirmation && typeof act.confirmation === "object") confirmText.push(el.id);
   };
@@ -683,7 +688,52 @@ function* dspCompile(cfg, opts) {
     tinted = false;
     warn("tint_left", ["-"]);
   }
-  const worst = displayWorstBytes(W, H, all.map((e) => e.slot), taps, tinted);
+  // Carry fmt 3 metadata on V (trend from sparkline if present) and A (names up to 12).
+  for (const e of values) {
+    if (e.word && e.word.el && e.word.el.sparkline) e.slot.trend = true;
+  }
+  for (const e of bells) {
+    const ents = (e.slot.entities || []).slice(0, DISPLAY_MAX_ALARM_NAMES);
+    const names = ents.map((eid) => {
+      const stObj = states && states[eid];
+      const fn = stObj && stObj.attributes && typeof stObj.attributes.friendly_name === "string" ? stObj.attributes.friendly_name : "";
+      return displayCleanName(fn || eid.split(".")[1] || eid, DISPLAY_NAME_BYTES, true);
+    });
+    if (names.length) e.slot.names = names;
+  }
+  // Drop order for optional fmt 3 extras when exceeding DISPLAY_MAX_BYTES: an/a -> t -> tn.
+  const estFmt3 = () => displayWorstBytes(W, H, all.map((e) => e.slot), taps, tinted, DISPLAY_FMT);
+  if (estFmt3() > DISPLAY_MAX_BYTES && all.some((e) => e.slot.k === "A" && e.slot.names)) {
+    const ids = [];
+    for (const e of all) {
+      if (e.slot.k === "A" && e.slot.names) {
+        delete e.slot.names;
+        ids.push(e.id);
+      }
+    }
+    warn("alarm_names_dropped", ids);
+  }
+  if (estFmt3() > DISPLAY_MAX_BYTES && all.some((e) => e.slot.k === "V" && e.slot.trend)) {
+    const ids = [];
+    for (const e of all) {
+      if (e.slot.k === "V" && e.slot.trend) {
+        delete e.slot.trend;
+        ids.push(e.id);
+      }
+    }
+    warn("trend_dropped", ids);
+  }
+  if (estFmt3() > DISPLAY_MAX_BYTES && taps.some((q) => q.name)) {
+    const ids = [];
+    for (let i = 0; i < taps.length; i++) {
+      if (taps[i].name) {
+        delete taps[i].name;
+        ids.push(tapIds[i] || "-");
+      }
+    }
+    warn("tap_names_dropped", ids);
+  }
+  const worst = displayWorstBytes(W, H, all.map((e) => e.slot), taps, tinted, DISPLAY_FMT);
   if (worst > DISPLAY_MAX_BYTES) warn("too_many_bytes", ["-"], { bytes: worst, max: DISPLAY_MAX_BYTES });
   if (cfg.options.show_unavailable === false) warn("unavailable_shown", ["-"]);
   const inPic = (v, max) => Math.round(clamp(v, 0, max));
@@ -692,7 +742,7 @@ function* dspCompile(cfg, opts) {
     const out = { k: s.k, x: inPic(s.x, W), y: inPic(s.y, H) };
     // The width ends within the picture too, not only the left edge.
     if (s.w !== undefined) out.w = inPic(s.w, W - out.x);
-    for (const key of ["size", "align", "dir", "entity", "attribute", "precision", "suffix", "rules", "manual", "alarm", "position", "entities", "alarm_when", "alarm_unavailable"]) {
+    for (const key of ["size", "align", "dir", "entity", "attribute", "precision", "suffix", "rules", "manual", "alarm", "position", "entities", "alarm_when", "alarm_unavailable", "trend", "names"]) {
       if (s[key] !== undefined) out[key] = s[key];
     }
     return out;

@@ -1082,3 +1082,22 @@ Az utóellenőrzés (`docs/reviews/kiadatlan-2026-12-21-pr44-45.md`, PR #46) né
 - **Nem javítva:** a `displayReadD` elfogadja a jó hosszúságú, de hibás belső karakterű rekordot; csak a változás-összefoglalóhoz olvas, kárt nem okoz.
 
 **Ellenőrzés:** `build.py`, `check.py`, `test.py` (181 egységteszt, minden böngészős ellenőrzés átment). A közös tesztvektorok (`test/fixtures/display-vectors.json`) nem változtak.
+
+## 2026-12-21 – Claude (Anthropic) – terv-trend-es-fmt3 – Félbehagyott ágak felmérése, terv a következő fejlesztésekhez
+**Állapot:** kész (csak dokumentum), PR a `main`-be
+
+- Mindhárom tároló félbehagyott ágai felmérve. Egyik sem olvasztható be: a kártya `feat-roadmap-bundle` és `sub-*` ágain csak egy WORKLOG-commit van (2026-12-15), a tényleges munka (sparkline + közös nyugtázás, több oldal, német) commitolatlanul áll egy másik eszköz munkafáiban. A részletek és a takarítás lépései: `docs/plans/2026-12-21-trend-es-fmt3.md`, A. rész.
+- **Tulajdonosi döntések (2026-12-21):** több oldal és német nyelv elvetve; #25 (kompakt séma v2) lezárva, a kijelzőre küldés váltja ki. A trend mini-grafikon (B. rész) és a közös formátum 3 (#42, C. rész) következik. A közös nyugtázásról nincs döntés.
+- `ROADMAP.md`: „Tervezett” és „Elvetve” rész; a kijelzős funkció „javítások újbóli független ellenőrzése” pontja kész (#46 jelentés, #47 javítás).
+
+**Döntésre vár:**
+- Ágak és munkafák törlése (terv A. rész): a tulajdonos jóváhagyása kell, előtte a commitolatlan sparkline+ack munka helyi WIP-commitba kerül.
+- A C. rész szerződés-javaslatát (`hvac-display` 3) a tulajdonosnak jóvá kell hagynia, mielőtt kód készül.
+
+## 2026-12-21 – Claude (Anthropic) – terv-trend-es-fmt3 – Az ágak rendezése (terv A. rész)
+**Állapot:** kész, a tulajdonos jóváhagyásával
+
+- **Megőrizve:** a trend mini-grafikon és a közös nyugtázás commitolatlan munkája helyi WIP-commitban, a `wip-sparkline-ack-2026-12-15` ágon (csak helyben, nincs feltöltve; a B. rész kiindulópontja). A próbaplugin a Tessera-plugin tárolójában a `proba-kepes-hatter-2026-12-19` címkén.
+- **Eldobva:** a német fordítás és a több oldal commitolatlan munkája (a tulajdonos elvetette mindkettőt).
+- **Törölve:** a beolvasztott és a lecserélt helyi és távoli ágak mindhárom tárolóban, a kártya `feat-roadmap-bundle`, `sub-*` és `subagent-*` ága, a Tessera-plugin `fix/issue-3-kodszabalyok` és `proba-kepes-hatter` távoli ága, valamint a beolvasztott ágak munkafái. A távoli tárolókban most csak a `main` és a nyitott PR-ek ágai vannak.
+- **Nem nyúltam hozzá:** a tulajdonos kijelzős próbakörnyezetének munkafái (a kártya `m5-kijelzo-hasonlosag`, a Tessera-plugin `kepes-szin` és `proba-kepes-hatter`, az integráció `allapot-szin` ága, és két leválasztott munkafa). Ezek az ágak helyben megmaradtak, mert munkafa használja őket. Ha a próbakörnyezet már nem kell, a munkafákkal együtt törölhetők.

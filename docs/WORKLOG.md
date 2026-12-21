@@ -1175,3 +1175,17 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 **Döntésre vár (tulajdonos):**
 - A PR beolvasztása a független ellenőrzés után; új patch kiadás (`v1.7.2`) igénye.
 - A **#57** szerződés-javaslatának indítása.
+
+## 2026-12-21 – Gemini (Google) – fix-issues-61-69 – PR #70 ellenőrzési találatok javítása
+**Állapot:** javítva; független utóellenőrzésre vár (PR #70)
+
+**Elkészült** (`docs/reviews/kiadatlan-2026-12-21-pr70.md`, visszaküldve 1 blokkoló + kisebb megjegyzésekkel):
+- **1. és 2. találat (❌ blokkoló, #63):** `SparkStore.appendLive` (`src/spark_store.js`) az ablakra vágáskor most megőrzi a `cutoff` előtti utolsó pontot `{ t: cutoff, v }` bal oldali horgonyként (ugyanúgy, mint a `sparklineExtract` és a `sparkMergePoints`), és az azonos időbélyegű pontot felülírja. Új egységteszt (`test/unit/spark_store.test.mjs`) és böngészős teszt (`test/browser_test.py`) a 30 órája állandó érték → élő pont → 15 perces inkrementális frissítés láncra (`M1.5 ` bal szélen induló útvonal).
+- **3. találat (⚠️ kisebb, #66):** `resolveToggleService` (`src/util.js`) a HA frontend `toggleEntity` szabályához igazítva (`STATES_OFF`: `off`, `closed`, `locked`), így `closing`, `standby`, `unknown`, `unavailable` és `null` állapotoknál is a HA-val megegyezően zár/kikapcsol; egységtesztek bővítve (`test/unit/util.test.mjs`).
+- **4. találat (⚠️ kisebb, #62):** `docs/CONFIG.md` 8. pont (és angol összefoglaló) + `CHANGELOG.md` kiegészítve az új `bad_when` viselkedéssel és a „mindig” szabály (`when` nélkül vagy `{}`) útmutatásával.
+- **6. találat (⚠️ apróság, #64):** `src/card.js` kétargumentumos `.then(onFulfilled, onRejected)`-et használ, hogy a rajzolási kivétel ne keveredjen a WS-hibával; a `CHANGELOG.md` „konfigurációnként egyszer” megfogalmazásra pontosítva.
+- **5. találat (⚠️ kisebb, #67):** meglévő `svg_removed` minta szerint marad (az ellenőrző is elfogadhatónak minősítette).
+
+**Ellenőrzés:** `python3 tools/build.py --check`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (**216/216 egységteszt, 992/992 böngészős ellenőrzés, 0 hiba**).
+
+**Nyitva maradt:** független utóellenőrzés a javítási commitra, majd tulajdonosi jóváhagyás a PR #70 beolvasztásához.

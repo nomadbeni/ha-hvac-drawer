@@ -73,27 +73,28 @@ function clamp(v, min, max) {
 }
 
 // Domain-aware toggle service resolution for the internal action handler,
-// mirroring Home Assistant's frontend toggleEntity behavior.
+// mirroring Home Assistant's frontend toggleEntity (STATES_OFF: off/closed/locked).
 function resolveToggleService(entityId, stateObj) {
   const id = typeof entityId === "string" ? entityId : "";
   const dot = id.indexOf(".");
   const domain = dot > 0 ? id.slice(0, dot) : "";
   const state = stateObj && typeof stateObj.state === "string" ? stateObj.state : "";
+  const turnOn = state === "off" || state === "closed" || state === "locked";
   switch (domain) {
     case "lock":
-      return { domain: "lock", service: state === "locked" ? "unlock" : "lock" };
+      return { domain: "lock", service: turnOn ? "unlock" : "lock" };
     case "cover":
-      return { domain: "cover", service: state === "open" || state === "opening" ? "close_cover" : "open_cover" };
+      return { domain: "cover", service: turnOn ? "open_cover" : "close_cover" };
     case "valve":
-      return { domain: "valve", service: state === "open" || state === "opening" ? "close_valve" : "open_valve" };
+      return { domain: "valve", service: turnOn ? "open_valve" : "close_valve" };
     case "climate":
-      return { domain: "climate", service: state === "off" ? "turn_on" : "turn_off" };
+      return { domain: "climate", service: turnOn ? "turn_on" : "turn_off" };
     case "water_heater":
-      return { domain: "water_heater", service: state === "off" ? "turn_on" : "turn_off" };
+      return { domain: "water_heater", service: turnOn ? "turn_on" : "turn_off" };
     case "humidifier":
-      return { domain: "humidifier", service: state === "off" ? "turn_on" : "turn_off" };
+      return { domain: "humidifier", service: turnOn ? "turn_on" : "turn_off" };
     case "media_player":
-      return { domain: "media_player", service: state === "off" || state === "standby" ? "turn_on" : "turn_off" };
+      return { domain: "media_player", service: turnOn ? "turn_on" : "turn_off" };
     default:
       return { domain: "homeassistant", service: "toggle" };
   }
@@ -2764,8 +2765,26 @@ const SparkStore = class SparkStore {
         };
         this._cache.set(key, entry);
       }
-      const pruned = entry.points.filter((p) => p && p.t >= cutoff);
-      pruned.push({ t: ts, v: num });
+      let anchor = null;
+      const pruned = [];
+      for (const p of entry.points) {
+        if (!p || typeof p.t !== "number" || !Number.isFinite(p.t) || typeof p.v !== "number" || !Number.isFinite(p.v)) {
+          continue;
+        }
+        if (p.t <= cutoff) {
+          anchor = p;
+        } else {
+          pruned.push(p);
+        }
+      }
+      if (anchor !== null) {
+        pruned.unshift({ t: cutoff, v: anchor.v });
+      }
+      if (pruned.length && pruned[pruned.length - 1].t === ts) {
+        pruned[pruned.length - 1] = { t: ts, v: num };
+      } else {
+        pruned.push({ t: ts, v: num });
+      }
       entry.points = pruned;
       entry.startMs = cutoff;
       entry.endMs = ts;
@@ -15847,8 +15866,8 @@ class HvacDrawerCard extends HTMLElement {
     const plan = this._sparkStore.planFetch(this._sparkLabelsCache, Date.now());
     if (!plan) return;
     try {
-      Promise.resolve(hass.callWS(plan.request))
-        .then((res) => {
+      Promise.resolve(hass.callWS(plan.request)).then(
+        (res) => {
           const updates = this._sparkStore.applyResponse(plan, res, plan.now);
           if (!updates || !this._scene) return;
           for (const { label, entry } of updates) {
@@ -15858,8 +15877,9 @@ class HvacDrawerCard extends HTMLElement {
               }
             }
           }
-        })
-        .catch((err) => this._onSparkError(plan, err));
+        },
+        (err) => this._onSparkError(plan, err)
+      );
     } catch (e) {
       // Missing history component or WS failure must never break the card.
       this._onSparkError(plan, e);

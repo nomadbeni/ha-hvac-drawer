@@ -64,12 +64,15 @@ test("resolveToggleService handles domain-specific toggle services", () => {
   assert.deepEqual(U.resolveToggleService("cover.nappali_redony", { state: "open" }), { domain: "cover", service: "close_cover" });
   assert.deepEqual(U.resolveToggleService("cover.nappali_redony", { state: "opening" }), { domain: "cover", service: "close_cover" });
   assert.deepEqual(U.resolveToggleService("cover.nappali_redony", { state: "closed" }), { domain: "cover", service: "open_cover" });
-  assert.deepEqual(U.resolveToggleService("cover.nappali_redony", { state: "closing" }), { domain: "cover", service: "open_cover" });
+  assert.deepEqual(U.resolveToggleService("cover.nappali_redony", { state: "closing" }), { domain: "cover", service: "close_cover" });
+  assert.deepEqual(U.resolveToggleService("cover.nappali_redony", { state: "unknown" }), { domain: "cover", service: "close_cover" });
+  assert.deepEqual(U.resolveToggleService("cover.nappali_redony", null), { domain: "cover", service: "close_cover" });
 
   assert.deepEqual(U.resolveToggleService("valve.kor1_keverszelep", { state: "open" }), { domain: "valve", service: "close_valve" });
   assert.deepEqual(U.resolveToggleService("valve.kor1_keverszelep", { state: "opening" }), { domain: "valve", service: "close_valve" });
   assert.deepEqual(U.resolveToggleService("valve.kor1_keverszelep", { state: "closed" }), { domain: "valve", service: "open_valve" });
-  assert.deepEqual(U.resolveToggleService("valve.kor1_keverszelep", { state: "closing" }), { domain: "valve", service: "open_valve" });
+  assert.deepEqual(U.resolveToggleService("valve.kor1_keverszelep", { state: "closing" }), { domain: "valve", service: "close_valve" });
+  assert.deepEqual(U.resolveToggleService("valve.kor1_keverszelep", { state: "unavailable" }), { domain: "valve", service: "close_valve" });
 
   assert.deepEqual(U.resolveToggleService("climate.nappali_termosztat", { state: "off" }), { domain: "climate", service: "turn_on" });
   assert.deepEqual(U.resolveToggleService("climate.nappali_termosztat", { state: "heat" }), { domain: "climate", service: "turn_off" });
@@ -82,7 +85,7 @@ test("resolveToggleService handles domain-specific toggle services", () => {
   assert.deepEqual(U.resolveToggleService("humidifier.szellozo_nedvesito", { state: "on" }), { domain: "humidifier", service: "turn_off" });
 
   assert.deepEqual(U.resolveToggleService("media_player.nappali_lejatszo", { state: "off" }), { domain: "media_player", service: "turn_on" });
-  assert.deepEqual(U.resolveToggleService("media_player.nappali_lejatszo", { state: "standby" }), { domain: "media_player", service: "turn_on" });
+  assert.deepEqual(U.resolveToggleService("media_player.nappali_lejatszo", { state: "standby" }), { domain: "media_player", service: "turn_off" });
   assert.deepEqual(U.resolveToggleService("media_player.nappali_lejatszo", { state: "playing" }), { domain: "media_player", service: "turn_off" });
   assert.deepEqual(U.resolveToggleService("media_player.nappali_lejatszo", { state: "paused" }), { domain: "media_player", service: "turn_off" });
 });

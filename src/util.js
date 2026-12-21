@@ -59,27 +59,28 @@ function clamp(v, min, max) {
 }
 
 // Domain-aware toggle service resolution for the internal action handler,
-// mirroring Home Assistant's frontend toggleEntity behavior.
+// mirroring Home Assistant's frontend toggleEntity (STATES_OFF: off/closed/locked).
 function resolveToggleService(entityId, stateObj) {
   const id = typeof entityId === "string" ? entityId : "";
   const dot = id.indexOf(".");
   const domain = dot > 0 ? id.slice(0, dot) : "";
   const state = stateObj && typeof stateObj.state === "string" ? stateObj.state : "";
+  const turnOn = state === "off" || state === "closed" || state === "locked";
   switch (domain) {
     case "lock":
-      return { domain: "lock", service: state === "locked" ? "unlock" : "lock" };
+      return { domain: "lock", service: turnOn ? "unlock" : "lock" };
     case "cover":
-      return { domain: "cover", service: state === "open" || state === "opening" ? "close_cover" : "open_cover" };
+      return { domain: "cover", service: turnOn ? "open_cover" : "close_cover" };
     case "valve":
-      return { domain: "valve", service: state === "open" || state === "opening" ? "close_valve" : "open_valve" };
+      return { domain: "valve", service: turnOn ? "open_valve" : "close_valve" };
     case "climate":
-      return { domain: "climate", service: state === "off" ? "turn_on" : "turn_off" };
+      return { domain: "climate", service: turnOn ? "turn_on" : "turn_off" };
     case "water_heater":
-      return { domain: "water_heater", service: state === "off" ? "turn_on" : "turn_off" };
+      return { domain: "water_heater", service: turnOn ? "turn_on" : "turn_off" };
     case "humidifier":
-      return { domain: "humidifier", service: state === "off" ? "turn_on" : "turn_off" };
+      return { domain: "humidifier", service: turnOn ? "turn_on" : "turn_off" };
     case "media_player":
-      return { domain: "media_player", service: state === "off" || state === "standby" ? "turn_on" : "turn_off" };
+      return { domain: "media_player", service: turnOn ? "turn_on" : "turn_off" };
     default:
       return { domain: "homeassistant", service: "toggle" };
   }

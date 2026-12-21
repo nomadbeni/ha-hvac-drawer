@@ -242,8 +242,26 @@ const SparkStore = class SparkStore {
         };
         this._cache.set(key, entry);
       }
-      const pruned = entry.points.filter((p) => p && p.t >= cutoff);
-      pruned.push({ t: ts, v: num });
+      let anchor = null;
+      const pruned = [];
+      for (const p of entry.points) {
+        if (!p || typeof p.t !== "number" || !Number.isFinite(p.t) || typeof p.v !== "number" || !Number.isFinite(p.v)) {
+          continue;
+        }
+        if (p.t <= cutoff) {
+          anchor = p;
+        } else {
+          pruned.push(p);
+        }
+      }
+      if (anchor !== null) {
+        pruned.unshift({ t: cutoff, v: anchor.v });
+      }
+      if (pruned.length && pruned[pruned.length - 1].t === ts) {
+        pruned[pruned.length - 1] = { t: ts, v: num };
+      } else {
+        pruned.push({ t: ts, v: num });
+      }
       entry.points = pruned;
       entry.startMs = cutoff;
       entry.endMs = ts;

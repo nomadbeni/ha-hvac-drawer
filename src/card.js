@@ -302,8 +302,8 @@ class HvacDrawerCard extends HTMLElement {
     const plan = this._sparkStore.planFetch(this._sparkLabelsCache, Date.now());
     if (!plan) return;
     try {
-      Promise.resolve(hass.callWS(plan.request))
-        .then((res) => {
+      Promise.resolve(hass.callWS(plan.request)).then(
+        (res) => {
           const updates = this._sparkStore.applyResponse(plan, res, plan.now);
           if (!updates || !this._scene) return;
           for (const { label, entry } of updates) {
@@ -313,8 +313,9 @@ class HvacDrawerCard extends HTMLElement {
               }
             }
           }
-        })
-        .catch((err) => this._onSparkError(plan, err));
+        },
+        (err) => this._onSparkError(plan, err)
+      );
     } catch (e) {
       // Missing history component or WS failure must never break the card.
       this._onSparkError(plan, e);

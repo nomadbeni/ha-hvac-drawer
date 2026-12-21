@@ -241,7 +241,7 @@ Tiszta adat, sablon és kódfuttatás nincs. Ha több kulcs van, **mindnek** tel
 | `entity` | entitás | A feltétel egy **másik** entitásra vonatkozik (alapból a szimbólum/felirat entitására). |
 | `unavailable` | igaz/hamis | `true`: az entitás hiányzik, `unavailable` vagy `unknown`; `false`: elérhető. |
 
-Ha az entitás nem található, vagy a vizsgált érték nincs (pl. hiányzó attribútum), az `state`/`state_not`/`above`/`below` feltétel nem egyezik. Hibás kulcs (pl. nem szám `above`): `bad_when`.
+Ha az entitás nem található, vagy a vizsgált érték nincs (pl. hiányzó attribútum), az `state`/`state_not`/`above`/`below` feltétel nem egyezik. Hibás kulcs (pl. nem szám `above`): `bad_when`. A csak `attribute` és/vagy `entity` mezőt tartalmazó, tényleges összehasonlítás (`state`, `state_not`, `above`, `below`, `unavailable`) nélküli feltétel szintén `bad_when` hibát ad, és a szabály kimarad; feltétel nélküli („mindig”) `state_rules` szabályhoz a `when` mezőt el kell hagyni vagy üres `{}`-t kell adni.
 
 ### Megjelenések (`look`)
 
@@ -683,7 +683,7 @@ A v0.3.0-tól a kártyának grafikus szerkesztője is van. A dashboard szerkeszt
 
 **Labels / texts.** Labels show an entity value (`attribute`, `precision` 0..6, `prefix`, `suffix`, `size`, `anchor`, `state_rules`); texts are static (`text`, `size`, `anchor`, `weight`).
 
-**State rules.** First matching `{ when, look }` wins. `when` keys: `state`, `state_not`, `above`, `below`, `attribute`, `entity`, `unavailable` (all must match). Looks: `running`, `stopped`, `fault`, `warning`, `manual`, `unavailable`, `open`, `closed`, `heating`, `cooling`, `defrost`, `idle`, `off`. Without a matching rule the default look is chosen by domain / device class (section 9).
+**State rules.** First matching `{ when, look }` wins. `when` keys: `state`, `state_not`, `above`, `below`, `attribute`, `entity`, `unavailable` (all must match). A non-empty `when` containing only `attribute` and/or `entity` without an actual comparison (`state`, `state_not`, `above`, `below`, `unavailable`) is rejected with `bad_when` and dropped; for an unconditional ("always") rule, omit `when` or use `{}`. Looks: `running`, `stopped`, `fault`, `warning`, `manual`, `unavailable`, `open`, `closed`, `heating`, `cooling`, `defrost`, `idle`, `off`. Without a matching rule the default look is chosen by domain / device class (section 9).
 
 **Actions.** `none`, `more-info`, `toggle`, `perform-action` (`call-service` is converted), `navigate` (path starts with `/`), `url` (`http(s)://` or relative `/`), `fire-dom-event`, and the card's own `alarm-list` (opens the in-card alarm list; always handled by the card); optional `confirmation: true` or `{ text, exemptions: [{ user }] }`. Defaults: tap and hold `more-info` when an entity is set, double tap `none`. With `action_handler: auto` the card fires the standard `hass-action` event on Home Assistant 2023.7 or newer and otherwise uses its own implementation (`hass-more-info`, domain-aware `toggle` for `lock`/`cover`/`valve`/`climate`/`water_heater`/`humidifier`/`media_player` with `homeassistant.toggle` fallback, `hass.callService`, ...). Services are only ever called on a user gesture. Keyboard: `Enter` / `Space` (`tap_action`), `Shift+Enter` / `Shift+Space` (`hold_action`), `Alt+Enter` / `Alt+Space` (`double_tap_action`).
 

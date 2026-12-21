@@ -2567,16 +2567,22 @@ def test_sparkline(browser, base):
                 canvas: { width: 400, height: 160 },
                 labels: [
                     { id: 'l1', x: 160, y: 60, entity: 'sensor.puffer_felso_homerseklet', precision: 1, sparkline: { hours: 24 } },
+                    { id: 'l2', x: 160, y: 110, entity: 'sensor.puffer_also_homerseklet', precision: 1, sparkline: { hours: 24 } },
                 ],
             });
             const wsRequests = [];
-            const makeHass = (val) => ({
+            const makeHass = (val, val2) => ({
                 locale: { language: 'hu', number_format: 'comma_decimal' },
                 states: {
                     'sensor.puffer_felso_homerseklet': {
                         entity_id: 'sensor.puffer_felso_homerseklet',
                         state: String(val),
                         attributes: { friendly_name: 'Puffer felső', unit_of_measurement: '°C' },
+                    },
+                    'sensor.puffer_also_homerseklet': {
+                        entity_id: 'sensor.puffer_also_homerseklet',
+                        state: String(val2),
+                        attributes: { friendly_name: 'Puffer alsó', unit_of_measurement: '°C' },
                     },
                 },
                 callWS: (msg) => {
@@ -2587,6 +2593,9 @@ def test_sparkline(browser, base):
                                 { s: '50.0', lu: (t0 - 20 * H) / 1000 },
                                 { s: '55.0', lu: (t0 - 2 * H) / 1000 },
                             ],
+                            'sensor.puffer_also_homerseklet': [
+                                { s: '50.0', lu: (t0 - 30 * H) / 1000 },
+                            ],
                         });
                     }
                     return Promise.resolve({
@@ -2594,37 +2603,44 @@ def test_sparkline(browser, base):
                             { s: '55.0', lu: t0 / 1000 },
                             { s: '59.0', lu: (t0 + 10 * MIN) / 1000 },
                         ],
+                        'sensor.puffer_also_homerseklet': [
+                            { s: '51.0', lu: (t0 + 5 * MIN) / 1000 },
+                        ],
                     });
                 },
             });
             const tick = () => new Promise((r) => setTimeout(r, 40));
 
-            card.hass = makeHass('55.0');
+            card.hass = makeHass('55.0', '50.0');
             await tick();
             const callsAfterInit = wsRequests.length;
             const firstStartMs = Date.parse(wsRequests[0].start_time);
             const sp = card.shadowRoot.querySelector('.lbl-spark[data-for="l1"]');
+            const sp2 = card.shadowRoot.querySelector('.lbl-spark[data-for="l2"]');
             const dInit = sp ? sp.querySelector('.spark-line').getAttribute('d') : '';
+            const d2Init = sp2 ? sp2.querySelector('.spark-line').getAttribute('d') : '';
 
             // +65s (past 60s throttle) and +5m: no redundant WS refetch, live state still updates sparkline.
             fakeNow = t0 + 65 * 1000;
-            card.hass = makeHass('56.0');
+            card.hass = makeHass('56.0', '50.0');
             await tick();
             const callsAfter1m = wsRequests.length;
             const dLive = sp ? sp.querySelector('.spark-line').getAttribute('d') : '';
 
             fakeNow = t0 + 5 * MIN;
-            card.hass = makeHass('57.0');
+            card.hass = makeHass('57.0', '51.0');
             await tick();
             const callsAfter5m = wsRequests.length;
+            const d2Live = sp2 ? sp2.querySelector('.spark-line').getAttribute('d') : '';
 
             // +15m (SPARK_REFRESH_MS): second WS fetch is incremental (start_time === t0, not t0 + 15m - 24h).
             fakeNow = t0 + 15 * MIN;
-            card.hass = makeHass('59.0');
+            card.hass = makeHass('59.0', '51.0');
             await tick();
             const callsAfter15m = wsRequests.length;
             const secondStartMs = wsRequests.length >= 2 ? Date.parse(wsRequests[1].start_time) : 0;
             const dAfterInc = sp ? sp.querySelector('.spark-line').getAttribute('d') : '';
+            const d2AfterInc = sp2 ? sp2.querySelector('.spark-line').getAttribute('d') : '';
 
             return {
                 t0,
@@ -2637,6 +2653,9 @@ def test_sparkline(browser, base):
                 dInit,
                 dLive,
                 dAfterInc,
+                d2Init,
+                d2Live,
+                d2AfterInc,
             };
         } finally {
             Date.now = origNow;
@@ -2652,6 +2671,8 @@ def test_sparkline(browser, base):
     check(inc["secondDeltaFromT0Ms"] == 0,
           name + " incremental: 2nd WS call start_time is previous sync time, not full 24h (delta=%sms)" % inc["secondDeltaFromT0Ms"])
     check(inc["dAfterInc"] and inc["dAfterInc"] != inc["dInit"], name + " incremental: sparkline updated after incremental merge")
+    check(inc["d2Init"].startswith("M1.5 ") and inc["d2Live"].startswith("M1.5 ") and inc["d2AfterInc"].startswith("M1.5 "),
+          name + " incremental: left anchor stays at left edge across live + incremental (init=%r, live=%r, inc=%r)" % (inc["d2Init"], inc["d2Live"], inc["d2AfterInc"]))
     check(not p.errors, name + " incremental: no console errors: %s" % p.errors)
     p.close()
 

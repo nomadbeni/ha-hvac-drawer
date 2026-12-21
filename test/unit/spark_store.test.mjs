@@ -161,13 +161,14 @@ test("appendLive: prunes old points, appends numeric readings, skips invalid sta
   assert.equal(store.appendLive(lAttr, { state: "heat", attributes: { current_temperature: false } }, BASE + H), null);
   assert.equal(store.appendLive(lAttr, { state: "heat", attributes: {} }, BASE + H), null);
 
-  // Valid live update at BASE + 1h: cutoff is BASE - 1h, so BASE - 1.5h is pruned.
+  // Valid live update at BASE + 1h: cutoff is BASE - 1h, so BASE - 1.5h (40) is retained as left-edge anchor at BASE - 1h.
   const seen = new Set();
   const e1 = store.appendLive(l1, { state: "51.5" }, BASE + H, seen);
   assert.ok(e1);
   assert.equal(e1.startMs, BASE - H);
   assert.equal(e1.endMs, BASE + H);
   assert.deepEqual(e1.points, [
+    { t: BASE - H, v: 40 },
     { t: BASE - 0.5 * H, v: 45 },
     { t: BASE, v: 45 },
     { t: BASE + H, v: 51.5 },
@@ -176,7 +177,7 @@ test("appendLive: prunes old points, appends numeric readings, skips invalid sta
   // Second label sharing the same key with the same seenKeys does not append a duplicate point.
   const e2 = store.appendLive(l2, { state: "51.5" }, BASE + H, seen);
   assert.strictEqual(e2, e1);
-  assert.equal(e2.points.length, 3);
+  assert.equal(e2.points.length, 4);
 
   // Live update for an uncached attribute label creates an entry with fetchedAt = 0 (still due for WS fetch).
   const eAttr = store.appendLive(lAttr, { state: "heating", attributes: { current_temperature: 22.3 } }, BASE + H);
@@ -518,4 +519,60 @@ test("invalidate: resets fetchedAt even if a live point arrived before initial W
     { t: BASE - 4 * H, v: 46 },
     { t: BASE + 250, v: 46 },
   ]);
+});
+
+test("appendLive + incremental refresh: preserves left-edge anchor across live update and incremental merge (review #1)", () => {
+  const MIN = 60 * 1000;
+  const store = new U.SparkStore();
+  const l1 = lbl("l1", "sensor.puffer_felso_homerseklet", 24);
+
+  // Initial full fetch with a single value established 30h ago (before the 24h window).
+  const plan1 = store.planFetch([l1], BASE);
+  store.applyResponse(
+    plan1,
+    {
+      "sensor.puffer_felso_homerseklet": [
+        { s: "50.0", lu: (BASE - 30 * H) / 1000 },
+      ],
+    },
+    BASE
+  );
+  assert.deepEqual(store.get(l1).points, [
+    { t: BASE - 24 * H, v: 50 },
+    { t: BASE, v: 50 },
+  ]);
+
+  // Live update 5 minutes later: cutoff advances past BASE - 24h, left anchor must slide to cutoff.
+  const tLive = BASE + 5 * MIN;
+  const afterLive = store.appendLive(l1, { state: "51.0" }, tLive);
+  assert.ok(afterLive);
+  assert.equal(afterLive.startMs, tLive - 24 * H);
+  assert.deepEqual(afterLive.points, [
+    { t: tLive - 24 * H, v: 50 },
+    { t: BASE, v: 50 },
+    { t: tLive, v: 51 },
+  ]);
+  const livePaths = U.sparklineBuildPaths(afterLive.points, afterLive.startMs, afterLive.endMs, 56, 16);
+  assert.ok(livePaths.line.startsWith("M1.5 "), "live path must start at left edge, got: " + livePaths.line);
+
+  // Incremental refresh at +15m: left anchor must still be preserved at tInc - 24h.
+  const tInc = BASE + 15 * MIN;
+  const plan2 = store.planFetch([l1], tInc);
+  assert.ok(plan2);
+  assert.equal(plan2.request.start_time, new Date(BASE).toISOString());
+  store.applyResponse(
+    plan2,
+    {
+      "sensor.puffer_felso_homerseklet": [
+        { s: "51.0", lu: tLive / 1000 },
+      ],
+    },
+    tInc
+  );
+  const afterInc = store.get(l1);
+  assert.equal(afterInc.startMs, tInc - 24 * H);
+  assert.equal(afterInc.points[0].t, tInc - 24 * H);
+  assert.equal(afterInc.points[0].v, 50);
+  const incPaths = U.sparklineBuildPaths(afterInc.points, afterInc.startMs, afterInc.endMs, 56, 16);
+  assert.ok(incPaths.line.startsWith("M1.5 "), "incremental path must start at left edge, got: " + incPaths.line);
 });

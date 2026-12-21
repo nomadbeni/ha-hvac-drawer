@@ -1,10 +1,10 @@
 # HVAC Drawer – gépészeti folyamatábra kártya Home Assistanthoz
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
-![Állapot: v1.7.0 (próbakiadás)](https://img.shields.io/badge/%C3%A1llapot-v1.7.0%20(pr%C3%B3bakiad%C3%A1s)-orange)
+![Állapot: v1.7.1](https://img.shields.io/badge/%C3%A1llapot-v1.7.1-brightgreen)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-> **Állapot: v1.7.0 (próbakiadás, a legutóbbi stabil: v1.6.0).** A megjelenítő kártya (rögzített `schema: 1`, szabálymotor, 91 beépített szimbólum lapos, modern 2.5D HMI és illusztrált stílusban + saját importált SVG, kattintás, 100+ elemes diff-frissítés), a riasztáskezelés (harang, riasztáslista, nyugtázás), a grafikus szerkesztő (teljes képernyős rajzfelület, beépített súgó, élő stílusváltó, egykattintásos sablon-sémák) elkészült és független MI-ellenőrzéseken átment; a Tessera kompakt séma export (`hvac-tessera-v3`, külön C++/LVGL plugin: [`tessera-hvac-drawer`](https://github.com/nomadbeni/tessera-hvac-drawer), legalább 0.4.0) **kísérleti**: egy valódi Tessera kijelzőn a rajz már megjelenik, a megjelenés finomítása folyik. Hol tart: [ROADMAP.md](ROADMAP.md).
+> **Állapot: v1.7.1.** A megjelenítő kártya (rögzített `schema: 1`, szabálymotor, 91 beépített szimbólum lapos, modern 2.5D HMI és illusztrált stílusban + saját importált SVG, kattintás, 100+ elemes diff-frissítés, trend mini-grafikon), a riasztáskezelés (harang, riasztáslista, nyugtázás), a grafikus szerkesztő (teljes képernyős rajzfelület, beépített súgó, élő stílusváltó, egykattintásos sablon-sémák) elkészült és független MI-ellenőrzéseken átment; a Tessera kompakt séma export (`hvac-tessera-v3`, külön C++/LVGL plugin: [`tessera-hvac-drawer`](https://github.com/nomadbeni/tessera-hvac-drawer), legalább 0.4.0) **kísérleti**: egy valódi Tessera kijelzőn a rajz már megjelenik, a megjelenés finomítása folyik. Hol tart: [ROADMAP.md](ROADMAP.md).
 
 Egyedi Lovelace kártya, amellyel gépészeti folyamatábrát (fűtés, hűtés, légtechnika) lehet rajzolni és élőben megjeleníteni a Home Assistantban, az épületfelügyeleti SCADA/HMI rendszerek mintájára, kisebb léptékben.
 

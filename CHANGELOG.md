@@ -2,6 +2,15 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
+## [1.7.1] – 2026-12-21
+
+### Javítva
+- **Trend mini-grafikon (`labels[].sparkline`, PR #60):** a `src/card.js` a nem létező `history/history_during_timestamp` WebSocket parancs helyett a valós Home Assistant **`history/history_during_period`** parancsot hívja, így a trend mini-grafikon élő Home Assistantban is megjelenik. A `test/browser_test.py` `callWS` mockja, a `src/sparkline.js` kommentje, a `docs/CONFIG.md` és a `docs/FEATURES.md` is frissült.
+
+### Hozzáadva
+- **Képes funkció- és beállítási útmutató (`docs/FEATURES.md`, PR #59):** teljes magyar összefoglaló minden funkcióról, a 3 szimbólumstílusról (`flat`, `illustrated`, `modern`), minden szimbólum-beállításról, mind a 91 beépített szimbólumról, a trend mini-grafikonról, a riasztáskezelésről, a grafikus szerkesztőről, a kijelzőre küldésről és a hibakódokról, új képekkel (`docs/img/`).
+- **Kötelező dokumentációs szabály (`AGENTS.md`, `docs/REVIEW.md`):** minden új funkció, új szimbólum, új/módosított konfigurációs opció vagy látható UI-változás esetén bővíteni kell a `docs/FEATURES.md` fájlt (és vizuális változásnál a képeket a `docs/img/` mappában).
+
 ## [Kiadatlan]
 
 ### Hozzáadva

@@ -1,6 +1,6 @@
 # HVAC Drawer – Teljes, képes funkció- és beállítási útmutató
 
-> **Verzió:** `v1.7.0` (`schema: 1`, 1.x kompatibilitási garanciával) · **Licenc:** MIT · **Futásidejű függőség:** nincs (100% vanília Web Components, külső hálózati kérés nélkül).
+> **Verzió:** `v1.7.1` (`schema: 1`, 1.x kompatibilitási garanciával) · **Licenc:** MIT · **Futásidejű függőség:** nincs (100% vanília Web Components, külső hálózati kérés nélkül).
 >
 > *Megjegyzés:* A kódot és a leírásokat teljes egészében MI készítette, a kiadások előtt egy másik, független MI ellenőrzi. A képeken látható minden entitásnév és adat kitalált példa.
 

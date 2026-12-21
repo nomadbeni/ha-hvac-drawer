@@ -529,7 +529,7 @@ function displayPreview(plan, look, states) {
         svg.appendChild(mark(s.align === "l" ? s.x + 7 : (s.align === "r" ? s.x + s.w - w : s.x + (s.w + lead - w) / 2) - 11, y, 7, v.state));
       }
     } else if (s.k === "M") {
-      if (v.state !== "-") svg.appendChild(mark(s.x, s.y, 12, v.state));
+      if (!plan.tinted && v.state !== "-") svg.appendChild(mark(s.x, s.y, 12, v.state));
     } else if (s.k === "P") {
       svg.appendChild(svgEl("rect", "", { x: s.x, y: s.y, width: s.w, height: 8, rx: 4, fill: c.line, stroke: c.muted }));
       if (v.text) svg.appendChild(svgEl("rect", "", { x: s.x, y: s.y, width: svgNum((s.w * Number(v.text)) / 100), height: 8, rx: 4, fill: "#0A93D2" }));

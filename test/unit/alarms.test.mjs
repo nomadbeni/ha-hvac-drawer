@@ -261,8 +261,92 @@ test("trackedEntities includes bells, symbol alarms and their conditions", () =>
   assert.deepEqual(m.get("sensor.q"), ["s1"]);
 });
 
+test("config: alarm_when with unavailable: false alone warns but keeps the condition", () => {
+  const st = states(
+    S("sensor.puffer_felso_homerseklet", "52.4"),
+    S("sensor.a", "25"),
+    S("sensor.gone", "unavailable")
+  );
+
+  // Bell: single object { unavailable: false }
+  const bellSingle = norm({
+    bells: [{ x: 1, y: 1, entities: ["sensor.puffer_felso_homerseklet"], alarm_when: { unavailable: false } }]
+  });
+  assert.deepEqual(codes(bellSingle), ["bells[0].alarm_when:alarm_always_available"]);
+  assert.deepEqual(bellSingle.config.bells[0].alarm_when, [{ unavailable: false }]);
+  assert.equal(U.alarmActive("sensor.puffer_felso_homerseklet", st, bellSingle.config.bells[0]), true);
+  assert.equal(U.alarmActive("sensor.gone", st, bellSingle.config.bells[0]), false);
+
+  // Bell: list with { entity, unavailable: false } and { attribute, unavailable: false }
+  const bellList = norm({
+    bells: [{
+      x: 1, y: 1,
+      entities: ["sensor.puffer_felso_homerseklet"],
+      alarm_when: [
+        { entity: "sensor.a", unavailable: false },
+        { attribute: "x", unavailable: false }
+      ]
+    }]
+  });
+  assert.deepEqual(codes(bellList), [
+    "bells[0].alarm_when[0]:alarm_always_available",
+    "bells[0].alarm_when[1]:alarm_always_available"
+  ]);
+  assert.deepEqual(bellList.config.bells[0].alarm_when, [
+    { entity: "sensor.a", unavailable: false },
+    { attribute: "x", unavailable: false }
+  ]);
+
+  // Symbol alarm: { unavailable: false } and { entity, unavailable: false }
+  const symAlarm = norm({
+    symbols: [{
+      type: "pump", x: 1, y: 1,
+      alarm: {
+        entity: "sensor.puffer_felso_homerseklet",
+        alarm_when: [
+          { unavailable: false },
+          { entity: "sensor.a", unavailable: false }
+        ]
+      }
+    }]
+  });
+  assert.deepEqual(codes(symAlarm), [
+    "symbols[0].alarm.alarm_when[0]:alarm_always_available",
+    "symbols[0].alarm.alarm_when[1]:alarm_always_available"
+  ]);
+  assert.deepEqual(symAlarm.config.symbols[0].alarm.alarm_when, [
+    { unavailable: false },
+    { entity: "sensor.a", unavailable: false }
+  ]);
+  assert.equal(U.alarmActive("sensor.puffer_felso_homerseklet", st, symAlarm.config.symbols[0].alarm), true);
+
+  // Non-warning cases: unavailable: true, unavailable: false paired with a comparison, and state_rules
+  const ok = norm({
+    bells: [{
+      x: 1, y: 1,
+      entities: ["sensor.a"],
+      alarm_when: [
+        { unavailable: true },
+        { unavailable: false, state: "on" },
+        { unavailable: false, state_not: "off" },
+        { unavailable: false, above: 80 },
+        { unavailable: false, below: 10 }
+      ]
+    }],
+    symbols: [{
+      type: "pump", x: 1, y: 1,
+      entity: "sensor.a",
+      state_rules: [{ when: { unavailable: false }, look: "running" }],
+      alarm: { entity: "sensor.a", alarm_when: { unavailable: false, state: "fault" } }
+    }]
+  });
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.config.bells[0].alarm_when.length, 5);
+  assert.deepEqual(ok.config.symbols[0].alarm.alarm_when, [{ unavailable: false, state: "fault" }]);
+});
+
 test("i18n: every alarm key exists in hu and en", () => {
-  const keys = Object.keys(U.I18N.en).filter((k) => k.startsWith("alarm.") || k === "err.no_entities");
-  assert.ok(keys.length >= 16);
+  const keys = Object.keys(U.I18N.en).filter((k) => k.startsWith("alarm.") || k === "err.no_entities" || k === "err.alarm_always_available");
+  assert.ok(keys.length >= 17);
   for (const k of keys) assert.ok(Object.prototype.hasOwnProperty.call(U.I18N.hu, k), k);
 });

@@ -133,6 +133,7 @@ const I18N = {
     "err.bad_color": "Érvénytelen szín, az alapérték lett használva.",
 
     "err.no_entities": "A harangnak legalább egy érvényes entitás kell (entities), az elem kimaradt.",
+    "err.alarm_always_available": "Figyelmeztetés: az alarm_when { unavailable: false } feltétel más összehasonlítás nélkül mindig riaszt, amikor az entitás elérhető (valószínűleg alarm_unavailable: true vagy unavailable: true volt a cél).",
 
     "alarm.bell": "Riasztás",
     "alarm.summary": "Riasztások",
@@ -288,6 +289,7 @@ const I18N = {
     "err.bad_color": "Invalid color, the default was used.",
 
     "err.no_entities": "A bell needs at least one valid entity (entities), the element was skipped.",
+    "err.alarm_always_available": "Warning: alarm_when { unavailable: false } without another comparison always alerts while the entity is available (did you mean alarm_unavailable: true or unavailable: true?).",
 
     "alarm.bell": "Alarm",
     "alarm.summary": "Alarms",

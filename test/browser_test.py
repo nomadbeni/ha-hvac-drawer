@@ -1022,6 +1022,24 @@ def test_editor_review_fixes(browser, base):
     check(ed_count(p, "symbols") == n + 1 and new["type"] == "pump" and new["x"] == 700 and new["y"] == 560,
           name + ": drag from the palette drops on the snapped point: %s" % new)
     check(p.page.locator("hvac-drawer-card-editor .pal-ghost").count() == 0, name + ": ghost removed after drop")
+    # issue #67: alarm_when { unavailable: false } warns in card and editor without blocking save
+    p.js("""() => { const c = JSON.parse(JSON.stringify(window.harness.config));
+        c.bells = [{ id: "b_warn", x: 60, y: 60, entities: ["sensor.puffer_felso_homerseklet"], alarm_when: { unavailable: false } }];
+        window.harness.card.setConfig(c);
+        window.harness.card.hass = window.harness.hass;
+        window.harness.editor._studio.doc.bells = c.bells;
+        window.harness.editor._studio._render(true); }""")
+    card_err = p.js("(window.harness.card.shadowRoot.querySelector('.errors') || {}).textContent || ''")
+    check("Warning:" in card_err and "bells[0].alarm_when" in card_err, name + ": card shows alarm_always_available warning: %r" % card_err)
+    check(bell(p, "b_warn").get_attribute("data-status") == "active", name + ": alarm_when { unavailable: false } still evaluates as active")
+    check("alarm_always_available" in probs(), name + ": editor studio problems includes alarm_always_available")
+    ed_probs_txt = p.js("(document.querySelector('hvac-drawer-card-editor').shadowRoot.querySelector('.probs') || {}).textContent || ''")
+    check("Warning:" in ed_probs_txt and "bells[0].alarm_when" in ed_probs_txt, name + ": editor .probs renders warning: %r" % ed_probs_txt)
+    p.clear_log()
+    p.page.locator("hvac-drawer-card-editor dialog.studio .ed-btn.primary").click()
+    check(any(e["type"] == "config-changed" for e in p.log()), name + ": warning does not block editor Done/save")
+    ed_panel_err = p.js("(document.querySelector('hvac-drawer-card-editor').shadowRoot.querySelector('.fld-err') || {}).textContent || ''")
+    check(bool(ed_panel_err), name + ": editor summary panel shows problem count for warning")
     check(not p.errors, name + ": console errors: %s" % p.errors)
     p.close()
 

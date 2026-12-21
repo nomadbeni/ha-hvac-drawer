@@ -579,6 +579,7 @@ A kártya hibás konfiguráció esetén sem omlik össze: kirajzolja az érvény
 | `bad_action` | Érvénytelen vagy nem engedélyezett művelet (alapművelet lépett életbe). | Ellenőrizd az `action` nevét, a `/`-rel kezdődő `navigation_path`-ot vagy a `http(s)` URL-t. |
 | `bad_color` | Érvénytelen vagy nem biztonságos CSS szín (alapszín lépett életbe). | Használj `#rrggbb`, `rgb(...)`, `hsl(...)`, `var(--...)` vagy szabványos CSS színnevet. |
 | `no_entities` | A harangnak nincs egyetlen érvényes entitása sem (harang kimaradt). | Adj meg legalább egy érvényes entitást a harang `entities` listájában. |
+| `alarm_always_available` | Figyelmeztetés: az `alarm_when: { unavailable: false }` feltétel más összehasonlítás nélkül mindig riaszt, amikor az entitás elérhető (a feltétel érvényben marad). | Ha az elérhetetlenségre akarsz riasztani, használj `alarm_unavailable: true` vagy `alarm_when: { unavailable: true }` beállítást; egyébként adj hozzá `state`/`above`/`below` feltételt. |
 | `bad_custom_id` | Érvénytelen vagy foglalt saját szimbólum-azonosító (`custom_symbols`). | Használj kisbetűs, számokat és `_` karaktert tartalmazó, egyedi azonosítót. |
 | `bad_svg` | A megadott saját SVG nem érvényes vagy túl nagy (> 32 KiB / > 400 elem). | Tisztítsd meg az SVG fájlt (pl. egyszerű vektoros rajz, nincs DOCTYPE/CDATA), és tartsd 32 KiB alatt. |
 | `svg_removed` | A biztonsági szűrő nem engedélyezett elemeket/attribútumokat távolított el a saját SVG-ből (pl. `<script>`, `style`, külső hivatkozás). | Tájékoztató figyelmeztetés: a megtisztított szimbólum ettől még működik; ha hiányzik egy részlet, alakítsd egyszerű SVG alakzatokra (`path`, `rect`, `circle`, `line`). |
@@ -734,7 +735,7 @@ Rules in `state_rules` are evaluated top-to-bottom (first match wins). A symbol'
 ### 7. Troubleshooting & error codes
 
 - **`Custom element doesn't exist: hvac-drawer-card`:** verify the resource URL (`/hacsfiles/ha-hvac-drawer/ha-hvac-drawer.js`, JavaScript Module), redownload in HACS if missing, and clear browser / Companion App frontend cache.
-- **Invalid config:** the card never crashes; it renders valid elements and lists errors using codes: `not_object`, `internal`, `unsupported_schema`, `bad_value`, `bad_list`, `bad_element`, `too_many`, `dup_id`, `bad_type`, `unknown_type`, `bad_coord`, `bad_points`, `bad_entity`, `bad_when`, `bad_look`, `bad_action`, `bad_color`, `no_entities`, `bad_custom_id`, `bad_svg`, `svg_removed`.
+- **Invalid config:** the card never crashes; it renders valid elements and lists errors using codes: `not_object`, `internal`, `unsupported_schema`, `bad_value`, `bad_list`, `bad_element`, `too_many`, `dup_id`, `bad_type`, `unknown_type`, `bad_coord`, `bad_points`, `bad_entity`, `bad_when`, `bad_look`, `bad_action`, `bad_color`, `no_entities`, `alarm_always_available`, `bad_custom_id`, `bad_svg`, `svg_removed`.
 - **YAML import errors:** use spaces (no tabs), stay under 512 KiB, and avoid YAML anchors, aliases, tags, or multi-document files.
 
 ### 8. Custom SVG symbols & Tessera ESP32 export

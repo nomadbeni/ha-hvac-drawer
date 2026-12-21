@@ -372,7 +372,7 @@ bells:
 ```
 
 - **Alapértelmezett riasztási feltétel** (`alarm_when` nélkül): `binary_sensor`, amelynek `device_class`-a `problem`, `safety`, `smoke`, `gas`, `moisture` vagy `heat`, és állapota `on`.
-- **`alarm_when`:** **felülírja** az alapértelmezést (nem bővíti); bármelyik feltétel (max. 20) teljesülése riaszt.
+- **`alarm_when`:** **felülírja** az alapértelmezést (nem bővíti); bármelyik feltétel (max. 20) teljesülése riaszt. Más összehasonlítás nélküli `{ unavailable: false }` feltétel esetén a kártya és a szerkesztő `alarm_always_available` figyelmeztetést mutat (a feltétel ettől még érvényben marad).
 - **`alarm_unavailable: true`:** az `unavailable` / `unknown` / hiányzó entitás is riaszt (alapból `false`).
 - **Állapotok:** nincs (halvány körvonal) · aktív (piros kitöltés + darabszám + villogás) · nyugtázott (piros + szám + pipa, villogás nélkül).
 - **Nyugtázás:** böngészőlapra érvényes (`sessionStorage`), előfordulásonként (`state` + `last_changed`). Csak a jelzést/villogást némítja el, szolgáltatást nem hív. Több azonos böngészőlapon lévő kártya szinkronizál.
@@ -497,6 +497,7 @@ A teljes, bemásolható hibrid YAML séma megtalálható a tárolóban: [example
 | `bad_action` | Érvénytelen vagy tiltott művelet (alapművelet lépett életbe). |
 | `bad_color` | Érvénytelen vagy nem biztonságos CSS szín (alapszín lépett életbe). |
 | `no_entities` | A harangnak nincs érvényes entitása (harang kimaradt). |
+| `alarm_always_available` | Figyelmeztetés: `alarm_when: { unavailable: false }` más összehasonlítás nélkül mindig riaszt, amikor az entitás elérhető (tájékoztató, a feltétel érvényben marad). |
 | `bad_custom_id` | Érvénytelen vagy foglalt `custom_symbols[].id`. |
 | `bad_svg` | A saját SVG elutasítva (üres, >32 KiB, hibás XML, tiltott elem, >400 csomópont, >12 mélység, rossz méret). |
 | `svg_removed` | A biztonsági szűrő nem engedélyezett részeket távolított el a saját SVG-ből (tájékoztató). |

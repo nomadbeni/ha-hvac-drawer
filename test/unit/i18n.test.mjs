@@ -49,6 +49,9 @@ test("every error code emitted by config.js has a translation", () => {
   for (const c of codes) {
     for (const lang of ["hu", "en"]) assert.notEqual(U.t(lang, "err." + c), "err." + c, c + " " + lang);
   }
+  assert.ok(codes.has("alarm_always_available"));
+  assert.match(U.t("hu", "err.alarm_always_available"), /Figyelmeztetés:/);
+  assert.match(U.t("en", "err.alarm_always_available"), /Warning:/);
 });
 
 test("AI notice is present", () => {

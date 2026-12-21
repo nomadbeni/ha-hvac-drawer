@@ -259,6 +259,15 @@ function cfgAlarmWhen(errors, path, raw) {
     const c = cfgWhen(errors, p, w);
     if (c === null) return;
     if (!Object.keys(c).length) return cfgErr(errors, p, "bad_when");
+    if (
+      c.unavailable === false &&
+      c.state === undefined &&
+      c.state_not === undefined &&
+      c.above === undefined &&
+      c.below === undefined
+    ) {
+      cfgErr(errors, p, "alarm_always_available");
+    }
     out.push(c);
   });
   return out;

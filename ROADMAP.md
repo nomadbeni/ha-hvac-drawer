@@ -137,7 +137,7 @@ Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont, formátum: `docs/TES
 
 ## Tervezett (terv: `docs/plans/2026-12-21-trend-es-fmt3.md`)
 
-- [ ] Félbehagyott ágak rendezése mindhárom tárolóban (törlés csak tulajdonosi jóváhagyással)
+- [x] Félbehagyott ágak rendezése mindhárom tárolóban (tulajdonosi jóváhagyással, 2026-12-21; részletek a WORKLOG-ban)
 - [ ] Trend mini-grafikon felirat mellett, HA előzményekből (`labels[].sparkline`)
 - [ ] Közös formátum 3 (#42): elemnév a megerősítésben, trendjel, riasztáslista — előbb szerződés-javaslat és tulajdonosi jóváhagyás
 

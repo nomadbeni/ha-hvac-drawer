@@ -1093,3 +1093,11 @@ Az utóellenőrzés (`docs/reviews/kiadatlan-2026-12-21-pr44-45.md`, PR #46) né
 **Döntésre vár:**
 - Ágak és munkafák törlése (terv A. rész): a tulajdonos jóváhagyása kell, előtte a commitolatlan sparkline+ack munka helyi WIP-commitba kerül.
 - A C. rész szerződés-javaslatát (`hvac-display` 3) a tulajdonosnak jóvá kell hagynia, mielőtt kód készül.
+
+## 2026-12-21 – Claude (Anthropic) – terv-trend-es-fmt3 – Az ágak rendezése (terv A. rész)
+**Állapot:** kész, a tulajdonos jóváhagyásával
+
+- **Megőrizve:** a trend mini-grafikon és a közös nyugtázás commitolatlan munkája helyi WIP-commitban, a `wip-sparkline-ack-2026-12-15` ágon (csak helyben, nincs feltöltve; a B. rész kiindulópontja). A próbaplugin a Tessera-plugin tárolójában a `proba-kepes-hatter-2026-12-19` címkén.
+- **Eldobva:** a német fordítás és a több oldal commitolatlan munkája (a tulajdonos elvetette mindkettőt).
+- **Törölve:** a beolvasztott és a lecserélt helyi és távoli ágak mindhárom tárolóban, a kártya `feat-roadmap-bundle`, `sub-*` és `subagent-*` ága, a Tessera-plugin `fix/issue-3-kodszabalyok` és `proba-kepes-hatter` távoli ága, valamint a beolvasztott ágak munkafái. A távoli tárolókban most csak a `main` és a nyitott PR-ek ágai vannak.
+- **Nem nyúltam hozzá:** a tulajdonos kijelzős próbakörnyezetének munkafái (a kártya `m5-kijelzo-hasonlosag`, a Tessera-plugin `kepes-szin` és `proba-kepes-hatter`, az integráció `allapot-szin` ága, és két leválasztott munkafa). Ezek az ágak helyben megmaradtak, mert munkafa használja őket. Ha a próbakörnyezet már nem kell, a munkafákkal együtt törölhetők.

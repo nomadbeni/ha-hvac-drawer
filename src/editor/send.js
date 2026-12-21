@@ -465,9 +465,10 @@ class EdSendPanel {
         delete copy.names;
         return copy;
       });
-      const sendTaps = sendFmt >= DISPLAY_FMT ? plan.taps : plan.taps.map((t) => {
+      const sendTaps = sendFmt >= DISPLAY_FMT ? plan.taps : plan.taps.filter((t) => t.kind !== "select").map((t) => {
         const copy = Object.assign({}, t);
         delete copy.name;
+        delete copy.kind;
         return copy;
       });
       const tint = pics.mask ? { colors: { dark: pics.dark.colors, light: pics.light.colors }, tint_dark: pics.dark.tint.base64, tint_light: pics.light.tint.base64, tint_mask: pics.mask.base64 } : {};

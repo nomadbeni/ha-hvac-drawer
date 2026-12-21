@@ -2319,7 +2319,7 @@ function sparkTimeMs(entry) {
 }
 
 // Extracts sorted { t, v } points clamped/anchored to [startMs, endMs] from
-// a Home Assistant history/history_during_timestamp list for one entity.
+// a Home Assistant history/history_during_period list for one entity.
 function sparklineExtract(historyList, startMs, endMs, attribute) {
   if (!Array.isArray(historyList) || !Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
     return [];
@@ -15575,7 +15575,7 @@ class HvacDrawerCard extends HTMLElement {
     try {
       Promise.resolve(
         hass.callWS({
-          type: "history/history_during_timestamp",
+          type: "history/history_during_period",
           start_time: new Date(now - maxHours * 3600000).toISOString(),
           end_time: new Date(now).toISOString(),
           entity_ids: uniqueEntities,

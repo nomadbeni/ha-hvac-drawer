@@ -1118,3 +1118,14 @@ Az utóellenőrzés (`docs/reviews/kiadatlan-2026-12-21-pr44-45.md`, PR #46) né
 - Független MI-ellenőrzés (`docs/REVIEW.md`), PR a `main`-be és tulajdonosi jóváhagyás.
 - Valós Home Assistant példányban kipróbálás (`history/history_during_timestamp` valódi recorder adattal).
 - C. rész (közös formátum 3, #42): az 1. lépés (`m8-fmt3-szerzodes` dokumentum-PR mindhárom tárolóban) külön következik; a 2–4. lépéshez a tulajdonos jóváhagyása kell.
+
+## 2026-12-21 – Gemini (Google) – fix-sparkline-ws-command – Trend mini-grafikon WS parancsnév javítása
+**Állapot:** befejezve (PR a `main`-be, független ellenőrzésre vár)
+
+**Elkészült:**
+- Valós Home Assistant próbán derült ki, hogy a `src/card.js` a nem létező `history/history_during_timestamp` WebSocket parancsot hívta a helyes `history/history_during_period` helyett, és a `.catch(() => {})` csendben elnyelte az `unknown_command` hibát.
+- Javítva: `src/card.js`, `src/sparkline.js` (komment), `test/browser_test.py` (`callWS` mock), `docs/CONFIG.md`; `dist/ha-hvac-drawer.js` újraépítve.
+
+**Nyitva maradt:**
+- PR ellenőrzése és beolvasztása, majd próba valós Home Assistanton.
+- A nyitott `docs-reszletes-utmutato` PR-ben (#59) lévő `docs/FEATURES.md`-ben is érdemes `history/history_during_period`-ra javítani a nevet.

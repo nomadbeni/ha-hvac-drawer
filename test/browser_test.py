@@ -2284,7 +2284,7 @@ def test_sparkline(browser, base):
                 states: st,
                 callWS: (msg) => {
                     wsCalls++;
-                    if (msg.type === 'history/history_during_timestamp') {
+                    if (msg.type === 'history/history_during_period') {
                         return Promise.resolve({
                             'sensor.puffer_felso_homerseklet': [
                                 { s: '50.0', lu: nowSec - 20 * 3600 },

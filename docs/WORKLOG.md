@@ -1047,3 +1047,27 @@ Az ellenőrzés a nyitott PR-eket blokkoló hiba nélkül, megjegyzésekkel elfo
 
 - `docs/DISPLAY.md`: a Tessera-plugin `javitas-16` ágának (0.6.2) két új pontja bájtra azonosan átvéve (türelmi idő a „nincs kép” válasznál, sarokjelvény a régi vagy hiányzó képnél). Enélkül az integráció `tools/check_contract.py` ellenőrzése elbukna, amint a plugin ága beolvad. A kártya kódja nem változott.
 - **Ellenőrzés:** a nyitott PR-eket (#44, #45, integráció #4, plugin #19, #20) egy külső MI átnézte (blokkoló hiba nélkül, a tulajdonos beillesztette a munkamenetbe; jelentés a `docs/reviews/`-ba nem készült). A tulajdonos 2026-12-21-én mind az öt PR beolvasztását jóváhagyta, új kiadás nélkül (kiadás az új funkciók után).
+
+## 2026-12-21 – Claude (Anthropic) – fix-41-kuldes-ablak-ux – Küldés ablak használhatósága (#41)
+**Állapot:** elkezdve
+
+- Feladat: a #41 hibajegy három pontja a „Küldés a kijelzőre” panelen: méret-gyorsgombok, értékdoboz-szélesség előrejelzése, változás-összefoglaló újraküldés előtt. A `hvac-display` 2 szerződés és az integráció nem változik.
+- Állapot a kezdéskor: a kijelzőre küldés PR-jei (#39, #43) 2026-12-21-én beolvasztva a `main`-be, de béta maradt (stabil kiadás nincs, a stabil kártya v1.6.0). Párhuzamosan egy másik ügynök a #40-en dolgozik (`src/display/compile.js`, `slot_limit`); ezért ez az ág a `compile.js`-hez nem nyúl.
+
+## 2026-12-21 – Claude (Anthropic) – fix-41-kuldes-ablak-ux – Küldés ablak használhatósága (#41), zárás
+**Állapot:** kész, független ellenőrzésre vár (PR a `main`-be)
+
+**Elkészült (`src/editor/send.js`, új: `src/display/forecast.js`, `test/unit/forecast.test.mjs`):**
+- **Méret-gyorsgombok:** 1228 × 685 (üres, teljes oldalas csempe 1280 × 800-as kijelzőn; alapérték, a súgóban kiemelve), 480 × 480, 800 × 480, 1280 × 800. A régi „Méret” lenyíló és az „Egyéni…” elem helyett gombcsoport (`role="group"`, `aria-pressed`); a szélesség és a magasság mezője mindig látszik.
+- **Értékdoboz-előrejelzés:** `displayValueFit()` / `displayValueWarnings()`; figyelmeztetés `value_shrink` (csak kisebb betűvel fér el) és `value_over` (a legkisebb betűvel is kilóg). Feltevés (kódkommentben és a panel magyarázó sorában): a Tessera a Roboto betűvel rajzol (kicsi és közepes: normál, nagy: medium), a szerződés méreteiben (14/18/24 px); a táblázat a Roboto szélességeit kb. 3–10%-kal felfelé kerekíti. Mintaszövegek: a mostani érték és a legrosszabb eset, ugyanúgy, mint a `dspReserve` (előjel °-nál, legalább két számjegy, a felsorolt opciók, 12 bájtra vágva). Állapotszabálynál a jel helye (18 px) levonva. A figyelmeztetés az állapotok változását követi (a stúdió `setHass` értesíti a panelt, 1 s-os összevonással); a küldést nem akadályozza.
+- **Változás-összefoglaló:** ha a `slug` már szerepel a `hvac_drawer/info` listájában, a panel a régi rajz fő képentitásának `d` attribútumából (`docs/DISPLAY.md` 5.) kiolvassa a méretet és a rekordokat, és fajtánként összeveti a mostani tervvel (`displayReadD`, `displayDiff`): pl. „+2 érték, −1 kapcsoló (érinthető terület)”, méret- és névváltozás; azonos darabszámnál azt is, hogy az elemek helye változott-e (a `d` szövegének egyezése). Ha a képentitás vagy a `d` nem olvasható, csak a méret és a név (az `info` válaszából) kerül összevetésre, és ezt a panel kiírja.
+
+**Ellenőrzés:** `tools/build.py`, `tools/check.py` rendben; `tools/test.py`: 180 egységteszt (ebből 7 új), 937 böngészős ellenőrzés (ebből 40 új, `test_send_dialog_ux`: gyorsgombok, kiemelt súgó, figyelmeztetés állapotváltozás után, a küldés nem tiltott, összefoglaló fajtánként és méretváltozással, új `slug`-nál nincs, hiányzó képentitásnál a korlát kiírva; 1366 px világos/hu és 390 px sötét/en), 0 hiba.
+
+**Korlátok, tudnivaló:**
+- Az értékszélesség becslés: a valódi betűméret táblánként eltér (a Tessera betűi a kijelző sűrűségével skálázódnak; a `jc8012p4a1`-en épp 14/18/24 px), a végső mérést és a kisebb betűre váltást a plugin végzi. A mintarajzon (tanműhely) a szokásos méreteknél nincs figyelmeztetés (egységteszt őrzi), mert az elrendezés a böngészőben mért szélesség +4% +2 px-et hagy; a figyelmeztetés akkor jön, ha az érték azóta szélesebb lett, vagy a böngésző betűje keskenyebb a kijelzőénél.
+- Az összefoglaló nem tudja megmondani, **melyik** entitás, szabály, felirat vagy rajzelem változott, mert az integráció csak a `d`, `v`, `s` attribútumokat teszi közzé (entitásazonosítót nem). Valódi kijelzőn és Home Assistanton nem próbáltam.
+
+**Döntésre vár (tulajdonos):** kell-e részletesebb (entitásszintű) eltérés újraküldés előtt? Ehhez az integrációnak a tárolt `slots` listát (vagy egy lenyomatát) is ki kellene adnia, pl. a `hvac_drawer/info` válaszában rajzonként; ez mindhárom tárolót érintő szerződésbővítés lenne, ezért nem csináltam meg.
+
+**Döntés (tulajdonos, 2026-12-21):** entitásszintű összefoglaló nem kell; a darabszám-, méret- és névösszefoglaló elég, a szerződés nem bővül.

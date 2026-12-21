@@ -25,7 +25,9 @@ function edSendName(v) {
   return out.trim();
 }
 
-const SEND_PRESETS = [[1228, 685]];
+// Quick sizes. The first one is the inner size of an empty full page tile on a
+// 1280 × 800 Tessera screen (the default); the others are common screen sizes.
+const SEND_PRESETS = [[1228, 685], [480, 480], [800, 480], [1280, 800]];
 
 // Decimal sign of the user's number format.
 function edSendDecimal(hass) {
@@ -108,7 +110,6 @@ class EdSendPanel {
     this.cfg = normalizeConfig(studio.doc || {}).config;
     this.name = edSendName(this.cfg.title || "") || "HVAC";
     this.size = SEND_PRESETS[0].slice();
-    this.custom = false;
     this.check = null;
     this.pics = null;
     this.plan = null;
@@ -139,16 +140,29 @@ class EdSendPanel {
     this.nameEl = nameF.querySelector("input");
     this.nameEl.addEventListener("input", () => this._setName(this.nameEl.value));
     row.appendChild(nameF);
-    const opts = SEND_PRESETS.map((p) => [p.join("x"), p.join(" × ") + " px"]).concat([["custom", this.t("size_custom")]]);
-    const sizeF = edSelectField(this.t("size"), SEND_PRESETS[0].join("x"), opts, (v) => {
-      this.custom = v === "custom";
-      this.customEl.hidden = !this.custom;
-      if (!this.custom) this._setSize(v.split("x").map(Number));
-    }, "send.size", this.t("size_hint"));
+    const sizeF = edNode("div", "fld send-size");
+    const sizeLabel = edNode("span", "", this.t("size"));
+    sizeLabel.id = "ed-send-size-label";
+    sizeF.appendChild(sizeLabel);
+    const group = edNode("div", "send-presets");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-labelledby", sizeLabel.id);
+    group.setAttribute("aria-describedby", "ed-send-size-help");
+    this.presetEls = SEND_PRESETS.map((p, i) => {
+      const b = edNode("button", "ed-btn send-preset" + (i === 0 ? " tile" : ""), p.join(" × ") + (i === 0 ? " · " + this.t("preset_tile") : ""));
+      b.type = "button";
+      b.setAttribute("data-size", p.join("x"));
+      b.addEventListener("click", () => this._setSize(p.slice()));
+      group.appendChild(b);
+      return b;
+    });
+    sizeF.appendChild(group);
+    const help = edNode("div", "fld-help", this.t("size_hint") + " ");
+    help.id = "ed-send-size-help";
+    help.appendChild(edNode("strong", "", this.t("size_tile", { w: SEND_PRESETS[0][0], h: SEND_PRESETS[0][1] })));
+    sizeF.appendChild(help);
     row.appendChild(sizeF);
-    this.sizeSel = sizeF.querySelector("select");
     this.customEl = edNode("div", "pair");
-    this.customEl.hidden = true;
     const num = (i, key) => {
       const f = edTextField(this.t(key), this.size[i], (v) => {
         const n = toNumber(v);
@@ -174,6 +188,9 @@ class EdSendPanel {
     el.appendChild(row);
     this.slugEl = edNode("div", "ed-muted send-slug");
     el.appendChild(this.slugEl);
+    this.diffEl = edNode("div", "send-diff");
+    this.diffEl.hidden = true;
+    el.appendChild(this.diffEl);
     const btns = edNode("div", "row");
     const mk = (label, fn, cls) => {
       const b = edNode("button", "ed-btn" + (cls ? " " + cls : ""), label);
@@ -199,7 +216,29 @@ class EdSendPanel {
     this.prevEl = edNode("div", "send-prev");
     el.appendChild(this.prevEl);
     el.appendChild(edNode("div", "ed-muted", this.t("preview_note")));
+    this._markPresets();
     this._setName(this.name);
+  }
+
+  // The quick size that matches the fields, if any, shows as pressed.
+  _markPresets() {
+    for (const b of this.presetEls) {
+      const on = b.getAttribute("data-size") === this.size.join("x");
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.classList.toggle("on", on);
+    }
+  }
+
+  // States changed: the value forecast and the difference follow them, the pictures stay.
+  statesChanged() {
+    if (this.closed || this.statesTimer) return;
+    this.statesTimer = setTimeout(() => {
+      this.statesTimer = null;
+      if (this.closed || !this.plan || !this.pics) return;
+      this.warnEl.textContent = "";
+      this._showWarnings();
+      this._sync();
+    }, 1000);
   }
 
   start() {
@@ -211,6 +250,7 @@ class EdSendPanel {
 
   stop() {
     clearTimeout(this.typing);
+    clearTimeout(this.statesTimer);
     this.turn++;
     this.closed = true;
   }
@@ -232,6 +272,7 @@ class EdSendPanel {
     // Leaving the field commits the same size again: no redraw, or the click on "Send" is lost.
     if (size[0] === this.size[0] && size[1] === this.size[1]) return field === undefined || (size[field] >= DISPLAY_LIMITS.min && size[field] <= DISPLAY_LIMITS.max);
     this.size = size;
+    this._markPresets();
     const bad = size.map((n) => !(n >= DISPLAY_LIMITS.min && n <= DISPLAY_LIMITS.max));
     this.sizeOk = !bad[0] && !bad[1];
     this.numEls.forEach((n, i) => {
@@ -275,6 +316,31 @@ class EdSendPanel {
     this.retryBtn.hidden = !(this.check && !this.check.ok);
     const old = this._known().find((x) => x.slug === this.slug);
     this.slugEl.textContent = this.t("slug", { slug: this.slug }) + " " + (old ? this.t("overwrite", { name: String(old.name || old.slug).slice(0, 60) }) : this.check && this.check.ok ? this.t("new") : "");
+    this._showDiff(old);
+  }
+
+  // Short summary of what changes against the drawing sent earlier under the same slug.
+  _showDiff(old) {
+    const el = this.diffEl;
+    el.textContent = "";
+    el.hidden = !(old && this.plan);
+    if (el.hidden) return;
+    const states = (this.s.hass && this.s.hass.states) || {};
+    const ent = typeof old.entity_id === "string" ? ruleState(states, old.entity_id) : undefined;
+    const diff = displayDiff(old, ent && ent.attributes, this.plan, this.name);
+    const signed = (n) => (n > 0 ? "+" : "\u2212") + Math.abs(n);
+    const parts = (diff.counts || []).map((c) => this.t("diff_" + c.k, { n: signed(c.n) }));
+    if (diff.size) parts.push(this.t("diff_size", { from: diff.size[0].join(" × "), to: diff.size[1].join(" × ") }));
+    if (diff.name) parts.push(this.t("diff_name", { from: diff.name[0], to: diff.name[1] }));
+    let text;
+    if (parts.length) text = this.t("diff", { list: parts.join(", ") });
+    else if (diff.layout === "same") text = this.t("diff_same");
+    else if (diff.layout === "moved") text = this.t("diff_moved");
+    else text = this.t("diff_none");
+    const line = edNode("div", "", text);
+    line.setAttribute("data-layout", diff.layout || "unknown");
+    el.appendChild(line);
+    el.appendChild(edNode("div", "ed-muted", this.t(diff.counts ? "diff_note" : "diff_unknown")));
   }
 
   async _check() {
@@ -359,6 +425,8 @@ class EdSendPanel {
       if (ids.length) list.push({ code: "faint_" + look, count: ids.length, ids });
     }
     if (this.pics.open.length) list.push({ code: "pipe_open", count: this.pics.open.length, ids: this.pics.open });
+    const values = displayValueWarnings(this.plan, (this.s.hass && this.s.hass.states) || {});
+    list.push(...values);
     this.warnEl.appendChild(edNode("div", "send-sum", this.t("summary", { slots: this.plan.slots.length, taps: this.plan.taps.length, bytes: this.plan.bytes, max: DISPLAY_MAX_BYTES })));
     if (!list.length) {
       this.warnEl.appendChild(edNode("div", "ed-muted", this.t("no_warnings")));
@@ -373,6 +441,7 @@ class EdSendPanel {
       ul.appendChild(li);
     }
     this.warnEl.appendChild(ul);
+    if (values.length) this.warnEl.appendChild(edNode("div", "ed-muted send-value-note", this.t("value_note")));
   }
 
   async _send() {

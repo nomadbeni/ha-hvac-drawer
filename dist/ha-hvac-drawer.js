@@ -607,8 +607,26 @@ Object.assign(I18N.hu, {
   "ed.send.png_big": "A kép nagyobb 1 MB-nál. Válassz kisebb méretet.",
   "ed.send.name": "Név",
   "ed.send.size": "Méret",
-  "ed.send.size_custom": "Egyéni…",
-  "ed.send.size_hint": "A Tessera csempe belső mérete. Az üres csempe kiírja.",
+  "ed.send.size_hint": "A Tessera-csempe belső mérete: az üres csempe kiírja, ezt add meg, vagy válassz egy gyakori méretet. 1280 × 800-as kijelzőn a teljes oldalas csempe belseje:",
+  "ed.send.size_tile": "{w} × {h} képpont",
+  "ed.send.preset_tile": "üres csempe, 1280 × 800",
+  "ed.send.diff": "Változás az elküldötthöz képest: {list}.",
+  "ed.send.diff_V": "{n} érték",
+  "ed.send.diff_M": "{n} állapotjel",
+  "ed.send.diff_P": "{n} szelepállás-sáv",
+  "ed.send.diff_F": "{n} áramlásnyíl",
+  "ed.send.diff_A": "{n} harang",
+  "ed.send.diff_T": "{n} kapcsoló (érinthető terület)",
+  "ed.send.diff_size": "méret {from} → {to}",
+  "ed.send.diff_name": "név „{from}” → „{to}”",
+  "ed.send.diff_same": "Az élő elemek száma és helye nem változott.",
+  "ed.send.diff_moved": "Az élő elemek száma ugyanannyi, de a helyük változott.",
+  "ed.send.diff_none": "A méret és a név nem változott.",
+  "ed.send.diff_note": "Hogy melyik entitás, szabály vagy rajzelem változott, az integráció nem mutatja meg, ezért ez itt nem látszik.",
+  "ed.send.diff_unknown": "Az előző rajz élő elemeit nem lehetett kiolvasni (a képentitás vagy a `d` attribútuma nem érhető el), ezért csak a méret és a név hasonlítható össze.",
+  "ed.send.w_value_over": "{count} érték a kijelzőn várhatóan a legkisebb betűvel sem fér a dobozába, és kilóg belőle (pl. „{text}”: kb. {need} képpont, hely: {room}).",
+  "ed.send.w_value_shrink": "{count} érték a kijelzőn várhatóan csak kisebb betűvel fér a dobozába (pl. „{text}”: {px} képpontos betűvel).",
+  "ed.send.value_note": "Az értékek szélessége becslés: a kijelző betűkészletével (Roboto, 14, 18 és 24 képpont) és a legrosszabb esettel (előjel és számjegyek, a mostani állapot alapján) számol, inkább bővebben. A végső szélességet a kijelző méri. Segíthet: nagyobb képméret, kevesebb tizedesjegy, rövidebb mértékegység vagy kevesebb elem a rajzon. Nem akadályozza a küldést.",
   "ed.send.width": "Szélesség (px)",
   "ed.send.height": "Magasság (px)",
   "ed.send.slug": "Azonosító: {slug}.",
@@ -970,8 +988,26 @@ Object.assign(I18N.en, {
   "ed.send.png_big": "The picture is larger than 1 MB. Choose a smaller size.",
   "ed.send.name": "Name",
   "ed.send.size": "Size",
-  "ed.send.size_custom": "Custom…",
-  "ed.send.size_hint": "Inner size of the Tessera tile. The empty tile shows it.",
+  "ed.send.size_hint": "Inner size of the Tessera tile: the empty tile shows it; enter that, or pick a common size. On a 1280 × 800 screen the inside of a full page tile is:",
+  "ed.send.size_tile": "{w} × {h} pixels",
+  "ed.send.preset_tile": "empty tile, 1280 × 800",
+  "ed.send.diff": "Changes against the drawing sent earlier: {list}.",
+  "ed.send.diff_V": "{n} value(s)",
+  "ed.send.diff_M": "{n} state mark(s)",
+  "ed.send.diff_P": "{n} valve position bar(s)",
+  "ed.send.diff_F": "{n} flow arrow(s)",
+  "ed.send.diff_A": "{n} bell(s)",
+  "ed.send.diff_T": "{n} switch(es) (tap areas)",
+  "ed.send.diff_size": "size {from} → {to}",
+  "ed.send.diff_name": "name “{from}” → “{to}”",
+  "ed.send.diff_same": "The number and the places of the live elements did not change.",
+  "ed.send.diff_moved": "The number of live elements is the same, but their places changed.",
+  "ed.send.diff_none": "The size and the name did not change.",
+  "ed.send.diff_note": "Which entity, rule or drawing element changed is not shown by the integration, so it cannot be seen here.",
+  "ed.send.diff_unknown": "The live elements of the earlier drawing could not be read (its image entity or its `d` attribute is not available), so only the size and the name are compared.",
+  "ed.send.w_value_over": "{count} value(s) will probably not fit their box on the display even in the smallest text size and run over it (e.g. “{text}”: about {need} pixels, room: {room}).",
+  "ed.send.w_value_shrink": "{count} value(s) will probably fit their box on the display only in a smaller text size (e.g. “{text}” in {px} pixel text).",
+  "ed.send.value_note": "The width of the values is an estimate: it uses the display's font (Roboto, 14, 18 and 24 pixels) and a worst case (sign and digits, based on the current state), erring on the wide side. The display measures the final width. What may help: a larger picture, fewer decimals, a shorter unit or fewer elements in the drawing. Sending is not blocked.",
   "ed.send.width": "Width (px)",
   "ed.send.height": "Height (px)",
   "ed.send.slug": "Identifier: {slug}.",
@@ -9620,6 +9656,166 @@ function* dspLayout(groups, forms, env) {
   return { groups: built, over: best.fails.map((i) => built[i]), cost: best.cost, cut, forms };
 }
 
+// ---- src/display/forecast.js ----
+// Display export, part 3 (pure): checks shown in the "Send to display" panel before
+// sending. (1) Will a value fit its box on the display? (2) What changes against the
+// drawing sent earlier under the same slug? Nothing here talks to Home Assistant.
+// Contract: docs/DISPLAY.md (it is only read, never changed here).
+
+// ---- value width on the display ----
+
+// Estimated advance widths in em of the display's text font, by character class.
+// Assumption: Tessera draws the values with Roboto (regular for the small and the
+// medium size, medium weight for the large one), in the contract's sizes (14, 18,
+// 24 px, DISPLAY_FONT). The table rounds Roboto's advances up by roughly 3-10 %, so the
+// estimate errs on the wide side; kerning is ignored. The real font, its size on a
+// given screen and the final measurement are the plugin's: it steps a value that is
+// too wide down to a smaller size, and one that fits in none runs over its box.
+const DISPLAY_EM = { digit: 0.58, narrow: 0.27, space: 0.26, slim: 0.36, minus: 0.3, degree: 0.39, wide: 0.92, upper: 0.7, lower: 0.56, other: 0.62 };
+// The large size uses the medium weight, which is a little wider.
+const DISPLAY_EM_BOLD = [1, 1, 1.02];
+
+function displayCharEm(ch) {
+  if (/[0-9]/.test(ch)) return DISPLAY_EM.digit;
+  if (ch === " " || ch === "\u00a0" || ch === "\u202f") return DISPLAY_EM.space;
+  if (/[.,:;'|!iIjl]/.test(ch)) return DISPLAY_EM.narrow;
+  if (ch === "-" || ch === "\u2212") return DISPLAY_EM.minus;
+  if (/[()\[\]/frt]/.test(ch)) return DISPLAY_EM.slim;
+  if (ch === "°") return DISPLAY_EM.degree;
+  if (/[mwMW%@]/.test(ch)) return DISPLAY_EM.wide;
+  if (/[A-Z]/.test(ch)) return DISPLAY_EM.upper;
+  if (/[a-z]/.test(ch)) return DISPLAY_EM.lower;
+  return DISPLAY_EM.other;
+}
+
+// Estimated width in pixels of a text in one of the three display sizes (0, 1, 2).
+function displayTextWidth(text, size) {
+  const s = size === 1 || size === 2 ? size : 0;
+  let em = 0;
+  for (const ch of String(text)) em += displayCharEm(ch);
+  return Math.ceil(em * DISPLAY_FONT[s] * DISPLAY_EM_BOLD[s]);
+}
+
+// Texts a value slot may show: today's one and a reasonable worst case of the same
+// kind (sign and at least two digits for numbers, every listed option for texts).
+// The same cases as the room the layout keeps free (dspReserve), as sent (12 bytes).
+function displayValueSamples(slot, states, decimal) {
+  const obj = ruleState(states, slot.entity);
+  const out = [];
+  if (isUnavailable(obj)) {
+    const p = slot.precision === undefined ? 1 : slot.precision;
+    const unit = typeof slot.suffix === "string" ? slot.suffix : (obj && obj.attributes && obj.attributes.unit_of_measurement) || "°C";
+    out.push("-88" + (p ? decimal + "8".repeat(p) : "") + (unit ? " " + unit : ""));
+  } else {
+    const text = displayText(slot, obj, decimal);
+    out.push(text);
+    const num = /^(-?)(\d+)(.*)$/.exec(text);
+    if (num) out.push((num[1] || (/°/.test(num[3]) ? "-" : "")) + "8".repeat(Math.max(2, num[2].length)) + num[3].replace(/\d/g, "8"));
+    else {
+      const options = !slot.attribute && obj.attributes && Array.isArray(obj.attributes.options) ? obj.attributes.options : [];
+      for (const o of options.slice(0, 50)) out.push(String(o));
+    }
+  }
+  return out.map(displayWireText);
+}
+
+// How a value slot fits on the display: { fit: "ok" | "shrink" | "over", text, need,
+// room, size }. "shrink": the plugin will show it in the smaller `size`; "over": it does
+// not fit even in the smallest one and runs over its box by `need - room` pixels.
+// The worst of the samples counts; a slot with state rules keeps room for its mark.
+function displayValueFit(slot, states, decimal) {
+  const room = (toNumber(slot.w) || 0) - (slot.rules ? DISPLAY_LEAD : 0);
+  const top = slot.size === 1 || slot.size === 2 ? slot.size : 0;
+  let worst = null;
+  for (const text of displayValueSamples(slot, states, decimal === "," ? "," : ".")) {
+    let size = top;
+    while (size > 0 && displayTextWidth(text, size) > room) size--;
+    const need = displayTextWidth(text, size);
+    const fit = need > room ? "over" : size < top ? "shrink" : "ok";
+    const rank = (r) => (r.fit === "over" ? 2e6 + r.need - r.room : r.fit === "shrink" ? 1e6 - r.size * 1e3 + r.need : r.need);
+    const r = { fit, text, need, room, size };
+    if (!worst || rank(r) > rank(worst)) worst = r;
+  }
+  return worst || { fit: "ok", text: "", need: 0, room, size: top };
+}
+
+// Warnings for the panel, in the shape of the compile warnings: `value_over` and
+// `value_shrink`, each with the ids of the elements and the first case as an example.
+function displayValueWarnings(plan, states) {
+  const groups = { over: [], shrink: [] };
+  plan.slots.forEach((slot, i) => {
+    if (slot.k !== "V") return;
+    const r = displayValueFit(slot, states, plan.decimal);
+    if (r.fit !== "ok") groups[r.fit].push(Object.assign({ id: plan.slotIds ? plan.slotIds[i] : "-" }, r));
+  });
+  const out = [];
+  for (const fit of ["over", "shrink"]) {
+    const list = groups[fit];
+    if (!list.length) continue;
+    const ex = list[0];
+    out.push({ code: "value_" + fit, count: list.length, ids: list.map((x) => x.id).slice(0, 20), text: ex.text, need: ex.need, room: Math.max(0, ex.room), px: DISPLAY_FONT[ex.size] });
+  }
+  return out;
+}
+
+// ---- difference to the drawing sent earlier ----
+
+const DISPLAY_KINDS = ["V", "M", "P", "F", "A", "T"];
+// Length of each record of `d`: the letter and its fields.
+const DISPLAY_RECORD = { V: 9, M: 5, P: 7, F: 6, A: 5, T: 10 };
+
+function displayBase36(s) {
+  return /^[0-9a-z]{2}$/.test(s) ? parseInt(s, 36) : NaN;
+}
+
+// Reads the `d` attribute of a published drawing (a list of pieces, docs/DISPLAY.md 5):
+// { width, height, counts: {V, M, P, F, A, T}, d } or null when it is not readable.
+function displayReadD(d) {
+  const text = Array.isArray(d) && d.every((x) => typeof x === "string") ? d.join("") : typeof d === "string" ? d : null;
+  if (!text || text.length > 20000 || text[0] !== "1") return null;
+  const width = displayBase36(text.slice(1, 3));
+  const height = displayBase36(text.slice(3, 5));
+  if (!(width > 0) || !(height > 0)) return null;
+  const counts = { V: 0, M: 0, P: 0, F: 0, A: 0, T: 0 };
+  let i = 5;
+  while (i < text.length) {
+    const k = text[i];
+    if (!Object.prototype.hasOwnProperty.call(DISPLAY_RECORD, k) || i + DISPLAY_RECORD[k] > text.length) return null;
+    counts[k]++;
+    i += DISPLAY_RECORD[k];
+  }
+  return { width, height, counts, d: text };
+}
+
+// Counts of a compiled plan, in the same shape.
+function displayPlanCounts(plan) {
+  const counts = { V: 0, M: 0, P: 0, F: 0, A: 0, T: plan.taps.length };
+  for (const s of plan.slots) if (Object.prototype.hasOwnProperty.call(counts, s.k)) counts[s.k]++;
+  return counts;
+}
+
+// What changes when `plan` replaces the drawing `old` (an entry of hvac_drawer/info) whose
+// main image entity has the attributes `attrs`. Only what the integration shows can be
+// compared: the size, the name, the number of elements per kind and their places. Which
+// entity, rule or picture changed is not visible from outside.
+// { name: [from, to] | null, size: [[w, h], [w, h]] | null, counts: [{k, n}] | null,
+//   layout: "same" | "moved" | null }; null fields: no change or nothing to compare.
+function displayDiff(old, attrs, plan, name) {
+  const o = old && typeof old === "object" ? old : {};
+  const read = displayReadD(attrs && typeof attrs === "object" ? attrs.d : null);
+  const ow = read ? read.width : toNumber(o.width);
+  const oh = read ? read.height : toNumber(o.height);
+  const out = { name: null, size: null, counts: null, layout: null };
+  const oldName = typeof o.name === "string" ? o.name : "";
+  if (oldName && name && oldName !== name) out.name = [oldName.slice(0, 60), String(name).slice(0, 60)];
+  if (ow !== null && oh !== null && (ow !== plan.width || oh !== plan.height)) out.size = [[ow, oh], [plan.width, plan.height]];
+  if (!read) return out;
+  const now = displayPlanCounts(plan);
+  out.counts = DISPLAY_KINDS.map((k) => ({ k, n: now[k] - read.counts[k] })).filter((c) => c.n);
+  out.layout = displayPackD(plan.width, plan.height, plan.slots, plan.taps).join("") === read.d ? "same" : "moved";
+  return out;
+}
+
 // ---- src/render/styles.js ----
 // Card stylesheet. Colours come from Home Assistant theme variables with fallbacks.
 // Animations live only inside a no-preference media query and only without .no-anim.
@@ -11409,6 +11605,13 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 .io-ts-old { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--warning-color, #c76b00); }
 .send .send-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 12px; align-items: start; }
 .send .pair[hidden], .send button[hidden] { display: none; }
+.send-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0; }
+.send-preset[aria-pressed="true"] { background: var(--primary-color, #03a9f4); border-color: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
+.send-preset[aria-pressed="true"]::before { content: "✓ "; }
+.send-preset.tile { font-weight: 700; }
+.send-size strong { white-space: nowrap; }
+.send-diff { padding: 6px 10px; border-radius: 6px; border: 1px dashed var(--divider-color, #d0d0d0); font-size: 14px; overflow-wrap: anywhere; }
+.send-diff[hidden] { display: none; }
 .send-info { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--divider-color, #d0d0d0); font-size: 14px; overflow-wrap: anywhere; }
 .send-info.err { border-color: var(--error-color, #db4437); border-left-width: 5px; }
 .send-info.ok { border-color: var(--success-color, #2e7d32); border-left-width: 5px; }
@@ -12108,7 +12311,9 @@ function edSendName(v) {
   return out.trim();
 }
 
-const SEND_PRESETS = [[1228, 685]];
+// Quick sizes. The first one is the inner size of an empty full page tile on a
+// 1280 × 800 Tessera screen (the default); the others are common screen sizes.
+const SEND_PRESETS = [[1228, 685], [480, 480], [800, 480], [1280, 800]];
 
 // Decimal sign of the user's number format.
 function edSendDecimal(hass) {
@@ -12191,7 +12396,6 @@ class EdSendPanel {
     this.cfg = normalizeConfig(studio.doc || {}).config;
     this.name = edSendName(this.cfg.title || "") || "HVAC";
     this.size = SEND_PRESETS[0].slice();
-    this.custom = false;
     this.check = null;
     this.pics = null;
     this.plan = null;
@@ -12222,16 +12426,29 @@ class EdSendPanel {
     this.nameEl = nameF.querySelector("input");
     this.nameEl.addEventListener("input", () => this._setName(this.nameEl.value));
     row.appendChild(nameF);
-    const opts = SEND_PRESETS.map((p) => [p.join("x"), p.join(" × ") + " px"]).concat([["custom", this.t("size_custom")]]);
-    const sizeF = edSelectField(this.t("size"), SEND_PRESETS[0].join("x"), opts, (v) => {
-      this.custom = v === "custom";
-      this.customEl.hidden = !this.custom;
-      if (!this.custom) this._setSize(v.split("x").map(Number));
-    }, "send.size", this.t("size_hint"));
+    const sizeF = edNode("div", "fld send-size");
+    const sizeLabel = edNode("span", "", this.t("size"));
+    sizeLabel.id = "ed-send-size-label";
+    sizeF.appendChild(sizeLabel);
+    const group = edNode("div", "send-presets");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-labelledby", sizeLabel.id);
+    group.setAttribute("aria-describedby", "ed-send-size-help");
+    this.presetEls = SEND_PRESETS.map((p, i) => {
+      const b = edNode("button", "ed-btn send-preset" + (i === 0 ? " tile" : ""), p.join(" × ") + (i === 0 ? " · " + this.t("preset_tile") : ""));
+      b.type = "button";
+      b.setAttribute("data-size", p.join("x"));
+      b.addEventListener("click", () => this._setSize(p.slice()));
+      group.appendChild(b);
+      return b;
+    });
+    sizeF.appendChild(group);
+    const help = edNode("div", "fld-help", this.t("size_hint") + " ");
+    help.id = "ed-send-size-help";
+    help.appendChild(edNode("strong", "", this.t("size_tile", { w: SEND_PRESETS[0][0], h: SEND_PRESETS[0][1] })));
+    sizeF.appendChild(help);
     row.appendChild(sizeF);
-    this.sizeSel = sizeF.querySelector("select");
     this.customEl = edNode("div", "pair");
-    this.customEl.hidden = true;
     const num = (i, key) => {
       const f = edTextField(this.t(key), this.size[i], (v) => {
         const n = toNumber(v);
@@ -12257,6 +12474,9 @@ class EdSendPanel {
     el.appendChild(row);
     this.slugEl = edNode("div", "ed-muted send-slug");
     el.appendChild(this.slugEl);
+    this.diffEl = edNode("div", "send-diff");
+    this.diffEl.hidden = true;
+    el.appendChild(this.diffEl);
     const btns = edNode("div", "row");
     const mk = (label, fn, cls) => {
       const b = edNode("button", "ed-btn" + (cls ? " " + cls : ""), label);
@@ -12282,7 +12502,29 @@ class EdSendPanel {
     this.prevEl = edNode("div", "send-prev");
     el.appendChild(this.prevEl);
     el.appendChild(edNode("div", "ed-muted", this.t("preview_note")));
+    this._markPresets();
     this._setName(this.name);
+  }
+
+  // The quick size that matches the fields, if any, shows as pressed.
+  _markPresets() {
+    for (const b of this.presetEls) {
+      const on = b.getAttribute("data-size") === this.size.join("x");
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.classList.toggle("on", on);
+    }
+  }
+
+  // States changed: the value forecast and the difference follow them, the pictures stay.
+  statesChanged() {
+    if (this.closed || this.statesTimer) return;
+    this.statesTimer = setTimeout(() => {
+      this.statesTimer = null;
+      if (this.closed || !this.plan || !this.pics) return;
+      this.warnEl.textContent = "";
+      this._showWarnings();
+      this._sync();
+    }, 1000);
   }
 
   start() {
@@ -12294,6 +12536,7 @@ class EdSendPanel {
 
   stop() {
     clearTimeout(this.typing);
+    clearTimeout(this.statesTimer);
     this.turn++;
     this.closed = true;
   }
@@ -12315,6 +12558,7 @@ class EdSendPanel {
     // Leaving the field commits the same size again: no redraw, or the click on "Send" is lost.
     if (size[0] === this.size[0] && size[1] === this.size[1]) return field === undefined || (size[field] >= DISPLAY_LIMITS.min && size[field] <= DISPLAY_LIMITS.max);
     this.size = size;
+    this._markPresets();
     const bad = size.map((n) => !(n >= DISPLAY_LIMITS.min && n <= DISPLAY_LIMITS.max));
     this.sizeOk = !bad[0] && !bad[1];
     this.numEls.forEach((n, i) => {
@@ -12358,6 +12602,31 @@ class EdSendPanel {
     this.retryBtn.hidden = !(this.check && !this.check.ok);
     const old = this._known().find((x) => x.slug === this.slug);
     this.slugEl.textContent = this.t("slug", { slug: this.slug }) + " " + (old ? this.t("overwrite", { name: String(old.name || old.slug).slice(0, 60) }) : this.check && this.check.ok ? this.t("new") : "");
+    this._showDiff(old);
+  }
+
+  // Short summary of what changes against the drawing sent earlier under the same slug.
+  _showDiff(old) {
+    const el = this.diffEl;
+    el.textContent = "";
+    el.hidden = !(old && this.plan);
+    if (el.hidden) return;
+    const states = (this.s.hass && this.s.hass.states) || {};
+    const ent = typeof old.entity_id === "string" ? ruleState(states, old.entity_id) : undefined;
+    const diff = displayDiff(old, ent && ent.attributes, this.plan, this.name);
+    const signed = (n) => (n > 0 ? "+" : "\u2212") + Math.abs(n);
+    const parts = (diff.counts || []).map((c) => this.t("diff_" + c.k, { n: signed(c.n) }));
+    if (diff.size) parts.push(this.t("diff_size", { from: diff.size[0].join(" × "), to: diff.size[1].join(" × ") }));
+    if (diff.name) parts.push(this.t("diff_name", { from: diff.name[0], to: diff.name[1] }));
+    let text;
+    if (parts.length) text = this.t("diff", { list: parts.join(", ") });
+    else if (diff.layout === "same") text = this.t("diff_same");
+    else if (diff.layout === "moved") text = this.t("diff_moved");
+    else text = this.t("diff_none");
+    const line = edNode("div", "", text);
+    line.setAttribute("data-layout", diff.layout || "unknown");
+    el.appendChild(line);
+    el.appendChild(edNode("div", "ed-muted", this.t(diff.counts ? "diff_note" : "diff_unknown")));
   }
 
   async _check() {
@@ -12442,6 +12711,8 @@ class EdSendPanel {
       if (ids.length) list.push({ code: "faint_" + look, count: ids.length, ids });
     }
     if (this.pics.open.length) list.push({ code: "pipe_open", count: this.pics.open.length, ids: this.pics.open });
+    const values = displayValueWarnings(this.plan, (this.s.hass && this.s.hass.states) || {});
+    list.push(...values);
     this.warnEl.appendChild(edNode("div", "send-sum", this.t("summary", { slots: this.plan.slots.length, taps: this.plan.taps.length, bytes: this.plan.bytes, max: DISPLAY_MAX_BYTES })));
     if (!list.length) {
       this.warnEl.appendChild(edNode("div", "ed-muted", this.t("no_warnings")));
@@ -12456,6 +12727,7 @@ class EdSendPanel {
       ul.appendChild(li);
     }
     this.warnEl.appendChild(ul);
+    if (values.length) this.warnEl.appendChild(edNode("div", "ed-muted send-value-note", this.t("value_note")));
   }
 
   async _send() {
@@ -12729,6 +13001,7 @@ class EdStudio {
     const old = this.hass;
     this.hass = hass;
     if (!this.shell || !old || !hass || old.states === hass.states) return;
+    if (this.sendPanel) this.sendPanel.statesChanged();
     // Live looks only: redraw the scene when an entity the drawing uses changed
     // (the card's own list: entities, manual, rule and alarm_when entities, ...).
     if (!this.cfg) return;

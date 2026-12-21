@@ -1697,7 +1697,10 @@ WS_MOCK = """(mode) => {
     if (mode.startsWith('pub_')) return fail(mode.slice(4), 'slots[3].w <img src=x>');
     return Promise.resolve({ entity_id: 'image.' + m.slug, rev: '1a2b3c4d', bytes: 640, max_bytes: 2400 });
   };
-  H.hass = Object.assign({}, H.hass, { user: { id: 'user-1', name: 'Tester', is_admin: mode !== 'not_admin' } }, mode === 'no_callws' ? {} : { callWS });
+  // The image entity of the drawing sent earlier ("known"): one value and one tap area, 1228 x 685.
+  const image = { state: '2026-12-20T10:00:00+00:00', attributes: { fmt: 2, rev: '00000000', n: 1, d: ['1y4j1V0a0a1o2lT00001c1c0'] } };
+  const states = mode === 'known' ? Object.assign({}, H.hass.states, { 'image.tanmuhely_futes': image }) : H.hass.states;
+  H.hass = Object.assign({}, H.hass, { states, user: { id: 'user-1', name: 'Tester', is_admin: mode !== 'not_admin' } }, mode === 'no_callws' ? {} : { callWS });
   H.editor.hass = H.hass;
 }"""
 SEND = "hvac-drawer-card-editor .send"
@@ -1843,7 +1846,6 @@ def test_send_to_display(browser, base):
     nm.fill("Másik <kör>")
     send_code(p, "ready")
     check("masik_kor" in panel.locator(".send-slug").text_content() and "Új" in panel.locator(".send-slug").text_content(), tag + ": new identifier")
-    panel.locator('select[data-f="send.size"]').select_option("custom")
     wi, hi = panel.locator('input[data-f="send.width"]'), panel.locator('input[data-f="send.height"]')
     wi.fill("1400")
     wi.dispatch_event("change")
@@ -2104,6 +2106,75 @@ def test_send_large(browser, base):
         p.close()
 
 
+def test_send_dialog_ux(browser, base):
+    """Issue #41: quick sizes, value width forecast, difference to the drawing sent earlier."""
+    name = "send dialog ux"
+    print(name)
+    for width, theme, lang in [(1366, "light", "hu"), (390, "dark", "en")]:
+        tag = "%s (%dpx %s %s)" % (name, width, theme, lang)
+        p = send_open(browser, base, "known", width, theme, lang)
+        send_code(p, "ready")
+        panel = p.page.locator(SEND)
+        presets = panel.locator(".send-preset")
+        check(presets.count() == 4, tag + ": four quick sizes")
+        check([presets.nth(i).get_attribute("data-size") for i in range(4)] == ["1228x685", "480x480", "800x480", "1280x800"], tag + ": quick sizes in order")
+        check(presets.nth(0).get_attribute("aria-pressed") == "true" and presets.nth(2).get_attribute("aria-pressed") == "false", tag + ": default size marked")
+        check("1228 × 685" in panel.locator(".send-size strong").text_content(), tag + ": empty tile size highlighted in the help")
+        check(panel.locator(".send-presets").get_attribute("role") == "group", tag + ": quick sizes are a group")
+        box = panel.bounding_box()
+        check(box["width"] <= width and panel.evaluate("el => el.scrollWidth <= el.clientWidth"), tag + ": no horizontal overflow")
+        # Difference: the earlier drawing had 1 value and 1 tap area at the same size.
+        diff = panel.locator(".send-diff")
+        check(diff.is_visible(), tag + ": difference shown for an existing slug")
+        words = ("érték", "kapcsoló", "Változás") if lang == "hu" else ("value", "switch", "Changes")
+        txt = diff.text_content()
+        check(all(w in txt for w in words) and "+1" in txt and "+12" in txt, tag + ": counts per kind: %r" % txt)
+        check(("méret" if lang == "hu" else "size ") not in txt, tag + ": no size change yet")
+        # A quick size fills the fields and redraws.
+        presets.nth(2).click()
+        p.page.wait_for_function("() => { const q = %s.sendPanel; return q.pics && q.pics.dark.width === 800 && q.pics.dark.height === 480; }" % STUDIO)
+        send_code(p, "ready")
+        check(panel.locator('input[data-f="send.width"]').input_value() == "800" and panel.locator('input[data-f="send.height"]').input_value() == "480", tag + ": quick size fills the fields")
+        check(presets.nth(2).get_attribute("aria-pressed") == "true" and presets.nth(0).get_attribute("aria-pressed") == "false", tag + ": pressed quick size follows")
+        check("1228 × 685 → 800 × 480" in diff.text_content(), tag + ": size change in the difference: %r" % diff.text_content())
+        # Typing another size: no quick size pressed.
+        wi = panel.locator('input[data-f="send.width"]')
+        wi.fill("801")
+        wi.dispatch_event("change")
+        p.page.wait_for_function("() => { const q = %s.sendPanel; return q.pics && q.pics.dark.width === 801; }" % STUDIO)
+        check(panel.locator('.send-preset[aria-pressed="true"]').count() == 0, tag + ": custom size presses none")
+        presets.nth(0).click()
+        p.page.wait_for_function("() => { const q = %s.sendPanel; return q.pics && q.pics.dark.width === 1228; }" % STUDIO)
+        send_code(p, "ready")
+        check(panel.locator('.send-warns li[data-code^="value_"]').count() == 0, tag + ": no value warning for the sample drawing")
+        # A much wider value than at layout time: a warning, sending is not blocked.
+        p.js("""() => { const H = window.harness; const states = Object.assign({}, H.hass.states, { 'sensor.tarolo_homerseklet': { state: '-12345.6', attributes: { unit_of_measurement: '°C' } } });
+          H.hass = Object.assign({}, H.hass, { states }); H.editor.hass = H.hass; }""")
+        p.page.wait_for_selector(SEND + ' .send-warns li[data-code^="value_"]')
+        li = panel.locator('.send-warns li[data-code^="value_"]').first
+        check(("-12345,6 °C" if lang == "hu" else "-12345.6 °C") in li.text_content() and "sensor.tarolo_homerseklet" in li.text_content(), tag + ": value warning names the value: %r" % li.text_content())
+        check(panel.locator(".send-value-note").count() == 1 and "Roboto" in panel.locator(".send-value-note").text_content(), tag + ": the estimate is explained")
+        check(panel.locator(".send-go").is_enabled(), tag + ": warning does not block sending")
+        # A new name (new slug): nothing to compare.
+        nm = panel.locator('input[data-f="send.name"]')
+        nm.fill("Masik rajz")
+        send_code(p, "ready")
+        check(not diff.is_visible(), tag + ": no difference for a new slug")
+        check(not p.errors, tag + ": console errors: %s" % p.errors)
+        p.close()
+
+    # The earlier drawing's image entity is missing: only the size and the name.
+    tag = name + " (no attributes)"
+    p = send_open(browser, base, "known")
+    p.js("() => { const H = window.harness; const states = Object.assign({}, H.hass.states); delete states['image.tanmuhely_futes']; H.hass = Object.assign({}, H.hass, { states }); H.editor.hass = H.hass; }")
+    send_code(p, "ready")
+    p.page.wait_for_selector(SEND + " .send-diff [data-layout=unknown]")
+    diff = p.page.locator(SEND + " .send-diff")
+    check(diff.is_visible() and diff.locator("[data-layout=unknown]").count() == 1 and "csak a méret" in diff.text_content(), tag + ": limitation told: %r" % diff.text_content())
+    check(not p.errors, tag + ": console errors: %s" % p.errors)
+    p.close()
+
+
 def test_send_panel_state(browser, base):
     name = "send panel state"
     print(name)
@@ -2185,6 +2256,7 @@ def main():
             test_send_to_display(browser, base)
             test_send_pictures(browser)
             test_send_panel_state(browser, base)
+            test_send_dialog_ux(browser, base)
             test_send_large(browser, base)
             test_performance_stress(browser, base)
             test_accessibility(browser, base)

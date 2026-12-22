@@ -1882,17 +1882,58 @@ def test_send_to_display(browser, base):
         check(panel.count() == 0, tag + ": Escape closes the panel")
         p.close()
 
-    # An fmt 3 integration from before #57 (no tap_kinds): number tap areas stay out, with a warning (#57, K-1).
+    # Helper matching docs/DISPLAY.md §5 `d` encoding, used to simulate a previously published entity.
+    def pack_d(msg):
+        def nn(v):
+            chars = "0123456789abcdefghijklmnopqrstuvwxyz"
+            v = int(round(v))
+            return chars[v // 36] + chars[v % 36]
+        is_v3 = msg["fmt"] >= 3
+        d = ("2" if is_v3 else "1") + nn(msg["width"]) + nn(msg["height"])
+        for s in msg["slots"]:
+            d += s["k"] + nn(s["x"]) + nn(s["y"])
+            if s["k"] == "V":
+                d += nn(s["w"]) + str(s["size"]) + s["align"] + (("1" if s.get("trend") else "0") if is_v3 else "")
+            elif s["k"] == "P":
+                d += nn(s["w"])
+            elif s["k"] == "F":
+                d += s["dir"]
+        for t in msg["taps"]:
+            flag = "3" if t.get("kind") == "number" else "2" if t.get("kind") == "select" else "1" if t.get("confirm") else "0"
+            d += "T" + nn(t["x"]) + nn(t["y"]) + nn(t["w"]) + nn(t["h"]) + flag
+        return [d[i:i + 48] for i in range(0, len(d), 48)]
+
+    # An fmt 3 integration from before #57 (no tap_kinds): number tap areas stay out, with a warning (#57, K-1; #74).
     tag = name + " (integration without tap_kinds)"
     p = send_open(browser, base, "no_kinds")
     send_code(p, "ready")
     panel = p.page.locator(SEND)
     warn = panel.locator('.send-warns li[data-code="tap_kind_left"]')
     check(warn.count() == 1 and warn.text_content().startswith("3 "), tag + ": warning names the 3 left out tap areas")
+    check("2 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": summary counts only the 2 kept taps: %r" % panel.locator(".send-sum").text_content())
     panel.locator(".send-go").click()
     panel.locator(".send-entity").wait_for()
     m = p.js("window.__ws.find((q) => q.type === 'hvac_drawer/publish')")
     check(m["fmt"] == 3 and len(m["taps"]) == 2 and not [t for t in m["taps"] if t.get("kind") == "number"], tag + ": only the 2 toggle areas are sent: %s" % [t.get("kind") for t in m["taps"]])
+    # Re-sending the same drawing to this integration must report no tap diff and layout=same (#74).
+    p.js("""([d]) => {
+      const H = window.harness;
+      const oldCallWS = H.hass.callWS;
+      const known = [{ slug: 'tanmuhely_futes', name: 'Tanműhely fűtés', entity_id: 'image.tanmuhely_futes', width: 1228, height: 685, rev: '1a2b3c4d' }];
+      const img = { state: '2026-12-22T10:00:00+00:00', attributes: { fmt: 3, rev: '1a2b3c4d', d } };
+      H.hass = Object.assign({}, H.hass, {
+        states: Object.assign({}, H.hass.states, { 'image.tanmuhely_futes': img }),
+        callWS: (msg) => msg.type === 'hvac_drawer/info'
+          ? Promise.resolve({ version: '0.3.0', fmt: 3, max_slots: 120, schematics: known })
+          : oldCallWS(msg),
+      });
+      H.editor.hass = H.hass;
+    }""", [pack_d(m)])
+    p.page.keyboard.press("Escape")
+    p.page.locator('hvac-drawer-card-editor button[data-act="send"]').click()
+    send_code(p, "ready")
+    p.page.wait_for_selector(SEND + " .send-diff [data-layout=same]")
+    check("nem változott" in panel.locator(".send-diff").text_content(), tag + ": re-send diff shows no change: %r" % panel.locator(".send-diff").text_content())
     check(not p.errors, tag + ": console errors: %s" % p.errors)
     p.close()
     tag = name + " (integration with tap_kinds)"
@@ -1901,13 +1942,14 @@ def test_send_to_display(browser, base):
     check(p.page.locator(SEND + ' .send-warns li[data-code="tap_kind_left"]').count() == 0, tag + ": no tap kind warning")
     p.close()
 
-    # An older fmt 2 integration (no tap_kinds): sends fmt 2, filters out number taps, strips kind/name (#57, K-7).
+    # An older fmt 2 integration (no tap_kinds): sends fmt 2, filters out number taps, strips kind/name (#57, K-7; #74).
     tag = name + " (old fmt 2 integration)"
     p = send_open(browser, base, "old_fmt2")
     send_code(p, "ready")
     panel = p.page.locator(SEND)
     warn = panel.locator('.send-warns li[data-code="tap_kind_left"]')
     check(warn.count() == 1 and warn.text_content().startswith("3 "), tag + ": warning names the 3 left out tap areas")
+    check("2 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": summary counts only the 2 kept taps: %r" % panel.locator(".send-sum").text_content())
     panel.locator(".send-go").click()
     panel.locator(".send-entity").wait_for()
     m = p.js("window.__ws.find((q) => q.type === 'hvac_drawer/publish')")
@@ -1917,6 +1959,25 @@ def test_send_to_display(browser, base):
         and all("kind" not in t and "name" not in t for t in m["taps"]),
         tag + ": sends fmt 2 with only toggle taps and no kind/name: %s" % m["taps"],
     )
+    # Re-sending the same drawing to this fmt 2 integration must also report layout=same (#74).
+    p.js("""([d]) => {
+      const H = window.harness;
+      const oldCallWS = H.hass.callWS;
+      const known = [{ slug: 'tanmuhely_futes', name: 'Tanműhely fűtés', entity_id: 'image.tanmuhely_futes', width: 1228, height: 685, rev: '1a2b3c4d' }];
+      const img = { state: '2026-12-22T10:00:00+00:00', attributes: { fmt: 2, rev: '1a2b3c4d', d } };
+      H.hass = Object.assign({}, H.hass, {
+        states: Object.assign({}, H.hass.states, { 'image.tanmuhely_futes': img }),
+        callWS: (msg) => msg.type === 'hvac_drawer/info'
+          ? Promise.resolve({ version: '0.2.0', fmt: 2, max_slots: 120, schematics: known })
+          : oldCallWS(msg),
+      });
+      H.editor.hass = H.hass;
+    }""", [pack_d(m)])
+    p.page.keyboard.press("Escape")
+    p.page.locator('hvac-drawer-card-editor button[data-act="send"]').click()
+    send_code(p, "ready")
+    p.page.wait_for_selector(SEND + " .send-diff [data-layout=same]")
+    check("nem változott" in panel.locator(".send-diff").text_content(), tag + ": re-send diff shows no change: %r" % panel.locator(".send-diff").text_content())
     check(not p.errors, tag + ": console errors: %s" % p.errors)
     p.close()
 

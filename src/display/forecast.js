@@ -110,18 +110,21 @@ function displayValueWarnings(plan, states) {
 // ---- difference to the drawing sent earlier ----
 
 const DISPLAY_KINDS = ["V", "M", "P", "F", "A", "T"];
-// Length of each record of `d`: the letter and its fields.
+// Length of each record of `d`: the letter and its fields (v1: fmt 1/2, v2: fmt 3 with V trend flag).
 const DISPLAY_RECORD = { V: 9, M: 5, P: 7, F: 6, A: 5, T: 10 };
+const DISPLAY_RECORD_V2 = { V: 10, M: 5, P: 7, F: 6, A: 5, T: 10 };
 
 function displayBase36(s) {
   return /^[0-9a-z]{2}$/.test(s) ? parseInt(s, 36) : NaN;
 }
 
 // Reads the `d` attribute of a published drawing (a list of pieces, docs/DISPLAY.md 5):
-// { width, height, counts: {V, M, P, F, A, T}, d } or null when it is not readable.
+// { ver, width, height, counts: {V, M, P, F, A, T}, d } or null when it is not readable.
 function displayReadD(d) {
   const text = Array.isArray(d) && d.every((x) => typeof x === "string") ? d.join("") : typeof d === "string" ? d : null;
-  if (!text || text.length > 20000 || text[0] !== "1") return null;
+  if (!text || text.length > 20000 || (text[0] !== "1" && text[0] !== "2")) return null;
+  const ver = text[0] === "2" ? 2 : 1;
+  const rec = ver === 2 ? DISPLAY_RECORD_V2 : DISPLAY_RECORD;
   const width = displayBase36(text.slice(1, 3));
   const height = displayBase36(text.slice(3, 5));
   if (!(width > 0) || !(height > 0)) return null;
@@ -129,11 +132,12 @@ function displayReadD(d) {
   let i = 5;
   while (i < text.length) {
     const k = text[i];
-    if (!Object.prototype.hasOwnProperty.call(DISPLAY_RECORD, k) || i + DISPLAY_RECORD[k] > text.length) return null;
+    if (!Object.prototype.hasOwnProperty.call(rec, k) || i + rec[k] > text.length) return null;
+    if (ver === 2 && k === "V" && text[i + 9] !== "0" && text[i + 9] !== "1") return null;
     counts[k]++;
-    i += DISPLAY_RECORD[k];
+    i += rec[k];
   }
-  return { width, height, counts, d: text };
+  return { ver, width, height, counts, d: text };
 }
 
 // Counts of a compiled plan, in the same shape.
@@ -161,6 +165,6 @@ function displayDiff(old, attrs, plan, name) {
   if (!read) return out;
   const now = displayPlanCounts(plan);
   out.counts = DISPLAY_KINDS.map((k) => ({ k, n: now[k] - read.counts[k] })).filter((c) => c.n);
-  out.layout = displayPackD(plan.width, plan.height, plan.slots, plan.taps).join("") === read.d ? "same" : "moved";
+  out.layout = displayPackD(plan.width, plan.height, plan.slots, plan.taps, read.ver >= 2 ? DISPLAY_FMT : DISPLAY_FMT_TINTED).join("") === read.d ? "same" : "moved";
   return out;
 }

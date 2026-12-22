@@ -14,6 +14,8 @@ const DISPLAY_LOOK_CHARS = {
   cooling: "c", defrost: "d", idle: "i", off: "0", open: "o", closed: "z",
 };
 
+const DISPLAY_TAP_KINDS = ["toggle", "select", "number"];
+
 // Tap area kinds the integration accepts (docs/DISPLAY.md, hvac_drawer/info `tap_kinds`). An integration
 // without the list predates it: fmt 3 ones know toggle and select (#52), older ones only toggle.
 function displayTapKinds(info, fmt) {

@@ -2814,6 +2814,8 @@ const DISPLAY_LOOK_CHARS = {
   cooling: "c", defrost: "d", idle: "i", off: "0", open: "o", closed: "z",
 };
 
+const DISPLAY_TAP_KINDS = ["toggle", "select", "number"];
+
 // Tap area kinds the integration accepts (docs/DISPLAY.md, hvac_drawer/info `tap_kinds`). An integration
 // without the list predates it: fmt 3 ones know toggle and select (#52), older ones only toggle.
 function displayTapKinds(info, fmt) {
@@ -9546,7 +9548,7 @@ function dspValueSlot(label, precisions) {
 const DISPLAY_WORK = { simple: 600000, near: 900000 };
 
 // cfg: normalizeConfig().config. opts: { width, height, decimal, states, precisions,
-// measure(text, px, bold), maxSlots }.
+// measure(text, px, bold), maxSlots, tapKinds }.
 function displayCompile(cfg, opts) {
   const prev = useCustomSymbols(cfg.customDefs);
   try {
@@ -9966,9 +9968,12 @@ function* dspCompile(cfg, opts) {
   warn("flow_none", flowNone);
 
   // ---- tap areas
+  const tapKinds = Array.isArray(opts.tapKinds) ? opts.tapKinds : null;
+  const tapKindOk = (kind) => !tapKinds || tapKinds.indexOf(kind) >= 0;
   const taps = [];
   const tapIds = [];
   const tapDomain = [];
+  const tapKindLeft = [];
   const otherActions = [];
   const confirmText = []; // own question or per-user exemptions: the display only knows yes/no
   const addTap = (el, box) => {
@@ -9986,6 +9991,10 @@ function* dspCompile(cfg, opts) {
         : null;
     if (autoKind) {
       if (more) otherActions.push(el.id);
+      if (!tapKindOk(autoKind)) {
+        tapKindLeft.push(el.id);
+        return;
+      }
       const entity = el.entity;
       const size = (a, b, max) => {
         const n = Math.min(max, Math.max(DISPLAY_LIMITS.tap, Math.ceil(b - a)));
@@ -10006,6 +10015,7 @@ function* dspCompile(cfg, opts) {
     if (!act || act.action !== "toggle") return;
     const entity = act.entity || el.entity;
     if (!entity || DISPLAY_TOGGLE_DOMAINS.indexOf(ruleDomain(entity)) < 0) return tapDomain.push(el.id);
+    if (!tapKindOk("toggle")) return tapKindLeft.push(el.id);
     const size = (a, b, max) => {
       const n = Math.min(max, Math.max(DISPLAY_LIMITS.tap, Math.ceil(b - a)));
       return [Math.round(clamp((a + b) / 2 - n / 2, 0, max - n)), n];
@@ -10029,6 +10039,7 @@ function* dspCompile(cfg, opts) {
   }
   for (const b of cfg.bells) addTap(b, dspAround(X(b.x), Y(b.y), 30, 30));
   warn("tap_domain", tapDomain);
+  warn("tap_kind_left", tapKindLeft);
   warn("actions_omitted", otherActions);
   warn("confirm_text", confirmText);
   const tapOver = new Set();
@@ -10482,18 +10493,21 @@ function displayValueWarnings(plan, states) {
 // ---- difference to the drawing sent earlier ----
 
 const DISPLAY_KINDS = ["V", "M", "P", "F", "A", "T"];
-// Length of each record of `d`: the letter and its fields.
+// Length of each record of `d`: the letter and its fields (v1: fmt 1/2, v2: fmt 3 with V trend flag).
 const DISPLAY_RECORD = { V: 9, M: 5, P: 7, F: 6, A: 5, T: 10 };
+const DISPLAY_RECORD_V2 = { V: 10, M: 5, P: 7, F: 6, A: 5, T: 10 };
 
 function displayBase36(s) {
   return /^[0-9a-z]{2}$/.test(s) ? parseInt(s, 36) : NaN;
 }
 
 // Reads the `d` attribute of a published drawing (a list of pieces, docs/DISPLAY.md 5):
-// { width, height, counts: {V, M, P, F, A, T}, d } or null when it is not readable.
+// { ver, width, height, counts: {V, M, P, F, A, T}, d } or null when it is not readable.
 function displayReadD(d) {
   const text = Array.isArray(d) && d.every((x) => typeof x === "string") ? d.join("") : typeof d === "string" ? d : null;
-  if (!text || text.length > 20000 || text[0] !== "1") return null;
+  if (!text || text.length > 20000 || (text[0] !== "1" && text[0] !== "2")) return null;
+  const ver = text[0] === "2" ? 2 : 1;
+  const rec = ver === 2 ? DISPLAY_RECORD_V2 : DISPLAY_RECORD;
   const width = displayBase36(text.slice(1, 3));
   const height = displayBase36(text.slice(3, 5));
   if (!(width > 0) || !(height > 0)) return null;
@@ -10501,11 +10515,12 @@ function displayReadD(d) {
   let i = 5;
   while (i < text.length) {
     const k = text[i];
-    if (!Object.prototype.hasOwnProperty.call(DISPLAY_RECORD, k) || i + DISPLAY_RECORD[k] > text.length) return null;
+    if (!Object.prototype.hasOwnProperty.call(rec, k) || i + rec[k] > text.length) return null;
+    if (ver === 2 && k === "V" && text[i + 9] !== "0" && text[i + 9] !== "1") return null;
     counts[k]++;
-    i += DISPLAY_RECORD[k];
+    i += rec[k];
   }
-  return { width, height, counts, d: text };
+  return { ver, width, height, counts, d: text };
 }
 
 // Counts of a compiled plan, in the same shape.
@@ -10533,7 +10548,7 @@ function displayDiff(old, attrs, plan, name) {
   if (!read) return out;
   const now = displayPlanCounts(plan);
   out.counts = DISPLAY_KINDS.map((k) => ({ k, n: now[k] - read.counts[k] })).filter((c) => c.n);
-  out.layout = displayPackD(plan.width, plan.height, plan.slots, plan.taps).join("") === read.d ? "same" : "moved";
+  out.layout = displayPackD(plan.width, plan.height, plan.slots, plan.taps, read.ver >= 2 ? DISPLAY_FMT : DISPLAY_FMT_TINTED).join("") === read.d ? "same" : "moved";
   return out;
 }
 
@@ -13523,19 +13538,27 @@ class EdSendPanel {
     const r = await edSendCheck(this.s.hass);
     if (this.closed) return;
     this.check = r;
-    // The first picture is drawn while the integration answers: again if it takes fewer elements.
-    if (this._maxSlots() !== this.drawnFor && this.sizeOk !== false) this._draw();
-    else if (this.plan && this.pics) {
-      // The tap kinds it accepts change the warnings, not the pictures.
-      this.warnEl.textContent = "";
-      this._showWarnings();
-    }
+    // The first picture is drawn while the integration answers: again if it takes fewer elements
+    // or a narrower set of tap kinds.
+    if ((this._maxSlots() !== this.drawnFor || this._tapKindsKey() !== this.drawnTapKinds) && this.sizeOk !== false) this._draw();
     this._sync();
   }
 
   _maxSlots() {
     const n = this.check && this.check.ok ? toNumber(this.check.info.max_slots) : null;
     return n === null ? DISPLAY_LIMITS.slots : clamp(Math.floor(n), 1, DISPLAY_LIMITS.slots);
+  }
+
+  // Tap kinds accepted by the checked integration (null when unrestricted or not yet checked).
+  _tapKinds() {
+    if (!this.check || !this.check.ok || !Array.isArray(this.check.tapKinds)) return null;
+    const kinds = this.check.oldFmt ? this.check.tapKinds.filter((k) => k === "toggle") : this.check.tapKinds;
+    return DISPLAY_TAP_KINDS.every((k) => kinds.indexOf(k) >= 0) ? null : kinds;
+  }
+
+  _tapKindsKey() {
+    const kinds = this._tapKinds();
+    return kinds ? Array.from(new Set(kinds)).sort().join(",") : "*";
   }
 
   async _draw() {
@@ -13550,13 +13573,15 @@ class EdSendPanel {
     const hass = this.s.hass;
     const wanted = () => turn === this.turn && !this.closed;
     this.drawnFor = this._maxSlots();
+    const tapKinds = this._tapKinds();
+    this.drawnTapKinds = this._tapKindsKey();
     try {
       const exportCfg = this.forceTint
         ? Object.assign({}, this.cfg, { options: Object.assign({}, this.cfg.options, { symbol_style: "flat", animations: false }) })
         : this.cfg;
       const plan = await displayCompileSliced(exportCfg, {
         width: this.size[0], height: this.size[1], decimal: edSendDecimal(hass), states: (hass && hass.states) || {},
-        precisions: edSendPrecisions(exportCfg, hass), measure: dspCanvasMeasure(), maxSlots: this.drawnFor,
+        precisions: edSendPrecisions(exportCfg, hass), measure: dspCanvasMeasure(), maxSlots: this.drawnFor, tapKinds,
       }, dspPause(wanted));
       if (!plan || !wanted()) return;
       if (!plan.ok) {
@@ -13611,8 +13636,6 @@ class EdSendPanel {
     list.push(...values);
     const hasAnim = this.cfg.options.animations !== false && this.cfg.symbols.some((s) => dspHasLook(s) && /pump|fan|compressor|burner|boiler|wheel|agitator|valve_.*motor/.test(s.type));
     if (hasAnim) list.push({ code: "anim_static", count: 1, ids: [] });
-    const kindLeft = this._tapsLeft();
-    if (kindLeft) list.push({ code: "tap_kind_left", count: kindLeft, ids: [] });
     this.warnEl.appendChild(edNode("div", "send-sum", this.t("summary", { slots: this.plan.slots.length, taps: this.plan.taps.length, bytes: this.plan.bytes, max: DISPLAY_MAX_BYTES })));
     if (!list.length) {
       this.warnEl.appendChild(edNode("div", "ed-muted", this.t("no_warnings")));
@@ -13628,16 +13651,6 @@ class EdSendPanel {
     }
     this.warnEl.appendChild(ul);
     if (values.length) this.warnEl.appendChild(edNode("div", "ed-muted send-value-note", this.t("value_note")));
-  }
-
-  // Tap areas the checked integration does not accept (by kind); they are left out of the message.
-  _tapKindOk(t) {
-    const kinds = this.check && this.check.ok && Array.isArray(this.check.tapKinds) ? this.check.tapKinds : null;
-    return !kinds || kinds.indexOf(t.kind || "toggle") >= 0;
-  }
-
-  _tapsLeft() {
-    return this.plan ? this.plan.taps.filter((t) => !this._tapKindOk(t)).length : 0;
   }
 
   async _send() {
@@ -13659,7 +13672,8 @@ class EdSendPanel {
         delete copy.names;
         return copy;
       });
-      const okTaps = plan.taps.filter((t) => this._tapKindOk(t));
+      const kinds = this._tapKinds();
+      const okTaps = kinds ? plan.taps.filter((t) => kinds.indexOf(t.kind || "toggle") >= 0) : plan.taps;
       const sendTaps = sendFmt >= DISPLAY_FMT ? okTaps : okTaps.filter((t) => !t.kind || t.kind === "toggle").map((t) => {
         const copy = Object.assign({}, t);
         delete copy.name;

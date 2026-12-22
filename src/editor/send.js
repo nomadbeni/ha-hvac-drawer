@@ -359,19 +359,27 @@ class EdSendPanel {
     const r = await edSendCheck(this.s.hass);
     if (this.closed) return;
     this.check = r;
-    // The first picture is drawn while the integration answers: again if it takes fewer elements.
-    if (this._maxSlots() !== this.drawnFor && this.sizeOk !== false) this._draw();
-    else if (this.plan && this.pics) {
-      // The tap kinds it accepts change the warnings, not the pictures.
-      this.warnEl.textContent = "";
-      this._showWarnings();
-    }
+    // The first picture is drawn while the integration answers: again if it takes fewer elements
+    // or a narrower set of tap kinds.
+    if ((this._maxSlots() !== this.drawnFor || this._tapKindsKey() !== this.drawnTapKinds) && this.sizeOk !== false) this._draw();
     this._sync();
   }
 
   _maxSlots() {
     const n = this.check && this.check.ok ? toNumber(this.check.info.max_slots) : null;
     return n === null ? DISPLAY_LIMITS.slots : clamp(Math.floor(n), 1, DISPLAY_LIMITS.slots);
+  }
+
+  // Tap kinds accepted by the checked integration (null when unrestricted or not yet checked).
+  _tapKinds() {
+    if (!this.check || !this.check.ok || !Array.isArray(this.check.tapKinds)) return null;
+    const kinds = this.check.oldFmt ? this.check.tapKinds.filter((k) => k === "toggle") : this.check.tapKinds;
+    return DISPLAY_TAP_KINDS.every((k) => kinds.indexOf(k) >= 0) ? null : kinds;
+  }
+
+  _tapKindsKey() {
+    const kinds = this._tapKinds();
+    return kinds ? Array.from(new Set(kinds)).sort().join(",") : "*";
   }
 
   async _draw() {
@@ -386,13 +394,15 @@ class EdSendPanel {
     const hass = this.s.hass;
     const wanted = () => turn === this.turn && !this.closed;
     this.drawnFor = this._maxSlots();
+    const tapKinds = this._tapKinds();
+    this.drawnTapKinds = this._tapKindsKey();
     try {
       const exportCfg = this.forceTint
         ? Object.assign({}, this.cfg, { options: Object.assign({}, this.cfg.options, { symbol_style: "flat", animations: false }) })
         : this.cfg;
       const plan = await displayCompileSliced(exportCfg, {
         width: this.size[0], height: this.size[1], decimal: edSendDecimal(hass), states: (hass && hass.states) || {},
-        precisions: edSendPrecisions(exportCfg, hass), measure: dspCanvasMeasure(), maxSlots: this.drawnFor,
+        precisions: edSendPrecisions(exportCfg, hass), measure: dspCanvasMeasure(), maxSlots: this.drawnFor, tapKinds,
       }, dspPause(wanted));
       if (!plan || !wanted()) return;
       if (!plan.ok) {
@@ -447,8 +457,6 @@ class EdSendPanel {
     list.push(...values);
     const hasAnim = this.cfg.options.animations !== false && this.cfg.symbols.some((s) => dspHasLook(s) && /pump|fan|compressor|burner|boiler|wheel|agitator|valve_.*motor/.test(s.type));
     if (hasAnim) list.push({ code: "anim_static", count: 1, ids: [] });
-    const kindLeft = this._tapsLeft();
-    if (kindLeft) list.push({ code: "tap_kind_left", count: kindLeft, ids: [] });
     this.warnEl.appendChild(edNode("div", "send-sum", this.t("summary", { slots: this.plan.slots.length, taps: this.plan.taps.length, bytes: this.plan.bytes, max: DISPLAY_MAX_BYTES })));
     if (!list.length) {
       this.warnEl.appendChild(edNode("div", "ed-muted", this.t("no_warnings")));
@@ -464,16 +472,6 @@ class EdSendPanel {
     }
     this.warnEl.appendChild(ul);
     if (values.length) this.warnEl.appendChild(edNode("div", "ed-muted send-value-note", this.t("value_note")));
-  }
-
-  // Tap areas the checked integration does not accept (by kind); they are left out of the message.
-  _tapKindOk(t) {
-    const kinds = this.check && this.check.ok && Array.isArray(this.check.tapKinds) ? this.check.tapKinds : null;
-    return !kinds || kinds.indexOf(t.kind || "toggle") >= 0;
-  }
-
-  _tapsLeft() {
-    return this.plan ? this.plan.taps.filter((t) => !this._tapKindOk(t)).length : 0;
   }
 
   async _send() {
@@ -495,7 +493,8 @@ class EdSendPanel {
         delete copy.names;
         return copy;
       });
-      const okTaps = plan.taps.filter((t) => this._tapKindOk(t));
+      const kinds = this._tapKinds();
+      const okTaps = kinds ? plan.taps.filter((t) => kinds.indexOf(t.kind || "toggle") >= 0) : plan.taps;
       const sendTaps = sendFmt >= DISPLAY_FMT ? okTaps : okTaps.filter((t) => !t.kind || t.kind === "toggle").map((t) => {
         const copy = Object.assign({}, t);
         delete copy.name;

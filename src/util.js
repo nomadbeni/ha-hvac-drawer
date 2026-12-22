@@ -60,11 +60,13 @@ function clamp(v, min, max) {
 
 // Domain-aware toggle service resolution for the internal action handler,
 // mirroring Home Assistant's frontend toggleEntity (STATES_OFF: off/closed/locked).
+// Returns null when stateObj is missing (matching HA frontend: no service call).
 function resolveToggleService(entityId, stateObj) {
   const id = typeof entityId === "string" ? entityId : "";
   const dot = id.indexOf(".");
   const domain = dot > 0 ? id.slice(0, dot) : "";
-  const state = stateObj && typeof stateObj.state === "string" ? stateObj.state : "";
+  if (!domain || !stateObj || typeof stateObj.state !== "string") return null;
+  const state = stateObj.state;
   const turnOn = state === "off" || state === "closed" || state === "locked";
   switch (domain) {
     case "lock":

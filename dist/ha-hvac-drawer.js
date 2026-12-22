@@ -74,11 +74,13 @@ function clamp(v, min, max) {
 
 // Domain-aware toggle service resolution for the internal action handler,
 // mirroring Home Assistant's frontend toggleEntity (STATES_OFF: off/closed/locked).
+// Returns null when stateObj is missing (matching HA frontend: no service call).
 function resolveToggleService(entityId, stateObj) {
   const id = typeof entityId === "string" ? entityId : "";
   const dot = id.indexOf(".");
   const domain = dot > 0 ? id.slice(0, dot) : "";
-  const state = stateObj && typeof stateObj.state === "string" ? stateObj.state : "";
+  if (!domain || !stateObj || typeof stateObj.state !== "string") return null;
+  const state = stateObj.state;
   const turnOn = state === "off" || state === "closed" || state === "locked";
   switch (domain) {
     case "lock":
@@ -12192,7 +12194,7 @@ function actRun(ctx, cfg, kind) {
       if (entity) {
         const stateObj = hass.states && Object.prototype.hasOwnProperty.call(hass.states, entity) ? hass.states[entity] : null;
         const call = resolveToggleService(entity, stateObj);
-        actCallService(hass, call.domain, call.service, { entity_id: entity }, undefined, ctx.onServiceError);
+        if (call) actCallService(hass, call.domain, call.service, { entity_id: entity }, undefined, ctx.onServiceError);
       }
       break;
     case "perform-action": {
@@ -15868,14 +15870,18 @@ class HvacDrawerCard extends HTMLElement {
     try {
       Promise.resolve(hass.callWS(plan.request)).then(
         (res) => {
-          const updates = this._sparkStore.applyResponse(plan, res, plan.now);
-          if (!updates || !this._scene) return;
-          for (const { label, entry } of updates) {
-            for (const item of this._scene.byId.get(label.id) || []) {
-              if (item.kind === "label" && item.spark) {
-                svgUpdateSparkline(item, entry.points, entry.startMs, entry.endMs, this._lang);
+          try {
+            const updates = this._sparkStore.applyResponse(plan, res, plan.now);
+            if (!updates || !this._scene) return;
+            for (const { label, entry } of updates) {
+              for (const item of this._scene.byId.get(label.id) || []) {
+                if (item.kind === "label" && item.spark) {
+                  svgUpdateSparkline(item, entry.points, entry.startMs, entry.endMs, this._lang);
+                }
               }
             }
+          } catch (e) {
+            // Render errors must not cause unhandled rejections or false WS warnings.
           }
         },
         (err) => this._onSparkError(plan, err)

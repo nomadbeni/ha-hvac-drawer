@@ -59,14 +59,14 @@ test("toNumber and clamp", () => {
 test("resolveToggleService handles domain-specific toggle services", () => {
   assert.deepEqual(U.resolveToggleService("lock.gephaz_ajto", { state: "locked" }), { domain: "lock", service: "unlock" });
   assert.deepEqual(U.resolveToggleService("lock.gephaz_ajto", { state: "unlocked" }), { domain: "lock", service: "lock" });
-  assert.deepEqual(U.resolveToggleService("lock.gephaz_ajto", null), { domain: "lock", service: "lock" });
+  assert.equal(U.resolveToggleService("lock.gephaz_ajto", null), null);
 
   assert.deepEqual(U.resolveToggleService("cover.nappali_redony", { state: "open" }), { domain: "cover", service: "close_cover" });
   assert.deepEqual(U.resolveToggleService("cover.nappali_redony", { state: "opening" }), { domain: "cover", service: "close_cover" });
   assert.deepEqual(U.resolveToggleService("cover.nappali_redony", { state: "closed" }), { domain: "cover", service: "open_cover" });
   assert.deepEqual(U.resolveToggleService("cover.nappali_redony", { state: "closing" }), { domain: "cover", service: "close_cover" });
   assert.deepEqual(U.resolveToggleService("cover.nappali_redony", { state: "unknown" }), { domain: "cover", service: "close_cover" });
-  assert.deepEqual(U.resolveToggleService("cover.nappali_redony", null), { domain: "cover", service: "close_cover" });
+  assert.equal(U.resolveToggleService("cover.nappali_redony", null), null);
 
   assert.deepEqual(U.resolveToggleService("valve.kor1_keverszelep", { state: "open" }), { domain: "valve", service: "close_valve" });
   assert.deepEqual(U.resolveToggleService("valve.kor1_keverszelep", { state: "opening" }), { domain: "valve", service: "close_valve" });
@@ -90,12 +90,13 @@ test("resolveToggleService handles domain-specific toggle services", () => {
   assert.deepEqual(U.resolveToggleService("media_player.nappali_lejatszo", { state: "paused" }), { domain: "media_player", service: "turn_off" });
 });
 
-test("resolveToggleService falls back to homeassistant.toggle for other domains and edge cases", () => {
+test("resolveToggleService falls back to homeassistant.toggle for other domains and returns null on missing state or domain", () => {
   for (const id of ["group.szivattyuk", "switch.kazan_kor1_szivattyu", "light.gephaz", "fan.szellozo", "input_boolean.teszt"]) {
     assert.deepEqual(U.resolveToggleService(id, { state: "on" }), { domain: "homeassistant", service: "toggle" });
     assert.deepEqual(U.resolveToggleService(id, { state: "off" }), { domain: "homeassistant", service: "toggle" });
+    assert.equal(U.resolveToggleService(id, null), null);
   }
-  assert.deepEqual(U.resolveToggleService("", null), { domain: "homeassistant", service: "toggle" });
-  assert.deepEqual(U.resolveToggleService(null, undefined), { domain: "homeassistant", service: "toggle" });
-  assert.deepEqual(U.resolveToggleService("nodot", { state: "off" }), { domain: "homeassistant", service: "toggle" });
+  assert.equal(U.resolveToggleService("", null), null);
+  assert.equal(U.resolveToggleService(null, undefined), null);
+  assert.equal(U.resolveToggleService("nodot", { state: "off" }), null);
 });

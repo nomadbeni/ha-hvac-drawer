@@ -319,6 +319,7 @@ def test_actions_old(browser, base):
           { id: 't_valve', type: 'valve_2way_motor', x: 260, y: 100, entity: 'valve.kor1_keverszelep', tap_action: { action: 'toggle' } },
           { id: 't_climate', type: 'thermostat', x: 360, y: 100, entity: 'climate.nappali_termosztat', tap_action: { action: 'toggle' } },
           { id: 't_switch', type: 'pump', x: 460, y: 100, entity: 'switch.kazan_kor1_szivattyu', tap_action: { action: 'toggle' } },
+          { id: 't_missing', type: 'service_switch', x: 540, y: 100, entity: 'lock.nincs_ilyen_entitas', tap_action: { action: 'toggle' } },
         ],
       };
       window.harness.card.setConfig(cfg);
@@ -351,6 +352,10 @@ def test_actions_old(browser, base):
             and calls[0]["data"].get("entity_id") == eid,
             "internal toggle %s (%s) -> %s.%s, got %s" % (eid, st, exp_dom, exp_srv, calls),
         )
+    p.clear_log()
+    sym(p, "t_missing").click()
+    missing_calls = [e["detail"] for e in p.log() if e["type"] == "callService"]
+    check(len(missing_calls) == 0, "internal toggle missing entity -> no service call, got %s" % missing_calls)
     check(not p.errors, "actions(internal domain-aware toggle): errors %s" % p.errors)
     p.close()
 

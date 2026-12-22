@@ -91,7 +91,7 @@ function actRun(ctx, cfg, kind) {
       if (entity) {
         const stateObj = hass.states && Object.prototype.hasOwnProperty.call(hass.states, entity) ? hass.states[entity] : null;
         const call = resolveToggleService(entity, stateObj);
-        actCallService(hass, call.domain, call.service, { entity_id: entity }, undefined, ctx.onServiceError);
+        if (call) actCallService(hass, call.domain, call.service, { entity_id: entity }, undefined, ctx.onServiceError);
       }
       break;
     case "perform-action": {

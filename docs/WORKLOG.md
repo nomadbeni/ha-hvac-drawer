@@ -1189,3 +1189,11 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 **Ellenőrzés:** `python3 tools/build.py --check`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (**216/216 egységteszt, 992/992 böngészős ellenőrzés, 0 hiba**).
 
 **Nyitva maradt:** független utóellenőrzés a javítási commitra, majd tulajdonosi jóváhagyás a PR #70 beolvasztásához.
+
+## 2026-12-22 – Gemini (Google) – fix-issues-61-69 – Utóellenőrzés megjegyzéseinek (U-1, U-2) javítása és PR #70 beolvasztása
+**Állapot:** befejezve (tulajdonosi jóváhagyással)
+
+**Elkészült** (`docs/reviews/kiadatlan-2026-12-21-pr70-2.md` elfogadva megjegyzésekkel; a tulajdonos kérésére az U-1 és U-2 megjegyzések javítva a beolvasztás előtt):
+- **U-1 (`src/card.js`):** a `_maybeFetchSparklines` `.then` sikeres ágának törzse saját `try/catch`-et kapott, így rajzolási kivétel nem okoz kezeletlen Promise-elutasítást és nem keveredik WS-hibával.
+- **U-2 (`src/util.js`, `src/actions.js`):** `resolveToggleService` hiányzó állapotobjektum (`null`) vagy hiányzó tartomány esetén `null`-t ad, a belső `toggle` ilyenkor nem hív szolgáltatást (egyezve a HA felület `toggleEntity` viselkedésével). Egység- és böngészős teszt bővítve.
+- `dist/ha-hvac-drawer.js` újraépítve; kiadás a tulajdonos kérésére még nem készült (előbb a #57 következik, utána egy közös kiadás).

@@ -304,14 +304,18 @@ class HvacDrawerCard extends HTMLElement {
     try {
       Promise.resolve(hass.callWS(plan.request)).then(
         (res) => {
-          const updates = this._sparkStore.applyResponse(plan, res, plan.now);
-          if (!updates || !this._scene) return;
-          for (const { label, entry } of updates) {
-            for (const item of this._scene.byId.get(label.id) || []) {
-              if (item.kind === "label" && item.spark) {
-                svgUpdateSparkline(item, entry.points, entry.startMs, entry.endMs, this._lang);
+          try {
+            const updates = this._sparkStore.applyResponse(plan, res, plan.now);
+            if (!updates || !this._scene) return;
+            for (const { label, entry } of updates) {
+              for (const item of this._scene.byId.get(label.id) || []) {
+                if (item.kind === "label" && item.spark) {
+                  svgUpdateSparkline(item, entry.points, entry.startMs, entry.endMs, this._lang);
+                }
               }
             }
+          } catch (e) {
+            // Render errors must not cause unhandled rejections or false WS warnings.
           }
         },
         (err) => this._onSparkError(plan, err)

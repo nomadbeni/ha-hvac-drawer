@@ -244,7 +244,6 @@ class EdSendPanel {
     this.statesTimer = setTimeout(() => {
       this.statesTimer = null;
       if (this.closed || !this.plan || !this.pics) return;
-      this.warnEl.textContent = "";
       this._showWarnings();
       this._sync();
     }, 1000);
@@ -362,6 +361,7 @@ class EdSendPanel {
     // The first picture is drawn while the integration answers: again if it takes fewer elements
     // or a narrower set of tap kinds.
     if ((this._maxSlots() !== this.drawnFor || this._tapKindsKey() !== this.drawnTapKinds) && this.sizeOk !== false) this._draw();
+    else if (this.plan && this.pics) this._showWarnings();
     this._sync();
   }
 
@@ -447,7 +447,10 @@ class EdSendPanel {
   }
 
   _showWarnings() {
-    const list = this.plan.warnings.slice();
+    this.warnEl.textContent = "";
+    const list = [];
+    if (this.check && this.check.ok && this.check.oldFmt) list.push({ code: "old_integration", count: 1, ids: [] });
+    list.push(...this.plan.warnings);
     for (const look of ["dark", "light"]) {
       const ids = this.pics[look].faint;
       if (ids.length) list.push({ code: "faint_" + look, count: ids.length, ids });
@@ -566,6 +569,7 @@ class EdSendPanel {
     const check = await edSendCheck(this.s.hass);
     if (this.closed) return;
     this.check = check;
+    if (this.plan && this.pics) this._showWarnings();
     this._sync();
   }
 }

@@ -1910,6 +1910,7 @@ def test_send_to_display(browser, base):
     panel = p.page.locator(SEND)
     warn = panel.locator('.send-warns li[data-code="tap_kind_left"]')
     check(warn.count() == 1 and warn.text_content().startswith("3 "), tag + ": warning names the 3 left out tap areas")
+    check(panel.locator('.send-warns li[data-code="old_integration"]').count() == 0, tag + ": no old_integration warning on fmt 3")
     check("2 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": summary counts only the 2 kept taps: %r" % panel.locator(".send-sum").text_content())
     panel.locator(".send-go").click()
     panel.locator(".send-entity").wait_for()
@@ -1940,15 +1941,18 @@ def test_send_to_display(browser, base):
     p = send_open(browser, base, "ok")
     send_code(p, "ready")
     check(p.page.locator(SEND + ' .send-warns li[data-code="tap_kind_left"]').count() == 0, tag + ": no tap kind warning")
+    check(p.page.locator(SEND + ' .send-warns li[data-code="old_integration"]').count() == 0, tag + ": no old_integration warning on fmt 3")
     p.close()
 
-    # An older fmt 2 integration (no tap_kinds): sends fmt 2, filters out number taps, strips kind/name (#57, K-7; #74).
+    # An older fmt 2 integration (no tap_kinds): sends fmt 2, filters out number taps, strips kind/name (#57, K-7; #72; #74).
     tag = name + " (old fmt 2 integration)"
     p = send_open(browser, base, "old_fmt2")
     send_code(p, "ready")
     panel = p.page.locator(SEND)
     warn = panel.locator('.send-warns li[data-code="tap_kind_left"]')
     check(warn.count() == 1 and warn.text_content().startswith("3 "), tag + ": warning names the 3 left out tap areas")
+    old_warn = panel.locator('.send-warns li[data-code="old_integration"]')
+    check(old_warn.count() == 1 and "fmt 2" in old_warn.text_content() and "Régebbi integráció" in old_warn.text_content(), tag + ": old_integration warning shown alongside tap_kind_left")
     check("2 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": summary counts only the 2 kept taps: %r" % panel.locator(".send-sum").text_content())
     panel.locator(".send-go").click()
     panel.locator(".send-entity").wait_for()
@@ -1980,6 +1984,63 @@ def test_send_to_display(browser, base):
     check("nem változott" in panel.locator(".send-diff").text_content(), tag + ": re-send diff shows no change: %r" % panel.locator(".send-diff").text_content())
     check(not p.errors, tag + ": console errors: %s" % p.errors)
     p.close()
+
+    # Standalone w_old_integration warning on fmt 2 when plan.warnings is empty, in HU and EN,
+    # and live update when _check() changes fmt without changing tapKinds (#72).
+    for lang, needle in (("hu", "Régebbi integráció"), ("en", "Older integration")):
+        tag = "%s (old fmt 2 standalone %s)" % (name, lang)
+        p = Page(browser, base, (1366, 860))
+        p.open("harness.html", fixture="hybrid", theme="light", editor="1", lang=lang)
+        p.js("""() => {
+          const H = window.harness;
+          const minimal = {
+            type: 'custom:hvac-drawer-card',
+            schema: 1,
+            title: 'Simple',
+            canvas: { width: 400, height: 240 },
+            options: { animations: false },
+            symbols: [
+              { id: 'sw1', type: 'service_switch', x: 200, y: 120, entity: 'switch.kazan_kor1_szivattyu', tap_action: { action: 'toggle' } },
+            ],
+            pipes: [], labels: [], texts: [], bells: [],
+          };
+          H.editor.setConfig(minimal);
+          window.__mockInfo = { version: '0.2.0', fmt: 2, max_slots: 120, schematics: [] };
+          const callWS = (m) => {
+            if (m.type === 'hvac_drawer/info') return Promise.resolve(window.__mockInfo);
+            return Promise.resolve({ entity_id: 'image.' + m.slug, rev: '1a2b3c4d', bytes: 200, max_bytes: 2400 });
+          };
+          H.hass = Object.assign({}, H.hass, { user: { id: 'user-1', name: 'Tester', is_admin: true }, callWS });
+          H.editor.hass = H.hass;
+        }""")
+        ed_open(p)
+        p.page.locator('hvac-drawer-card-editor button[data-act="send"]').click()
+        send_code(p, "ready")
+        panel = p.page.locator(SEND)
+        old_warn = panel.locator('.send-warns li[data-code="old_integration"]')
+        check(
+            old_warn.count() == 1
+            and panel.locator(".send-warns li").count() == 1
+            and needle in old_warn.text_content()
+            and "fmt 2" in old_warn.text_content()
+            and not old_warn.text_content().endswith(")"),
+            tag + ": standalone old_integration warning shown: %r" % (old_warn.text_content() if old_warn.count() else None),
+        )
+        # Switching to fmt 3 with the same tapKinds (['toggle']) must drop old_integration without needing a redraw.
+        p.js("""async () => {
+          window.__mockInfo = { version: '0.3.0', fmt: 3, max_slots: 120, tap_kinds: ['toggle'], schematics: [] };
+          await %s.sendPanel._check();
+        }""" % STUDIO)
+        check(panel.locator('.send-warns li[data-code="old_integration"]').count() == 0, tag + ": old_integration cleared on fmt 3 with same tapKinds")
+        check(panel.locator(".send-warns li").count() == 0, tag + ": no warnings left on fmt 3")
+        # Switching back to fmt 2 with the same tapKinds must restore old_integration without needing a redraw.
+        p.js("""async () => {
+          window.__mockInfo = { version: '0.2.0', fmt: 2, max_slots: 120, schematics: [] };
+          await %s.sendPanel._check();
+        }""" % STUDIO)
+        check(panel.locator('.send-warns li[data-code="old_integration"]').count() == 1, tag + ": old_integration restored on fmt 2 with same tapKinds")
+        check(not p.errors, tag + ": console errors: %s" % p.errors)
+        p.close()
 
     for mode in ("no_callws", "unknown_command"):
         tag = "%s (%s)" % (name, mode)

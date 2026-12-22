@@ -14,6 +14,13 @@ const DISPLAY_LOOK_CHARS = {
   cooling: "c", defrost: "d", idle: "i", off: "0", open: "o", closed: "z",
 };
 
+// Tap area kinds the integration accepts (docs/DISPLAY.md, hvac_drawer/info `tap_kinds`). An integration
+// without the list predates it: fmt 3 ones know toggle and select (#52), older ones only toggle.
+function displayTapKinds(info, fmt) {
+  if (info && Array.isArray(info.tap_kinds)) return info.tap_kinds.filter((k) => typeof k === "string");
+  return fmt >= DISPLAY_FMT ? ["toggle", "select"] : ["toggle"];
+}
+
 function displayLookChar(look) {
   return look && Object.prototype.hasOwnProperty.call(DISPLAY_LOOK_CHARS, look) ? DISPLAY_LOOK_CHARS[look] : "-";
 }
@@ -159,7 +166,7 @@ function displayPackD(width, height, slots, taps, fmt) {
     else if (s.k === "P") d += displayNN(s.w);
     else if (s.k === "F") d += s.dir;
   }
-  for (const t of taps || []) d += "T" + displayNN(t.x) + displayNN(t.y) + displayNN(t.w) + displayNN(t.h) + (t.kind === "select" ? "2" : t.confirm ? "1" : "0");
+  for (const t of taps || []) d += "T" + displayNN(t.x) + displayNN(t.y) + displayNN(t.w) + displayNN(t.h) + (t.kind === "number" ? "3" : t.kind === "select" ? "2" : t.confirm ? "1" : "0");
   return displayChunks(d);
 }
 

@@ -1197,3 +1197,56 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - **U-1 (`src/card.js`):** a `_maybeFetchSparklines` `.then` sikeres ágának törzse saját `try/catch`-et kapott, így rajzolási kivétel nem okoz kezeletlen Promise-elutasítást és nem keveredik WS-hibával.
 - **U-2 (`src/util.js`, `src/actions.js`):** `resolveToggleService` hiányzó állapotobjektum (`null`) vagy hiányzó tartomány esetén `null`-t ad, a belső `toggle` ilyenkor nem hív szolgáltatást (egyezve a HA felület `toggleEntity` viselkedésével). Egység- és böngészős teszt bővítve.
 - `dist/ha-hvac-drawer.js` újraépítve; kiadás a tulajdonos kérésére még nem készült (előbb a #57 következik, utána egy közös kiadás).
+
+## 2026-12-22 – Gemini (Google) – feat-number-picker – Kijelzőn alapjel állítása (#57, kártyaoldal)
+**Állapot:** befejezve (független ellenőrzésre vár; a társ-PR-ek az integrációban és a Tessera-pluginban ugyanazzal a `docs/DISPLAY.md`-vel készültek)
+
+**Elkészült:**
+- `docs/DISPLAY.md`: `kind: "number"` (`number` / `input_number`), `d` rekord `"3"` jelző, `hvac_drawer/number` WS parancs (élő `current`, `min`, `max`, `step`, `unit`), `hvac_drawer.set_number` művelet (bájtra azonos mindhárom tárolóban).
+- `src/display/compile.js`, `src/display/wire.js`, `src/editor/send.js`: `DISPLAY_NUMBER_DOMAINS`, automatikus `kind: "number"` export (`tap_action: none` kivételével), `"3"` csomagolás a `d`-ben, régi `fmt < 3` szűrés.
+- `docs/FEATURES.md`, `CHANGELOG.md`, `test/unit/display_fmt3.test.mjs`, `dist/ha-hvac-drawer.js`.
+
+## 2026-12-22 – Claude Opus 5.5 (Anthropic) – feat-number-picker – Független ellenőrzés (#57) és K-1 javítás
+**Állapot:** ellenőrzés kész (visszaküldve); a K-1 javítása a tulajdonos kérésére elkészült, újabb független ellenőrzésre vár.
+
+**Elkészült:**
+- Jelentés: `docs/reviews/kiadatlan-2026-12-22-pr71-57.md` (PR #71, integráció #10, plugin #28). Egy blokkoló hiba (K-1), megjegyzések K-2 … K-8.
+- K-1 javítás („képességjelző az info-ban”): az integráció `hvac_drawer/info` válasza `tap_kinds` listát ad; a kártya (`displayTapKinds`, `src/editor/send.js`) csak ezeket az érintéstípusokat küldi, a többit `tap_kind_left` figyelmeztetéssel kihagyja. `docs/DISPLAY.md` mindhárom tárolóban azonos (info mező, 8. pont: régi plugin, frissítési sorrend).
+
+**A következőnek:**
+- A K-1 javítást én írtam, így annak ellenőrzése egy másik ügynök feladata.
+- Nyitott: K-2 (a `select` export szűkülése és a „`tap_action: none` kivételével” szöveg pontatlansága, mindhárom tárolóban), K-3 … K-8.
+- Korábbi hiba, nem javítva: a `w_old_integration` figyelmeztetést a kód nem mutatja.
+
+**Döntésre vár:** a K-2 szándékos-e (a `select` csak alapértelmezett / `more-info` érintésnél legyen választó), vagy maradjon a régi viselkedés.
+
+## 2026-12-22 – Claude Opus 5.5 (Anthropic) – feat-number-picker – K-2 döntés rögzítése
+**Állapot:** kész; független ellenőrzésre vár (a K-1 javítással együtt).
+
+- A tulajdonos döntése: a `select` / `input_select` (és a `number` / `input_number`) választó csak alapértelmezett vagy `more-info` `tap_action` esetén jön létre; más `tap_action` mellett nem lesz érintés. Ez szándékos, a kód nem változott.
+- `docs/DISPLAY.md` (mindhárom tárolóban azonos) és `CHANGELOG.md` szövege ehhez igazítva; „Módosítva” bejegyzés a `select` viselkedésváltozásról.
+- Új egységteszt (`test/unit/display_fmt3.test.mjs`): `select` + `toggle` / `navigate`, `number` + `toggle` / szolgáltatáshívás / `none`.
+- Nyitva: K-3 … K-6, K-7 (régi integrációs szűrés teszt), K-8 (Tessera CHANGELOG).
+
+## 2026-12-22 – Gemini (Google) – feat-number-picker – Ellenőrzési megjegyzések (K-3–K-8) javítása (#57)
+**Állapot:** kész; független utóellenőrzésre vár (mindhárom PR: #71, #10, #28)
+
+**Elkészült:**
+- **K-3 (`docs/DISPLAY.md`, mindhárom tárolóban azonos):** a `number` pont bővítve a `min >= max`/`unknown`/nem szám → `unavailable` szabályokkal, az alapértelmezett `0`/`100`/`1` határokkal, a `unit` 12 bájtos UTF-8 korlátjával és a `set_number` hibakódjaival.
+- **K-4 (`tessera-hvac-drawer`):** `number_decimals` felső határa 3-ról 6-ra emelve (`step = 0.0001`, `0.0005` tesztelve `tests/test_display.cpp`-ben).
+- **K-5 (`tessera-hvac-drawer`):** új UTF-8-biztos `copy_utf8` segéd (`hvac_display.h`) a `NumberPopup` `unit_` és `name_` másolásához, több-bájtos csonkítási teszttel.
+- **K-6 (`src/display/compile.js`):** az automatikus `select`/`number` ág korai visszatérése előtt is jelzi az `actions_omitted` figyelmeztetést nem alapértelmezett `hold_action`/`double_tap_action` esetén (`test/unit/display_fmt3.test.mjs`).
+- **K-7 (`test/browser_test.py`):** új böngészős teszt (`old_fmt2` integráció, `fmt: 2`, nincs `tap_kinds`): `fmt: 2`-ként küld, a 3 `number` érintés kimarad `tap_kind_left` figyelmeztetéssel, `kind`/`name` törölve.
+- **K-8 (`tessera-hvac-drawer`):** `docs/KIJELZOS-PROBA.md` 8. pont (`NumberPopup` kijelzős próbalista). A `tessera-hvac-drawer/CHANGELOG.md` nem kaphat `## Kiadatlan` fejezetet, mert a hivatalos `tessera-plugins/tools/check.py` megköveteli, hogy minden `##` címsor háromtagú verziószám legyen és az első pontosan egyezzen a `tessera-plugin.yaml` `version` mezőjével; a `#57` Tessera CHANGELOG-bejegyzése ezért a tulajdonos által jóváhagyott kiadási verzióemeléssel együtt kerül be.
+
+
+## 2026-12-22 – Claude Opus 5.5 (Anthropic) – feat-number-picker – Független utóellenőrzés (#57, 2. kör)
+**Állapot:** kész, **elfogadva megjegyzésekkel**; jelentés: `docs/reviews/kiadatlan-2026-12-22-pr71-57-2.md` (PR #71 @ `bdffc76`, integráció #10 @ `346e906`, plugin #28 @ `b7d1f10`).
+
+- Friss munkamenetben, a K-1 … K-8 javításokon nem dolgozva. Minden helyi ellenőrzés és mindhárom PR CI-je zöld.
+- K-1 … K-8 rendben; a K-7 böngészős teszt a `fmt` 2-es `kind` / `name` törlést és a `select` szűrést nem fedi (U-2). A Tessera CHANGELOG megkötése (K-8) a hivatalos `tools/check.py` alapján valós.
+- Új megjegyzések: U-1 (`copy_utf8` gyengébb a meglévő `copy_text`-nél), U-2 (K-7 tesztrajz), U-3 … U-6 tájékoztató.
+
+**A következőnek:** az U-1 és U-2 javítása ajánlott, de nem feltétele a beolvasztásnak. Beolvasztás után a `CARD_REF` / `TESSERA_REF` a `main` commitokra írandó; kiadáskor a plugin CHANGELOG #57 bejegyzése (U-5).
+
+**Döntésre vár (tulajdonos):** a három PR beolvasztása; az U-1 / U-2 előtte vagy külön javítva.

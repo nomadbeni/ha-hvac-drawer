@@ -104,3 +104,79 @@ test("display select picker (#52): select / input_select compiles as kind=select
   const d = U.displayPackD(400, 200, comp.slots, comp.taps, 3).join("");
   assert.ok(d.endsWith("2"));
 });
+
+test("display number setpoint (#57): number / input_number compiles as kind=number with flag 3", () => {
+  const res = U.normalizeConfig({
+    schema: 1,
+    canvas: { width: 400, height: 200 },
+    symbols: [
+      { id: "sym_num", type: "thermostat", x: 300, y: 100, entity: "input_number.futes_alapjel", name: "Fűtés alapjel" },
+    ],
+    labels: [
+      { id: "num1", x: 100, y: 100, entity: "number.hmv_alapjel" },
+      { id: "num_off", x: 200, y: 40, entity: "number.csak_olvasas", tap_action: { action: "none" } },
+    ],
+  });
+  const states = {
+    "number.hmv_alapjel": { state: "48.0", attributes: { friendly_name: "HMV alapjel", min: 30, max: 65, step: 0.5, unit_of_measurement: "°C" } },
+    "input_number.futes_alapjel": { state: "21.5", attributes: { friendly_name: "Nappali", min: 15, max: 28, step: 0.5, unit_of_measurement: "°C" } },
+    "number.csak_olvasas": { state: "10", attributes: { min: 0, max: 20, step: 1 } },
+  };
+  const comp = U.displayCompile(res.config, { width: 400, height: 200, states });
+  assert.equal(comp.taps.length, 2);
+  const byEnt = Object.fromEntries(comp.taps.map((t) => [t.entity, t]));
+  assert.equal(byEnt["number.hmv_alapjel"].kind, "number");
+  assert.equal(byEnt["number.hmv_alapjel"].confirm, false);
+  assert.equal(byEnt["number.hmv_alapjel"].name, "HMV alapjel");
+  assert.equal(byEnt["input_number.futes_alapjel"].kind, "number");
+  assert.equal(byEnt["input_number.futes_alapjel"].name, "Fűtés alapjel");
+  const d = U.displayPackD(400, 200, comp.slots, comp.taps, 3).join("");
+  assert.ok(d.endsWith("3"));
+});
+
+test("display tap kinds (#57): the integration's tap_kinds, or what an older one knows", () => {
+  assert.deepEqual(U.displayTapKinds({ tap_kinds: ["toggle", "select", "number", 7] }, 3), ["toggle", "select", "number"]);
+  assert.deepEqual(U.displayTapKinds({ fmt: 3 }, 3), ["toggle", "select"]);
+  assert.deepEqual(U.displayTapKinds({ fmt: 2 }, 2), ["toggle"]);
+  assert.deepEqual(U.displayTapKinds(null, 3), ["toggle", "select"]);
+});
+
+test("display auto taps (#57, K-2): select / number only with the default or more-info tap_action", () => {
+  const lab = (id, x, entity, tap_action) => Object.assign({ id, x, y: 100, entity }, tap_action ? { tap_action } : {});
+  const res = U.normalizeConfig({
+    schema: 1,
+    canvas: { width: 600, height: 200 },
+    labels: [
+      lab("s_def", 40, "select.kazan_uzemmod"),
+      lab("s_more", 110, "input_select.hmv_program", { action: "more-info" }),
+      lab("s_toggle", 180, "select.kor1_mod", { action: "toggle" }),
+      lab("s_nav", 250, "select.kor2_mod", { action: "navigate", navigation_path: "/futes" }),
+      lab("n_toggle", 320, "number.puffer_alapjel", { action: "toggle" }),
+      lab("n_call", 390, "input_number.kor1_alapjel", { action: "call-service", service: "input_number.increment" }),
+      lab("n_none", 460, "number.hmv_alapjel", { action: "none" }),
+    ],
+  });
+  const comp = U.displayCompile(res.config, { width: 600, height: 200, states: {} });
+  assert.deepEqual(comp.taps.map((t) => [t.entity, t.kind]), [["select.kazan_uzemmod", "select"], ["input_select.hmv_program", "select"]]);
+  const ids = (code) => (comp.warnings.find((w) => w.code === code) || { ids: [] }).ids.slice().sort();
+  assert.deepEqual(ids("tap_domain"), ["n_toggle", "s_toggle"]);
+  assert.deepEqual(ids("actions_omitted"), ["n_call", "s_nav"]);
+});
+
+test("display auto taps (#57, K-6): hold/double_tap non-default actions warn actions_omitted on select/number", () => {
+  const res = U.normalizeConfig({
+    schema: 1,
+    canvas: { width: 400, height: 200 },
+    labels: [
+      { id: "n_hold", x: 100, y: 100, entity: "number.hmv_alapjel", hold_action: { action: "navigate", navigation_path: "/x" } },
+      { id: "s_dbl", x: 260, y: 100, entity: "select.kazan_uzemmod", double_tap_action: { action: "toggle" } },
+    ],
+  });
+  const comp = U.displayCompile(res.config, { width: 400, height: 200, states: {} });
+  assert.deepEqual(comp.taps.map((t) => [t.entity, t.kind]), [
+    ["number.hmv_alapjel", "number"],
+    ["select.kazan_uzemmod", "select"],
+  ]);
+  const omitted = (comp.warnings.find((w) => w.code === "actions_omitted") || { ids: [] }).ids.slice().sort();
+  assert.deepEqual(omitted, ["n_hold", "s_dbl"]);
+});

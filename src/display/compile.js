@@ -14,6 +14,7 @@ const DISPLAY_MARGIN = 14;
 // Domains the display may toggle (docs/DISPLAY.md, taps); the integration refuses others.
 const DISPLAY_TOGGLE_DOMAINS = ["switch", "input_boolean", "light", "fan", "valve", "cover", "climate", "water_heater", "humidifier"];
 const DISPLAY_SELECT_DOMAINS = ["select", "input_select"];
+const DISPLAY_NUMBER_DOMAINS = ["number", "input_number"];
 const DISPLAY_LOOK_DOMAINS = ["switch", "input_boolean", "fan", "light", "binary_sensor", "valve", "cover", "climate", "water_heater"];
 
 function displaySlug(name) {
@@ -634,8 +635,19 @@ function* dspCompile(cfg, opts) {
   const confirmText = []; // own question or per-user exemptions: the display only knows yes/no
   const addTap = (el, box) => {
     const act = el.tap_action;
-    const isSelect = el.entity && DISPLAY_SELECT_DOMAINS.indexOf(ruleDomain(el.entity)) >= 0 && (!act || act.action !== "none");
-    if (isSelect) {
+    const more = [el.hold_action, el.double_tap_action].some((a) => a && ["none", "more-info"].indexOf(a.action) < 0);
+    const dom = el.entity ? ruleDomain(el.entity) : "";
+    const autoTap = !act || act.action === "more-info";
+    const autoKind =
+      el.entity && autoTap
+        ? DISPLAY_SELECT_DOMAINS.indexOf(dom) >= 0
+          ? "select"
+          : DISPLAY_NUMBER_DOMAINS.indexOf(dom) >= 0
+            ? "number"
+            : null
+        : null;
+    if (autoKind) {
+      if (more) otherActions.push(el.id);
       const entity = el.entity;
       const size = (a, b, max) => {
         const n = Math.min(max, Math.max(DISPLAY_LIMITS.tap, Math.ceil(b - a)));
@@ -646,13 +658,12 @@ function* dspCompile(cfg, opts) {
       const stObj = states && states[entity];
       const fn = stObj && stObj.attributes && typeof stObj.attributes.friendly_name === "string" ? stObj.attributes.friendly_name : "";
       const tapName = displayCleanName(el.name || fn || "", DISPLAY_NAME_BYTES, false);
-      const tapEntry = { x, y, w, h, entity, confirm: false, kind: "select" };
+      const tapEntry = { x, y, w, h, entity, confirm: false, kind: autoKind };
       if (tapName) tapEntry.name = tapName;
       taps.push(tapEntry);
       tapIds.push(el.id);
       return;
     }
-    const more = [el.hold_action, el.double_tap_action].some((a) => a && ["none", "more-info"].indexOf(a.action) < 0);
     if (more || (act && ["none", "more-info", "toggle", "alarm-list"].indexOf(act.action) < 0)) otherActions.push(el.id);
     if (!act || act.action !== "toggle") return;
     const entity = act.entity || el.entity;

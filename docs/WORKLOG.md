@@ -1270,3 +1270,22 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - `ha-hvac-drawer` (`fix-issues-72-74`): #74 (`tap_kind_left` kiszűrése a diff-összefoglalóból és a 40-es érintéskorlát elől), #72 (`w_old_integration` figyelmeztetés régi `fmt < 3` integrációnál), #73 (böngészős tesztrajz bővítése `select`, `name`-es `toggle` és késleltetett `info` móddal).
 - `tessera-hvac-drawer` (`fix-issues-29-30`): #29 (`copy_utf8` lecserélése `copy_text`-re), #30 (`NumberPopup` szélső esetek: `< 1e-6` lépésköz, nagy tartomány UTF-8-biztos puffere, rácson kívüli kezdőérték, `docs/KIJELZOS-PROBA.md` 8. pont bővítése).
 - `ha-hvac-drawer-integration`: jelenleg nincs nyitott hibajegy (`0` nyitott issue); a javítások után szerződés- és paritásellenőrzés fut.
+
+## 2026-12-22 – Gemini (Google) – fix-issues-72-74 – Utóellenőrzési hibajegyek javítása (#72, #73, #74; Tessera #29, #30), zárás
+**Állapot:** befejezve (független ellenőrzésre vár; PR-ek megnyitva, nincs beolvasztva)
+
+**Elkészült** (minden hibajegy külön, friss kontextusú alügynökkel, külön commitban javítva):
+- **`ha-hvac-drawer` (`fix-issues-72-74`):**
+  - **#74 (`fa452dd`):** `DISPLAY_TAP_KINDS` (`src/display/wire.js`), opcionális `opts.tapKinds` szűrés a `displayCompile`-ban még a `tap_over`, a 40-es `tap_limit` és a bájtkorlát előtt (`src/display/compile.js`); `displayReadD` / `displayDiff` `d` v2 (`fmt 3`) és `fmt 2` támogatás (`src/display/forecast.js`); `src/editor/send.js` `_tapKinds()`/`_tapKindsKey()` újrarajzolással képességváltozáskor, így a `.send-sum`, `displayDiff`, `tap_limit` és a kimenő csomag összhangban van; `docs/FEATURES.md`, egység- és böngészős tesztek.
+  - **#72 (`2545a85`):** `src/editor/send.js` `_showWarnings()` idempotens ürítéssel és `old_integration` (`ed.send.w_old_integration`) figyelmeztetéssel `info.fmt < 3` (`oldFmt`) esetén, önállóan és `tap_kind_left` mellett is, aszinkron `_check()` frissítéssel is; `docs/FEATURES.md`, HU/EN i18n egységteszt és böngészős tesztek.
+  - **#73 (`56a78c7`):** `test/fixtures/display-workshop.js` bővítve `name`-es megerősítéses `toggle` (`switch.muhely_szivattyu`) és `select.vezerlo_uzemmod` elemmel (a `test/fixtures/display-vectors.json` változatlan maradt); `test/browser_test.py` `WS_MOCK` késleltetett `slow_info_*` móddal és szigorított `ok` / `no_kinds` / `old_fmt2` ellenőrzésekkel (`kind`/`name`/`select` szűrés és aszinkron `info` válasz utáni frissítés).
+  - `CHANGELOG.md` `[Kiadatlan]` szakasz és `dist/ha-hvac-drawer.js` naprakész.
+- **`tessera-hvac-drawer` (`fix-issues-29-30`, PR #31):**
+  - **#29 (`fc146b2`):** `copy_utf8` lecserélve a meglévő `copy_text`-re (null-biztos védelemmel és 3 paraméteres túlterheléssel `hvac_display.h`-ban, `NumberPopup` `name_` és `unit_` átállítva `hvac_display.cpp`-ben), bővített UTF-8 tesztek `tests/test_display.cpp`-ben.
+  - **#30 (`448e8d5`):** `number_decimals` skálaarányos tűrése (`MAX_NUMBER_DECIMALS = 9`, `< 1e-6` lépésközök támogatása), `format_decimals`, `step_number` `dir == 0` esetén csak tartományra vág (nem kerekít rácsra), UTF-8-biztos `format_number` / `format_number_range` nagyobb pufferekkel (64 / 128 B), változatlan értéknél a Beállítás gomb nem küld `set_number` műveletet, bővített `tests/test_display.cpp` és `docs/KIJELZOS-PROBA.md` 8. pont (8.4–8.8). `CHANGELOG.md` a `tessera-plugin-check` szabálya miatt kiadásig változatlan.
+- **`ha-hvac-drawer-integration`:** nincs nyitott hibajegy; `tools/check_contract.py` (3× ok), `ruff` és `HVAC_CARD_DIR=../ha-hvac-drawer pytest -n auto` lefutott.
+
+**Nyitva maradt:**
+- Független MI-ellenőrzés (`docs/REVIEW.md`) a kártya és a Tessera PR-re, majd tulajdonosi jóváhagyás a beolvasztáshoz.
+- A Tessera PR #31 kiadáskori `CHANGELOG.md` bejegyzése (#29, #30) a következő verzióemeléssel együtt.
+- Valódi Home Assistant és Tessera kijelzős próba (`docs/KIJELZOS-PROBA.md` 8. pont).

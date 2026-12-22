@@ -2092,6 +2092,71 @@ def test_send_to_display(browser, base):
     check(not p.errors, tag + ": console errors: %s" % p.errors)
     p.close()
 
+    # Post-publish re-check in _showResult() must redraw when tap_kinds or max_slots changes,
+    # updating .send-sum, warnings and diff while keeping the publish result banner intact (R-1).
+    tag = name + " (post-publish info capability change)"
+    p = Page(browser, base, (1366, 860))
+    with open(os.path.join(ROOT, "test", "fixtures", "display-workshop.js"), encoding="utf-8") as fh:
+        p.page.add_init_script(fh.read())
+    p.open("harness.html", fixture="workshop", theme="light", editor="1", lang="hu")
+    p.js("""() => {
+      const H = window.harness;
+      window.__ws = [];
+      window.__mockInfo = { version: '0.4.0', fmt: 3, max_slots: 120, tap_kinds: ['toggle', 'select', 'number'], schematics: [] };
+      const callWS = (m) => {
+        window.__ws.push(JSON.parse(JSON.stringify(m)));
+        if (m.type === 'hvac_drawer/info') return Promise.resolve(window.__mockInfo);
+        return Promise.resolve({ entity_id: 'image.' + m.slug, rev: '1a2b3c4d', bytes: 640, max_bytes: 2400 });
+      };
+      H.hass = Object.assign({}, H.hass, { user: { id: 'user-1', name: 'Tester', is_admin: true }, callWS });
+      H.editor.hass = H.hass;
+    }""")
+    ed_open(p)
+    p.page.locator('hvac-drawer-card-editor button[data-act="send"]').click()
+    send_code(p, "ready")
+    panel = p.page.locator(SEND)
+    check("6 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": initial fmt 3 summary counts 6 taps")
+    check(panel.locator('.send-warns li[data-code="tap_kind_left"]').count() == 0 and panel.locator('.send-warns li[data-code="old_integration"]').count() == 0, tag + ": no capability warnings initially")
+    turn_before = p.js("%s.sendPanel.turn" % STUDIO)
+    # Simulate the integration changing to fmt 2 (no tap_kinds) before the post-publish info re-check.
+    p.js("""() => {
+      window.__mockInfo = {
+        version: '0.2.0', fmt: 2, max_slots: 120,
+        schematics: [{ slug: 'tanmuhely_futes', name: 'Tanműhely fűtés', entity_id: 'image.tanmuhely_futes', width: 1228, height: 685, rev: '1a2b3c4d' }],
+      };
+    }""")
+    panel.locator(".send-go").click()
+    panel.locator(".send-entity").wait_for()
+    p.page.wait_for_function("(t) => { const q = %s.sendPanel; return !!q && q.turn > t && !!q.pics && !!q.plan && q.plan.taps.length === 2; }" % STUDIO, arg=turn_before)
+    send_code(p, "ready")
+    check(panel.locator(".msg.ok").count() == 1 and panel.locator(".send-entity").text_content() == "image.tanmuhely_futes", tag + ": publish result banner stays intact after downgrade redraw")
+    check("2 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": summary redrawn to 2 taps: %r" % panel.locator(".send-sum").text_content())
+    warn = panel.locator('.send-warns li[data-code="tap_kind_left"]')
+    check(warn.count() == 1 and warn.text_content().startswith("4 "), tag + ": tap_kind_left updated after post-publish redraw: %r" % (warn.text_content() if warn.count() else None))
+    check(panel.locator('.send-warns li[data-code="old_integration"]').count() == 1, tag + ": old_integration shown after post-publish redraw")
+    check("Felülírja" in panel.locator(".send-slug").text_content() and panel.locator(".send-diff").is_visible(), tag + ": slug and diff updated after post-publish redraw")
+    check(panel.locator(".send-go").is_enabled(), tag + ": send button enabled after downgrade redraw")
+    # Reverse: post-publish re-check upgrades back to full fmt 3 and narrows max_slots to 5.
+    turn_mid = p.js("%s.sendPanel.turn" % STUDIO)
+    p.js("""() => {
+      window.__mockInfo = {
+        version: '0.4.0', fmt: 3, max_slots: 5, tap_kinds: ['toggle', 'select', 'number'],
+        schematics: [{ slug: 'tanmuhely_futes', name: 'Tanműhely fűtés', entity_id: 'image.tanmuhely_futes', width: 1228, height: 685, rev: '1a2b3c4d' }],
+      };
+    }""")
+    panel.locator(".send-go").click()
+    p.page.wait_for_function("(t) => { const q = %s.sendPanel; return !!q && q.turn > t && !!q.pics && !!q.plan && q.plan.taps.length === 6 && q.plan.slots.length === 5; }" % STUDIO, arg=turn_mid)
+    send_code(p, "ready")
+    pubs = p.js("window.__ws.filter((q) => q.type === 'hvac_drawer/publish')")
+    check(len(pubs) == 2 and pubs[1]["fmt"] == 2 and len(pubs[1]["taps"]) == 2, tag + ": second publish used redrawn fmt 2 plan")
+    check(panel.locator(".msg.ok").count() == 1 and panel.locator(".send-entity").text_content() == "image.tanmuhely_futes", tag + ": publish result banner stays intact after upgrade + max_slots redraw")
+    check("5 élő elem" in panel.locator(".send-sum").text_content() and "6 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": summary updated to 5 slots and 6 taps: %r" % panel.locator(".send-sum").text_content())
+    check(panel.locator('.send-warns li[data-code="tap_kind_left"]').count() == 0 and panel.locator('.send-warns li[data-code="old_integration"]').count() == 0, tag + ": downgrade warnings cleared after upgrade redraw")
+    check(panel.locator('.send-warns li[data-code="slot_limit"]').count() == 1, tag + ": slot_limit shown after max_slots narrowed")
+    check(panel.locator(".send-go").is_enabled(), tag + ": send button enabled after upgrade redraw")
+    check(not p.errors, tag + ": console errors: %s" % p.errors)
+    p.close()
+
     # Standalone w_old_integration warning on fmt 2 when plan.warnings is empty, in HU and EN,
     # and live update when _check() changes fmt without changing tapKinds (#72).
     for lang, needle in (("hu", "Régebbi integráció"), ("en", "Older integration")):

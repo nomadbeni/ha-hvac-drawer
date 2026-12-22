@@ -13536,12 +13536,19 @@ class EdSendPanel {
     this._sync();
     const r = await edSendCheck(this.s.hass);
     if (this.closed) return;
-    this.check = r;
-    // The first picture is drawn while the integration answers: again if it takes fewer elements
-    // or a narrower set of tap kinds.
-    if ((this._maxSlots() !== this.drawnFor || this._tapKindsKey() !== this.drawnTapKinds) && this.sizeOk !== false) this._draw();
-    else if (this.plan && this.pics) this._showWarnings();
-    this._sync();
+    this._applyCheck(r);
+  }
+
+  _applyCheck(check) {
+    this.check = check;
+    // The first picture is drawn while the integration answers, and a post-publish re-check
+    // may see an updated integration: redraw if max_slots or accepted tap kinds changed.
+    if (check && check.ok && (this._maxSlots() !== this.drawnFor || this._tapKindsKey() !== this.drawnTapKinds) && this.sizeOk !== false) {
+      this._draw();
+    } else {
+      if (this.plan && this.pics) this._showWarnings();
+      this._sync();
+    }
   }
 
   _maxSlots() {
@@ -13747,9 +13754,7 @@ class EdSendPanel {
     this._sync();
     const check = await edSendCheck(this.s.hass);
     if (this.closed) return;
-    this.check = check;
-    if (this.plan && this.pics) this._showWarnings();
-    this._sync();
+    this._applyCheck(check);
   }
 }
 

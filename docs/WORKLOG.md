@@ -1300,3 +1300,10 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 **A következőnek:** az R-1 és R-4 javítása ajánlott, de nem feltétele a beolvasztásnak. Kiadáskor a Tessera CHANGELOG #29 / #30 bejegyzése.
 
 **Döntésre vár (tulajdonos):** a két PR beolvasztása; az R-5 (tartományon kívüli élő érték „Beállítás” viselkedése) szándékos-e.
+
+## 2026-12-22 – Gemini (Google) – fix-issues-72-74 – Ellenőrzési megjegyzések lezárása (R-1, R-4, R-5)
+**Állapot:** kész; beolvasztásra vár (PR #75 és Tessera PR #31)
+
+- **R-1 (`ha-hvac-drawer`, `src/editor/send.js`):** közös `_applyCheck(check)` segédfüggvény a `_check()` és a küldés utáni `_showResult()` számára — ha a `max_slots` vagy a `tapKinds` megváltozott (és `check.ok`), a küldőablak újrarajzol, frissíti a `.send-sum` összegzőt, a figyelmeztetéseket és a diffet, miközben a küldés eredményét (`.msg.ok`, `.send-entity`) megtartja. Regressziós böngészős teszt hozzáadva (`test/browser_test.py`, `fmt 3 → fmt 2` és `fmt 2 → fmt 3 + max_slots: 5`).
+- **R-4 (`tessera-hvac-drawer`, PR #31):** a `step_number` szélsőségesen nagy `érték / lépésköz` arány melletti beragadása javítva a társ-PR-ben.
+- **R-5 (tulajdonosi döntés):** marad a jelenlegi viselkedés — ha a HA-beli élő érték a `min .. max` tartományon kívül van, megnyitáskor a határra vágott érték látszik, és léptetés nélküli „Beállítás” szándékosan nem küld semmit (biztonságos, nincs nem kért írás).

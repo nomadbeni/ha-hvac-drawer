@@ -635,6 +635,7 @@ function* dspCompile(cfg, opts) {
   const confirmText = []; // own question or per-user exemptions: the display only knows yes/no
   const addTap = (el, box) => {
     const act = el.tap_action;
+    const more = [el.hold_action, el.double_tap_action].some((a) => a && ["none", "more-info"].indexOf(a.action) < 0);
     const dom = el.entity ? ruleDomain(el.entity) : "";
     const autoTap = !act || act.action === "more-info";
     const autoKind =
@@ -646,6 +647,7 @@ function* dspCompile(cfg, opts) {
             : null
         : null;
     if (autoKind) {
+      if (more) otherActions.push(el.id);
       const entity = el.entity;
       const size = (a, b, max) => {
         const n = Math.min(max, Math.max(DISPLAY_LIMITS.tap, Math.ceil(b - a)));
@@ -662,7 +664,6 @@ function* dspCompile(cfg, opts) {
       tapIds.push(el.id);
       return;
     }
-    const more = [el.hold_action, el.double_tap_action].some((a) => a && ["none", "more-info"].indexOf(a.action) < 0);
     if (more || (act && ["none", "more-info", "toggle", "alarm-list"].indexOf(act.action) < 0)) otherActions.push(el.id);
     if (!act || act.action !== "toggle") return;
     const entity = act.entity || el.entity;

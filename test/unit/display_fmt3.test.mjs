@@ -162,3 +162,21 @@ test("display auto taps (#57, K-2): select / number only with the default or mor
   assert.deepEqual(ids("tap_domain"), ["n_toggle", "s_toggle"]);
   assert.deepEqual(ids("actions_omitted"), ["n_call", "s_nav"]);
 });
+
+test("display auto taps (#57, K-6): hold/double_tap non-default actions warn actions_omitted on select/number", () => {
+  const res = U.normalizeConfig({
+    schema: 1,
+    canvas: { width: 400, height: 200 },
+    labels: [
+      { id: "n_hold", x: 100, y: 100, entity: "number.hmv_alapjel", hold_action: { action: "navigate", navigation_path: "/x" } },
+      { id: "s_dbl", x: 260, y: 100, entity: "select.kazan_uzemmod", double_tap_action: { action: "toggle" } },
+    ],
+  });
+  const comp = U.displayCompile(res.config, { width: 400, height: 200, states: {} });
+  assert.deepEqual(comp.taps.map((t) => [t.entity, t.kind]), [
+    ["number.hmv_alapjel", "number"],
+    ["select.kazan_uzemmod", "select"],
+  ]);
+  const omitted = (comp.warnings.find((w) => w.code === "actions_omitted") || { ids: [] }).ids.slice().sort();
+  assert.deepEqual(omitted, ["n_hold", "s_dbl"]);
+});

@@ -1228,3 +1228,14 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - Új egységteszt (`test/unit/display_fmt3.test.mjs`): `select` + `toggle` / `navigate`, `number` + `toggle` / szolgáltatáshívás / `none`.
 - Nyitva: K-3 … K-6, K-7 (régi integrációs szűrés teszt), K-8 (Tessera CHANGELOG).
 
+## 2026-12-22 – Gemini (Google) – feat-number-picker – Ellenőrzési megjegyzések (K-3–K-8) javítása (#57)
+**Állapot:** kész; független utóellenőrzésre vár (mindhárom PR: #71, #10, #28)
+
+**Elkészült:**
+- **K-3 (`docs/DISPLAY.md`, mindhárom tárolóban azonos):** a `number` pont bővítve a `min >= max`/`unknown`/nem szám → `unavailable` szabályokkal, az alapértelmezett `0`/`100`/`1` határokkal, a `unit` 12 bájtos UTF-8 korlátjával és a `set_number` hibakódjaival.
+- **K-4 (`tessera-hvac-drawer`):** `number_decimals` felső határa 3-ról 6-ra emelve (`step = 0.0001`, `0.0005` tesztelve `tests/test_display.cpp`-ben).
+- **K-5 (`tessera-hvac-drawer`):** új UTF-8-biztos `copy_utf8` segéd (`hvac_display.h`) a `NumberPopup` `unit_` és `name_` másolásához, több-bájtos csonkítási teszttel.
+- **K-6 (`src/display/compile.js`):** az automatikus `select`/`number` ág korai visszatérése előtt is jelzi az `actions_omitted` figyelmeztetést nem alapértelmezett `hold_action`/`double_tap_action` esetén (`test/unit/display_fmt3.test.mjs`).
+- **K-7 (`test/browser_test.py`):** új böngészős teszt (`old_fmt2` integráció, `fmt: 2`, nincs `tap_kinds`): `fmt: 2`-ként küld, a 3 `number` érintés kimarad `tap_kind_left` figyelmeztetéssel, `kind`/`name` törölve.
+- **K-8 (`tessera-hvac-drawer`):** `CHANGELOG.md` `## Kiadatlan` bejegyzés („Valódi kijelzőn még nincs kipróbálva.” megjegyzéssel) és `docs/KIJELZOS-PROBA.md` 8. pont (`NumberPopup`).
+

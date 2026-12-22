@@ -1770,8 +1770,8 @@ WS_MOCK = """(mode) => {
     if (isInfo && mode === 'info_error') return fail('home_assistant_error', '<b>boom</b>');
     if (isInfo) {
       return Promise.resolve({
-        version: '0.3.0', fmt: mode === 'too_old' ? 1 : mode === 'card_old' ? 4 : 3, max_slots: mode === 'few_slots' ? 5 : 120,
-        ...(mode === 'no_kinds' ? {} : { tap_kinds: ['toggle', 'select', 'number'] }),
+        version: '0.3.0', fmt: mode === 'too_old' ? 1 : mode === 'old_fmt2' ? 2 : mode === 'card_old' ? 4 : 3, max_slots: mode === 'few_slots' ? 5 : 120,
+        ...(mode === 'no_kinds' || mode === 'old_fmt2' ? {} : { tap_kinds: ['toggle', 'select', 'number'] }),
         schematics: mode === 'full' ? Array.from({ length: 20 }, (_, i) => ({ slug: 'x' + i, name: 'X' + i })) : mode === 'known' ? known : [],
       });
     }
@@ -1899,6 +1899,25 @@ def test_send_to_display(browser, base):
     p = send_open(browser, base, "ok")
     send_code(p, "ready")
     check(p.page.locator(SEND + ' .send-warns li[data-code="tap_kind_left"]').count() == 0, tag + ": no tap kind warning")
+    p.close()
+
+    # An older fmt 2 integration (no tap_kinds): sends fmt 2, filters out number taps, strips kind/name (#57, K-7).
+    tag = name + " (old fmt 2 integration)"
+    p = send_open(browser, base, "old_fmt2")
+    send_code(p, "ready")
+    panel = p.page.locator(SEND)
+    warn = panel.locator('.send-warns li[data-code="tap_kind_left"]')
+    check(warn.count() == 1 and warn.text_content().startswith("3 "), tag + ": warning names the 3 left out tap areas")
+    panel.locator(".send-go").click()
+    panel.locator(".send-entity").wait_for()
+    m = p.js("window.__ws.find((q) => q.type === 'hvac_drawer/publish')")
+    check(
+        m["fmt"] == 2
+        and len(m["taps"]) == 2
+        and all("kind" not in t and "name" not in t for t in m["taps"]),
+        tag + ": sends fmt 2 with only toggle taps and no kind/name: %s" % m["taps"],
+    )
+    check(not p.errors, tag + ": console errors: %s" % p.errors)
     p.close()
 
     for mode in ("no_callws", "unknown_command"):

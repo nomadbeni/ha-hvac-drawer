@@ -140,3 +140,25 @@ test("display tap kinds (#57): the integration's tap_kinds, or what an older one
   assert.deepEqual(U.displayTapKinds({ fmt: 2 }, 2), ["toggle"]);
   assert.deepEqual(U.displayTapKinds(null, 3), ["toggle", "select"]);
 });
+
+test("display auto taps (#57, K-2): select / number only with the default or more-info tap_action", () => {
+  const lab = (id, x, entity, tap_action) => Object.assign({ id, x, y: 100, entity }, tap_action ? { tap_action } : {});
+  const res = U.normalizeConfig({
+    schema: 1,
+    canvas: { width: 600, height: 200 },
+    labels: [
+      lab("s_def", 40, "select.kazan_uzemmod"),
+      lab("s_more", 110, "input_select.hmv_program", { action: "more-info" }),
+      lab("s_toggle", 180, "select.kor1_mod", { action: "toggle" }),
+      lab("s_nav", 250, "select.kor2_mod", { action: "navigate", navigation_path: "/futes" }),
+      lab("n_toggle", 320, "number.puffer_alapjel", { action: "toggle" }),
+      lab("n_call", 390, "input_number.kor1_alapjel", { action: "call-service", service: "input_number.increment" }),
+      lab("n_none", 460, "number.hmv_alapjel", { action: "none" }),
+    ],
+  });
+  const comp = U.displayCompile(res.config, { width: 600, height: 200, states: {} });
+  assert.deepEqual(comp.taps.map((t) => [t.entity, t.kind]), [["select.kazan_uzemmod", "select"], ["input_select.hmv_program", "select"]]);
+  const ids = (code) => (comp.warnings.find((w) => w.code === code) || { ids: [] }).ids.slice().sort();
+  assert.deepEqual(ids("tap_domain"), ["n_toggle", "s_toggle"]);
+  assert.deepEqual(ids("actions_omitted"), ["n_call", "s_nav"]);
+});

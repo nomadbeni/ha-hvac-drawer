@@ -1219,3 +1219,12 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - Korábbi hiba, nem javítva: a `w_old_integration` figyelmeztetést a kód nem mutatja.
 
 **Döntésre vár:** a K-2 szándékos-e (a `select` csak alapértelmezett / `more-info` érintésnél legyen választó), vagy maradjon a régi viselkedés.
+
+## 2026-12-22 – Claude Opus 5.5 (Anthropic) – feat-number-picker – K-2 döntés rögzítése
+**Állapot:** kész; független ellenőrzésre vár (a K-1 javítással együtt).
+
+- A tulajdonos döntése: a `select` / `input_select` (és a `number` / `input_number`) választó csak alapértelmezett vagy `more-info` `tap_action` esetén jön létre; más `tap_action` mellett nem lesz érintés. Ez szándékos, a kód nem változott.
+- `docs/DISPLAY.md` (mindhárom tárolóban azonos) és `CHANGELOG.md` szövege ehhez igazítva; „Módosítva” bejegyzés a `select` viselkedésváltozásról.
+- Új egységteszt (`test/unit/display_fmt3.test.mjs`): `select` + `toggle` / `navigate`, `number` + `toggle` / szolgáltatáshívás / `none`.
+- Nyitva: K-3 … K-6, K-7 (régi integrációs szűrés teszt), K-8 (Tessera CHANGELOG).
+

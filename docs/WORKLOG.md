@@ -1262,3 +1262,11 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 **Nyitva maradt (későbbi körre):**
 - Az utóellenőrzés U-1 (`copy_utf8` → `copy_text` a Tessera pluginban) és U-2 (K-7 tesztrajz bővítése) megjegyzései, valamint a korábbi `w_old_integration` figyelmeztetés.
 - Valódi Home Assistant példányban és Tessera kijelzőn történő próba (`docs/KIJELZOS-PROBA.md` 8. pont).
+
+## 2026-12-22 – Gemini (Google) – fix-issues-72-74 – Utóellenőrzési hibajegyek javítása (#72, #73, #74; Tessera #29, #30)
+**Állapot:** elkezdve
+
+**Terv:** a nyitott hibajegyek javítása friss kontextusú alügynökökkel (1 hibajegy = 1 alügynök):
+- `ha-hvac-drawer` (`fix-issues-72-74`): #74 (`tap_kind_left` kiszűrése a diff-összefoglalóból és a 40-es érintéskorlát elől), #72 (`w_old_integration` figyelmeztetés régi `fmt < 3` integrációnál), #73 (böngészős tesztrajz bővítése `select`, `name`-es `toggle` és késleltetett `info` móddal).
+- `tessera-hvac-drawer` (`fix-issues-29-30`): #29 (`copy_utf8` lecserélése `copy_text`-re), #30 (`NumberPopup` szélső esetek: `< 1e-6` lépésköz, nagy tartomány UTF-8-biztos puffere, rácson kívüli kezdőérték, `docs/KIJELZOS-PROBA.md` 8. pont bővítése).
+- `ha-hvac-drawer-integration`: jelenleg nincs nyitott hibajegy (`0` nyitott issue); a javítások után szerződés- és paritásellenőrzés fut.

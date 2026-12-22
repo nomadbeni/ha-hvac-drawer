@@ -2,7 +2,7 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
-## [Kiadatlan]
+## [1.8.0] – 2026-12-22
 
 ### Javítva
 - **Konfigurációs automatikus azonosítók (#61):** a `cfgList` előre összegyűjti az elemek kifejezett azonosítóit, így a korábbi azonosító nélküli elemek automatikus azonosítója (`s1`, `s2`…) nem veszi el a később megadott kifejezett azonosítót, és nem okoz hamis `dup_id` hibát.

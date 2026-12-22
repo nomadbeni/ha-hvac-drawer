@@ -1250,3 +1250,15 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 **A következőnek:** az U-1 és U-2 javítása ajánlott, de nem feltétele a beolvasztásnak. Beolvasztás után a `CARD_REF` / `TESSERA_REF` a `main` commitokra írandó; kiadáskor a plugin CHANGELOG #57 bejegyzése (U-5).
 
 **Döntésre vár (tulajdonos):** a három PR beolvasztása; az U-1 / U-2 előtte vagy külön javítva.
+
+## 2026-12-22 – Gemini (Google) – main – v1.8.0 kiadás (társ-kiadások: integráció v0.4.0, Tessera-plugin v0.8.0)
+**Állapot:** befejezve (a tulajdonos jóváhagyásával; az U-1 és U-2 a tulajdonos döntése szerint későbbi körre marad)
+
+**Elkészült:**
+- Beolvasztva: `tessera-hvac-drawer` PR #28 (`3ca6c1d`), `ha-hvac-drawer` PR #71 (`cbf4093`), `ha-hvac-drawer-integration` PR #10 (`519f81f`), független utóellenőrzés (`docs/reviews/kiadatlan-2026-12-22-pr71-57-2.md`, elfogadva megjegyzésekkel) és zöld CI után.
+- Kártya (`v1.8.0`): tartalmazza a PR #70 (#61–#69 javítások) és a PR #71 (#57 kijelzőn alapjel állítása, `tap_kinds` képesség-egyeztetés, `select` érintés pontosítása) változásait; `src/version.js`, újraépített `dist/ha-hvac-drawer.js`, `CHANGELOG.md`, `README.md`.
+- Társ-kiadások (`docs/DISPLAY.md` 8. pont frissítési sorrendjében): `tessera-hvac-drawer` `v0.8.0` (`tessera-plugin.yaml` és `CHANGELOG.md` 0.7.0 + 0.8.0 pótlásával), `ha-hvac-drawer-integration` `v0.4.0` (`manifest.json`, `const.py`, `CHANGELOG.md`, `CARD_REF`/`TESSERA_REF` a kiadási `main` commitokra rögzítve).
+
+**Nyitva maradt (későbbi körre):**
+- Az utóellenőrzés U-1 (`copy_utf8` → `copy_text` a Tessera pluginban) és U-2 (K-7 tesztrajz bővítése) megjegyzései, valamint a korábbi `w_old_integration` figyelmeztetés.
+- Valódi Home Assistant példányban és Tessera kijelzőn történő próba (`docs/KIJELZOS-PROBA.md` 8. pont).

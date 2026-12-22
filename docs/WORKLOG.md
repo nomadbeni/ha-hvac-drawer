@@ -1307,3 +1307,14 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - **R-1 (`ha-hvac-drawer`, `src/editor/send.js`):** közös `_applyCheck(check)` segédfüggvény a `_check()` és a küldés utáni `_showResult()` számára — ha a `max_slots` vagy a `tapKinds` megváltozott (és `check.ok`), a küldőablak újrarajzol, frissíti a `.send-sum` összegzőt, a figyelmeztetéseket és a diffet, miközben a küldés eredményét (`.msg.ok`, `.send-entity`) megtartja. Regressziós böngészős teszt hozzáadva (`test/browser_test.py`, `fmt 3 → fmt 2` és `fmt 2 → fmt 3 + max_slots: 5`).
 - **R-4 (`tessera-hvac-drawer`, PR #31):** a `step_number` szélsőségesen nagy `érték / lépésköz` arány melletti beragadása javítva a társ-PR-ben.
 - **R-5 (tulajdonosi döntés):** marad a jelenlegi viselkedés — ha a HA-beli élő érték a `min .. max` tartományon kívül van, megnyitáskor a határra vágott érték látszik, és léptetés nélküli „Beállítás” szándékosan nem küld semmit (biztonságos, nincs nem kért írás).
+
+## 2026-12-22 – Claude Opus 5.5 (Anthropic) – fix-issues-72-74 – Független utóellenőrzés, 2. kör (R-1, R-4, R-5)
+**Állapot:** kész, **elfogadva megjegyzésekkel**; jelentés: `docs/reviews/kiadatlan-2026-12-22-pr75-31-2.md` (PR #75 @ `a9d98ab`, Tessera PR #31 @ `4598114`, integráció `main` @ `6ffa2fc`).
+
+- Az R-1 (`_applyCheck()`: újrarajzolás küldés után, az eredményüzenet megmarad) és az R-4 (`step_number` nem ragad be, `format_decimals` nagy értéknél zajmentes) javítása helyes; az R-5 a `docs/KIJELZOS-PROBA.md` 8.9 pontjában és a WORKLOG-ban pontosan rögzítve.
+- Minden helyi ellenőrzés (kártya: 225 egység- és 1071 böngészős ellenőrzés; Tessera: vektorok, YAML/JSON; integráció: szerződés 3× ok, `ruff`, 445 `pytest`) és mindkét PR CI-je zöld. Az R-4 számtanát Python-másolaton próbáltam (helyi C++ fordító nincs).
+- Új megjegyzések: S-1 … S-3, mind tájékoztató.
+
+**A következőnek:** kiadáskor a Tessera CHANGELOG #29 / #30 bejegyzése; valódi kijelzős próba (8.1 … 8.9).
+
+**Döntésre vár (tulajdonos):** a két PR beolvasztása.

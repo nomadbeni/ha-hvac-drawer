@@ -1289,3 +1289,14 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - Független MI-ellenőrzés (`docs/REVIEW.md`) a kártya és a Tessera PR-re, majd tulajdonosi jóváhagyás a beolvasztáshoz.
 - A Tessera PR #31 kiadáskori `CHANGELOG.md` bejegyzése (#29, #30) a következő verzióemeléssel együtt.
 - Valódi Home Assistant és Tessera kijelzős próba (`docs/KIJELZOS-PROBA.md` 8. pont).
+
+## 2026-12-22 – Claude Opus 5.5 (Anthropic) – fix-issues-72-74 – Független ellenőrzés (#72, #73, #74; Tessera #29, #30)
+**Állapot:** kész, **elfogadva megjegyzésekkel**; jelentés: `docs/reviews/kiadatlan-2026-12-22-pr75-31.md` (PR #75 @ `6cdafff`, Tessera PR #31 @ `448e8d5`, integráció `main` @ `6ffa2fc`).
+
+- Friss munkamenetben, a vizsgált javításokon nem dolgozva. Minden helyi ellenőrzés (kártya: build, vektorok, `check.py`, 225 egység- és 1056 böngészős ellenőrzés; Tessera: vektorok, YAML/JSON; integráció: szerződés 3× ok, `ruff`, 445 `pytest`) és mindkét PR CI-je zöld.
+- Mind az öt hibajegy javítása megvan; a `display-vectors.json` nem változott, a `docs/DISPLAY.md` mindhárom tárolóban azonos.
+- Új megjegyzések: R-1 (küldés utáni újraellenőrzés nem rajzol újra), R-4 (a Tessera `step_number` szélsőségesen nagy `érték / lépésköz` aránynál beragad), R-2, R-3, R-5, R-6 tájékoztató.
+
+**A következőnek:** az R-1 és R-4 javítása ajánlott, de nem feltétele a beolvasztásnak. Kiadáskor a Tessera CHANGELOG #29 / #30 bejegyzése.
+
+**Döntésre vár (tulajdonos):** a két PR beolvasztása; az R-5 (tartományon kívüli élő érték „Beállítás” viselkedése) szándékos-e.

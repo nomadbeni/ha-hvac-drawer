@@ -1239,3 +1239,14 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - **K-7 (`test/browser_test.py`):** új böngészős teszt (`old_fmt2` integráció, `fmt: 2`, nincs `tap_kinds`): `fmt: 2`-ként küld, a 3 `number` érintés kimarad `tap_kind_left` figyelmeztetéssel, `kind`/`name` törölve.
 - **K-8 (`tessera-hvac-drawer`):** `docs/KIJELZOS-PROBA.md` 8. pont (`NumberPopup` kijelzős próbalista). A `tessera-hvac-drawer/CHANGELOG.md` nem kaphat `## Kiadatlan` fejezetet, mert a hivatalos `tessera-plugins/tools/check.py` megköveteli, hogy minden `##` címsor háromtagú verziószám legyen és az első pontosan egyezzen a `tessera-plugin.yaml` `version` mezőjével; a `#57` Tessera CHANGELOG-bejegyzése ezért a tulajdonos által jóváhagyott kiadási verzióemeléssel együtt kerül be.
 
+
+## 2026-12-22 – Claude Opus 5.5 (Anthropic) – feat-number-picker – Független utóellenőrzés (#57, 2. kör)
+**Állapot:** kész, **elfogadva megjegyzésekkel**; jelentés: `docs/reviews/kiadatlan-2026-12-22-pr71-57-2.md` (PR #71 @ `bdffc76`, integráció #10 @ `346e906`, plugin #28 @ `b7d1f10`).
+
+- Friss munkamenetben, a K-1 … K-8 javításokon nem dolgozva. Minden helyi ellenőrzés és mindhárom PR CI-je zöld.
+- K-1 … K-8 rendben; a K-7 böngészős teszt a `fmt` 2-es `kind` / `name` törlést és a `select` szűrést nem fedi (U-2). A Tessera CHANGELOG megkötése (K-8) a hivatalos `tools/check.py` alapján valós.
+- Új megjegyzések: U-1 (`copy_utf8` gyengébb a meglévő `copy_text`-nél), U-2 (K-7 tesztrajz), U-3 … U-6 tájékoztató.
+
+**A következőnek:** az U-1 és U-2 javítása ajánlott, de nem feltétele a beolvasztásnak. Beolvasztás után a `CARD_REF` / `TESSERA_REF` a `main` commitokra írandó; kiadáskor a plugin CHANGELOG #57 bejegyzése (U-5).
+
+**Döntésre vár (tulajdonos):** a három PR beolvasztása; az U-1 / U-2 előtte vagy külön javítva.

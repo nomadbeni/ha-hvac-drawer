@@ -1757,31 +1757,42 @@ def test_sensor_probe(browser, base):
 WS_MOCK = """(mode) => {
   const H = window.harness;
   window.__ws = [];
+  window.__answerInfo = null;
   const known = [{ slug: 'tanmuhely_futes', name: 'Tanműhely fűtés', entity_id: 'image.tanmuhely_futes', width: 1228, height: 685, rev: '00000000' }];
   const fail = (code, message) => Promise.reject({ code, message });
+  const slowInfo = mode.startsWith('slow_info_');
+  const baseMode = slowInfo ? mode.slice(10) : mode;
+  let infoCalls = 0;
   const callWS = (m) => {
-    if (m.type === 'hvac_drawer/publish' && mode === 'slow') {
+    if (m.type === 'hvac_drawer/publish' && baseMode === 'slow') {
       window.__ws.push({ type: m.type, name: m.name });
       return new Promise((ok, no) => { window.__answer = (err) => (err ? no(err) : ok({ entity_id: 'image.' + m.slug, rev: '1a2b3c4d', bytes: 640, max_bytes: 2400 })); });
     }
     window.__ws.push(JSON.parse(JSON.stringify(m)));
     const isInfo = m.type === 'hvac_drawer/info';
-    if (mode === 'unknown_command') return fail('unknown_command', 'Unknown command.');
-    if (isInfo && mode === 'info_error') return fail('home_assistant_error', '<b>boom</b>');
+    if (baseMode === 'unknown_command') return fail('unknown_command', 'Unknown command.');
+    if (isInfo && baseMode === 'info_error') return fail('home_assistant_error', '<b>boom</b>');
     if (isInfo) {
-      return Promise.resolve({
-        version: '0.3.0', fmt: mode === 'too_old' ? 1 : mode === 'old_fmt2' ? 2 : mode === 'card_old' ? 4 : 3, max_slots: mode === 'few_slots' ? 5 : 120,
-        ...(mode === 'no_kinds' || mode === 'old_fmt2' ? {} : { tap_kinds: ['toggle', 'select', 'number'] }),
-        schematics: mode === 'full' ? Array.from({ length: 20 }, (_, i) => ({ slug: 'x' + i, name: 'X' + i })) : mode === 'known' ? known : [],
-      });
+      infoCalls++;
+      const resp = {
+        version: '0.3.0', fmt: baseMode === 'too_old' ? 1 : baseMode === 'old_fmt2' ? 2 : baseMode === 'card_old' ? 4 : 3, max_slots: baseMode === 'few_slots' ? 5 : 120,
+        ...(baseMode === 'no_kinds' || baseMode === 'old_fmt2' ? {} : { tap_kinds: ['toggle', 'select', 'number'] }),
+        schematics: baseMode === 'full' ? Array.from({ length: 20 }, (_, i) => ({ slug: 'x' + i, name: 'X' + i })) : baseMode === 'known' ? known : [],
+      };
+      // Call #1 is Studio._probeDisplayIntegration (unhides the Send toolbar button);
+      // call #2 is EdSendPanel._check() — hold it so tests can resolve it after _draw() finishes (#73).
+      if (slowInfo && infoCalls === 2) {
+        return new Promise((ok) => { window.__answerInfo = (override) => ok(override || resp); });
+      }
+      return Promise.resolve(resp);
     }
-    if (mode.startsWith('pub_')) return fail(mode.slice(4), 'slots[3].w <img src=x>');
+    if (baseMode.startsWith('pub_')) return fail(baseMode.slice(4), 'slots[3].w <img src=x>');
     return Promise.resolve({ entity_id: 'image.' + m.slug, rev: '1a2b3c4d', bytes: 640, max_bytes: 2400 });
   };
   // The image entity of the drawing sent earlier ("known"): one value and one tap area, 1228 x 685.
   const image = { state: '2026-12-20T10:00:00+00:00', attributes: { fmt: 2, rev: '00000000', n: 1, d: ['1y4j1V0a0a1o2lT00001c1c0'] } };
-  const states = mode === 'known' ? Object.assign({}, H.hass.states, { 'image.tanmuhely_futes': image }) : H.hass.states;
-  H.hass = Object.assign({}, H.hass, { states, user: { id: 'user-1', name: 'Tester', is_admin: mode !== 'not_admin' } }, mode === 'no_callws' ? {} : { callWS });
+  const states = baseMode === 'known' ? Object.assign({}, H.hass.states, { 'image.tanmuhely_futes': image }) : H.hass.states;
+  H.hass = Object.assign({}, H.hass, { states, user: { id: 'user-1', name: 'Tester', is_admin: baseMode !== 'not_admin' } }, baseMode === 'no_callws' ? {} : { callWS });
   H.editor.hass = H.hass;
 }"""
 SEND = "hvac-drawer-card-editor .send"
@@ -1870,7 +1881,25 @@ def test_send_to_display(browser, base):
         check(png_size(m["png_dark"]) == (1228, 685) and png_size(m["png_light"]) == (1228, 685), tag + ": exact pixel size of both pictures")
         check(m["png_dark"] != m["png_light"] and len(m["png_dark"]) < 1400000, tag + ": two different pictures below 1 MB")
         num_taps = [t for t in m["taps"] if t.get("kind") == "number"]
-        check(len(m["slots"]) >= 30 and len(m["taps"]) == 5 and len(num_taps) == 3, tag + ": slots and taps (2 toggle + 3 number, got %d/%d)" % (len(m["taps"]), len(num_taps)))
+        sel_taps = [t for t in m["taps"] if t.get("kind") == "select"]
+        tog_taps = [t for t in m["taps"] if not t.get("kind") or t.get("kind") == "toggle"]
+        named_tog = [t for t in tog_taps if t["entity"] == "switch.muhely_szivattyu"]
+        check(
+            len(m["slots"]) >= 30
+            and len(m["taps"]) == 6
+            and len(tog_taps) == 2
+            and len(sel_taps) == 1
+            and len(num_taps) == 3,
+            tag + ": slots and taps (2 toggle + 1 select + 3 number, got %d/%d/%d/%d)" % (len(m["taps"]), len(tog_taps), len(sel_taps), len(num_taps)),
+        )
+        check(
+            len(named_tog) == 1 and named_tog[0].get("confirm") is True and named_tog[0].get("name") == "Műhely szivattyú",
+            tag + ": confirmed toggle carries name on fmt 3: %s" % named_tog,
+        )
+        check(
+            len(sel_taps) == 1 and sel_taps[0]["entity"] == "select.vezerlo_uzemmod" and sel_taps[0].get("name") == "Üzemmód",
+            tag + ": select tap present with kind and name on fmt 3: %s" % sel_taps,
+        )
         for key, want in (("png_dark", [26, 26, 26, 255]), ("png_light", [255, 255, 255, 255])):
             r = p.js(PIPE_ENDS % STUDIO, key)
             check(r["bg"] == want and r["size"] == [1228, 685], tag + ": %s background %s %s" % (key, r["bg"], r["size"]))
@@ -1903,19 +1932,33 @@ def test_send_to_display(browser, base):
             d += "T" + nn(t["x"]) + nn(t["y"]) + nn(t["w"]) + nn(t["h"]) + flag
         return [d[i:i + 48] for i in range(0, len(d), 48)]
 
-    # An fmt 3 integration from before #57 (no tap_kinds): number tap areas stay out, with a warning (#57, K-1; #74).
+    # An fmt 3 integration from before #57 (no tap_kinds): fallback ["toggle", "select"] keeps
+    # toggle (with name) + select, and drops only the 3 number tap areas (#57, K-1; #73; #74).
     tag = name + " (integration without tap_kinds)"
     p = send_open(browser, base, "no_kinds")
     send_code(p, "ready")
     panel = p.page.locator(SEND)
     warn = panel.locator('.send-warns li[data-code="tap_kind_left"]')
-    check(warn.count() == 1 and warn.text_content().startswith("3 "), tag + ": warning names the 3 left out tap areas")
+    check(warn.count() == 1 and warn.text_content().startswith("3 "), tag + ": warning names the 3 left out number tap areas")
     check(panel.locator('.send-warns li[data-code="old_integration"]').count() == 0, tag + ": no old_integration warning on fmt 3")
-    check("2 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": summary counts only the 2 kept taps: %r" % panel.locator(".send-sum").text_content())
+    check("3 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": summary counts the 3 kept taps (2 toggle + 1 select): %r" % panel.locator(".send-sum").text_content())
     panel.locator(".send-go").click()
     panel.locator(".send-entity").wait_for()
     m = p.js("window.__ws.find((q) => q.type === 'hvac_drawer/publish')")
-    check(m["fmt"] == 3 and len(m["taps"]) == 2 and not [t for t in m["taps"] if t.get("kind") == "number"], tag + ": only the 2 toggle areas are sent: %s" % [t.get("kind") for t in m["taps"]])
+    sel_taps = [t for t in m["taps"] if t.get("kind") == "select"]
+    tog_taps = [t for t in m["taps"] if not t.get("kind") or t.get("kind") == "toggle"]
+    named_tog = [t for t in tog_taps if t["entity"] == "switch.muhely_szivattyu"]
+    check(
+        m["fmt"] == 3
+        and len(m["taps"]) == 3
+        and len(tog_taps) == 2
+        and len(sel_taps) == 1
+        and sel_taps[0]["entity"] == "select.vezerlo_uzemmod"
+        and len(named_tog) == 1
+        and named_tog[0].get("name") == "Műhely szivattyú"
+        and not [t for t in m["taps"] if t.get("kind") == "number"],
+        tag + ": keeps 2 toggle (with name) + 1 select and drops number: %s" % m["taps"],
+    )
     # Re-sending the same drawing to this integration must report no tap diff and layout=same (#74).
     p.js("""([d]) => {
       const H = window.harness;
@@ -1944,22 +1987,25 @@ def test_send_to_display(browser, base):
     check(p.page.locator(SEND + ' .send-warns li[data-code="old_integration"]').count() == 0, tag + ": no old_integration warning on fmt 3")
     p.close()
 
-    # An older fmt 2 integration (no tap_kinds): sends fmt 2, filters out number taps, strips kind/name (#57, K-7; #72; #74).
+    # An older fmt 2 integration (no tap_kinds): sends fmt 2, filters out select + number taps,
+    # strips kind/name even from the named confirmed toggle (#57, K-7; #72; #73; #74).
     tag = name + " (old fmt 2 integration)"
     p = send_open(browser, base, "old_fmt2")
     send_code(p, "ready")
     panel = p.page.locator(SEND)
     warn = panel.locator('.send-warns li[data-code="tap_kind_left"]')
-    check(warn.count() == 1 and warn.text_content().startswith("3 "), tag + ": warning names the 3 left out tap areas")
+    check(warn.count() == 1 and warn.text_content().startswith("4 "), tag + ": warning names the 4 left out tap areas (1 select + 3 number): %r" % (warn.text_content() if warn.count() else None))
     old_warn = panel.locator('.send-warns li[data-code="old_integration"]')
     check(old_warn.count() == 1 and "fmt 2" in old_warn.text_content() and "Régebbi integráció" in old_warn.text_content(), tag + ": old_integration warning shown alongside tap_kind_left")
-    check("2 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": summary counts only the 2 kept taps: %r" % panel.locator(".send-sum").text_content())
+    check("2 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": summary counts only the 2 kept toggle taps: %r" % panel.locator(".send-sum").text_content())
     panel.locator(".send-go").click()
     panel.locator(".send-entity").wait_for()
     m = p.js("window.__ws.find((q) => q.type === 'hvac_drawer/publish')")
     check(
         m["fmt"] == 2
         and len(m["taps"]) == 2
+        and sorted(t["entity"] for t in m["taps"]) == ["fan.legfuto", "switch.muhely_szivattyu"]
+        and any(t["entity"] == "switch.muhely_szivattyu" and t.get("confirm") is True for t in m["taps"])
         and all("kind" not in t and "name" not in t for t in m["taps"]),
         tag + ": sends fmt 2 with only toggle taps and no kind/name: %s" % m["taps"],
     )
@@ -1982,6 +2028,67 @@ def test_send_to_display(browser, base):
     send_code(p, "ready")
     p.page.wait_for_selector(SEND + " .send-diff [data-layout=same]")
     check("nem változott" in panel.locator(".send-diff").text_content(), tag + ": re-send diff shows no change: %r" % panel.locator(".send-diff").text_content())
+    check(not p.errors, tag + ": console errors: %s" % p.errors)
+    p.close()
+
+    # Delayed async hvac_drawer/info arriving AFTER _draw() finishes generating the pictures (#73).
+    for mode, want_fmt, want_left, want_taps, want_old in (
+        ("slow_info_old_fmt2", 2, "4 ", 2, True),
+        ("slow_info_no_kinds", 3, "3 ", 3, False),
+    ):
+        tag = "%s (%s)" % (name, mode)
+        p = send_open(browser, base, mode)
+        panel = p.page.locator(SEND)
+        # Wait until _draw() has completely finished while hvac_drawer/info is still pending.
+        p.page.wait_for_function("() => { const q = %s.sendPanel; return !!q && !!q.pics && !!q.plan && typeof window.__answerInfo === 'function'; }" % STUDIO)
+        check(panel.locator(".send-fig img").count() == 2, tag + ": background pictures finished before info arrives")
+        send_code(p, "checking")
+        check(panel.locator(".send-go").is_disabled(), tag + ": send button disabled while info is pending")
+        check(panel.locator('.send-warns li[data-code="tap_kind_left"]').count() == 0, tag + ": no tap_kind_left before info arrives")
+        check(panel.locator('.send-warns li[data-code="old_integration"]').count() == 0, tag + ": no old_integration before info arrives")
+        check("6 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": initial unrestricted summary counts all 6 taps: %r" % panel.locator(".send-sum").text_content())
+        check(not p.js("window.__ws.some((q) => q.type === 'hvac_drawer/publish')"), tag + ": nothing published while info pending")
+        # Release the delayed info response and verify _check() refreshes warnings, summary and payload.
+        p.js("() => window.__answerInfo()")
+        send_code(p, "ready")
+        check(panel.locator(".send-go").is_enabled(), tag + ": send button enabled after delayed info")
+        warn = panel.locator('.send-warns li[data-code="tap_kind_left"]')
+        check(warn.count() == 1 and warn.text_content().startswith(want_left), tag + ": delayed tap_kind_left shows %r, got %r" % (want_left, warn.text_content() if warn.count() else None))
+        check(panel.locator('.send-warns li[data-code="old_integration"]').count() == (1 if want_old else 0), tag + ": delayed old_integration=%s" % want_old)
+        check(("%d érinthető terület" % want_taps) in panel.locator(".send-sum").text_content(), tag + ": summary refreshed to %d taps: %r" % (want_taps, panel.locator(".send-sum").text_content()))
+        panel.locator(".send-go").click()
+        panel.locator(".send-entity").wait_for()
+        m = p.js("window.__ws.find((q) => q.type === 'hvac_drawer/publish')")
+        check(m["fmt"] == want_fmt and len(m["taps"]) == want_taps, tag + ": delayed publish fmt=%d taps=%d, got %s" % (want_fmt, want_taps, m["taps"]))
+        if want_fmt == 2:
+            check(
+                sorted(t["entity"] for t in m["taps"]) == ["fan.legfuto", "switch.muhely_szivattyu"]
+                and all("kind" not in t and "name" not in t for t in m["taps"]),
+                tag + ": delayed fmt 2 strips kind/name and drops select/number: %s" % m["taps"],
+            )
+        else:
+            check(
+                any(t.get("kind") == "select" and t["entity"] == "select.vezerlo_uzemmod" for t in m["taps"])
+                and any(t["entity"] == "switch.muhely_szivattyu" and t.get("name") == "Műhely szivattyú" for t in m["taps"])
+                and not [t for t in m["taps"] if t.get("kind") == "number"],
+                tag + ": delayed no_kinds keeps toggle(name)+select and drops number: %s" % m["taps"],
+            )
+        check(not p.errors, tag + ": console errors: %s" % p.errors)
+        p.close()
+
+    # Delayed async info when tapKinds and max_slots match the initial draw: refreshes without redrawing (#73).
+    tag = name + " (slow_info_known no-redraw refresh)"
+    p = send_open(browser, base, "slow_info_known")
+    panel = p.page.locator(SEND)
+    p.page.wait_for_function("() => { const q = %s.sendPanel; return !!q && !!q.pics && !!q.plan && typeof window.__answerInfo === 'function'; }" % STUDIO)
+    turn_before = p.js("%s.sendPanel.turn" % STUDIO)
+    send_code(p, "checking")
+    check(panel.locator(".send-go").is_disabled() and not panel.locator(".send-diff").is_visible(), tag + ": disabled and no diff while info pending")
+    p.js("() => window.__answerInfo()")
+    send_code(p, "ready")
+    check(p.js("%s.sendPanel.turn" % STUDIO) == turn_before, tag + ": no redundant redraw when capabilities match")
+    check(panel.locator(".send-go").is_enabled() and panel.locator(".send-diff").is_visible(), tag + ": enabled and diff shown after delayed info")
+    check(panel.locator('.send-warns li[data-code="tap_kind_left"]').count() == 0, tag + ": no tap_kind_left on full fmt 3")
     check(not p.errors, tag + ": console errors: %s" % p.errors)
     p.close()
 

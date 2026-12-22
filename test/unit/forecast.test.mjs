@@ -159,9 +159,9 @@ test("difference (#74): filtered tapKinds and fmt 2 / fmt 3 re-send show no spur
   const cfg = U.normalizeConfig(FX.workshop.config).config;
   const info = { slug: "tanmuhely_futes", name: "Tanműhely fűtés", entity_id: "image.tanmuhely_futes", width: 1228, height: 685, rev: "00000000" };
 
-  // Pre-#57 fmt 3 integration (missing `number` in tapKinds): workshop has 2 toggle + 3 number taps.
+  // Pre-#57 fmt 3 integration (missing `number` in tapKinds): workshop has 2 toggle + 1 select + 3 number taps.
   const planNoNum = U.displayCompile(cfg, { width: 1228, height: 685, decimal: ",", states: FX.workshop.states, tapKinds: ["toggle", "select"] });
-  assert.equal(planNoNum.taps.length, 2);
+  assert.equal(planNoNum.taps.length, 3);
   assert.equal(planNoNum.warnings.find((w) => w.code === "tap_kind_left").count, 3);
   const attrsFmt3 = { d: U.displayPackD(1228, 685, planNoNum.slots, planNoNum.taps, 3) };
   assert.deepEqual(U.displayDiff(info, attrsFmt3, planNoNum, "Tanműhely fűtés"), { name: null, size: null, counts: [], layout: "same" });
@@ -172,10 +172,10 @@ test("difference (#74): filtered tapKinds and fmt 2 / fmt 3 re-send show no spur
   });
   assert.deepEqual(U.displayDiff(info, attrsFmt3, withTrend, "Tanműhely fűtés"), { name: null, size: null, counts: [], layout: "moved" });
 
-  // Older fmt 2 integration (only `toggle` in tapKinds, d version "1"): no spurious T +3 or moved.
+  // Older fmt 2 integration (only `toggle` in tapKinds, d version "1"): no spurious T +4 or moved.
   const planFmt2 = U.displayCompile(cfg, { width: 1228, height: 685, decimal: ",", states: FX.workshop.states, tapKinds: ["toggle"] });
   assert.equal(planFmt2.taps.length, 2);
-  assert.equal(planFmt2.warnings.find((w) => w.code === "tap_kind_left").count, 3);
+  assert.equal(planFmt2.warnings.find((w) => w.code === "tap_kind_left").count, 4);
   const attrsFmt2 = { d: U.displayPackD(1228, 685, planFmt2.slots, planFmt2.taps, 2) };
   assert.deepEqual(U.displayDiff(info, attrsFmt2, planFmt2, "Tanműhely fűtés"), { name: null, size: null, counts: [], layout: "same" });
 });

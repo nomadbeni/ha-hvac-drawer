@@ -167,6 +167,62 @@ test("config: invalid bells are reported, the rest survives", () => {
   assert.ok(codes(many).includes("bells[0].entities:too_many"));
 });
 
+test("config: selector-only alarm_when conditions are rejected and do not permanently alarm", () => {
+  const single = norm({
+    bells: [{ x: 1, y: 1, entities: ["sensor.puffer_felso_homerseklet"], alarm_when: { attribute: "x" } }]
+  });
+  assert.deepEqual(codes(single), ["bells[0].alarm_when:bad_when"]);
+  assert.deepEqual(single.config.bells[0].alarm_when, []);
+  const st = states(S("sensor.puffer_felso_homerseklet", "52.4"), S("sensor.a", "25"));
+  assert.equal(U.alarmActive("sensor.puffer_felso_homerseklet", st, single.config.bells[0]), false);
+  assert.equal(U.computeBellView(single.config.bells[0], st, new Map()).status, "none");
+
+  const multi = norm({
+    bells: [{
+      x: 1, y: 1,
+      entities: ["sensor.puffer_felso_homerseklet"],
+      alarm_when: [
+        { attribute: "x" },
+        { entity: "sensor.a" },
+        { entity: "sensor.a", attribute: "x" }
+      ]
+    }]
+  });
+  assert.deepEqual(codes(multi), [
+    "bells[0].alarm_when[0]:bad_when",
+    "bells[0].alarm_when[1]:bad_when",
+    "bells[0].alarm_when[2]:bad_when"
+  ]);
+  assert.deepEqual(multi.config.bells[0].alarm_when, []);
+  assert.equal(U.alarmActive("sensor.puffer_felso_homerseklet", st, multi.config.bells[0]), false);
+
+  const symAlarm = norm({
+    symbols: [{
+      type: "pump", x: 1, y: 1,
+      alarm: { entity: "sensor.puffer_felso_homerseklet", alarm_when: { entity: "sensor.a", attribute: "x" } }
+    }]
+  });
+  assert.deepEqual(codes(symAlarm), ["symbols[0].alarm.alarm_when:bad_when"]);
+  assert.deepEqual(symAlarm.config.symbols[0].alarm.alarm_when, []);
+  assert.equal(U.alarmActive("sensor.puffer_felso_homerseklet", st, symAlarm.config.symbols[0].alarm), false);
+
+  const valid = norm({
+    bells: [{
+      x: 1, y: 1,
+      entities: ["climate.hp"],
+      alarm_when: [
+        { attribute: "hvac_action", state: "heating" },
+        { entity: "sensor.a", above: 80 }
+      ]
+    }]
+  });
+  assert.deepEqual(valid.errors, []);
+  assert.deepEqual(valid.config.bells[0].alarm_when, [
+    { attribute: "hvac_action", state: "heating" },
+    { entity: "sensor.a", above: 80 }
+  ]);
+});
+
 test("config: symbol alarm shorthand, object and errors", () => {
   const r = norm({
     symbols: [
@@ -205,8 +261,92 @@ test("trackedEntities includes bells, symbol alarms and their conditions", () =>
   assert.deepEqual(m.get("sensor.q"), ["s1"]);
 });
 
+test("config: alarm_when with unavailable: false alone warns but keeps the condition", () => {
+  const st = states(
+    S("sensor.puffer_felso_homerseklet", "52.4"),
+    S("sensor.a", "25"),
+    S("sensor.gone", "unavailable")
+  );
+
+  // Bell: single object { unavailable: false }
+  const bellSingle = norm({
+    bells: [{ x: 1, y: 1, entities: ["sensor.puffer_felso_homerseklet"], alarm_when: { unavailable: false } }]
+  });
+  assert.deepEqual(codes(bellSingle), ["bells[0].alarm_when:alarm_always_available"]);
+  assert.deepEqual(bellSingle.config.bells[0].alarm_when, [{ unavailable: false }]);
+  assert.equal(U.alarmActive("sensor.puffer_felso_homerseklet", st, bellSingle.config.bells[0]), true);
+  assert.equal(U.alarmActive("sensor.gone", st, bellSingle.config.bells[0]), false);
+
+  // Bell: list with { entity, unavailable: false } and { attribute, unavailable: false }
+  const bellList = norm({
+    bells: [{
+      x: 1, y: 1,
+      entities: ["sensor.puffer_felso_homerseklet"],
+      alarm_when: [
+        { entity: "sensor.a", unavailable: false },
+        { attribute: "x", unavailable: false }
+      ]
+    }]
+  });
+  assert.deepEqual(codes(bellList), [
+    "bells[0].alarm_when[0]:alarm_always_available",
+    "bells[0].alarm_when[1]:alarm_always_available"
+  ]);
+  assert.deepEqual(bellList.config.bells[0].alarm_when, [
+    { entity: "sensor.a", unavailable: false },
+    { attribute: "x", unavailable: false }
+  ]);
+
+  // Symbol alarm: { unavailable: false } and { entity, unavailable: false }
+  const symAlarm = norm({
+    symbols: [{
+      type: "pump", x: 1, y: 1,
+      alarm: {
+        entity: "sensor.puffer_felso_homerseklet",
+        alarm_when: [
+          { unavailable: false },
+          { entity: "sensor.a", unavailable: false }
+        ]
+      }
+    }]
+  });
+  assert.deepEqual(codes(symAlarm), [
+    "symbols[0].alarm.alarm_when[0]:alarm_always_available",
+    "symbols[0].alarm.alarm_when[1]:alarm_always_available"
+  ]);
+  assert.deepEqual(symAlarm.config.symbols[0].alarm.alarm_when, [
+    { unavailable: false },
+    { entity: "sensor.a", unavailable: false }
+  ]);
+  assert.equal(U.alarmActive("sensor.puffer_felso_homerseklet", st, symAlarm.config.symbols[0].alarm), true);
+
+  // Non-warning cases: unavailable: true, unavailable: false paired with a comparison, and state_rules
+  const ok = norm({
+    bells: [{
+      x: 1, y: 1,
+      entities: ["sensor.a"],
+      alarm_when: [
+        { unavailable: true },
+        { unavailable: false, state: "on" },
+        { unavailable: false, state_not: "off" },
+        { unavailable: false, above: 80 },
+        { unavailable: false, below: 10 }
+      ]
+    }],
+    symbols: [{
+      type: "pump", x: 1, y: 1,
+      entity: "sensor.a",
+      state_rules: [{ when: { unavailable: false }, look: "running" }],
+      alarm: { entity: "sensor.a", alarm_when: { unavailable: false, state: "fault" } }
+    }]
+  });
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.config.bells[0].alarm_when.length, 5);
+  assert.deepEqual(ok.config.symbols[0].alarm.alarm_when, [{ unavailable: false, state: "fault" }]);
+});
+
 test("i18n: every alarm key exists in hu and en", () => {
-  const keys = Object.keys(U.I18N.en).filter((k) => k.startsWith("alarm.") || k === "err.no_entities");
-  assert.ok(keys.length >= 16);
+  const keys = Object.keys(U.I18N.en).filter((k) => k.startsWith("alarm.") || k === "err.no_entities" || k === "err.alarm_always_available");
+  assert.ok(keys.length >= 17);
   for (const k of keys) assert.ok(Object.prototype.hasOwnProperty.call(U.I18N.hu, k), k);
 });

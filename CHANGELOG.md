@@ -2,6 +2,23 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
+## [Kiadatlan]
+
+### Javítva
+- **Konfigurációs automatikus azonosítók (#61):** a `cfgList` előre összegyűjti az elemek kifejezett azonosítóit, így a korábbi azonosító nélküli elemek automatikus azonosítója (`s1`, `s2`…) nem veszi el a később megadott kifejezett azonosítót, és nem okoz hamis `dup_id` hibát.
+- **Feltétel-ellenőrzés (`when` / `alarm_when`, #62):** a csak `attribute` és/vagy `entity` mezőt tartalmazó, tényleges összehasonlítás nélküli feltételeket a `cfgWhen` `bad_when` hibával elutasítja és eldobja (nem okoznak állandó riasztást vagy mindig illeszkedő szabályt); az üres `{}` szabálynál továbbra is megengedett, riasztásnál elutasított. *(Meglévő konfigurációt érinthet: ha eddig `when: { entity: … }` szerepelt „mindig” szabályként, használd `when` nélkül vagy `when: {}`-vel.)*
+- **Trend mini-grafikon: inkrementális frissítés (#63):** az első, teljes ablakos előzményletöltés után a kártya nem tölti le percenként újra a teljes időablakot; közben csak az élő állapotváltozásokat fűzi hozzá (a bal oldali horgonypont megőrzésével), és 15 percenként inkrementálisan (az utolsó szinkronizálástól) kér frissítést.
+- **Trend mini-grafikon: WS-hibák jelzése (#64):** a `history/history_during_period` hívás hibái nem vesznek el csendben; konfigurációnként egyszer `console.warn` naplózza a parancsnevet és a biztonságos hibakódot (titok és entitásérték nélkül), az üres grafikon `<title>` eszköztippje pedig a lokalizált „Az előzmény nem érhető el” / „History unavailable” szöveget mutatja.
+- **Trend mini-grafikon: le- és visszacsatolás (#65):** ha a kártya az első előzménylekérés (vagy egy inkrementális frissítés) közben lekerül a DOM-ról, a `SparkStore.invalidate()` visszaállítja a várakozó bejegyzések időbélyegét, így visszacsatoláskor azonnal újra lekéri az előzményt (nem marad akár 60 mp-ig üres).
+- **Belső műveletkezelő (`action_handler: internal`, #66):** a `toggle` művelet tartományfüggő szolgáltatást hív (`lock`, `cover`, `valve`, `climate`, `water_heater`, `humidifier`, `media_player`), egyéb tartományoknál továbbra is `homeassistant.toggle` fut (`resolveToggleService`).
+
+### Hozzáadva
+- **Riasztás figyelmeztetés (`alarm_always_available`, #67):** önálló `alarm_when: { unavailable: false }` feltétel esetén (más összehasonlítás nélkül) nem blokkoló konfigurációs figyelmeztetés jelenik meg a kártyán és a szerkesztőben is (HU/EN), a feltétel megőrzésével; dokumentálva: `docs/CONFIG.md`, `docs/FEATURES.md`, `docs/GUIDE.md`.
+
+### Módosítva
+- **Trend adatkezelés tiszta modulban (`src/spark_store.js`, #68):** a trend gyorsítótára, lekéréstervezése, válaszfeldolgozása és élő pont-hozzáfűzése kikerült a `src/card.js`-ből a DOM-mentes `SparkStore` modulba (egységtesztekkel: `test/unit/spark_store.test.mjs`).
+- **Közös felirat-értékkiolvasás (`labelRawValue`, #69):** a `computeLabelView` (`src/rules.js`) és a `SparkStore.appendLive` (`src/spark_store.js`) közös tiszta segédfüggvényt használ.
+
 ## [1.7.1] – 2026-12-21
 
 ### Javítva

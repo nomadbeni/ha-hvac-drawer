@@ -207,7 +207,20 @@ function cfgWhen(errors, path, raw) {
     else cfgErr(errors, path + ".unavailable", "bad_when");
   }
   // A rule with an invalid condition is dropped (it must not match everything).
-  return errors.length > before ? null : out;
+  if (errors.length > before) return null;
+  // A condition with only selector keys (attribute/entity) and no comparison
+  // would match unconditionally; reject it as bad_when.
+  const hasComparison =
+    out.state !== undefined ||
+    out.state_not !== undefined ||
+    out.above !== undefined ||
+    out.below !== undefined ||
+    out.unavailable !== undefined;
+  if (Object.keys(out).length && !hasComparison) {
+    cfgErr(errors, path, "bad_when");
+    return null;
+  }
+  return out;
 }
 
 function cfgRules(errors, path, raw) {
@@ -246,6 +259,15 @@ function cfgAlarmWhen(errors, path, raw) {
     const c = cfgWhen(errors, p, w);
     if (c === null) return;
     if (!Object.keys(c).length) return cfgErr(errors, p, "bad_when");
+    if (
+      c.unavailable === false &&
+      c.state === undefined &&
+      c.state_not === undefined &&
+      c.above === undefined &&
+      c.below === undefined
+    ) {
+      cfgErr(errors, p, "alarm_always_available");
+    }
     out.push(c);
   });
   return out;
@@ -283,6 +305,7 @@ function cfgSymbolAlarm(errors, path, raw) {
 // Normalized element -> its path in the user's raw config ("symbols[3]").
 // Kept outside the element so the normalized shape stays unchanged.
 const CFG_SOURCE_PATH = new WeakMap();
+const CFG_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 function cfgList(errors, raw, key, prefix, build) {
   if (raw === undefined || raw === null) return [];
@@ -291,18 +314,25 @@ function cfgList(errors, raw, key, prefix, build) {
     return [];
   }
   if (raw.length > CFG_MAX_ELEMENTS) cfgErr(errors, key, "too_many", { max: CFG_MAX_ELEMENTS });
+  const items = raw.slice(0, CFG_MAX_ELEMENTS);
+  const reserved = new Set();
+  for (const item of items) {
+    if (isPlainObject(item) && typeof item.id === "string" && CFG_ID_RE.test(item.id)) {
+      reserved.add(item.id);
+    }
+  }
   const used = new Set();
   const out = [];
   let counter = 0;
   const nextId = () => {
     let id;
-    do id = prefix + ++counter; while (used.has(id));
+    do id = prefix + ++counter; while (used.has(id) || reserved.has(id));
     return id;
   };
-  raw.slice(0, CFG_MAX_ELEMENTS).forEach((item, i) => {
+  items.forEach((item, i) => {
     const path = key + "[" + i + "]";
     if (!isPlainObject(item)) return cfgErr(errors, path, "bad_element");
-    let id = typeof item.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(item.id) ? item.id : null;
+    let id = typeof item.id === "string" && CFG_ID_RE.test(item.id) ? item.id : null;
     if (id !== null && used.has(id)) {
       cfgErr(errors, path + ".id", "dup_id", { id });
       id = null;

@@ -144,6 +144,30 @@ test("computeSymbolView: position", () => {
   assert.equal(p({ type: "pump", entity: "sensor.v", position: { attribute: null, min: 50, max: 150 } }), 0);
 });
 
+test("labelRawValue", () => {
+  const s = S("sensor.t", "21.5", { current_temperature: 22, flag_on: true, flag_off: false, zero: 0, empty_null: null });
+  assert.equal(U.labelRawValue({ entity: "sensor.t" }, s), "21.5");
+  assert.equal(U.labelRawValue(null, s), "21.5");
+  assert.equal(U.labelRawValue({ entity: "sensor.t", attribute: "current_temperature" }, s), 22);
+  assert.equal(U.labelRawValue({ entity: "sensor.t", attribute: "zero" }, s), 0);
+  assert.equal(U.labelRawValue({ entity: "sensor.t", attribute: "empty_null" }, s), null);
+  assert.equal(U.labelRawValue({ entity: "sensor.t", attribute: "missing" }, s), null);
+  assert.equal(U.labelRawValue({ entity: "sensor.t", attribute: "missing" }, { entity_id: "sensor.t", state: "10", attributes: null }), null);
+  assert.equal(U.labelRawValue({ entity: "sensor.t" }, null), null);
+  assert.equal(U.labelRawValue({ entity: "sensor.t" }, undefined), null);
+  assert.equal(U.labelRawValue({ entity: "sensor.t" }, S("sensor.t", "unavailable", { current_temperature: 22 })), null);
+  assert.equal(U.labelRawValue({ entity: "sensor.t", attribute: "current_temperature" }, S("sensor.t", "unavailable", { current_temperature: 22 })), null);
+  assert.equal(U.labelRawValue({ entity: "sensor.t" }, S("sensor.t", "unknown", { current_temperature: 22 })), null);
+  assert.equal(U.labelRawValue({ entity: "sensor.t", attribute: "current_temperature" }, S("sensor.t", "unknown", { current_temperature: 22 })), null);
+  // Boolean attribute values are preserved by labelRawValue, while SparkStore.appendLive rejects them.
+  assert.equal(U.labelRawValue({ entity: "sensor.t", attribute: "flag_on" }, s), true);
+  assert.equal(U.labelRawValue({ entity: "sensor.t", attribute: "flag_off" }, s), false);
+  const store = new U.SparkStore(60000);
+  const sparkCfg = (attr) => ({ id: "l1", entity: "sensor.t", attribute: attr, sparkline: { hours: 1 } });
+  assert.equal(store.appendLive(sparkCfg("flag_on"), s, 1000000), null);
+  assert.equal(store.appendLive(sparkCfg("flag_off"), s, 1000000), null);
+});
+
 test("computeLabelView", () => {
   const st = states(S("sensor.t", "21.5", { unit_of_measurement: "°C", x: 3 }), S("sensor.u", "unavailable"));
   let v = U.computeLabelView({ entity: "sensor.t", state_rules: [{ when: { above: 20 }, look: "warning" }] }, st);

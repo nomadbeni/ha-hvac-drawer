@@ -2,7 +2,6 @@
 
 // The error panel lists at most this many entries, then a "+N more" line.
 const CARD_MAX_SHOWN_ERRORS = 50;
-const CARD_SPARK_THROTTLE_MS = 60000;
 
 class HvacDrawerCard extends HTMLElement {
   constructor() {
@@ -23,9 +22,9 @@ class HvacDrawerCard extends HTMLElement {
     this._panel = null;
     this._actionErr = null;
     this._actionErrTimer = null;
-    this._sparkCache = new Map();
-    this._sparkGen = 0;
+    this._sparkStore = new SparkStore();
     this._sparkLabelsCache = [];
+    this._sparkWarned = false;
     this._onAck = () => this._refreshAlarms();
   }
 
@@ -74,9 +73,9 @@ class HvacDrawerCard extends HTMLElement {
     this._fatal = !!res.fatal;
     this._tracked = trackedEntities(config);
     this._alarmIds = alarmEntities(config);
-    this._sparkGen++;
-    this._sparkCache.clear();
+    this._sparkStore.clear();
     this._sparkLabelsCache = (config && config.labels ? config.labels : []).filter((l) => l.sparkline && l.entity);
+    this._sparkWarned = false;
     this._list = null;
     this._rendered = false;
     if (this._hass || this._fatal || errors.length) this._renderFull();
@@ -116,6 +115,7 @@ class HvacDrawerCard extends HTMLElement {
     const acks = ackMap();
     const updated = [];
     const seenSparkKeys = new Set();
+    let liveNow = 0;
     for (const id of changed) {
       for (const item of this._scene.byId.get(id) || []) {
         svgUpdateItem(item, hass, this._lang, options, acks);
@@ -126,7 +126,8 @@ class HvacDrawerCard extends HTMLElement {
           item.cfg.entity &&
           oldStates[item.cfg.entity] !== newStates[item.cfg.entity]
         ) {
-          this._appendLiveSparkline(item, hass, seenSparkKeys);
+          if (!liveNow) liveNow = Date.now();
+          this._appendLiveSparkline(item, hass, liveNow, seenSparkKeys);
         }
         updated.push(item.kind + ":" + id);
       }
@@ -159,7 +160,7 @@ class HvacDrawerCard extends HTMLElement {
   disconnectedCallback() {
     window.removeEventListener(ACK_EVENT, this._onAck);
     this._clearActionErrTimer();
-    this._sparkGen++;
+    this._sparkStore.invalidate();
   }
 
   _clearActionErrTimer() {
@@ -280,120 +281,71 @@ class HvacDrawerCard extends HTMLElement {
 
   // ---- sparklines ----
 
-  _sparkKey(cfg) {
-    return cfg.entity + "|" + (cfg.attribute || "") + "|" + cfg.sparkline.hours;
-  }
-
   _paintCachedSparkline(item) {
-    if (!item || !item.spark || !item.cfg.sparkline || !item.cfg.entity) return;
-    const entry = this._sparkCache.get(this._sparkKey(item.cfg));
+    if (!item || !item.spark) return;
+    const entry = this._sparkStore.get(item.cfg);
     if (entry) svgUpdateSparkline(item, entry.points, entry.startMs, entry.endMs, this._lang);
   }
 
-  _appendLiveSparkline(item, hass, seenKeys) {
+  _appendLiveSparkline(item, hass, now, seenKeys) {
     const cfg = item.cfg;
     if (!cfg.sparkline || !cfg.entity) return;
     const stateObj = hass && hass.states ? ruleState(hass.states, cfg.entity) : undefined;
-    if (!stateObj || isUnavailable(stateObj)) return;
-    const raw = cfg.attribute
-      ? stateObj.attributes && typeof stateObj.attributes === "object"
-        ? stateObj.attributes[cfg.attribute]
-        : undefined
-      : stateObj.state;
-    if (raw === undefined || raw === null || typeof raw === "boolean") return;
-    const num = toNumber(raw);
-    if (num === null) return;
-    const key = this._sparkKey(cfg);
-    let entry = this._sparkCache.get(key);
-    if (!seenKeys || !seenKeys.has(key)) {
-      if (seenKeys) seenKeys.add(key);
-      const now = Date.now();
-      const windowMs = cfg.sparkline.hours * 3600000;
-      if (!entry) {
-        entry = { points: [], fetchedAt: 0, startMs: now - windowMs, endMs: now };
-        this._sparkCache.set(key, entry);
-      }
-      const cutoff = now - windowMs;
-      const pruned = entry.points.filter((p) => p && p.t >= cutoff);
-      pruned.push({ t: now, v: num });
-      entry.points = pruned;
-      entry.startMs = cutoff;
-      entry.endMs = now;
-    }
+    const entry = this._sparkStore.appendLive(cfg, stateObj, now, seenKeys);
     if (entry) svgUpdateSparkline(item, entry.points, entry.startMs, entry.endMs, this._lang);
   }
 
   _maybeFetchSparklines() {
     if (!this.isConnected || !this._scene || !this._config) return;
-    const labels = this._sparkLabelsCache;
-    if (!labels.length) return;
     const hass = this._hass;
     if (!hass || typeof hass.callWS !== "function") return;
-    const now = Date.now();
-    const due = [];
-    const seenKeys = new Set();
-    for (const l of labels) {
-      const key = this._sparkKey(l);
-      const cached = this._sparkCache.get(key);
-      if (cached && cached.fetchedAt > 0 && now - cached.fetchedAt < CARD_SPARK_THROTTLE_MS) continue;
-      due.push(l);
-      if (!seenKeys.has(key)) {
-        seenKeys.add(key);
-        this._sparkCache.set(key, {
-          points: cached ? cached.points : [],
-          fetchedAt: now,
-          startMs: now - l.sparkline.hours * 3600000,
-          endMs: now,
-        });
-      }
-    }
-    if (!due.length) return;
-    let maxHours = 1;
-    let anyHasAttribute = false;
-    const uniqueEntities = [];
-    for (const l of due) {
-      if (l.sparkline.hours > maxHours) maxHours = l.sparkline.hours;
-      if (l.attribute) anyHasAttribute = true;
-      if (uniqueEntities.indexOf(l.entity) < 0) uniqueEntities.push(l.entity);
-    }
-    const gen = this._sparkGen;
+    const plan = this._sparkStore.planFetch(this._sparkLabelsCache, Date.now());
+    if (!plan) return;
     try {
-      Promise.resolve(
-        hass.callWS({
-          type: "history/history_during_period",
-          start_time: new Date(now - maxHours * 3600000).toISOString(),
-          end_time: new Date(now).toISOString(),
-          entity_ids: uniqueEntities,
-          minimal_response: !anyHasAttribute,
-          no_attributes: !anyHasAttribute,
-          significant_changes_only: false,
-        })
-      )
-        .then((res) => {
-          if (gen !== this._sparkGen) return;
-          const updatedKeys = new Set();
-          for (const l of due) {
-            const key = this._sparkKey(l);
-            if (!updatedKeys.has(key)) {
-              updatedKeys.add(key);
-              const list = res && typeof res === "object" && Array.isArray(res[l.entity]) ? res[l.entity] : [];
-              const startMs = now - l.sparkline.hours * 3600000;
-              const points = sparklineExtract(list, startMs, now, l.attribute);
-              this._sparkCache.set(key, { points, fetchedAt: now, startMs, endMs: now });
-            }
-            if (this._scene) {
-              const entry = this._sparkCache.get(key);
-              for (const item of this._scene.byId.get(l.id) || []) {
-                if (item.kind === "label" && item.spark && entry) {
+      Promise.resolve(hass.callWS(plan.request)).then(
+        (res) => {
+          try {
+            const updates = this._sparkStore.applyResponse(plan, res, plan.now);
+            if (!updates || !this._scene) return;
+            for (const { label, entry } of updates) {
+              for (const item of this._scene.byId.get(label.id) || []) {
+                if (item.kind === "label" && item.spark) {
                   svgUpdateSparkline(item, entry.points, entry.startMs, entry.endMs, this._lang);
                 }
               }
             }
+          } catch (e) {
+            // Render errors must not cause unhandled rejections or false WS warnings.
           }
-        })
-        .catch(() => {});
+        },
+        (err) => this._onSparkError(plan, err)
+      );
     } catch (e) {
       // Missing history component or WS failure must never break the card.
+      this._onSparkError(plan, e);
+    }
+  }
+
+  _onSparkError(plan, err) {
+    if (!plan || plan.gen !== this._sparkStore.gen) return;
+    if (!this._sparkWarned) {
+      this._sparkWarned = true;
+      const cmd = (plan.request && plan.request.type) || "history/history_during_period";
+      const code =
+        err && typeof err.code === "string" && err.code
+          ? err.code
+          : err && err.name
+            ? String(err.name)
+            : "error";
+      console.warn("[hvac-drawer] sparkline WS failed (" + cmd + "): " + code);
+    }
+    if (!this._scene || !Array.isArray(plan.due)) return;
+    for (const label of plan.due) {
+      for (const item of this._scene.byId.get(label.id) || []) {
+        if (item.kind === "label" && item.spark) {
+          svgSetSparklineError(item, this._lang);
+        }
+      }
     }
   }
 

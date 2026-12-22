@@ -1141,3 +1141,59 @@ Az utóellenőrzés (`docs/reviews/kiadatlan-2026-12-21-pr44-45.md`, PR #46) né
 **Nyitva maradt:**
 - PR ellenőrzése és beolvasztása, majd próba valós Home Assistanton.
 - A nyitott `docs-reszletes-utmutato` PR-ben (#59) lévő `docs/FEATURES.md`-ben is érdemes `history/history_during_period`-ra javítani a nevet.
+
+## 2026-12-21 – Gemini (Google) – fix-issues-61-69 – Átnézési hibajegyek javítása (#61–#69)
+**Állapot:** elkezdve
+
+**Terv:** a kódkontrolból nyílt 9 hibajegy (#61–#69) javítása külön, friss kontextusú alügynökökkel (1 issue = 1 ügynök), függőségi hullámokban:
+1. hullám: #61 (konfigurációs automatikus azonosító előfoglalás), #66 (belső műveletkezelő tartományfüggő toggle), #68 (trend adatkezelés kiemelése `src/spark_store.js` tiszta modulba).
+2. hullám: #62 (csak `attribute`/`entity` feltétel elutasítása), #64 (trend WS-hiba naplózása és jelzése), #69 (közös `labelRawValue` kiolvasás).
+3. hullám: #67 (`alarm_when: { unavailable: false }` figyelmeztetés), #63 (trend inkrementális/ritkább újratöltés), #65 (trend lecsatolás-visszacsatolás utáni azonnali újratöltés).
+A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbővítés, tulajdonosi döntésre vár, ebbe az ágba nem kerül bele.
+
+## 2026-12-21 – Gemini (Google) – fix-issues-61-69 – Átnézési hibajegyek javítása (#61–#69), zárás
+**Állapot:** befejezve (független ellenőrzésre vár, PR a `main`-be)
+
+**Elkészült** (mind a 9 hibajegy külön, friss kontextusú alügynökkel, külön commitban javítva):
+- **#61 (`src/config.js`, `test/unit/config.test.mjs`):** `cfgList` előre gyűjti az érvényes kifejezett azonosítókat (`reserved`), `nextId()` mind `used`-ot, mind `reserved`-et elkerüli; nincs hamis `dup_id`, valódi ismétlésnél továbbra is jelzi.
+- **#62 (`src/config.js`, `test/unit/config.test.mjs`, `test/unit/alarms.test.mjs`):** `cfgWhen` `bad_when` hibával elutasítja a csak `attribute`/`entity` mezőt tartalmazó, összehasonlítás nélküli feltételeket (`state_rules` és `alarm_when` alatt is), miközben az üres `{}` szabálynál megmarad.
+- **#63 (`src/spark_store.js`, `test/unit/spark_store.test.mjs`, `test/browser_test.py`, `docs/CONFIG.md`, `docs/FEATURES.md`, `docs/GUIDE.md`):** `SPARK_REFRESH_MS = 15 min` inkrementális frissítés (`lastSyncMs` alapú `start_time`, `sparkMergePoints` összefésülés bal oldali horgonnyal és ablakra vágással), közben csak élő hozzáfűzés.
+- **#64 (`src/card.js`, `src/render/svg.js`, `src/i18n.js`, `test/unit/i18n.test.mjs`, `test/browser_test.py`):** kártyánként egyszeri `console.warn` a WS parancsnévvel és biztonságos hibakóddal (titok és entitásérték nélkül) + lokalizált `<title>` (`spark.unavailable`) üres grafikonon hiba esetén.
+- **#65 (`src/spark_store.js`, `test/unit/spark_store.test.mjs`, `test/browser_test.py`):** `SparkStore.invalidate()` lecsatoláskor visszaállítja a be nem fejezett bejegyzések `fetchedAt` értékét (`loaded ? lastSyncMs : 0`), így visszacsatoláskor azonnal újraindul a megszakított lekérés.
+- **#66 (`src/util.js`, `src/actions.js`, `docs/CONFIG.md`, `docs/FEATURES.md`, `test/unit/util.test.mjs`, `test/browser_test.py`):** `resolveToggleService()` tiszta segédfüggvény tartományfüggő belső toggle-höz (`lock`, `cover`, `valve`, `climate`, `water_heater`, `humidifier`, `media_player`, egyébként `homeassistant.toggle`).
+- **#67 (`src/config.js`, `src/i18n.js`, `docs/CONFIG.md`, `docs/FEATURES.md`, `docs/GUIDE.md`, `test/unit/alarms.test.mjs`, `test/unit/i18n.test.mjs`, `test/browser_test.py`):** nem blokkoló `alarm_always_available` figyelmeztetés önálló `alarm_when: { unavailable: false }` feltételre (HU/EN, kártyán és szerkesztőben is megjelenik, a feltétel megmarad).
+- **#68 (`src/spark_store.js`, `tools/build.py`, `src/card.js`, `docs/ARCHITECTURE.md`, `test/unit/spark_store.test.mjs`):** trend gyorsítótár, tervezés, válaszfeldolgozás és élő pont-hozzáfűzés kiemelve a DOM-mentes `SparkStore` (`PURE`) modulba.
+- **#69 (`src/rules.js`, `src/spark_store.js`, `test/unit/rules.test.mjs`):** közös `labelRawValue(label, stateObj)` segédfüggvény a `computeLabelView` és a `SparkStore.appendLive` számára.
+- `dist/ha-hvac-drawer.js` újraépítve, `CHANGELOG.md` `[Kiadatlan]` rész bővítve.
+
+**Ellenőrzés:** `python3 tools/build.py --check`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (**215/215 egységteszt, 991/991 böngészős ellenőrzés, 0 hiba**).
+
+**Nyitva maradt:**
+- Független MI-ellenőrzés (`docs/REVIEW.md`) a PR-re és tulajdonosi jóváhagyás beolvasztás előtt.
+- **#57** (kijelzőn alapjel állítása: `number` / `input_number`): 3 tárolót érintő `hvac-display` szerződésbővítés, külön tulajdonosi döntés és szerződés-javaslat szükséges.
+
+**Döntésre vár (tulajdonos):**
+- A PR beolvasztása a független ellenőrzés után; új patch kiadás (`v1.7.2`) igénye.
+- A **#57** szerződés-javaslatának indítása.
+
+## 2026-12-21 – Gemini (Google) – fix-issues-61-69 – PR #70 ellenőrzési találatok javítása
+**Állapot:** javítva; független utóellenőrzésre vár (PR #70)
+
+**Elkészült** (`docs/reviews/kiadatlan-2026-12-21-pr70.md`, visszaküldve 1 blokkoló + kisebb megjegyzésekkel):
+- **1. és 2. találat (❌ blokkoló, #63):** `SparkStore.appendLive` (`src/spark_store.js`) az ablakra vágáskor most megőrzi a `cutoff` előtti utolsó pontot `{ t: cutoff, v }` bal oldali horgonyként (ugyanúgy, mint a `sparklineExtract` és a `sparkMergePoints`), és az azonos időbélyegű pontot felülírja. Új egységteszt (`test/unit/spark_store.test.mjs`) és böngészős teszt (`test/browser_test.py`) a 30 órája állandó érték → élő pont → 15 perces inkrementális frissítés láncra (`M1.5 ` bal szélen induló útvonal).
+- **3. találat (⚠️ kisebb, #66):** `resolveToggleService` (`src/util.js`) a HA frontend `toggleEntity` szabályához igazítva (`STATES_OFF`: `off`, `closed`, `locked`), így `closing`, `standby`, `unknown`, `unavailable` és `null` állapotoknál is a HA-val megegyezően zár/kikapcsol; egységtesztek bővítve (`test/unit/util.test.mjs`).
+- **4. találat (⚠️ kisebb, #62):** `docs/CONFIG.md` 8. pont (és angol összefoglaló) + `CHANGELOG.md` kiegészítve az új `bad_when` viselkedéssel és a „mindig” szabály (`when` nélkül vagy `{}`) útmutatásával.
+- **6. találat (⚠️ apróság, #64):** `src/card.js` kétargumentumos `.then(onFulfilled, onRejected)`-et használ, hogy a rajzolási kivétel ne keveredjen a WS-hibával; a `CHANGELOG.md` „konfigurációnként egyszer” megfogalmazásra pontosítva.
+- **5. találat (⚠️ kisebb, #67):** meglévő `svg_removed` minta szerint marad (az ellenőrző is elfogadhatónak minősítette).
+
+**Ellenőrzés:** `python3 tools/build.py --check`, `python3 tools/check.py` (minden szabály zöld), `python3 tools/test.py` (**216/216 egységteszt, 992/992 böngészős ellenőrzés, 0 hiba**).
+
+**Nyitva maradt:** független utóellenőrzés a javítási commitra, majd tulajdonosi jóváhagyás a PR #70 beolvasztásához.
+
+## 2026-12-22 – Gemini (Google) – fix-issues-61-69 – Utóellenőrzés megjegyzéseinek (U-1, U-2) javítása és PR #70 beolvasztása
+**Állapot:** befejezve (tulajdonosi jóváhagyással)
+
+**Elkészült** (`docs/reviews/kiadatlan-2026-12-21-pr70-2.md` elfogadva megjegyzésekkel; a tulajdonos kérésére az U-1 és U-2 megjegyzések javítva a beolvasztás előtt):
+- **U-1 (`src/card.js`):** a `_maybeFetchSparklines` `.then` sikeres ágának törzse saját `try/catch`-et kapott, így rajzolási kivétel nem okoz kezeletlen Promise-elutasítást és nem keveredik WS-hibával.
+- **U-2 (`src/util.js`, `src/actions.js`):** `resolveToggleService` hiányzó állapotobjektum (`null`) vagy hiányzó tartomány esetén `null`-t ad, a belső `toggle` ilyenkor nem hív szolgáltatást (egyezve a HA felület `toggleEntity` viselkedésével). Egység- és böngészős teszt bővítve.
+- `dist/ha-hvac-drawer.js` újraépítve; kiadás a tulajdonos kérésére még nem készült (előbb a #57 következik, utána egy közös kiadás).

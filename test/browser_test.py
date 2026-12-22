@@ -77,13 +77,20 @@ class Page:
         self.page = self.ctx.new_page()
         self.base = base
         self.errors = []
+        self.warnings = []
         self.requests = []
         self.dialogs = []
         self.dialog_accept = False
-        self.page.on("console", lambda m: self.errors.append("console: " + m.text) if m.type == "error" else None)
+        self.page.on("console", self._on_console)
         self.page.on("pageerror", lambda e: self.errors.append("pageerror: " + str(e)))
         self.page.on("request", lambda r: self.requests.append(r.url))
         self.page.on("dialog", self._on_dialog)
+
+    def _on_console(self, m):
+        if m.type == "error":
+            self.errors.append("console: " + m.text)
+        elif m.type == "warning":
+            self.warnings.append(m.text)
 
     def _on_dialog(self, d):
         self.dialogs.append(d.message)
@@ -295,6 +302,61 @@ def test_actions_old(browser, base):
     errs = p.js("window.__actionErrs")
     check(len(errs) == 1, "hvac-drawer-action-error fired once, got %s" % errs)
     check(not p.errors, "actions(internal rejected callService): errors %s" % p.errors)
+    p.close()
+
+    # domain-aware toggle in internal mode (lock, cover, valve, climate, switch)
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", handler="internal")
+    p.js("""() => {
+      const cfg = {
+        type: 'custom:hvac-drawer-card',
+        schema: 1,
+        canvas: { width: 600, height: 200 },
+        options: { action_handler: 'internal' },
+        symbols: [
+          { id: 't_lock', type: 'service_switch', x: 60, y: 100, entity: 'lock.gephaz_ajto', tap_action: { action: 'toggle' } },
+          { id: 't_cover', type: 'damper', x: 160, y: 100, entity: 'cover.nappali_redony', tap_action: { action: 'toggle' } },
+          { id: 't_valve', type: 'valve_2way_motor', x: 260, y: 100, entity: 'valve.kor1_keverszelep', tap_action: { action: 'toggle' } },
+          { id: 't_climate', type: 'thermostat', x: 360, y: 100, entity: 'climate.nappali_termosztat', tap_action: { action: 'toggle' } },
+          { id: 't_switch', type: 'pump', x: 460, y: 100, entity: 'switch.kazan_kor1_szivattyu', tap_action: { action: 'toggle' } },
+          { id: 't_missing', type: 'service_switch', x: 540, y: 100, entity: 'lock.nincs_ilyen_entitas', tap_action: { action: 'toggle' } },
+        ],
+      };
+      window.harness.card.setConfig(cfg);
+      window.harness.setState('lock.gephaz_ajto', 'locked');
+      window.harness.setState('cover.nappali_redony', 'open');
+      window.harness.setState('valve.kor1_keverszelep', 'closed');
+      window.harness.setState('climate.nappali_termosztat', 'off');
+      window.harness.setState('switch.kazan_kor1_szivattyu', 'on');
+    }""")
+    cases = [
+        ("t_lock", "lock.gephaz_ajto", "locked", "lock", "unlock"),
+        ("t_lock", "lock.gephaz_ajto", "unlocked", "lock", "lock"),
+        ("t_cover", "cover.nappali_redony", "open", "cover", "close_cover"),
+        ("t_cover", "cover.nappali_redony", "closed", "cover", "open_cover"),
+        ("t_valve", "valve.kor1_keverszelep", "open", "valve", "close_valve"),
+        ("t_valve", "valve.kor1_keverszelep", "closed", "valve", "open_valve"),
+        ("t_climate", "climate.nappali_termosztat", "off", "climate", "turn_on"),
+        ("t_climate", "climate.nappali_termosztat", "heat", "climate", "turn_off"),
+        ("t_switch", "switch.kazan_kor1_szivattyu", "on", "homeassistant", "toggle"),
+    ]
+    for sid, eid, st, exp_dom, exp_srv in cases:
+        p.js("([eid, st]) => window.harness.setState(eid, st)", [eid, st])
+        p.clear_log()
+        sym(p, sid).click()
+        calls = [e["detail"] for e in p.log() if e["type"] == "callService"]
+        check(
+            len(calls) == 1
+            and calls[0]["domain"] == exp_dom
+            and calls[0]["service"] == exp_srv
+            and calls[0]["data"].get("entity_id") == eid,
+            "internal toggle %s (%s) -> %s.%s, got %s" % (eid, st, exp_dom, exp_srv, calls),
+        )
+    p.clear_log()
+    sym(p, "t_missing").click()
+    missing_calls = [e["detail"] for e in p.log() if e["type"] == "callService"]
+    check(len(missing_calls) == 0, "internal toggle missing entity -> no service call, got %s" % missing_calls)
+    check(not p.errors, "actions(internal domain-aware toggle): errors %s" % p.errors)
     p.close()
 
 
@@ -965,6 +1027,24 @@ def test_editor_review_fixes(browser, base):
     check(ed_count(p, "symbols") == n + 1 and new["type"] == "pump" and new["x"] == 700 and new["y"] == 560,
           name + ": drag from the palette drops on the snapped point: %s" % new)
     check(p.page.locator("hvac-drawer-card-editor .pal-ghost").count() == 0, name + ": ghost removed after drop")
+    # issue #67: alarm_when { unavailable: false } warns in card and editor without blocking save
+    p.js("""() => { const c = JSON.parse(JSON.stringify(window.harness.config));
+        c.bells = [{ id: "b_warn", x: 60, y: 60, entities: ["sensor.puffer_felso_homerseklet"], alarm_when: { unavailable: false } }];
+        window.harness.card.setConfig(c);
+        window.harness.card.hass = window.harness.hass;
+        window.harness.editor._studio.doc.bells = c.bells;
+        window.harness.editor._studio._render(true); }""")
+    card_err = p.js("(window.harness.card.shadowRoot.querySelector('.errors') || {}).textContent || ''")
+    check("Warning:" in card_err and "bells[0].alarm_when" in card_err, name + ": card shows alarm_always_available warning: %r" % card_err)
+    check(bell(p, "b_warn").get_attribute("data-status") == "active", name + ": alarm_when { unavailable: false } still evaluates as active")
+    check("alarm_always_available" in probs(), name + ": editor studio problems includes alarm_always_available")
+    ed_probs_txt = p.js("(document.querySelector('hvac-drawer-card-editor').shadowRoot.querySelector('.probs') || {}).textContent || ''")
+    check("Warning:" in ed_probs_txt and "bells[0].alarm_when" in ed_probs_txt, name + ": editor .probs renders warning: %r" % ed_probs_txt)
+    p.clear_log()
+    p.page.locator("hvac-drawer-card-editor dialog.studio .ed-btn.primary").click()
+    check(any(e["type"] == "config-changed" for e in p.log()), name + ": warning does not block editor Done/save")
+    ed_panel_err = p.js("(document.querySelector('hvac-drawer-card-editor').shadowRoot.querySelector('.fld-err') || {}).textContent || ''")
+    check(bool(ed_panel_err), name + ": editor summary panel shows problem count for warning")
     check(not p.errors, name + ": console errors: %s" % p.errors)
     p.close()
 
@@ -2335,7 +2415,9 @@ def test_sparkline(browser, base):
         check(not ext, tag + ": external requests: %s" % ext)
         p.close()
 
-    # callWS error must leave the card and label intact, with no console errors.
+    # callWS error must leave the card and label intact, emit console.warn ONCE per card
+    # with the command and safe error code (never raw message/entity), set a localized tooltip,
+    # and produce zero console errors.
     p = Page(browser, base, (1366, 800))
     p.open("harness.html", theme="light", lang="en")
     err_info = p.js("""() => {
@@ -2347,27 +2429,91 @@ def test_sparkline(browser, base):
             canvas: { width: 400, height: 160 },
             labels: [{ id: 'l1', x: 160, y: 60, entity: 'sensor.puffer_felso_homerseklet', sparkline: true }],
         });
-        card.hass = {
+        let wsCalls = 0;
+        const states = {
+            'sensor.puffer_felso_homerseklet': {
+                entity_id: 'sensor.puffer_felso_homerseklet',
+                state: '55.0',
+                attributes: { friendly_name: 'Buffer top', unit_of_measurement: '°C' },
+            },
+        };
+        const makeHass = () => ({
             locale: { language: 'en', number_format: 'language' },
+            states,
+            callWS: () => {
+                wsCalls++;
+                return Promise.reject({ code: 'unknown_command', message: 'secret_detail_should_not_log' });
+            },
+        });
+        card.hass = makeHass();
+        return new Promise((resolve) => setTimeout(() => {
+            // Trigger a second WS error on the same card without calling setConfig.
+            card._sparkStore._throttleMs = 0;
+            card.hass = makeHass();
+            setTimeout(() => {
+                const sr = card.shadowRoot;
+                const lbl = sr.querySelector('.lbl[data-id="l1"]');
+                const sp = sr.querySelector('.lbl-spark[data-for="l1"]');
+                const spTitle = sp ? sp.querySelector('title') : null;
+                resolve({
+                    text: lbl ? lbl.textContent : '',
+                    has: sp ? sp.getAttribute('data-has') : '',
+                    title: spTitle ? spTitle.textContent : '',
+                    wsCalls,
+                });
+            }, 60);
+        }, 60));
+    }""")
+    check("55" in err_info["text"], name + " ws error (en): label intact")
+    check(err_info["has"] == "0", name + " ws error (en): no sparkline drawn")
+    check(err_info["wsCalls"] == 2, name + " ws error (en): two failing WS calls occurred (%s)" % err_info["wsCalls"])
+    check(err_info["title"] == "History unavailable", name + " ws error (en): sparkline title=%r" % err_info["title"])
+    check(len(p.warnings) == 1, name + " ws error (en): exactly one console.warn per card, got %s" % p.warnings)
+    if p.warnings:
+        w = p.warnings[0]
+        check("history/history_during_period" in w and "unknown_command" in w,
+              name + " ws error (en): warning includes command and code, got %r" % w)
+        check("secret_detail_should_not_log" not in w and "sensor.puffer_felso_homerseklet" not in w,
+              name + " ws error (en): warning omits raw message and entity, got %r" % w)
+    check(not p.errors, name + " ws error (en): no console errors: %s" % p.errors)
+    p.close()
+
+    # Hungarian localized tooltip + synchronous throw in callWS
+    p = Page(browser, base, (1366, 800))
+    p.open("harness.html", theme="light", lang="hu")
+    err_hu = p.js("""() => {
+        const card = document.createElement('hvac-drawer-card');
+        document.body.appendChild(card);
+        card.setConfig({
+            type: 'custom:hvac-drawer-card',
+            schema: 1,
+            canvas: { width: 400, height: 160 },
+            labels: [{ id: 'l1', x: 160, y: 60, entity: 'sensor.puffer_felso_homerseklet', sparkline: true }],
+        });
+        card.hass = {
+            locale: { language: 'hu', number_format: 'comma_decimal' },
             states: {
                 'sensor.puffer_felso_homerseklet': {
                     entity_id: 'sensor.puffer_felso_homerseklet',
                     state: '55.0',
-                    attributes: { friendly_name: 'Buffer top', unit_of_measurement: '°C' },
+                    attributes: { friendly_name: 'Puffer felső', unit_of_measurement: '°C' },
                 },
             },
-            callWS: () => Promise.reject(new Error('history disabled')),
+            callWS: () => { throw new TypeError('sync boom'); },
         };
-        return new Promise((resolve) => setTimeout(() => {
-            const sr = card.shadowRoot;
-            const lbl = sr.querySelector('.lbl[data-id="l1"]');
-            const sp = sr.querySelector('.lbl-spark[data-for="l1"]');
-            resolve({ text: lbl ? lbl.textContent : '', has: sp ? sp.getAttribute('data-has') : '' });
-        }, 60));
+        const sr = card.shadowRoot;
+        const sp = sr.querySelector('.lbl-spark[data-for="l1"]');
+        const spTitle = sp ? sp.querySelector('title') : null;
+        return {
+            has: sp ? sp.getAttribute('data-has') : '',
+            title: spTitle ? spTitle.textContent : '',
+        };
     }""")
-    check("55" in err_info["text"], name + " ws error: label intact")
-    check(err_info["has"] == "0", name + " ws error: no sparkline drawn")
-    check(not p.errors, name + " ws error: no console errors: %s" % p.errors)
+    check(err_hu["has"] == "0", name + " ws error (hu sync): no sparkline drawn")
+    check(err_hu["title"] == "Az előzmény nem érhető el", name + " ws error (hu sync): sparkline title=%r" % err_hu["title"])
+    check(len(p.warnings) == 1 and "history/history_during_period" in p.warnings[0] and "TypeError" in p.warnings[0],
+          name + " ws error (hu sync): single warning with command and error name, got %s" % p.warnings)
+    check(not p.errors, name + " ws error (hu sync): no console errors: %s" % p.errors)
     p.close()
 
     # 20 sparkline labels performance check.
@@ -2405,6 +2551,217 @@ def test_sparkline(browser, base):
     check(perf["calls"] == 1, name + " perf: single WS call for 20 labels (%s)" % perf["calls"])
     check(perf["elapsed"] < 500, name + " perf: 10 updates under 500ms (%.1f ms)" % perf["elapsed"])
     check(not p.errors, name + " perf: no console errors: %s" % p.errors)
+    p.close()
+
+    # Issue #63: after initial load, no per-minute full-window refetch; after 15m, incremental start_time.
+    p = Page(browser, base, (1366, 800))
+    p.open("harness.html", theme="light", lang="hu")
+    inc = p.js("""async () => {
+        const origNow = Date.now;
+        const H = 3600 * 1000;
+        const MIN = 60 * 1000;
+        let fakeNow = Date.UTC(2026, 11, 21, 12, 0, 0);
+        const t0 = fakeNow;
+        Date.now = () => fakeNow;
+        try {
+            const card = document.createElement('hvac-drawer-card');
+            document.body.appendChild(card);
+            card.setConfig({
+                type: 'custom:hvac-drawer-card',
+                schema: 1,
+                canvas: { width: 400, height: 160 },
+                labels: [
+                    { id: 'l1', x: 160, y: 60, entity: 'sensor.puffer_felso_homerseklet', precision: 1, sparkline: { hours: 24 } },
+                    { id: 'l2', x: 160, y: 110, entity: 'sensor.puffer_also_homerseklet', precision: 1, sparkline: { hours: 24 } },
+                ],
+            });
+            const wsRequests = [];
+            const makeHass = (val, val2) => ({
+                locale: { language: 'hu', number_format: 'comma_decimal' },
+                states: {
+                    'sensor.puffer_felso_homerseklet': {
+                        entity_id: 'sensor.puffer_felso_homerseklet',
+                        state: String(val),
+                        attributes: { friendly_name: 'Puffer felső', unit_of_measurement: '°C' },
+                    },
+                    'sensor.puffer_also_homerseklet': {
+                        entity_id: 'sensor.puffer_also_homerseklet',
+                        state: String(val2),
+                        attributes: { friendly_name: 'Puffer alsó', unit_of_measurement: '°C' },
+                    },
+                },
+                callWS: (msg) => {
+                    wsRequests.push(msg);
+                    if (wsRequests.length === 1) {
+                        return Promise.resolve({
+                            'sensor.puffer_felso_homerseklet': [
+                                { s: '50.0', lu: (t0 - 20 * H) / 1000 },
+                                { s: '55.0', lu: (t0 - 2 * H) / 1000 },
+                            ],
+                            'sensor.puffer_also_homerseklet': [
+                                { s: '50.0', lu: (t0 - 30 * H) / 1000 },
+                            ],
+                        });
+                    }
+                    return Promise.resolve({
+                        'sensor.puffer_felso_homerseklet': [
+                            { s: '55.0', lu: t0 / 1000 },
+                            { s: '59.0', lu: (t0 + 10 * MIN) / 1000 },
+                        ],
+                        'sensor.puffer_also_homerseklet': [
+                            { s: '51.0', lu: (t0 + 5 * MIN) / 1000 },
+                        ],
+                    });
+                },
+            });
+            const tick = () => new Promise((r) => setTimeout(r, 40));
+
+            card.hass = makeHass('55.0', '50.0');
+            await tick();
+            const callsAfterInit = wsRequests.length;
+            const firstStartMs = Date.parse(wsRequests[0].start_time);
+            const sp = card.shadowRoot.querySelector('.lbl-spark[data-for="l1"]');
+            const sp2 = card.shadowRoot.querySelector('.lbl-spark[data-for="l2"]');
+            const dInit = sp ? sp.querySelector('.spark-line').getAttribute('d') : '';
+            const d2Init = sp2 ? sp2.querySelector('.spark-line').getAttribute('d') : '';
+
+            // +65s (past 60s throttle) and +5m: no redundant WS refetch, live state still updates sparkline.
+            fakeNow = t0 + 65 * 1000;
+            card.hass = makeHass('56.0', '50.0');
+            await tick();
+            const callsAfter1m = wsRequests.length;
+            const dLive = sp ? sp.querySelector('.spark-line').getAttribute('d') : '';
+
+            fakeNow = t0 + 5 * MIN;
+            card.hass = makeHass('57.0', '51.0');
+            await tick();
+            const callsAfter5m = wsRequests.length;
+            const d2Live = sp2 ? sp2.querySelector('.spark-line').getAttribute('d') : '';
+
+            // +15m (SPARK_REFRESH_MS): second WS fetch is incremental (start_time === t0, not t0 + 15m - 24h).
+            fakeNow = t0 + 15 * MIN;
+            card.hass = makeHass('59.0', '51.0');
+            await tick();
+            const callsAfter15m = wsRequests.length;
+            const secondStartMs = wsRequests.length >= 2 ? Date.parse(wsRequests[1].start_time) : 0;
+            const dAfterInc = sp ? sp.querySelector('.spark-line').getAttribute('d') : '';
+            const d2AfterInc = sp2 ? sp2.querySelector('.spark-line').getAttribute('d') : '';
+
+            return {
+                t0,
+                firstSpanHours: (t0 - firstStartMs) / H,
+                secondDeltaFromT0Ms: secondStartMs - t0,
+                callsAfterInit,
+                callsAfter1m,
+                callsAfter5m,
+                callsAfter15m,
+                dInit,
+                dLive,
+                dAfterInc,
+                d2Init,
+                d2Live,
+                d2AfterInc,
+            };
+        } finally {
+            Date.now = origNow;
+        }
+    }""")
+    check(inc["callsAfterInit"] == 1, name + " incremental: 1 initial WS call (%s)" % inc["callsAfterInit"])
+    check(abs(inc["firstSpanHours"] - 24) < 0.01, name + " incremental: initial fetch spans 24h (%s)" % inc["firstSpanHours"])
+    check(inc["callsAfter1m"] == 1 and inc["callsAfter5m"] == 1,
+          name + " incremental: no refetch at +1m/+5m (%s/%s)" % (inc["callsAfter1m"], inc["callsAfter5m"]))
+    check(inc["dInit"] and inc["dLive"] and inc["dInit"] != inc["dLive"],
+          name + " incremental: live update redraws sparkline without WS refetch")
+    check(inc["callsAfter15m"] == 2, name + " incremental: 2nd WS call at +15m (%s)" % inc["callsAfter15m"])
+    check(inc["secondDeltaFromT0Ms"] == 0,
+          name + " incremental: 2nd WS call start_time is previous sync time, not full 24h (delta=%sms)" % inc["secondDeltaFromT0Ms"])
+    check(inc["dAfterInc"] and inc["dAfterInc"] != inc["dInit"], name + " incremental: sparkline updated after incremental merge")
+    check(inc["d2Init"].startswith("M1.5 ") and inc["d2Live"].startswith("M1.5 ") and inc["d2AfterInc"].startswith("M1.5 "),
+          name + " incremental: left anchor stays at left edge across live + incremental (init=%r, live=%r, inc=%r)" % (inc["d2Init"], inc["d2Live"], inc["d2AfterInc"]))
+    check(not p.errors, name + " incremental: no console errors: %s" % p.errors)
+    p.close()
+
+    # Issue #65: detaching card during initial WS fetch and re-attaching must immediately refetch and render.
+    p = Page(browser, base, (1366, 800))
+    p.open("harness.html", theme="light", lang="hu")
+    reconn = p.js("""async () => {
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+        const card = document.createElement('hvac-drawer-card');
+        host.appendChild(card);
+        const nowSec = Math.floor(Date.now() / 1000);
+        const histPayload = {
+            'sensor.puffer_felso_homerseklet': [
+                { s: '50.0', lu: nowSec - 10 * 3600 },
+                { s: '54.5', lu: nowSec - 3 * 3600 },
+                { s: '58.4', lu: nowSec - 600 },
+            ],
+        };
+        card.setConfig({
+            type: 'custom:hvac-drawer-card',
+            schema: 1,
+            canvas: { width: 400, height: 160 },
+            labels: [
+                { id: 'l1', x: 160, y: 60, entity: 'sensor.puffer_felso_homerseklet', precision: 1, sparkline: { hours: 24 } },
+            ],
+        });
+        let wsCalls = 0;
+        let resolveFirst = null;
+        card.hass = {
+            locale: { language: 'hu', number_format: 'comma_decimal' },
+            states: {
+                'sensor.puffer_felso_homerseklet': {
+                    entity_id: 'sensor.puffer_felso_homerseklet',
+                    state: '58.4',
+                    attributes: { friendly_name: 'Puffer felső', unit_of_measurement: '°C' },
+                },
+            },
+            callWS: () => {
+                wsCalls++;
+                if (wsCalls === 1) {
+                    return new Promise((resolve) => { resolveFirst = resolve; });
+                }
+                return Promise.resolve(histPayload);
+            },
+        };
+        const tick = () => new Promise((r) => setTimeout(r, 40));
+        const sp = () => card.shadowRoot.querySelector('.lbl-spark[data-for="l1"]');
+        const pathD = () => {
+            const el = sp();
+            return el && el.querySelector('.spark-line') ? el.querySelector('.spark-line').getAttribute('d') || '' : '';
+        };
+
+        const wsAfterMount = wsCalls;
+        // Detach card while the first WS request is still pending.
+        card.remove();
+        // Resolve stale first response while detached: must be discarded.
+        resolveFirst(histPayload);
+        await tick();
+        const hasAfterStale = sp() ? sp().getAttribute('data-has') : '';
+        const dAfterStale = pathD();
+
+        // Re-attach immediately (well inside the 60s throttle window).
+        host.appendChild(card);
+        await tick();
+        const wsAfterReconnect = wsCalls;
+        const hasAfterReconnect = sp() ? sp().getAttribute('data-has') : '';
+        const dAfterReconnect = pathD();
+        return {
+            wsAfterMount,
+            hasAfterStale,
+            dAfterStale,
+            wsAfterReconnect,
+            hasAfterReconnect,
+            dAfterReconnect,
+        };
+    }""")
+    check(reconn["wsAfterMount"] == 1, name + " reconnect: initial WS call fired (%s)" % reconn["wsAfterMount"])
+    check(reconn["hasAfterStale"] == "0" and reconn["dAfterStale"] == "",
+          name + " reconnect: stale response discarded while detached (%s, %r)" % (reconn["hasAfterStale"], reconn["dAfterStale"]))
+    check(reconn["wsAfterReconnect"] == 2, name + " reconnect: immediate 2nd WS call on re-attach (%s)" % reconn["wsAfterReconnect"])
+    check(reconn["hasAfterReconnect"] == "1" and bool(reconn["dAfterReconnect"]),
+          name + " reconnect: sparkline rendered after re-attach (has=%s, d=%r)" % (reconn["hasAfterReconnect"], reconn["dAfterReconnect"]))
+    check(not p.errors, name + " reconnect: no console errors: %s" % p.errors)
     p.close()
 
 

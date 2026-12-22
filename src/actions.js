@@ -88,7 +88,11 @@ function actRun(ctx, cfg, kind) {
       if (entity) actFire(host, "hass-more-info", { entityId: entity });
       break;
     case "toggle":
-      if (entity) actCallService(hass, "homeassistant", "toggle", { entity_id: entity }, undefined, ctx.onServiceError);
+      if (entity) {
+        const stateObj = hass.states && Object.prototype.hasOwnProperty.call(hass.states, entity) ? hass.states[entity] : null;
+        const call = resolveToggleService(entity, stateObj);
+        if (call) actCallService(hass, call.domain, call.service, { entity_id: entity }, undefined, ctx.onServiceError);
+      }
       break;
     case "perform-action": {
       const parts = String(action.perform_action).split(".");

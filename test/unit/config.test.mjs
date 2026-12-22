@@ -149,6 +149,59 @@ test("auto ids and duplicate ids", () => {
   assert.equal(r.config.texts[0].id, "t1");
 });
 
+test("auto ids skip later explicit ids without false dup_id", () => {
+  const r = U.normalizeConfig({
+    symbols: [
+      { type: "pump", x: 1, y: 1 },
+      { id: "s1", type: "pump", x: 2, y: 2 }
+    ],
+    pipes: [
+      { points: [[0, 0], [1, 1]] },
+      { id: "p1", points: [[2, 2], [3, 3]] }
+    ]
+  });
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.config.symbols.map((s) => s.id), ["s2", "s1"]);
+  assert.deepEqual(r.config.pipes.map((p) => p.id), ["p2", "p1"]);
+});
+
+test("multiple auto ids interleaved with explicit ids", () => {
+  const r = U.normalizeConfig({
+    symbols: [
+      { type: "pump", x: 1, y: 1 },
+      { id: "s1", type: "pump", x: 2, y: 2 },
+      { type: "pump", x: 3, y: 3 },
+      { id: "s3", type: "pump", x: 4, y: 4 },
+      { type: "pump", x: 5, y: 5 }
+    ]
+  });
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.config.symbols.map((s) => s.id), ["s2", "s1", "s4", "s3", "s5"]);
+});
+
+test("real duplicate explicit ids report dup_id and avoid colliding with later explicit ids", () => {
+  const r = U.normalizeConfig({
+    symbols: [
+      { id: "s1", type: "pump", x: 1, y: 1 },
+      { id: "s1", type: "pump", x: 2, y: 2 },
+      { id: "s2", type: "pump", x: 3, y: 3 }
+    ]
+  });
+  assert.deepEqual(r.errors, [{ path: "symbols[1].id", code: "dup_id", params: { id: "s1" } }]);
+  assert.deepEqual(r.config.symbols.map((s) => s.id), ["s1", "s3", "s2"]);
+});
+
+test("auto ids still avoid explicit id of a dropped element", () => {
+  const r = U.normalizeConfig({
+    symbols: [
+      { type: "pump", x: 1, y: 1 },
+      { id: "s1", type: "pump" }
+    ]
+  });
+  assert.deepEqual(codes(r), ["bad_coord"]);
+  assert.deepEqual(r.config.symbols.map((s) => s.id), ["s2"]);
+});
+
 test("symbol: required fields drop the element, others are kept", () => {
   const r = U.normalizeConfig({
     symbols: [
@@ -274,6 +327,39 @@ test("state_rules: every when key survives, bad ones reported", () => {
   assert.deepEqual(codes(sym({ state_rules: "x" })), ["bad_list"]);
   assert.equal(sym({ state_rules: [{ when: { state: false }, look: "off" }] }).config.symbols[0].state_rules[0].when.state, "off");
   assert.equal(sym({ state_rules: new Array(500).fill({ look: "off" }) }).config.symbols[0].state_rules.length, 50);
+});
+
+test("state_rules: selector-only when conditions are rejected, empty and full conditions allowed", () => {
+  const bad = sym({
+    state_rules: [
+      { when: { attribute: "x" }, look: "fault" },
+      { when: { entity: "sensor.a" }, look: "fault" },
+      { when: { entity: "sensor.a", attribute: "x" }, look: "fault" }
+    ]
+  });
+  assert.deepEqual(bad.config.symbols[0].state_rules, []);
+  assert.deepEqual(
+    bad.errors.map((e) => [e.path, e.code]),
+    [
+      ["symbols[0].state_rules[0].when", "bad_when"],
+      ["symbols[0].state_rules[1].when", "bad_when"],
+      ["symbols[0].state_rules[2].when", "bad_when"]
+    ]
+  );
+
+  const ok = sym({
+    state_rules: [
+      { when: {}, look: "running" },
+      { when: { attribute: "hvac_action", state: "heating" }, look: "heating" },
+      { when: { entity: "sensor.a", above: 80 }, look: "warning" },
+      { when: { entity: "sensor.a", attribute: "temp", below: 10 }, look: "cooling" },
+      { when: { entity: "sensor.a", unavailable: true }, look: "unavailable" }
+    ]
+  });
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.config.symbols[0].state_rules.length, 5);
+  assert.deepEqual(ok.config.symbols[0].state_rules[0], { when: {}, look: "running" });
+  assert.deepEqual(ok.config.symbols[0].state_rules[1], { when: { attribute: "hvac_action", state: "heating" }, look: "heating" });
 });
 
 test("pipe: defaults, points, colors", () => {

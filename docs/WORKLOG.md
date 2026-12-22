@@ -1237,5 +1237,5 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - **K-5 (`tessera-hvac-drawer`):** új UTF-8-biztos `copy_utf8` segéd (`hvac_display.h`) a `NumberPopup` `unit_` és `name_` másolásához, több-bájtos csonkítási teszttel.
 - **K-6 (`src/display/compile.js`):** az automatikus `select`/`number` ág korai visszatérése előtt is jelzi az `actions_omitted` figyelmeztetést nem alapértelmezett `hold_action`/`double_tap_action` esetén (`test/unit/display_fmt3.test.mjs`).
 - **K-7 (`test/browser_test.py`):** új böngészős teszt (`old_fmt2` integráció, `fmt: 2`, nincs `tap_kinds`): `fmt: 2`-ként küld, a 3 `number` érintés kimarad `tap_kind_left` figyelmeztetéssel, `kind`/`name` törölve.
-- **K-8 (`tessera-hvac-drawer`):** `CHANGELOG.md` `## Kiadatlan` bejegyzés („Valódi kijelzőn még nincs kipróbálva.” megjegyzéssel) és `docs/KIJELZOS-PROBA.md` 8. pont (`NumberPopup`).
+- **K-8 (`tessera-hvac-drawer`):** `docs/KIJELZOS-PROBA.md` 8. pont (`NumberPopup` kijelzős próbalista). A `tessera-hvac-drawer/CHANGELOG.md` nem kaphat `## Kiadatlan` fejezetet, mert a hivatalos `tessera-plugins/tools/check.py` megköveteli, hogy minden `##` címsor háromtagú verziószám legyen és az első pontosan egyezzen a `tessera-plugin.yaml` `version` mezőjével; a `#57` Tessera CHANGELOG-bejegyzése ezért a tulajdonos által jóváhagyott kiadási verzióemeléssel együtt kerül be.
 

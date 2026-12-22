@@ -477,7 +477,7 @@ class EdSendPanel {
         delete copy.names;
         return copy;
       });
-      const sendTaps = sendFmt >= DISPLAY_FMT ? plan.taps : plan.taps.filter((t) => t.kind !== "select").map((t) => {
+      const sendTaps = sendFmt >= DISPLAY_FMT ? plan.taps : plan.taps.filter((t) => t.kind !== "select" && t.kind !== "number").map((t) => {
         const copy = Object.assign({}, t);
         delete copy.name;
         delete copy.kind;

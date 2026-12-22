@@ -1197,3 +1197,11 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - **U-1 (`src/card.js`):** a `_maybeFetchSparklines` `.then` sikeres ágának törzse saját `try/catch`-et kapott, így rajzolási kivétel nem okoz kezeletlen Promise-elutasítást és nem keveredik WS-hibával.
 - **U-2 (`src/util.js`, `src/actions.js`):** `resolveToggleService` hiányzó állapotobjektum (`null`) vagy hiányzó tartomány esetén `null`-t ad, a belső `toggle` ilyenkor nem hív szolgáltatást (egyezve a HA felület `toggleEntity` viselkedésével). Egység- és böngészős teszt bővítve.
 - `dist/ha-hvac-drawer.js` újraépítve; kiadás a tulajdonos kérésére még nem készült (előbb a #57 következik, utána egy közös kiadás).
+
+## 2026-12-22 – Gemini (Google) – feat-number-picker – Kijelzőn alapjel állítása (#57, kártyaoldal)
+**Állapot:** befejezve (független ellenőrzésre vár; a társ-PR-ek az integrációban és a Tessera-pluginban ugyanazzal a `docs/DISPLAY.md`-vel készültek)
+
+**Elkészült:**
+- `docs/DISPLAY.md`: `kind: "number"` (`number` / `input_number`), `d` rekord `"3"` jelző, `hvac_drawer/number` WS parancs (élő `current`, `min`, `max`, `step`, `unit`), `hvac_drawer.set_number` művelet (bájtra azonos mindhárom tárolóban).
+- `src/display/compile.js`, `src/display/wire.js`, `src/editor/send.js`: `DISPLAY_NUMBER_DOMAINS`, automatikus `kind: "number"` export (`tap_action: none` kivételével), `"3"` csomagolás a `d`-ben, régi `fmt < 3` szűrés.
+- `docs/FEATURES.md`, `CHANGELOG.md`, `test/unit/display_fmt3.test.mjs`, `dist/ha-hvac-drawer.js`.

@@ -1868,7 +1868,8 @@ def test_send_to_display(browser, base):
         check((m["fmt"], m["slug"], m["width"], m["height"], m["decimal"]) == (3, "tanmuhely_futes", 1228, 685, "," if lang == "hu" else "."), tag + ": header of the message")
         check(png_size(m["png_dark"]) == (1228, 685) and png_size(m["png_light"]) == (1228, 685), tag + ": exact pixel size of both pictures")
         check(m["png_dark"] != m["png_light"] and len(m["png_dark"]) < 1400000, tag + ": two different pictures below 1 MB")
-        check(len(m["slots"]) >= 30 and len(m["taps"]) == 2, tag + ": slots and taps")
+        num_taps = [t for t in m["taps"] if t.get("kind") == "number"]
+        check(len(m["slots"]) >= 30 and len(m["taps"]) == 5 and len(num_taps) == 3, tag + ": slots and taps (2 toggle + 3 number, got %d/%d)" % (len(m["taps"]), len(num_taps)))
         for key, want in (("png_dark", [26, 26, 26, 255]), ("png_light", [255, 255, 255, 255])):
             r = p.js(PIPE_ENDS % STUDIO, key)
             check(r["bg"] == want and r["size"] == [1228, 685], tag + ": %s background %s %s" % (key, r["bg"], r["size"]))

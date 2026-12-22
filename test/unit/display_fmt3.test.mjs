@@ -104,3 +104,32 @@ test("display select picker (#52): select / input_select compiles as kind=select
   const d = U.displayPackD(400, 200, comp.slots, comp.taps, 3).join("");
   assert.ok(d.endsWith("2"));
 });
+
+test("display number setpoint (#57): number / input_number compiles as kind=number with flag 3", () => {
+  const res = U.normalizeConfig({
+    schema: 1,
+    canvas: { width: 400, height: 200 },
+    symbols: [
+      { id: "sym_num", type: "thermostat", x: 300, y: 100, entity: "input_number.futes_alapjel", name: "Fűtés alapjel" },
+    ],
+    labels: [
+      { id: "num1", x: 100, y: 100, entity: "number.hmv_alapjel" },
+      { id: "num_off", x: 200, y: 40, entity: "number.csak_olvasas", tap_action: { action: "none" } },
+    ],
+  });
+  const states = {
+    "number.hmv_alapjel": { state: "48.0", attributes: { friendly_name: "HMV alapjel", min: 30, max: 65, step: 0.5, unit_of_measurement: "°C" } },
+    "input_number.futes_alapjel": { state: "21.5", attributes: { friendly_name: "Nappali", min: 15, max: 28, step: 0.5, unit_of_measurement: "°C" } },
+    "number.csak_olvasas": { state: "10", attributes: { min: 0, max: 20, step: 1 } },
+  };
+  const comp = U.displayCompile(res.config, { width: 400, height: 200, states });
+  assert.equal(comp.taps.length, 2);
+  const byEnt = Object.fromEntries(comp.taps.map((t) => [t.entity, t]));
+  assert.equal(byEnt["number.hmv_alapjel"].kind, "number");
+  assert.equal(byEnt["number.hmv_alapjel"].confirm, false);
+  assert.equal(byEnt["number.hmv_alapjel"].name, "HMV alapjel");
+  assert.equal(byEnt["input_number.futes_alapjel"].kind, "number");
+  assert.equal(byEnt["input_number.futes_alapjel"].name, "Fűtés alapjel");
+  const d = U.displayPackD(400, 200, comp.slots, comp.taps, 3).join("");
+  assert.ok(d.endsWith("3"));
+});

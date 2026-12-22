@@ -159,7 +159,7 @@ function displayPackD(width, height, slots, taps, fmt) {
     else if (s.k === "P") d += displayNN(s.w);
     else if (s.k === "F") d += s.dir;
   }
-  for (const t of taps || []) d += "T" + displayNN(t.x) + displayNN(t.y) + displayNN(t.w) + displayNN(t.h) + (t.kind === "select" ? "2" : t.confirm ? "1" : "0");
+  for (const t of taps || []) d += "T" + displayNN(t.x) + displayNN(t.y) + displayNN(t.w) + displayNN(t.h) + (t.kind === "number" ? "3" : t.kind === "select" ? "2" : t.confirm ? "1" : "0");
   return displayChunks(d);
 }
 

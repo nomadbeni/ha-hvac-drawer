@@ -453,7 +453,7 @@ A grafikus szerkesztő **Küldés a kijelzőre** gombja elkészíti a két kész
   - `P`: szelepállás-sáv.
   - `F`: álló áramlásnyíl (mozgó animáció nincs).
   - `A`: riasztás harang + riasztáslista (max. 12 statikus név).
-  - `T`: érinthető területek (`toggle` 9 domainre, `select` / `input_select` opcióválasztóval, opcionális elemnévvel a megerősítő kérdésben).
+  - `T`: érinthető területek (`toggle` 9 domainre, `select` / `input_select` opcióválasztóval, `number` / `input_number` alapjel- és értékállítóval, opcionális elemnévvel a megerősítő kérdésben).
 
 ### 2) Régebbi módszer: Tessera kompakt séma (`hvac-tessera-v3`)
 

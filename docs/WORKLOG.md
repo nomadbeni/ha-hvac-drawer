@@ -1205,3 +1205,17 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - `docs/DISPLAY.md`: `kind: "number"` (`number` / `input_number`), `d` rekord `"3"` jelző, `hvac_drawer/number` WS parancs (élő `current`, `min`, `max`, `step`, `unit`), `hvac_drawer.set_number` művelet (bájtra azonos mindhárom tárolóban).
 - `src/display/compile.js`, `src/display/wire.js`, `src/editor/send.js`: `DISPLAY_NUMBER_DOMAINS`, automatikus `kind: "number"` export (`tap_action: none` kivételével), `"3"` csomagolás a `d`-ben, régi `fmt < 3` szűrés.
 - `docs/FEATURES.md`, `CHANGELOG.md`, `test/unit/display_fmt3.test.mjs`, `dist/ha-hvac-drawer.js`.
+
+## 2026-12-22 – Claude Opus 5.5 (Anthropic) – feat-number-picker – Független ellenőrzés (#57) és K-1 javítás
+**Állapot:** ellenőrzés kész (visszaküldve); a K-1 javítása a tulajdonos kérésére elkészült, újabb független ellenőrzésre vár.
+
+**Elkészült:**
+- Jelentés: `docs/reviews/kiadatlan-2026-12-22-pr71-57.md` (PR #71, integráció #10, plugin #28). Egy blokkoló hiba (K-1), megjegyzések K-2 … K-8.
+- K-1 javítás („képességjelző az info-ban”): az integráció `hvac_drawer/info` válasza `tap_kinds` listát ad; a kártya (`displayTapKinds`, `src/editor/send.js`) csak ezeket az érintéstípusokat küldi, a többit `tap_kind_left` figyelmeztetéssel kihagyja. `docs/DISPLAY.md` mindhárom tárolóban azonos (info mező, 8. pont: régi plugin, frissítési sorrend).
+
+**A következőnek:**
+- A K-1 javítást én írtam, így annak ellenőrzése egy másik ügynök feladata.
+- Nyitott: K-2 (a `select` export szűkülése és a „`tap_action: none` kivételével” szöveg pontatlansága, mindhárom tárolóban), K-3 … K-8.
+- Korábbi hiba, nem javítva: a `w_old_integration` figyelmeztetést a kód nem mutatja.
+
+**Döntésre vár:** a K-2 szándékos-e (a `select` csak alapértelmezett / `more-info` érintésnél legyen választó), vagy maradjon a régi viselkedés.

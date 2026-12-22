@@ -1771,6 +1771,7 @@ WS_MOCK = """(mode) => {
     if (isInfo) {
       return Promise.resolve({
         version: '0.3.0', fmt: mode === 'too_old' ? 1 : mode === 'card_old' ? 4 : 3, max_slots: mode === 'few_slots' ? 5 : 120,
+        ...(mode === 'no_kinds' ? {} : { tap_kinds: ['toggle', 'select', 'number'] }),
         schematics: mode === 'full' ? Array.from({ length: 20 }, (_, i) => ({ slug: 'x' + i, name: 'X' + i })) : mode === 'known' ? known : [],
       });
     }
@@ -1880,6 +1881,25 @@ def test_send_to_display(browser, base):
         p.page.keyboard.press("Escape")
         check(panel.count() == 0, tag + ": Escape closes the panel")
         p.close()
+
+    # An fmt 3 integration from before #57 (no tap_kinds): number tap areas stay out, with a warning (#57, K-1).
+    tag = name + " (integration without tap_kinds)"
+    p = send_open(browser, base, "no_kinds")
+    send_code(p, "ready")
+    panel = p.page.locator(SEND)
+    warn = panel.locator('.send-warns li[data-code="tap_kind_left"]')
+    check(warn.count() == 1 and warn.text_content().startswith("3 "), tag + ": warning names the 3 left out tap areas")
+    panel.locator(".send-go").click()
+    panel.locator(".send-entity").wait_for()
+    m = p.js("window.__ws.find((q) => q.type === 'hvac_drawer/publish')")
+    check(m["fmt"] == 3 and len(m["taps"]) == 2 and not [t for t in m["taps"] if t.get("kind") == "number"], tag + ": only the 2 toggle areas are sent: %s" % [t.get("kind") for t in m["taps"]])
+    check(not p.errors, tag + ": console errors: %s" % p.errors)
+    p.close()
+    tag = name + " (integration with tap_kinds)"
+    p = send_open(browser, base, "ok")
+    send_code(p, "ready")
+    check(p.page.locator(SEND + ' .send-warns li[data-code="tap_kind_left"]').count() == 0, tag + ": no tap kind warning")
+    p.close()
 
     for mode in ("no_callws", "unknown_command"):
         tag = "%s (%s)" % (name, mode)

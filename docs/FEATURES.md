@@ -446,6 +446,7 @@ A grafikus szerkesztő **Küldés a kijelzőre** gombja elkészíti a két kész
 
 - **Méret-gyorsgombok:** `1228 × 685` (üres teljes oldalas csempe 1280×800-on, alapérték), `480 × 480`, `800 × 480`, `1280 × 800`, vagy egyedi `200 … 1280` px.
 - **Értékdoboz-előrejelzés:** figyelmeztet (`value_shrink`, `value_over`), ha egy érték (legrosszabb esetben, pl. `-12,5 °C`) várhatóan kisebb betűre vált vagy kilóg a dobozból (becslés Roboto 14/18/24 px alapon).
+- **Régebbi integráció érintéstípusai (`tap_kind_left`):** ha a telepített integráció `hvac_drawer/info` válaszában nincs `number` a `tap_kinds` listában (pl. a #57 előtti integráció), a kártya az alapjel-állító érintési területeket kihagyja, és erről figyelmeztet; a rajz többi része változatlanul elmegy.
 - **Változás-összefoglaló újraküldéskor:** összeveti a meglévő rajz méretét, nevét és az élő elemek darabszámát/helyét.
 - **Kijelzőn támogatott `fmt: 3` funkciók:**
   - `V`: élő érték + trendjel (`↑`/`↓`) + koppintásra trend-ablak (`hvac_drawer/history`, 1 / 24 / 168 óra).

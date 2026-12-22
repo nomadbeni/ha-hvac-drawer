@@ -133,3 +133,10 @@ test("display number setpoint (#57): number / input_number compiles as kind=numb
   const d = U.displayPackD(400, 200, comp.slots, comp.taps, 3).join("");
   assert.ok(d.endsWith("3"));
 });
+
+test("display tap kinds (#57): the integration's tap_kinds, or what an older one knows", () => {
+  assert.deepEqual(U.displayTapKinds({ tap_kinds: ["toggle", "select", "number", 7] }, 3), ["toggle", "select", "number"]);
+  assert.deepEqual(U.displayTapKinds({ fmt: 3 }, 3), ["toggle", "select"]);
+  assert.deepEqual(U.displayTapKinds({ fmt: 2 }, 2), ["toggle"]);
+  assert.deepEqual(U.displayTapKinds(null, 3), ["toggle", "select"]);
+});

@@ -14,6 +14,7 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ### Hozzáadva
 - **Kijelzőn alapjel és számérték állítása (`number` / `input_number`, #57):** a `Küldés a kijelzőre` (`hvac-display` 3) `tap_action: none` kivételével automatikusan `kind: "number"` érintési területként (`d` jelző: `"3"`) exportálja a `number` és `input_number` entitásokat; a kijelző a `hvac_drawer/number` WS paranccsal kéri le az élő tartományt (`min`, `max`, `step`, mértékegység), és `hvac_drawer.set_number` művelettel állítja az értéket.
+- **Érintéstípusok egyeztetése az integrációval (#57, ellenőrzési javítás K-1):** a kártya csak az integráció `hvac_drawer/info` válaszának `tap_kinds` listájában szereplő érintéstípusokat küldi (lista nélkül: `toggle` és `select`); a régebbi integráció által nem ismert `number` érintést `tap_kind_left` figyelmeztetéssel kihagyja, így a küldés nem bukik el `invalid_format` hibával.
 - **Riasztás figyelmeztetés (`alarm_always_available`, #67):** önálló `alarm_when: { unavailable: false }` feltétel esetén (más összehasonlítás nélkül) nem blokkoló konfigurációs figyelmeztetés jelenik meg a kártyán és a szerkesztőben is (HU/EN), a feltétel megőrzésével; dokumentálva: `docs/CONFIG.md`, `docs/FEATURES.md`, `docs/GUIDE.md`.
 
 ### Módosítva

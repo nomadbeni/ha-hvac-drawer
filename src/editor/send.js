@@ -70,7 +70,7 @@ function edCopyText(text, root) {
   return Promise.resolve(old());
 }
 
-// State of the integration: { ok, code, info, detail }.
+// State of the integration: { ok, code, info, detail, tapKinds }.
 async function edSendCheck(hass) {
   if (!hass || typeof hass.callWS !== "function") return { ok: false, code: "missing" };
   if (hass.user && hass.user.is_admin === false) return { ok: false, code: "not_admin" };
@@ -86,8 +86,9 @@ async function edSendCheck(hass) {
   const fmt = info && typeof info === "object" ? toNumber(info.fmt) : null;
   if (fmt === null || fmt < DISPLAY_FMT_TINTED) return { ok: false, code: "too_old", info };
   if (fmt > DISPLAY_FMT) return { ok: false, code: "card_old", info };
-  if (fmt < DISPLAY_FMT) return { ok: true, code: "ok", info, oldFmt: fmt };
-  return { ok: true, code: "ok", info };
+  const tapKinds = displayTapKinds(info, fmt);
+  if (fmt < DISPLAY_FMT) return { ok: true, code: "ok", info, oldFmt: fmt, tapKinds };
+  return { ok: true, code: "ok", info, tapKinds };
 }
 
 function edSendWarnNames(cfg, ids, lang) {
@@ -360,6 +361,11 @@ class EdSendPanel {
     this.check = r;
     // The first picture is drawn while the integration answers: again if it takes fewer elements.
     if (this._maxSlots() !== this.drawnFor && this.sizeOk !== false) this._draw();
+    else if (this.plan && this.pics) {
+      // The tap kinds it accepts change the warnings, not the pictures.
+      this.warnEl.textContent = "";
+      this._showWarnings();
+    }
     this._sync();
   }
 
@@ -441,6 +447,8 @@ class EdSendPanel {
     list.push(...values);
     const hasAnim = this.cfg.options.animations !== false && this.cfg.symbols.some((s) => dspHasLook(s) && /pump|fan|compressor|burner|boiler|wheel|agitator|valve_.*motor/.test(s.type));
     if (hasAnim) list.push({ code: "anim_static", count: 1, ids: [] });
+    const kindLeft = this._tapsLeft();
+    if (kindLeft) list.push({ code: "tap_kind_left", count: kindLeft, ids: [] });
     this.warnEl.appendChild(edNode("div", "send-sum", this.t("summary", { slots: this.plan.slots.length, taps: this.plan.taps.length, bytes: this.plan.bytes, max: DISPLAY_MAX_BYTES })));
     if (!list.length) {
       this.warnEl.appendChild(edNode("div", "ed-muted", this.t("no_warnings")));
@@ -456,6 +464,16 @@ class EdSendPanel {
     }
     this.warnEl.appendChild(ul);
     if (values.length) this.warnEl.appendChild(edNode("div", "ed-muted send-value-note", this.t("value_note")));
+  }
+
+  // Tap areas the checked integration does not accept (by kind); they are left out of the message.
+  _tapKindOk(t) {
+    const kinds = this.check && this.check.ok && Array.isArray(this.check.tapKinds) ? this.check.tapKinds : null;
+    return !kinds || kinds.indexOf(t.kind || "toggle") >= 0;
+  }
+
+  _tapsLeft() {
+    return this.plan ? this.plan.taps.filter((t) => !this._tapKindOk(t)).length : 0;
   }
 
   async _send() {
@@ -477,7 +495,8 @@ class EdSendPanel {
         delete copy.names;
         return copy;
       });
-      const sendTaps = sendFmt >= DISPLAY_FMT ? plan.taps : plan.taps.filter((t) => t.kind !== "select" && t.kind !== "number").map((t) => {
+      const okTaps = plan.taps.filter((t) => this._tapKindOk(t));
+      const sendTaps = sendFmt >= DISPLAY_FMT ? okTaps : okTaps.filter((t) => !t.kind || t.kind === "toggle").map((t) => {
         const copy = Object.assign({}, t);
         delete copy.name;
         delete copy.kind;

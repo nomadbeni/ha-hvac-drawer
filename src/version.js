@@ -1,2 +1,2 @@
-const VERSION = "1.8.0";
+const VERSION = "1.9.0";
 const SCHEMA_VERSION = 1;

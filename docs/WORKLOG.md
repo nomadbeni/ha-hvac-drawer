@@ -1279,3 +1279,17 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - A PR #75 beolvasztása után a `CHANGELOG.md`, a `docs/WORKLOG.md` és a `dist/` ütközhet: a szövegekből mindkét rész marad, a `dist/` újraépítendő.
 
 **Döntésre vár (tulajdonos):** a „védett” most lila, nem hibaszínű (védelem miatti tiltásként értelmezve); jó-e így.
+
+## 2026-12-23 – Claude Opus 5.5 (Anthropic) / Gemini (Google) – feat-mode-tile – Független ellenőrzés (`mode_tile`)
+**Állapot:** ellenőrzés lezárva; eredmény: **elfogadva megjegyzésekkel** (`docs/reviews/kiadatlan-2026-12-23-mode-tile.md`).
+
+**Ellenőrizve (`feat-mode-tile` @ `afe6fb4` vs. `origin/main` @ `d52902a`):**
+- `python3 tools/build.py` és `--check`, `python3 tools/check.py`, `python3 tools/test.py` (225/225 egységteszt, 1051 böngészős ellenőrzés, 0 hiba), `AGENTS.md` 4. commit-tisztasági parancs: mind zöld.
+- Saját szélsőeset-próbák (`node` + Playwright): `cfgModes` / `resolveMode` hibás, hiányzó, ismeretlen és `__proto__` értékekkel; kihagyott üzemmód egyetlen esetben sem jelent meg; riasztás + `state_rules` + nem elérhető entitás együttese mindhárom stílusban, világos és sötét témában, HU/EN `aria-label`-lel; szerkesztőmezők oda-vissza mentése (*Kész* + újranyitás); kijelzőre küldött háttérkép és Tessera export; visszafelé kompatibilitás.
+
+**Megjegyzések (blokkoló hiba nincs; nem javítottam):**
+- Apró hibák: M-1 (fehér jel kontrasztja 3:1 alatt `unknown` szürkén és `warning` sárgán), M-2 (`rotation` elforgatja a jelkocka jelét), M-3 (`docs/CONFIG.md` 5. pont táblázatban az `attribute` még „fenntartott”, a `modes` sor hiányzik a táblázatból, a hibás `modes` visszaesés nincs részletezve), M-4 (Tessera export a `mode_tile` entitását figyelmeztetés nélkül `eIdx`-ként viszi át).
+- Tájékoztató: M-5 (`cfgModes` listában `[""]` és rossz elem), M-6 (`kit.js` elcsúszott komment), M-7 („?” kétféle jelentése), M-8 (szerkesztőben minden mező törlése → `modes: {}`).
+- Tulajdonosi döntéshez: a „védett” lila színe rendben van, riasztáskor a piros háttér és a pajzs jel jól elkülönül.
+
+**Következő lépés:** a tulajdonos döntése, hogy az M-1…M-4 apró hibákat javítjuk-e beolvasztás előtt, vagy ebben az állapotban kerül beolvasztásra. Nem pusholtam és nem olvasztottam be.

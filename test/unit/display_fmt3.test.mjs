@@ -180,3 +180,74 @@ test("display auto taps (#57, K-6): hold/double_tap non-default actions warn act
   const omitted = (comp.warnings.find((w) => w.code === "actions_omitted") || { ids: [] }).ids.slice().sort();
   assert.deepEqual(omitted, ["n_hold", "s_dbl"]);
 });
+
+test("display tapKinds (#74): unsupported tap kinds are filtered before the 40-tap limit", () => {
+  const symbols = [];
+  // 15 number + 10 select symbols placed BEFORE 40 toggle symbols.
+  for (let i = 0; i < 15; i++) {
+    symbols.push({ id: "num" + i, type: "thermostat", x: 60 + (i % 10) * 110, y: 60 + Math.floor(i / 10) * 90, entity: "number.alapjel_" + i });
+  }
+  for (let i = 0; i < 10; i++) {
+    symbols.push({ id: "sel" + i, type: "controller", x: 60 + i * 110, y: 240, entity: "select.mod_" + i });
+  }
+  for (let i = 0; i < 40; i++) {
+    symbols.push({
+      id: "sw" + i,
+      type: "pump",
+      x: 60 + (i % 10) * 110,
+      y: 330 + Math.floor(i / 10) * 85,
+      entity: "switch.kor_" + i,
+      tap_action: { action: "toggle" },
+    });
+  }
+  const cfg = U.normalizeConfig({ schema: 1, canvas: { width: 1200, height: 680 }, symbols }).config;
+
+  // Integration accepting only toggle: all 40 toggle taps survive, no tap_limit.
+  const onlyToggle = U.displayCompile(cfg, { width: 1200, height: 680, states: {}, tapKinds: ["toggle"] });
+  assert.equal(onlyToggle.taps.length, 40);
+  assert.ok(onlyToggle.taps.every((t) => !t.kind && t.entity.startsWith("switch.kor_")));
+  const leftToggle = onlyToggle.warnings.find((w) => w.code === "tap_kind_left");
+  assert.equal(leftToggle.count, 25);
+  assert.equal(onlyToggle.warnings.find((w) => w.code === "tap_limit"), undefined);
+
+  // Integration accepting toggle + select (pre-#57 fmt 3): 15 number dropped first,
+  // leaving 10 select + 30 toggle (40 total) and only 10 toggle hit tap_limit.
+  const noNumber = U.displayCompile(cfg, { width: 1200, height: 680, states: {}, tapKinds: ["toggle", "select"] });
+  assert.equal(noNumber.taps.length, 40);
+  assert.equal(noNumber.taps.filter((t) => t.kind === "select").length, 10);
+  assert.equal(noNumber.taps.filter((t) => !t.kind).length, 30);
+  assert.equal(noNumber.warnings.find((w) => w.code === "tap_kind_left").count, 15);
+  assert.equal(noNumber.warnings.find((w) => w.code === "tap_limit").count, 10);
+
+  // Integration accepting no tap kinds at all: every tap is reported as tap_kind_left.
+  const none = U.displayCompile(cfg, { width: 1200, height: 680, states: {}, tapKinds: [] });
+  assert.equal(none.taps.length, 0);
+  assert.equal(none.warnings.find((w) => w.code === "tap_kind_left").count, 65);
+  assert.equal(none.warnings.find((w) => w.code === "tap_limit"), undefined);
+
+  // Omitted tapKinds keeps all kinds (backward compatible).
+  const all = U.displayCompile(cfg, { width: 1200, height: 680, states: {} });
+  assert.equal(all.taps.length, 40);
+  assert.equal(all.taps.filter((t) => t.kind === "number").length, 15);
+  assert.equal(all.taps.filter((t) => t.kind === "select").length, 10);
+  assert.equal(all.taps.filter((t) => !t.kind).length, 15);
+  assert.equal(all.warnings.find((w) => w.code === "tap_kind_left"), undefined);
+  assert.equal(all.warnings.find((w) => w.code === "tap_limit").count, 25);
+});
+
+test("display tapKinds (#74): filtered taps do not trigger false tap_over warnings", () => {
+  const cfg = U.normalizeConfig({
+    schema: 1,
+    canvas: { width: 400, height: 200 },
+    symbols: [
+      { id: "num1", type: "thermostat", x: 100, y: 100, entity: "number.hmv_alapjel" },
+      { id: "sw1", type: "pump", x: 100, y: 100, entity: "switch.hmv_szivattyu", tap_action: { action: "toggle" } },
+    ],
+  }).config;
+  const full = U.displayCompile(cfg, { width: 400, height: 200, states: {} });
+  assert.ok(full.warnings.some((w) => w.code === "tap_over"));
+  const filtered = U.displayCompile(cfg, { width: 400, height: 200, states: {}, tapKinds: ["toggle"] });
+  assert.equal(filtered.taps.length, 1);
+  assert.equal(filtered.warnings.find((w) => w.code === "tap_over"), undefined);
+  assert.deepEqual(filtered.warnings.find((w) => w.code === "tap_kind_left").ids, ["num1"]);
+});

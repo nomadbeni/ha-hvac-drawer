@@ -1841,31 +1841,42 @@ def test_sensor_probe(browser, base):
 WS_MOCK = """(mode) => {
   const H = window.harness;
   window.__ws = [];
+  window.__answerInfo = null;
   const known = [{ slug: 'tanmuhely_futes', name: 'Tanműhely fűtés', entity_id: 'image.tanmuhely_futes', width: 1228, height: 685, rev: '00000000' }];
   const fail = (code, message) => Promise.reject({ code, message });
+  const slowInfo = mode.startsWith('slow_info_');
+  const baseMode = slowInfo ? mode.slice(10) : mode;
+  let infoCalls = 0;
   const callWS = (m) => {
-    if (m.type === 'hvac_drawer/publish' && mode === 'slow') {
+    if (m.type === 'hvac_drawer/publish' && baseMode === 'slow') {
       window.__ws.push({ type: m.type, name: m.name });
       return new Promise((ok, no) => { window.__answer = (err) => (err ? no(err) : ok({ entity_id: 'image.' + m.slug, rev: '1a2b3c4d', bytes: 640, max_bytes: 2400 })); });
     }
     window.__ws.push(JSON.parse(JSON.stringify(m)));
     const isInfo = m.type === 'hvac_drawer/info';
-    if (mode === 'unknown_command') return fail('unknown_command', 'Unknown command.');
-    if (isInfo && mode === 'info_error') return fail('home_assistant_error', '<b>boom</b>');
+    if (baseMode === 'unknown_command') return fail('unknown_command', 'Unknown command.');
+    if (isInfo && baseMode === 'info_error') return fail('home_assistant_error', '<b>boom</b>');
     if (isInfo) {
-      return Promise.resolve({
-        version: '0.3.0', fmt: mode === 'too_old' ? 1 : mode === 'old_fmt2' ? 2 : mode === 'card_old' ? 4 : 3, max_slots: mode === 'few_slots' ? 5 : 120,
-        ...(mode === 'no_kinds' || mode === 'old_fmt2' ? {} : { tap_kinds: ['toggle', 'select', 'number'] }),
-        schematics: mode === 'full' ? Array.from({ length: 20 }, (_, i) => ({ slug: 'x' + i, name: 'X' + i })) : mode === 'known' ? known : [],
-      });
+      infoCalls++;
+      const resp = {
+        version: '0.3.0', fmt: baseMode === 'too_old' ? 1 : baseMode === 'old_fmt2' ? 2 : baseMode === 'card_old' ? 4 : 3, max_slots: baseMode === 'few_slots' ? 5 : 120,
+        ...(baseMode === 'no_kinds' || baseMode === 'old_fmt2' ? {} : { tap_kinds: ['toggle', 'select', 'number'] }),
+        schematics: baseMode === 'full' ? Array.from({ length: 20 }, (_, i) => ({ slug: 'x' + i, name: 'X' + i })) : baseMode === 'known' ? known : [],
+      };
+      // Call #1 is Studio._probeDisplayIntegration (unhides the Send toolbar button);
+      // call #2 is EdSendPanel._check() — hold it so tests can resolve it after _draw() finishes (#73).
+      if (slowInfo && infoCalls === 2) {
+        return new Promise((ok) => { window.__answerInfo = (override) => ok(override || resp); });
+      }
+      return Promise.resolve(resp);
     }
-    if (mode.startsWith('pub_')) return fail(mode.slice(4), 'slots[3].w <img src=x>');
+    if (baseMode.startsWith('pub_')) return fail(baseMode.slice(4), 'slots[3].w <img src=x>');
     return Promise.resolve({ entity_id: 'image.' + m.slug, rev: '1a2b3c4d', bytes: 640, max_bytes: 2400 });
   };
   // The image entity of the drawing sent earlier ("known"): one value and one tap area, 1228 x 685.
   const image = { state: '2026-12-20T10:00:00+00:00', attributes: { fmt: 2, rev: '00000000', n: 1, d: ['1y4j1V0a0a1o2lT00001c1c0'] } };
-  const states = mode === 'known' ? Object.assign({}, H.hass.states, { 'image.tanmuhely_futes': image }) : H.hass.states;
-  H.hass = Object.assign({}, H.hass, { states, user: { id: 'user-1', name: 'Tester', is_admin: mode !== 'not_admin' } }, mode === 'no_callws' ? {} : { callWS });
+  const states = baseMode === 'known' ? Object.assign({}, H.hass.states, { 'image.tanmuhely_futes': image }) : H.hass.states;
+  H.hass = Object.assign({}, H.hass, { states, user: { id: 'user-1', name: 'Tester', is_admin: baseMode !== 'not_admin' } }, baseMode === 'no_callws' ? {} : { callWS });
   H.editor.hass = H.hass;
 }"""
 SEND = "hvac-drawer-card-editor .send"
@@ -1954,7 +1965,25 @@ def test_send_to_display(browser, base):
         check(png_size(m["png_dark"]) == (1228, 685) and png_size(m["png_light"]) == (1228, 685), tag + ": exact pixel size of both pictures")
         check(m["png_dark"] != m["png_light"] and len(m["png_dark"]) < 1400000, tag + ": two different pictures below 1 MB")
         num_taps = [t for t in m["taps"] if t.get("kind") == "number"]
-        check(len(m["slots"]) >= 30 and len(m["taps"]) == 5 and len(num_taps) == 3, tag + ": slots and taps (2 toggle + 3 number, got %d/%d)" % (len(m["taps"]), len(num_taps)))
+        sel_taps = [t for t in m["taps"] if t.get("kind") == "select"]
+        tog_taps = [t for t in m["taps"] if not t.get("kind") or t.get("kind") == "toggle"]
+        named_tog = [t for t in tog_taps if t["entity"] == "switch.muhely_szivattyu"]
+        check(
+            len(m["slots"]) >= 30
+            and len(m["taps"]) == 6
+            and len(tog_taps) == 2
+            and len(sel_taps) == 1
+            and len(num_taps) == 3,
+            tag + ": slots and taps (2 toggle + 1 select + 3 number, got %d/%d/%d/%d)" % (len(m["taps"]), len(tog_taps), len(sel_taps), len(num_taps)),
+        )
+        check(
+            len(named_tog) == 1 and named_tog[0].get("confirm") is True and named_tog[0].get("name") == "Műhely szivattyú",
+            tag + ": confirmed toggle carries name on fmt 3: %s" % named_tog,
+        )
+        check(
+            len(sel_taps) == 1 and sel_taps[0]["entity"] == "select.vezerlo_uzemmod" and sel_taps[0].get("name") == "Üzemmód",
+            tag + ": select tap present with kind and name on fmt 3: %s" % sel_taps,
+        )
         for key, want in (("png_dark", [26, 26, 26, 255]), ("png_light", [255, 255, 255, 255])):
             r = p.js(PIPE_ENDS % STUDIO, key)
             check(r["bg"] == want and r["size"] == [1228, 685], tag + ": %s background %s %s" % (key, r["bg"], r["size"]))
@@ -1966,43 +1995,308 @@ def test_send_to_display(browser, base):
         check(panel.count() == 0, tag + ": Escape closes the panel")
         p.close()
 
-    # An fmt 3 integration from before #57 (no tap_kinds): number tap areas stay out, with a warning (#57, K-1).
+    # Helper matching docs/DISPLAY.md §5 `d` encoding, used to simulate a previously published entity.
+    def pack_d(msg):
+        def nn(v):
+            chars = "0123456789abcdefghijklmnopqrstuvwxyz"
+            v = int(round(v))
+            return chars[v // 36] + chars[v % 36]
+        is_v3 = msg["fmt"] >= 3
+        d = ("2" if is_v3 else "1") + nn(msg["width"]) + nn(msg["height"])
+        for s in msg["slots"]:
+            d += s["k"] + nn(s["x"]) + nn(s["y"])
+            if s["k"] == "V":
+                d += nn(s["w"]) + str(s["size"]) + s["align"] + (("1" if s.get("trend") else "0") if is_v3 else "")
+            elif s["k"] == "P":
+                d += nn(s["w"])
+            elif s["k"] == "F":
+                d += s["dir"]
+        for t in msg["taps"]:
+            flag = "3" if t.get("kind") == "number" else "2" if t.get("kind") == "select" else "1" if t.get("confirm") else "0"
+            d += "T" + nn(t["x"]) + nn(t["y"]) + nn(t["w"]) + nn(t["h"]) + flag
+        return [d[i:i + 48] for i in range(0, len(d), 48)]
+
+    # An fmt 3 integration from before #57 (no tap_kinds): fallback ["toggle", "select"] keeps
+    # toggle (with name) + select, and drops only the 3 number tap areas (#57, K-1; #73; #74).
     tag = name + " (integration without tap_kinds)"
     p = send_open(browser, base, "no_kinds")
     send_code(p, "ready")
     panel = p.page.locator(SEND)
     warn = panel.locator('.send-warns li[data-code="tap_kind_left"]')
-    check(warn.count() == 1 and warn.text_content().startswith("3 "), tag + ": warning names the 3 left out tap areas")
+    check(warn.count() == 1 and warn.text_content().startswith("3 "), tag + ": warning names the 3 left out number tap areas")
+    check(panel.locator('.send-warns li[data-code="old_integration"]').count() == 0, tag + ": no old_integration warning on fmt 3")
+    check("3 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": summary counts the 3 kept taps (2 toggle + 1 select): %r" % panel.locator(".send-sum").text_content())
     panel.locator(".send-go").click()
     panel.locator(".send-entity").wait_for()
     m = p.js("window.__ws.find((q) => q.type === 'hvac_drawer/publish')")
-    check(m["fmt"] == 3 and len(m["taps"]) == 2 and not [t for t in m["taps"] if t.get("kind") == "number"], tag + ": only the 2 toggle areas are sent: %s" % [t.get("kind") for t in m["taps"]])
+    sel_taps = [t for t in m["taps"] if t.get("kind") == "select"]
+    tog_taps = [t for t in m["taps"] if not t.get("kind") or t.get("kind") == "toggle"]
+    named_tog = [t for t in tog_taps if t["entity"] == "switch.muhely_szivattyu"]
+    check(
+        m["fmt"] == 3
+        and len(m["taps"]) == 3
+        and len(tog_taps) == 2
+        and len(sel_taps) == 1
+        and sel_taps[0]["entity"] == "select.vezerlo_uzemmod"
+        and len(named_tog) == 1
+        and named_tog[0].get("name") == "Műhely szivattyú"
+        and not [t for t in m["taps"] if t.get("kind") == "number"],
+        tag + ": keeps 2 toggle (with name) + 1 select and drops number: %s" % m["taps"],
+    )
+    # Re-sending the same drawing to this integration must report no tap diff and layout=same (#74).
+    p.js("""([d]) => {
+      const H = window.harness;
+      const oldCallWS = H.hass.callWS;
+      const known = [{ slug: 'tanmuhely_futes', name: 'Tanműhely fűtés', entity_id: 'image.tanmuhely_futes', width: 1228, height: 685, rev: '1a2b3c4d' }];
+      const img = { state: '2026-12-22T10:00:00+00:00', attributes: { fmt: 3, rev: '1a2b3c4d', d } };
+      H.hass = Object.assign({}, H.hass, {
+        states: Object.assign({}, H.hass.states, { 'image.tanmuhely_futes': img }),
+        callWS: (msg) => msg.type === 'hvac_drawer/info'
+          ? Promise.resolve({ version: '0.3.0', fmt: 3, max_slots: 120, schematics: known })
+          : oldCallWS(msg),
+      });
+      H.editor.hass = H.hass;
+    }""", [pack_d(m)])
+    p.page.keyboard.press("Escape")
+    p.page.locator('hvac-drawer-card-editor button[data-act="send"]').click()
+    send_code(p, "ready")
+    p.page.wait_for_selector(SEND + " .send-diff [data-layout=same]")
+    check("nem változott" in panel.locator(".send-diff").text_content(), tag + ": re-send diff shows no change: %r" % panel.locator(".send-diff").text_content())
     check(not p.errors, tag + ": console errors: %s" % p.errors)
     p.close()
     tag = name + " (integration with tap_kinds)"
     p = send_open(browser, base, "ok")
     send_code(p, "ready")
     check(p.page.locator(SEND + ' .send-warns li[data-code="tap_kind_left"]').count() == 0, tag + ": no tap kind warning")
+    check(p.page.locator(SEND + ' .send-warns li[data-code="old_integration"]').count() == 0, tag + ": no old_integration warning on fmt 3")
     p.close()
 
-    # An older fmt 2 integration (no tap_kinds): sends fmt 2, filters out number taps, strips kind/name (#57, K-7).
+    # An older fmt 2 integration (no tap_kinds): sends fmt 2, filters out select + number taps,
+    # strips kind/name even from the named confirmed toggle (#57, K-7; #72; #73; #74).
     tag = name + " (old fmt 2 integration)"
     p = send_open(browser, base, "old_fmt2")
     send_code(p, "ready")
     panel = p.page.locator(SEND)
     warn = panel.locator('.send-warns li[data-code="tap_kind_left"]')
-    check(warn.count() == 1 and warn.text_content().startswith("3 "), tag + ": warning names the 3 left out tap areas")
+    check(warn.count() == 1 and warn.text_content().startswith("4 "), tag + ": warning names the 4 left out tap areas (1 select + 3 number): %r" % (warn.text_content() if warn.count() else None))
+    old_warn = panel.locator('.send-warns li[data-code="old_integration"]')
+    check(old_warn.count() == 1 and "fmt 2" in old_warn.text_content() and "Régebbi integráció" in old_warn.text_content(), tag + ": old_integration warning shown alongside tap_kind_left")
+    check("2 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": summary counts only the 2 kept toggle taps: %r" % panel.locator(".send-sum").text_content())
     panel.locator(".send-go").click()
     panel.locator(".send-entity").wait_for()
     m = p.js("window.__ws.find((q) => q.type === 'hvac_drawer/publish')")
     check(
         m["fmt"] == 2
         and len(m["taps"]) == 2
+        and sorted(t["entity"] for t in m["taps"]) == ["fan.legfuto", "switch.muhely_szivattyu"]
+        and any(t["entity"] == "switch.muhely_szivattyu" and t.get("confirm") is True for t in m["taps"])
         and all("kind" not in t and "name" not in t for t in m["taps"]),
         tag + ": sends fmt 2 with only toggle taps and no kind/name: %s" % m["taps"],
     )
+    # Re-sending the same drawing to this fmt 2 integration must also report layout=same (#74).
+    p.js("""([d]) => {
+      const H = window.harness;
+      const oldCallWS = H.hass.callWS;
+      const known = [{ slug: 'tanmuhely_futes', name: 'Tanműhely fűtés', entity_id: 'image.tanmuhely_futes', width: 1228, height: 685, rev: '1a2b3c4d' }];
+      const img = { state: '2026-12-22T10:00:00+00:00', attributes: { fmt: 2, rev: '1a2b3c4d', d } };
+      H.hass = Object.assign({}, H.hass, {
+        states: Object.assign({}, H.hass.states, { 'image.tanmuhely_futes': img }),
+        callWS: (msg) => msg.type === 'hvac_drawer/info'
+          ? Promise.resolve({ version: '0.2.0', fmt: 2, max_slots: 120, schematics: known })
+          : oldCallWS(msg),
+      });
+      H.editor.hass = H.hass;
+    }""", [pack_d(m)])
+    p.page.keyboard.press("Escape")
+    p.page.locator('hvac-drawer-card-editor button[data-act="send"]').click()
+    send_code(p, "ready")
+    p.page.wait_for_selector(SEND + " .send-diff [data-layout=same]")
+    check("nem változott" in panel.locator(".send-diff").text_content(), tag + ": re-send diff shows no change: %r" % panel.locator(".send-diff").text_content())
     check(not p.errors, tag + ": console errors: %s" % p.errors)
     p.close()
+
+    # Delayed async hvac_drawer/info arriving AFTER _draw() finishes generating the pictures (#73).
+    for mode, want_fmt, want_left, want_taps, want_old in (
+        ("slow_info_old_fmt2", 2, "4 ", 2, True),
+        ("slow_info_no_kinds", 3, "3 ", 3, False),
+    ):
+        tag = "%s (%s)" % (name, mode)
+        p = send_open(browser, base, mode)
+        panel = p.page.locator(SEND)
+        # Wait until _draw() has completely finished while hvac_drawer/info is still pending.
+        p.page.wait_for_function("() => { const q = %s.sendPanel; return !!q && !!q.pics && !!q.plan && typeof window.__answerInfo === 'function'; }" % STUDIO)
+        check(panel.locator(".send-fig img").count() == 2, tag + ": background pictures finished before info arrives")
+        send_code(p, "checking")
+        check(panel.locator(".send-go").is_disabled(), tag + ": send button disabled while info is pending")
+        check(panel.locator('.send-warns li[data-code="tap_kind_left"]').count() == 0, tag + ": no tap_kind_left before info arrives")
+        check(panel.locator('.send-warns li[data-code="old_integration"]').count() == 0, tag + ": no old_integration before info arrives")
+        check("6 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": initial unrestricted summary counts all 6 taps: %r" % panel.locator(".send-sum").text_content())
+        check(not p.js("window.__ws.some((q) => q.type === 'hvac_drawer/publish')"), tag + ": nothing published while info pending")
+        # Release the delayed info response and verify _check() refreshes warnings, summary and payload.
+        p.js("() => window.__answerInfo()")
+        send_code(p, "ready")
+        check(panel.locator(".send-go").is_enabled(), tag + ": send button enabled after delayed info")
+        warn = panel.locator('.send-warns li[data-code="tap_kind_left"]')
+        check(warn.count() == 1 and warn.text_content().startswith(want_left), tag + ": delayed tap_kind_left shows %r, got %r" % (want_left, warn.text_content() if warn.count() else None))
+        check(panel.locator('.send-warns li[data-code="old_integration"]').count() == (1 if want_old else 0), tag + ": delayed old_integration=%s" % want_old)
+        check(("%d érinthető terület" % want_taps) in panel.locator(".send-sum").text_content(), tag + ": summary refreshed to %d taps: %r" % (want_taps, panel.locator(".send-sum").text_content()))
+        panel.locator(".send-go").click()
+        panel.locator(".send-entity").wait_for()
+        m = p.js("window.__ws.find((q) => q.type === 'hvac_drawer/publish')")
+        check(m["fmt"] == want_fmt and len(m["taps"]) == want_taps, tag + ": delayed publish fmt=%d taps=%d, got %s" % (want_fmt, want_taps, m["taps"]))
+        if want_fmt == 2:
+            check(
+                sorted(t["entity"] for t in m["taps"]) == ["fan.legfuto", "switch.muhely_szivattyu"]
+                and all("kind" not in t and "name" not in t for t in m["taps"]),
+                tag + ": delayed fmt 2 strips kind/name and drops select/number: %s" % m["taps"],
+            )
+        else:
+            check(
+                any(t.get("kind") == "select" and t["entity"] == "select.vezerlo_uzemmod" for t in m["taps"])
+                and any(t["entity"] == "switch.muhely_szivattyu" and t.get("name") == "Műhely szivattyú" for t in m["taps"])
+                and not [t for t in m["taps"] if t.get("kind") == "number"],
+                tag + ": delayed no_kinds keeps toggle(name)+select and drops number: %s" % m["taps"],
+            )
+        check(not p.errors, tag + ": console errors: %s" % p.errors)
+        p.close()
+
+    # Delayed async info when tapKinds and max_slots match the initial draw: refreshes without redrawing (#73).
+    tag = name + " (slow_info_known no-redraw refresh)"
+    p = send_open(browser, base, "slow_info_known")
+    panel = p.page.locator(SEND)
+    p.page.wait_for_function("() => { const q = %s.sendPanel; return !!q && !!q.pics && !!q.plan && typeof window.__answerInfo === 'function'; }" % STUDIO)
+    turn_before = p.js("%s.sendPanel.turn" % STUDIO)
+    send_code(p, "checking")
+    check(panel.locator(".send-go").is_disabled() and not panel.locator(".send-diff").is_visible(), tag + ": disabled and no diff while info pending")
+    p.js("() => window.__answerInfo()")
+    send_code(p, "ready")
+    check(p.js("%s.sendPanel.turn" % STUDIO) == turn_before, tag + ": no redundant redraw when capabilities match")
+    check(panel.locator(".send-go").is_enabled() and panel.locator(".send-diff").is_visible(), tag + ": enabled and diff shown after delayed info")
+    check(panel.locator('.send-warns li[data-code="tap_kind_left"]').count() == 0, tag + ": no tap_kind_left on full fmt 3")
+    check(not p.errors, tag + ": console errors: %s" % p.errors)
+    p.close()
+
+    # Post-publish re-check in _showResult() must redraw when tap_kinds or max_slots changes,
+    # updating .send-sum, warnings and diff while keeping the publish result banner intact (R-1).
+    tag = name + " (post-publish info capability change)"
+    p = Page(browser, base, (1366, 860))
+    with open(os.path.join(ROOT, "test", "fixtures", "display-workshop.js"), encoding="utf-8") as fh:
+        p.page.add_init_script(fh.read())
+    p.open("harness.html", fixture="workshop", theme="light", editor="1", lang="hu")
+    p.js("""() => {
+      const H = window.harness;
+      window.__ws = [];
+      window.__mockInfo = { version: '0.4.0', fmt: 3, max_slots: 120, tap_kinds: ['toggle', 'select', 'number'], schematics: [] };
+      const callWS = (m) => {
+        window.__ws.push(JSON.parse(JSON.stringify(m)));
+        if (m.type === 'hvac_drawer/info') return Promise.resolve(window.__mockInfo);
+        return Promise.resolve({ entity_id: 'image.' + m.slug, rev: '1a2b3c4d', bytes: 640, max_bytes: 2400 });
+      };
+      H.hass = Object.assign({}, H.hass, { user: { id: 'user-1', name: 'Tester', is_admin: true }, callWS });
+      H.editor.hass = H.hass;
+    }""")
+    ed_open(p)
+    p.page.locator('hvac-drawer-card-editor button[data-act="send"]').click()
+    send_code(p, "ready")
+    panel = p.page.locator(SEND)
+    check("6 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": initial fmt 3 summary counts 6 taps")
+    check(panel.locator('.send-warns li[data-code="tap_kind_left"]').count() == 0 and panel.locator('.send-warns li[data-code="old_integration"]').count() == 0, tag + ": no capability warnings initially")
+    turn_before = p.js("%s.sendPanel.turn" % STUDIO)
+    # Simulate the integration changing to fmt 2 (no tap_kinds) before the post-publish info re-check.
+    p.js("""() => {
+      window.__mockInfo = {
+        version: '0.2.0', fmt: 2, max_slots: 120,
+        schematics: [{ slug: 'tanmuhely_futes', name: 'Tanműhely fűtés', entity_id: 'image.tanmuhely_futes', width: 1228, height: 685, rev: '1a2b3c4d' }],
+      };
+    }""")
+    panel.locator(".send-go").click()
+    panel.locator(".send-entity").wait_for()
+    p.page.wait_for_function("(t) => { const q = %s.sendPanel; return !!q && q.turn > t && !!q.pics && !!q.plan && q.plan.taps.length === 2; }" % STUDIO, arg=turn_before)
+    send_code(p, "ready")
+    check(panel.locator(".msg.ok").count() == 1 and panel.locator(".send-entity").text_content() == "image.tanmuhely_futes", tag + ": publish result banner stays intact after downgrade redraw")
+    check("2 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": summary redrawn to 2 taps: %r" % panel.locator(".send-sum").text_content())
+    warn = panel.locator('.send-warns li[data-code="tap_kind_left"]')
+    check(warn.count() == 1 and warn.text_content().startswith("4 "), tag + ": tap_kind_left updated after post-publish redraw: %r" % (warn.text_content() if warn.count() else None))
+    check(panel.locator('.send-warns li[data-code="old_integration"]').count() == 1, tag + ": old_integration shown after post-publish redraw")
+    check("Felülírja" in panel.locator(".send-slug").text_content() and panel.locator(".send-diff").is_visible(), tag + ": slug and diff updated after post-publish redraw")
+    check(panel.locator(".send-go").is_enabled(), tag + ": send button enabled after downgrade redraw")
+    # Reverse: post-publish re-check upgrades back to full fmt 3 and narrows max_slots to 5.
+    turn_mid = p.js("%s.sendPanel.turn" % STUDIO)
+    p.js("""() => {
+      window.__mockInfo = {
+        version: '0.4.0', fmt: 3, max_slots: 5, tap_kinds: ['toggle', 'select', 'number'],
+        schematics: [{ slug: 'tanmuhely_futes', name: 'Tanműhely fűtés', entity_id: 'image.tanmuhely_futes', width: 1228, height: 685, rev: '1a2b3c4d' }],
+      };
+    }""")
+    panel.locator(".send-go").click()
+    p.page.wait_for_function("(t) => { const q = %s.sendPanel; return !!q && q.turn > t && !!q.pics && !!q.plan && q.plan.taps.length === 6 && q.plan.slots.length === 5; }" % STUDIO, arg=turn_mid)
+    send_code(p, "ready")
+    pubs = p.js("window.__ws.filter((q) => q.type === 'hvac_drawer/publish')")
+    check(len(pubs) == 2 and pubs[1]["fmt"] == 2 and len(pubs[1]["taps"]) == 2, tag + ": second publish used redrawn fmt 2 plan")
+    check(panel.locator(".msg.ok").count() == 1 and panel.locator(".send-entity").text_content() == "image.tanmuhely_futes", tag + ": publish result banner stays intact after upgrade + max_slots redraw")
+    check("5 élő elem" in panel.locator(".send-sum").text_content() and "6 érinthető terület" in panel.locator(".send-sum").text_content(), tag + ": summary updated to 5 slots and 6 taps: %r" % panel.locator(".send-sum").text_content())
+    check(panel.locator('.send-warns li[data-code="tap_kind_left"]').count() == 0 and panel.locator('.send-warns li[data-code="old_integration"]').count() == 0, tag + ": downgrade warnings cleared after upgrade redraw")
+    check(panel.locator('.send-warns li[data-code="slot_limit"]').count() == 1, tag + ": slot_limit shown after max_slots narrowed")
+    check(panel.locator(".send-go").is_enabled(), tag + ": send button enabled after upgrade redraw")
+    check(not p.errors, tag + ": console errors: %s" % p.errors)
+    p.close()
+
+    # Standalone w_old_integration warning on fmt 2 when plan.warnings is empty, in HU and EN,
+    # and live update when _check() changes fmt without changing tapKinds (#72).
+    for lang, needle in (("hu", "Régebbi integráció"), ("en", "Older integration")):
+        tag = "%s (old fmt 2 standalone %s)" % (name, lang)
+        p = Page(browser, base, (1366, 860))
+        p.open("harness.html", fixture="hybrid", theme="light", editor="1", lang=lang)
+        p.js("""() => {
+          const H = window.harness;
+          const minimal = {
+            type: 'custom:hvac-drawer-card',
+            schema: 1,
+            title: 'Simple',
+            canvas: { width: 400, height: 240 },
+            options: { animations: false },
+            symbols: [
+              { id: 'sw1', type: 'service_switch', x: 200, y: 120, entity: 'switch.kazan_kor1_szivattyu', tap_action: { action: 'toggle' } },
+            ],
+            pipes: [], labels: [], texts: [], bells: [],
+          };
+          H.editor.setConfig(minimal);
+          window.__mockInfo = { version: '0.2.0', fmt: 2, max_slots: 120, schematics: [] };
+          const callWS = (m) => {
+            if (m.type === 'hvac_drawer/info') return Promise.resolve(window.__mockInfo);
+            return Promise.resolve({ entity_id: 'image.' + m.slug, rev: '1a2b3c4d', bytes: 200, max_bytes: 2400 });
+          };
+          H.hass = Object.assign({}, H.hass, { user: { id: 'user-1', name: 'Tester', is_admin: true }, callWS });
+          H.editor.hass = H.hass;
+        }""")
+        ed_open(p)
+        p.page.locator('hvac-drawer-card-editor button[data-act="send"]').click()
+        send_code(p, "ready")
+        panel = p.page.locator(SEND)
+        old_warn = panel.locator('.send-warns li[data-code="old_integration"]')
+        check(
+            old_warn.count() == 1
+            and panel.locator(".send-warns li").count() == 1
+            and needle in old_warn.text_content()
+            and "fmt 2" in old_warn.text_content()
+            and not old_warn.text_content().endswith(")"),
+            tag + ": standalone old_integration warning shown: %r" % (old_warn.text_content() if old_warn.count() else None),
+        )
+        # Switching to fmt 3 with the same tapKinds (['toggle']) must drop old_integration without needing a redraw.
+        p.js("""async () => {
+          window.__mockInfo = { version: '0.3.0', fmt: 3, max_slots: 120, tap_kinds: ['toggle'], schematics: [] };
+          await %s.sendPanel._check();
+        }""" % STUDIO)
+        check(panel.locator('.send-warns li[data-code="old_integration"]').count() == 0, tag + ": old_integration cleared on fmt 3 with same tapKinds")
+        check(panel.locator(".send-warns li").count() == 0, tag + ": no warnings left on fmt 3")
+        # Switching back to fmt 2 with the same tapKinds must restore old_integration without needing a redraw.
+        p.js("""async () => {
+          window.__mockInfo = { version: '0.2.0', fmt: 2, max_slots: 120, schematics: [] };
+          await %s.sendPanel._check();
+        }""" % STUDIO)
+        check(panel.locator('.send-warns li[data-code="old_integration"]').count() == 1, tag + ": old_integration restored on fmt 2 with same tapKinds")
+        check(not p.errors, tag + ": console errors: %s" % p.errors)
+        p.close()
 
     for mode in ("no_callws", "unknown_command"):
         tag = "%s (%s)" % (name, mode)

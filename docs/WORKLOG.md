@@ -1263,6 +1263,62 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - Az utóellenőrzés U-1 (`copy_utf8` → `copy_text` a Tessera pluginban) és U-2 (K-7 tesztrajz bővítése) megjegyzései, valamint a korábbi `w_old_integration` figyelmeztetés.
 - Valódi Home Assistant példányban és Tessera kijelzőn történő próba (`docs/KIJELZOS-PROBA.md` 8. pont).
 
+## 2026-12-22 – Gemini (Google) – fix-issues-72-74 – Utóellenőrzési hibajegyek javítása (#72, #73, #74; Tessera #29, #30)
+**Állapot:** elkezdve
+
+**Terv:** a nyitott hibajegyek javítása friss kontextusú alügynökökkel (1 hibajegy = 1 alügynök):
+- `ha-hvac-drawer` (`fix-issues-72-74`): #74 (`tap_kind_left` kiszűrése a diff-összefoglalóból és a 40-es érintéskorlát elől), #72 (`w_old_integration` figyelmeztetés régi `fmt < 3` integrációnál), #73 (böngészős tesztrajz bővítése `select`, `name`-es `toggle` és késleltetett `info` móddal).
+- `tessera-hvac-drawer` (`fix-issues-29-30`): #29 (`copy_utf8` lecserélése `copy_text`-re), #30 (`NumberPopup` szélső esetek: `< 1e-6` lépésköz, nagy tartomány UTF-8-biztos puffere, rácson kívüli kezdőérték, `docs/KIJELZOS-PROBA.md` 8. pont bővítése).
+- `ha-hvac-drawer-integration`: jelenleg nincs nyitott hibajegy (`0` nyitott issue); a javítások után szerződés- és paritásellenőrzés fut.
+
+## 2026-12-22 – Gemini (Google) – fix-issues-72-74 – Utóellenőrzési hibajegyek javítása (#72, #73, #74; Tessera #29, #30), zárás
+**Állapot:** befejezve (független ellenőrzésre vár; PR-ek megnyitva, nincs beolvasztva)
+
+**Elkészült** (minden hibajegy külön, friss kontextusú alügynökkel, külön commitban javítva):
+- **`ha-hvac-drawer` (`fix-issues-72-74`):**
+  - **#74 (`fa452dd`):** `DISPLAY_TAP_KINDS` (`src/display/wire.js`), opcionális `opts.tapKinds` szűrés a `displayCompile`-ban még a `tap_over`, a 40-es `tap_limit` és a bájtkorlát előtt (`src/display/compile.js`); `displayReadD` / `displayDiff` `d` v2 (`fmt 3`) és `fmt 2` támogatás (`src/display/forecast.js`); `src/editor/send.js` `_tapKinds()`/`_tapKindsKey()` újrarajzolással képességváltozáskor, így a `.send-sum`, `displayDiff`, `tap_limit` és a kimenő csomag összhangban van; `docs/FEATURES.md`, egység- és böngészős tesztek.
+  - **#72 (`2545a85`):** `src/editor/send.js` `_showWarnings()` idempotens ürítéssel és `old_integration` (`ed.send.w_old_integration`) figyelmeztetéssel `info.fmt < 3` (`oldFmt`) esetén, önállóan és `tap_kind_left` mellett is, aszinkron `_check()` frissítéssel is; `docs/FEATURES.md`, HU/EN i18n egységteszt és böngészős tesztek.
+  - **#73 (`56a78c7`):** `test/fixtures/display-workshop.js` bővítve `name`-es megerősítéses `toggle` (`switch.muhely_szivattyu`) és `select.vezerlo_uzemmod` elemmel (a `test/fixtures/display-vectors.json` változatlan maradt); `test/browser_test.py` `WS_MOCK` késleltetett `slow_info_*` móddal és szigorított `ok` / `no_kinds` / `old_fmt2` ellenőrzésekkel (`kind`/`name`/`select` szűrés és aszinkron `info` válasz utáni frissítés).
+  - `CHANGELOG.md` `[Kiadatlan]` szakasz és `dist/ha-hvac-drawer.js` naprakész.
+- **`tessera-hvac-drawer` (`fix-issues-29-30`, PR #31):**
+  - **#29 (`fc146b2`):** `copy_utf8` lecserélve a meglévő `copy_text`-re (null-biztos védelemmel és 3 paraméteres túlterheléssel `hvac_display.h`-ban, `NumberPopup` `name_` és `unit_` átállítva `hvac_display.cpp`-ben), bővített UTF-8 tesztek `tests/test_display.cpp`-ben.
+  - **#30 (`448e8d5`):** `number_decimals` skálaarányos tűrése (`MAX_NUMBER_DECIMALS = 9`, `< 1e-6` lépésközök támogatása), `format_decimals`, `step_number` `dir == 0` esetén csak tartományra vág (nem kerekít rácsra), UTF-8-biztos `format_number` / `format_number_range` nagyobb pufferekkel (64 / 128 B), változatlan értéknél a Beállítás gomb nem küld `set_number` műveletet, bővített `tests/test_display.cpp` és `docs/KIJELZOS-PROBA.md` 8. pont (8.4–8.8). `CHANGELOG.md` a `tessera-plugin-check` szabálya miatt kiadásig változatlan.
+- **`ha-hvac-drawer-integration`:** nincs nyitott hibajegy; `tools/check_contract.py` (3× ok), `ruff` és `HVAC_CARD_DIR=../ha-hvac-drawer pytest -n auto` lefutott.
+
+**Nyitva maradt:**
+- Független MI-ellenőrzés (`docs/REVIEW.md`) a kártya és a Tessera PR-re, majd tulajdonosi jóváhagyás a beolvasztáshoz.
+- A Tessera PR #31 kiadáskori `CHANGELOG.md` bejegyzése (#29, #30) a következő verzióemeléssel együtt.
+- Valódi Home Assistant és Tessera kijelzős próba (`docs/KIJELZOS-PROBA.md` 8. pont).
+
+## 2026-12-22 – Claude Opus 5.5 (Anthropic) – fix-issues-72-74 – Független ellenőrzés (#72, #73, #74; Tessera #29, #30)
+**Állapot:** kész, **elfogadva megjegyzésekkel**; jelentés: `docs/reviews/kiadatlan-2026-12-22-pr75-31.md` (PR #75 @ `6cdafff`, Tessera PR #31 @ `448e8d5`, integráció `main` @ `6ffa2fc`).
+
+- Friss munkamenetben, a vizsgált javításokon nem dolgozva. Minden helyi ellenőrzés (kártya: build, vektorok, `check.py`, 225 egység- és 1056 böngészős ellenőrzés; Tessera: vektorok, YAML/JSON; integráció: szerződés 3× ok, `ruff`, 445 `pytest`) és mindkét PR CI-je zöld.
+- Mind az öt hibajegy javítása megvan; a `display-vectors.json` nem változott, a `docs/DISPLAY.md` mindhárom tárolóban azonos.
+- Új megjegyzések: R-1 (küldés utáni újraellenőrzés nem rajzol újra), R-4 (a Tessera `step_number` szélsőségesen nagy `érték / lépésköz` aránynál beragad), R-2, R-3, R-5, R-6 tájékoztató.
+
+**A következőnek:** az R-1 és R-4 javítása ajánlott, de nem feltétele a beolvasztásnak. Kiadáskor a Tessera CHANGELOG #29 / #30 bejegyzése.
+
+**Döntésre vár (tulajdonos):** a két PR beolvasztása; az R-5 (tartományon kívüli élő érték „Beállítás” viselkedése) szándékos-e.
+
+## 2026-12-22 – Gemini (Google) – fix-issues-72-74 – Ellenőrzési megjegyzések lezárása (R-1, R-4, R-5)
+**Állapot:** kész; beolvasztásra vár (PR #75 és Tessera PR #31)
+
+- **R-1 (`ha-hvac-drawer`, `src/editor/send.js`):** közös `_applyCheck(check)` segédfüggvény a `_check()` és a küldés utáni `_showResult()` számára — ha a `max_slots` vagy a `tapKinds` megváltozott (és `check.ok`), a küldőablak újrarajzol, frissíti a `.send-sum` összegzőt, a figyelmeztetéseket és a diffet, miközben a küldés eredményét (`.msg.ok`, `.send-entity`) megtartja. Regressziós böngészős teszt hozzáadva (`test/browser_test.py`, `fmt 3 → fmt 2` és `fmt 2 → fmt 3 + max_slots: 5`).
+- **R-4 (`tessera-hvac-drawer`, PR #31):** a `step_number` szélsőségesen nagy `érték / lépésköz` arány melletti beragadása javítva a társ-PR-ben.
+- **R-5 (tulajdonosi döntés):** marad a jelenlegi viselkedés — ha a HA-beli élő érték a `min .. max` tartományon kívül van, megnyitáskor a határra vágott érték látszik, és léptetés nélküli „Beállítás” szándékosan nem küld semmit (biztonságos, nincs nem kért írás).
+
+## 2026-12-22 – Claude Opus 5.5 (Anthropic) – fix-issues-72-74 – Független utóellenőrzés, 2. kör (R-1, R-4, R-5)
+**Állapot:** kész, **elfogadva megjegyzésekkel**; jelentés: `docs/reviews/kiadatlan-2026-12-22-pr75-31-2.md` (PR #75 @ `a9d98ab`, Tessera PR #31 @ `4598114`, integráció `main` @ `6ffa2fc`).
+
+- Az R-1 (`_applyCheck()`: újrarajzolás küldés után, az eredményüzenet megmarad) és az R-4 (`step_number` nem ragad be, `format_decimals` nagy értéknél zajmentes) javítása helyes; az R-5 a `docs/KIJELZOS-PROBA.md` 8.9 pontjában és a WORKLOG-ban pontosan rögzítve.
+- Minden helyi ellenőrzés (kártya: 225 egység- és 1071 böngészős ellenőrzés; Tessera: vektorok, YAML/JSON; integráció: szerződés 3× ok, `ruff`, 445 `pytest`) és mindkét PR CI-je zöld. Az R-4 számtanát Python-másolaton próbáltam (helyi C++ fordító nincs).
+- Új megjegyzések: S-1 … S-3, mind tájékoztató.
+
+**A következőnek:** kiadáskor a Tessera CHANGELOG #29 / #30 bejegyzése; valódi kijelzős próba (8.1 … 8.9).
+
+**Döntésre vár (tulajdonos):** a két PR beolvasztása.
+
 ## 2026-12-23 – Claude Opus 5.6 (Anthropic) – feat-mode-tile – Üzemmód-jelkocka (`mode_tile`)
 **Állapot:** kész, független ellenőrzésre vár (az ág a `main` @ `d52902a` commitból indult, a PR #75 nincs benne).
 
@@ -1315,3 +1371,10 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - M-1 … M-7 javítása helyes és teljes, M-8 dokumentálása megfelelő, új hiba nem keletkezett. Saját `node` próbák igazolták a `cfgModes`, `edRotate`/`edMirror` (egyedi és csoportos) és `edExportTessera` szélsőeseteit; az újragenerált jelkocka-képeket megnéztem.
 
 **Következő lépés:** a tulajdonos jóváhagyásával beolvasztható (nyitott tulajdonosi kérdés a korábbi körből: a „védett” lila színe). Nem pusholtam és nem olvasztottam be.
+
+## 2026-12-23 – Claude Opus 5.6 (Anthropic) – feat-mode-tile – Beolvasztás (PR #75, PR #76)
+**Állapot:** a tulajdonos jóváhagyta mindkét PR beolvasztását.
+
+- PR #75 beolvasztva (`d6adbc8`), majd a `main` behúzva a `feat-mode-tile` ágba. Ütközés csak a `CHANGELOG.md` és a `docs/WORKLOG.md` fájlban volt, mindkét rész megmaradt; a `dist/` újraépítve, a teljes teszt újrafuttatva.
+
+**Nyitva maradt:** a Tessera PR #31 beolvasztása (tulajdonosi döntés), új kiadás, valódi Home Assistant és kijelzős próba.

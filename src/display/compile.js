@@ -208,7 +208,7 @@ function dspValueSlot(label, precisions) {
 const DISPLAY_WORK = { simple: 600000, near: 900000 };
 
 // cfg: normalizeConfig().config. opts: { width, height, decimal, states, precisions,
-// measure(text, px, bold), maxSlots }.
+// measure(text, px, bold), maxSlots, tapKinds }.
 function displayCompile(cfg, opts) {
   const prev = useCustomSymbols(cfg.customDefs);
   try {
@@ -628,9 +628,12 @@ function* dspCompile(cfg, opts) {
   warn("flow_none", flowNone);
 
   // ---- tap areas
+  const tapKinds = Array.isArray(opts.tapKinds) ? opts.tapKinds : null;
+  const tapKindOk = (kind) => !tapKinds || tapKinds.indexOf(kind) >= 0;
   const taps = [];
   const tapIds = [];
   const tapDomain = [];
+  const tapKindLeft = [];
   const otherActions = [];
   const confirmText = []; // own question or per-user exemptions: the display only knows yes/no
   const addTap = (el, box) => {
@@ -648,6 +651,10 @@ function* dspCompile(cfg, opts) {
         : null;
     if (autoKind) {
       if (more) otherActions.push(el.id);
+      if (!tapKindOk(autoKind)) {
+        tapKindLeft.push(el.id);
+        return;
+      }
       const entity = el.entity;
       const size = (a, b, max) => {
         const n = Math.min(max, Math.max(DISPLAY_LIMITS.tap, Math.ceil(b - a)));
@@ -668,6 +675,7 @@ function* dspCompile(cfg, opts) {
     if (!act || act.action !== "toggle") return;
     const entity = act.entity || el.entity;
     if (!entity || DISPLAY_TOGGLE_DOMAINS.indexOf(ruleDomain(entity)) < 0) return tapDomain.push(el.id);
+    if (!tapKindOk("toggle")) return tapKindLeft.push(el.id);
     const size = (a, b, max) => {
       const n = Math.min(max, Math.max(DISPLAY_LIMITS.tap, Math.ceil(b - a)));
       return [Math.round(clamp((a + b) / 2 - n / 2, 0, max - n)), n];
@@ -691,6 +699,7 @@ function* dspCompile(cfg, opts) {
   }
   for (const b of cfg.bells) addTap(b, dspAround(X(b.x), Y(b.y), 30, 30));
   warn("tap_domain", tapDomain);
+  warn("tap_kind_left", tapKindLeft);
   warn("actions_omitted", otherActions);
   warn("confirm_text", confirmText);
   const tapOver = new Set();

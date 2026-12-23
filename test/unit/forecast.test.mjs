@@ -131,3 +131,51 @@ test("difference to the drawing sent earlier", () => {
   assert.deepEqual(U.displayDiff(info, { d: "garbage" }, plan(), "Kazán"), { name: null, size: null, counts: null, layout: null });
   assert.deepEqual(U.displayDiff({}, null, plan(), "Kazán"), { name: null, size: null, counts: null, layout: null });
 });
+
+test("reading d (fmt 3, #74): version 2 with V trend flags and select/number taps", () => {
+  const slots = [
+    V({ trend: true }),
+    V({ x: 300, trend: false }),
+    { k: "M", x: 5, y: 6 },
+    { k: "P", x: 1, y: 2, w: 40 },
+    { k: "F", x: 3, y: 4, dir: "e" },
+    { k: "A", x: 9, y: 9 },
+  ];
+  const taps = [
+    { x: 0, y: 0, w: 48, h: 48, confirm: true },
+    { x: 60, y: 0, w: 48, h: 48, confirm: false, kind: "select" },
+    { x: 120, y: 0, w: 48, h: 48, confirm: false, kind: "number" },
+  ];
+  const d3 = U.displayPackD(1228, 685, slots, taps, 3);
+  const r = U.displayReadD(d3);
+  assert.deepEqual([r.ver, r.width, r.height, r.counts], [2, 1228, 685, { V: 2, M: 1, P: 1, F: 1, A: 1, T: 3 }]);
+  assert.equal(r.d, d3.join(""));
+  // Invalid trend flag in version 2 or unknown version returns null.
+  assert.equal(U.displayReadD("2y4j1V0a0a2i2l9"), null);
+  assert.equal(U.displayReadD("3" + d3.join("").slice(1)), null);
+});
+
+test("difference (#74): filtered tapKinds and fmt 2 / fmt 3 re-send show no spurious diff", () => {
+  const cfg = U.normalizeConfig(FX.workshop.config).config;
+  const info = { slug: "tanmuhely_futes", name: "Tanműhely fűtés", entity_id: "image.tanmuhely_futes", width: 1228, height: 685, rev: "00000000" };
+
+  // Pre-#57 fmt 3 integration (missing `number` in tapKinds): workshop has 2 toggle + 1 select + 3 number taps.
+  const planNoNum = U.displayCompile(cfg, { width: 1228, height: 685, decimal: ",", states: FX.workshop.states, tapKinds: ["toggle", "select"] });
+  assert.equal(planNoNum.taps.length, 3);
+  assert.equal(planNoNum.warnings.find((w) => w.code === "tap_kind_left").count, 3);
+  const attrsFmt3 = { d: U.displayPackD(1228, 685, planNoNum.slots, planNoNum.taps, 3) };
+  assert.deepEqual(U.displayDiff(info, attrsFmt3, planNoNum, "Tanműhely fűtés"), { name: null, size: null, counts: [], layout: "same" });
+
+  // Changing trend on a V slot in fmt 3 is detected as moved.
+  const withTrend = Object.assign({}, planNoNum, {
+    slots: planNoNum.slots.map((s, i) => (i === planNoNum.slots.findIndex((q) => q.k === "V") ? Object.assign({}, s, { trend: true }) : s)),
+  });
+  assert.deepEqual(U.displayDiff(info, attrsFmt3, withTrend, "Tanműhely fűtés"), { name: null, size: null, counts: [], layout: "moved" });
+
+  // Older fmt 2 integration (only `toggle` in tapKinds, d version "1"): no spurious T +4 or moved.
+  const planFmt2 = U.displayCompile(cfg, { width: 1228, height: 685, decimal: ",", states: FX.workshop.states, tapKinds: ["toggle"] });
+  assert.equal(planFmt2.taps.length, 2);
+  assert.equal(planFmt2.warnings.find((w) => w.code === "tap_kind_left").count, 4);
+  const attrsFmt2 = { d: U.displayPackD(1228, 685, planFmt2.slots, planFmt2.taps, 2) };
+  assert.deepEqual(U.displayDiff(info, attrsFmt2, planFmt2, "Tanműhely fűtés"), { name: null, size: null, counts: [], layout: "same" });
+});

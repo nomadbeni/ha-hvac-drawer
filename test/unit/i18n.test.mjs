@@ -86,3 +86,12 @@ test("editor help and field-level help keys exist in hu and en", () => {
     }
   }
 });
+
+test("ed.send.w_old_integration exists in hu and en without unresolved placeholders (#72)", () => {
+  for (const [lang, needle] of [["hu", "fmt 2"], ["en", "fmt 2"]]) {
+    const val = U.t(lang, "ed.send.w_old_integration");
+    assert.notEqual(val, "ed.send.w_old_integration", lang + " missing w_old_integration");
+    assert.ok(val.includes(needle), lang + " mentions fmt 2");
+    assert.doesNotMatch(val, /\{\w+\}/, lang + " has no unresolved placeholders");
+  }
+});

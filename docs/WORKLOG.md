@@ -1318,3 +1318,63 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 **A következőnek:** kiadáskor a Tessera CHANGELOG #29 / #30 bejegyzése; valódi kijelzős próba (8.1 … 8.9).
 
 **Döntésre vár (tulajdonos):** a két PR beolvasztása.
+
+## 2026-12-23 – Claude Opus 5.6 (Anthropic) – feat-mode-tile – Üzemmód-jelkocka (`mode_tile`)
+**Állapot:** kész, független ellenőrzésre vár (az ág a `main` @ `d52902a` commitból indult, a PR #75 nincs benne).
+
+**Elkészült (tulajdonosi kérés, a négy bemutatott változatból a „jelkocka” lett kiválasztva):**
+- Új szimbólum mindhárom stílusban: kézi ki, kézi be, automata, késleltetett, védett. A `modes` leképezésből az eszközön nem létező üzemmód kihagyható (`src/config.js` `cfgModes`, `src/rules.js` `resolveMode`). Nem sémaváltás: új típus, új, csak nála értelmezett mező.
+- Ismeretlen állapotnál kérdőjel, érték nélkül semleges `0 I A` jel; az üzemmód az `aria-label`-ben is szerepel. Az `attribute` ennél a típusnál működik.
+- A kulcs `manual_off` / `manual_on`, nem `off` / `on`, mert azokat a YAML logikai értéknek olvashatja.
+- Szerkesztő: *Üzemmódok* mezők; Tessera kategória: `ct`.
+- Tesztek: `test/unit/mode_tile.test.mjs`, `test_mode_tile` (3 stílus, 2 téma, 390 és 1366 px, szerkesztő). Eredmény: 225 egységteszt, 1051 böngészős ellenőrzés, `check.py` zöld. Galériaképek újragenerálva.
+
+**Nyitva maradt:**
+- A kijelzőre küldött háttérképen és a Tessera exportban a kocka nem mutatja az élő üzemmódot (semleges jel); mellé felirat tehető. Élő jelkocka a kijelzőn a wire-formátum és a Tessera-plugin bővítését kívánná.
+- Valódi Home Assistantban nem volt kipróbálva.
+- A PR #75 beolvasztása után a `CHANGELOG.md`, a `docs/WORKLOG.md` és a `dist/` ütközhet: a szövegekből mindkét rész marad, a `dist/` újraépítendő.
+
+**Döntésre vár (tulajdonos):** a „védett” most lila, nem hibaszínű (védelem miatti tiltásként értelmezve); jó-e így.
+
+## 2026-12-23 – Claude Opus 5.5 (Anthropic) / Gemini (Google) – feat-mode-tile – Független ellenőrzés (`mode_tile`)
+**Állapot:** ellenőrzés lezárva; eredmény: **elfogadva megjegyzésekkel** (`docs/reviews/kiadatlan-2026-12-23-mode-tile.md`).
+
+**Ellenőrizve (`feat-mode-tile` @ `afe6fb4` vs. `origin/main` @ `d52902a`):**
+- `python3 tools/build.py` és `--check`, `python3 tools/check.py`, `python3 tools/test.py` (225/225 egységteszt, 1051 böngészős ellenőrzés, 0 hiba), `AGENTS.md` 4. commit-tisztasági parancs: mind zöld.
+- Saját szélsőeset-próbák (`node` + Playwright): `cfgModes` / `resolveMode` hibás, hiányzó, ismeretlen és `__proto__` értékekkel; kihagyott üzemmód egyetlen esetben sem jelent meg; riasztás + `state_rules` + nem elérhető entitás együttese mindhárom stílusban, világos és sötét témában, HU/EN `aria-label`-lel; szerkesztőmezők oda-vissza mentése (*Kész* + újranyitás); kijelzőre küldött háttérkép és Tessera export; visszafelé kompatibilitás.
+
+**Megjegyzések (blokkoló hiba nincs; nem javítottam):**
+- Apró hibák: M-1 (fehér jel kontrasztja 3:1 alatt `unknown` szürkén és `warning` sárgán), M-2 (`rotation` elforgatja a jelkocka jelét), M-3 (`docs/CONFIG.md` 5. pont táblázatban az `attribute` még „fenntartott”, a `modes` sor hiányzik a táblázatból, a hibás `modes` visszaesés nincs részletezve), M-4 (Tessera export a `mode_tile` entitását figyelmeztetés nélkül `eIdx`-ként viszi át).
+- Tájékoztató: M-5 (`cfgModes` listában `[""]` és rossz elem), M-6 (`kit.js` elcsúszott komment), M-7 („?” kétféle jelentése), M-8 (szerkesztőben minden mező törlése → `modes: {}`).
+- Tulajdonosi döntéshez: a „védett” lila színe rendben van, riasztáskor a piros háttér és a pajzs jel jól elkülönül.
+
+**Következő lépés:** a tulajdonos döntése, hogy az M-1…M-4 apró hibákat javítjuk-e beolvasztás előtt, vagy ebben az állapotban kerül beolvasztásra. Nem pusholtam és nem olvasztottam be.
+
+## 2026-12-23 – Claude Opus 5.6 (Anthropic) – feat-mode-tile – Ellenőrzési megjegyzések javítása (M-1 … M-7)
+**Állapot:** kész, utóellenőrzésre vár (jelentés: `docs/reviews/kiadatlan-2026-12-23-mode-tile.md`).
+
+- **M-1:** az ismeretlen és a semleges kocka sötétebb szürke (`--hd-mode-neutral`); ha riasztás, szabály vagy nem elérhető állapot színezi a kockát, 30%-os sötétítés kerül a fehér jel alá. Böngészős teszt méri: minden üzemmód és minden `look` legalább 3:1, világos és sötét témában.
+- **M-2:** a kocka mindig egyenesen áll: a normalizálás a `rotation` és a `mirror` értékét figyelmen kívül hagyja, a szerkesztő nem írja és nem kínálja fel.
+- **M-3, M-7:** `docs/CONFIG.md` 5. és 5.1. pont kiegészítve (`attribute`, `modes`, hibás és üres `modes`, a kétféle kérdőjel).
+- **M-4:** a Tessera export `mode_tile_static` figyelmeztetést ad; az entitás nem foglal rekeszt, kivéve, ha a kockának `toggle` érintése van.
+- **M-5:** listában az üres vagy rossz elem `bad_value`, a jó elemek megmaradnak. **M-6:** a komment a helyére került.
+- **M-8:** nem változott; az üres `modes: {}` hatását a `CONFIG.md` írja le.
+- Eredmény: 227 egységteszt, 1063 böngészős ellenőrzés, `check.py` zöld (a böngészős tesztek függvényenként, párhuzamos részekben futottak).
+
+**Döntésre vár (tulajdonos):** feltöltés és PR; a „védett” lila színe.
+
+## 2026-12-23 – Gemini (Google) – feat-mode-tile – Utóellenőrzés (2. kör, PR #76: M-1 … M-8)
+**Állapot:** utóellenőrzés lezárva; eredmény: **elfogadva** (`docs/reviews/kiadatlan-2026-12-23-mode-tile-2.md`).
+
+**Ellenőrizve (`git diff 49bbdac..1f8924a`):**
+- `python3 tools/build.py` és `--check`, `python3 tools/check.py`, `python3 tools/test.py` (227/227 egységteszt, 1063/1063 böngészős ellenőrzés, 0 hiba), `AGENTS.md` 4. parancs: mind zöld.
+- M-1 … M-7 javítása helyes és teljes, M-8 dokumentálása megfelelő, új hiba nem keletkezett. Saját `node` próbák igazolták a `cfgModes`, `edRotate`/`edMirror` (egyedi és csoportos) és `edExportTessera` szélsőeseteit; az újragenerált jelkocka-képeket megnéztem.
+
+**Következő lépés:** a tulajdonos jóváhagyásával beolvasztható (nyitott tulajdonosi kérdés a korábbi körből: a „védett” lila színe). Nem pusholtam és nem olvasztottam be.
+
+## 2026-12-23 – Claude Opus 5.6 (Anthropic) – feat-mode-tile – Beolvasztás (PR #75, PR #76)
+**Állapot:** a tulajdonos jóváhagyta mindkét PR beolvasztását.
+
+- PR #75 beolvasztva (`d6adbc8`), majd a `main` behúzva a `feat-mode-tile` ágba. Ütközés csak a `CHANGELOG.md` és a `docs/WORKLOG.md` fájlban volt, mindkét rész megmaradt; a `dist/` újraépítve, a teljes teszt újrafuttatva.
+
+**Nyitva maradt:** a Tessera PR #31 beolvasztása (tulajdonosi döntés), új kiadás, valódi Home Assistant és kijelzős próba.

@@ -5,6 +5,10 @@ const LOOKS = [
   "open", "closed", "heating", "cooling", "defrost", "idle", "off"
 ];
 
+// Operating modes of the "mode_tile" symbol, in matching order. A mode the
+// device does not have is simply left out of the symbol's "modes" mapping.
+const SYMBOL_MODES = ["manual_off", "manual_on", "auto", "delayed", "protected"];
+
 const RULE_PROBLEM_CLASSES = ["problem", "safety", "smoke", "gas", "moisture", "heat"];
 const RULE_POSITION_TYPES = ["valve_2way_motor", "valve_3way_mix", "valve_4way", "valve_butterfly", "damper", "damper_motor", "vav_box"];
 
@@ -93,6 +97,20 @@ function defaultLook(stateObj, entityId) {
   }
 }
 
+// Mode of a mode_tile: a SYMBOL_MODES key, "unknown" (the entity has a value that
+// no configured mode covers; never guessed) or null (no entity or no value).
+function resolveMode(sym, stateObj) {
+  if (isUnavailable(stateObj)) return null;
+  const raw = sym.attribute ? (stateObj.attributes ? stateObj.attributes[sym.attribute] : undefined) : stateObj.state;
+  if (raw === undefined || raw === null) return "unknown";
+  const text = raw === true ? "on" : raw === false ? "off" : String(raw);
+  const modes = sym.modes || {};
+  for (const m of SYMBOL_MODES) {
+    if (Object.prototype.hasOwnProperty.call(modes, m) && ruleList(modes[m]).some((s) => String(s) === text)) return m;
+  }
+  return "unknown";
+}
+
 function computeSymbolView(sym, states, acks) {
   const entity = sym && sym.entity ? sym.entity : null;
   const stateObj = entity ? ruleState(states, entity) : undefined;
@@ -100,10 +118,11 @@ function computeSymbolView(sym, states, acks) {
   const unavailable = entity ? isUnavailable(stateObj) : false;
   // The symbol's own alarm wins over every other look (computeSymbolAlarm: src/alarms.js).
   const alarm = computeSymbolAlarm(sym, states, acks);
+  const isMode = !!sym && sym.type === "mode_tile";
   let look = null;
   if (alarm !== "none") look = "fault";
   else if (unavailable) look = "unavailable";
-  else look = resolveLook(sym && sym.state_rules, entity, states) || (stateObj ? defaultLook(stateObj, entity) : null);
+  else look = resolveLook(sym && sym.state_rules, entity, states) || (stateObj && !isMode ? defaultLook(stateObj, entity) : null);
   const manualObj = sym && sym.manual && sym.manual.entity ? ruleState(states, sym.manual.entity) : undefined;
   const manual = !!manualObj && manualObj.state === "on";
   let position = null;
@@ -116,7 +135,9 @@ function computeSymbolView(sym, states, acks) {
     const max = toNumber(cfg.max) === null ? 100 : cfg.max;
     if (n !== null && max !== min) position = clamp((n - min) / (max - min), 0, 1);
   }
-  return { look, unavailable, missing, manual, position, alarm, state: stateObj ? String(stateObj.state) : null };
+  const view = { look, unavailable, missing, manual, position, alarm, state: stateObj ? String(stateObj.state) : null };
+  if (isMode) view.mode = resolveMode(sym, stateObj);
+  return view;
 }
 
 function labelRawValue(label, stateObj) {

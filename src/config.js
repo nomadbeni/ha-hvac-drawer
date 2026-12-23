@@ -348,6 +348,31 @@ function cfgList(errors, raw, key, prefix, build) {
   return out;
 }
 
+// Mode mapping of a mode_tile: { mode: state | [states] }. Modes left out do not
+// exist on the device. Without a mapping each mode is matched by its own key.
+// (The tile itself is never rotated or mirrored: its glyph must stay readable.)
+function cfgModes(errors, path, raw) {
+  const out = {};
+  if (raw === undefined || raw === null) {
+    for (const m of SYMBOL_MODES) out[m] = m;
+    return out;
+  }
+  if (!isPlainObject(raw)) {
+    cfgErr(errors, path, "bad_value", { field: "modes" });
+    return cfgModes(errors, path, null);
+  }
+  for (const m of SYMBOL_MODES) {
+    if (!Object.prototype.hasOwnProperty.call(raw, m) || raw[m] === null || raw[m] === undefined) continue;
+    const isList = Array.isArray(raw[m]);
+    const given = (isList ? raw[m].slice(0, 50) : [raw[m]]).map(cfgStateList);
+    // cfgStateList gives an array for a nested list: not a state either.
+    const good = given.filter((s) => typeof s === "string" && s !== "");
+    if (!good.length || good.length < given.length) cfgErr(errors, path + "." + m, "bad_value", { field: "modes." + m });
+    if (good.length) out[m] = isList ? good : good[0];
+  }
+  return out;
+}
+
 function cfgSymbol(errors, item, path, id) {
   if (typeof item.type !== "string" || !/^[a-z0-9_]{1,64}$/.test(item.type)) {
     cfgErr(errors, path + ".type", "bad_type");
@@ -418,6 +443,7 @@ function cfgSymbol(errors, item, path, id) {
       probe,
       params
     },
+    item.type === "mode_tile" ? { modes: cfgModes(errors, path + ".modes", item.modes), rotation: 0, mirror: false } : null,
     cfgActions(errors, path, item, !!entity, "symbol")
   );
 }

@@ -1,4 +1,4 @@
-// Illustrated symbol style for all 91 built-in symbols: soft, lightly shaded
+// Illustrated symbol style for all 92 built-in symbols: soft, lightly shaded
 // light bodies with rounded corners and a gentle drop shadow, round pumps with
 // a chevron, round "T"/"P" probes, metal storage cylinders with inspection
 // flanges and red-to-blue heat exchanger coils, as in a hand-drawn building
@@ -950,4 +950,11 @@
     `<rect x="-5" y="-11" width="10" height="3" rx="1.5" fill="${act(SH)}" stroke="${LN}" stroke-width=".9"/>` +
     cylH(-6, -5, 13, 10, 3, MET) +
     drop(-12, 12, 2, act(COLD)));
+
+  // Operating mode tile: soft key with the glyph of the current mode.
+  regI("mode_tile", () =>
+    panel(-19, -19, 37.5, 37.5, 6) +
+    k.modeFace(-16, -16, 31.5, 31.5, 4.5) +
+    `<rect x="-16" y="-16" width="31.5" height="31.5" rx="4.5" fill="none" stroke="${LN}" stroke-width=".8"/>` +
+    k.modeGlyphs());
 })();

@@ -523,7 +523,7 @@ def test_gallery(browser, base):
         p.page.wait_for_timeout(200)
         n_cards = p.js("document.querySelectorAll('hvac-drawer-card').length")
         n_types = p.js("window.galleryTypes")
-        check(n_cards == n_types == 91, name + ": 91 cards, got %d/%d" % (n_cards, n_types))
+        check(n_cards == n_types == 92, name + ": 92 cards, got %d/%d" % (n_cards, n_types))
         n_sym = p.js("[...document.querySelectorAll('hvac-drawer-card')].reduce((a, c) => a + c.shadowRoot.querySelectorAll('.sym').length, 0)")
         check(n_sym == n_cards * 10, name + ": %d symbols, got %d" % (n_cards * 10, n_sym))
         check(not p.js("document.documentElement.scrollWidth > window.innerWidth"), name + ": horizontal overflow")
@@ -1557,7 +1557,7 @@ def test_accessibility(browser, base):
 
 
 def test_symbol_style(browser, base):
-    # 1. Gallery in modern style: light and dark, all 91 symbols render without errors and pump spins.
+    # 1. Gallery in modern style: light and dark, all 92 symbols render without errors and pump spins.
     for theme in THEMES:
         name = "gallery-modern-" + theme
         p = Page(browser, base, (1366, 900))
@@ -1573,8 +1573,8 @@ def test_symbol_style(browser, base):
               overflow: document.documentElement.scrollWidth > window.innerWidth };
         }"""
         )
-        check(info["count"] == 91, name + ": renders all 91 symbols")
-        check(info["syms"] == 910, name + ": renders all 910 symbol states, got %d" % info["syms"])
+        check(info["count"] == 92, name + ": renders all 92 symbols")
+        check(info["syms"] == 920, name + ": renders all 920 symbol states, got %d" % info["syms"])
         check(info["pumpSpin"], name + ": modern pump includes spinning impeller (.hd-spin)")
         check(not info["overflow"], name + ": no horizontal overflow")
         check(not p.errors, name + ": no console/page errors: %s" % (p.errors,))
@@ -1611,8 +1611,8 @@ def test_symbol_style(browser, base):
                   overflow: document.documentElement.scrollWidth > window.innerWidth };
             }"""
             )
-            check(info["count"] == 91, name + ": renders all 91 symbols")
-            check(info["syms"] == 910 and info["illustrated"] == info["syms"], name + ": every symbol uses the illustrated drawing (%d/%d)" % (info["illustrated"], info["syms"]))
+            check(info["count"] == 92, name + ": renders all 92 symbols")
+            check(info["syms"] == 920 and info["illustrated"] == info["syms"], name + ": every symbol uses the illustrated drawing (%d/%d)" % (info["illustrated"], info["syms"]))
             check(info["fanSpin"], name + ": heat pump fans spin (.hd-spin)")
             check(not info["overflow"], name + ": no horizontal overflow")
             check(not p.errors, name + ": no console/page errors: %s" % (p.errors,))
@@ -1697,6 +1697,90 @@ def screenshots(browser, base):
         p.page.screenshot(path=out)
         print("wrote " + os.path.relpath(out, ROOT))
         p.close()
+
+
+MODE_TILE_SETUP = """(style) => {
+  const E = 'sensor.szivattyu_uzemmod_';
+  const vals = ['0', '1', '2', '3', '4', '99', 'unavailable'];
+  const names = ['Kézi ki', 'Kézi be', 'Automata', 'Késleltetett', 'Védett', 'Ismeretlen', 'Nem elérhető'];
+  const card = window.harness.card;
+  const states = Object.assign({}, window.harness.hass.states);
+  vals.forEach((v, i) => { states[E + i] = { entity_id: E + i, state: v, attributes: {}, last_changed: '2026-01-01T00:00:00Z' }; });
+  card.setConfig({ type: 'custom:hvac-drawer-card', schema: 1, options: { symbol_style: style, animations: false },
+    canvas: { width: 700, height: 100 },
+    symbols: vals.map((v, i) => ({ id: 'm' + i, type: 'mode_tile', x: 50 + i * 100, y: 40, scale: 1.4, name: 'Szivattyú', entity: E + i,
+      modes: { manual_off: '0', manual_on: '1', auto: '2', delayed: '3', protected: '4' } })),
+    texts: names.map((n, i) => ({ id: 't' + i, x: 50 + i * 100, y: 90, size: 13, anchor: 'middle', text: n })) });
+  card.hass = Object.assign({}, window.harness.hass, { states });
+}"""
+
+
+# Contrast of the white glyph with the face, for every mode and every look.
+MODE_TILE_CONTRAST = """() => {
+  const rgb = (s) => s.match(/[0-9.]+/g).slice(0, 3).map(Number);
+  const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)))
+    .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const low = [];
+  for (const s of window.harness.card.shadowRoot.querySelectorAll('.sym')) {
+    const old = s.getAttribute('data-look');
+    const shade = s.querySelector('.mg-shade');
+    for (const look of ['none', 'running', 'stopped', 'fault', 'warning', 'manual', 'unavailable', 'open', 'closed', 'heating', 'cooling', 'defrost', 'idle', 'off']) {
+      s.setAttribute('data-look', look);
+      let c = rgb(getComputedStyle(shade.previousElementSibling).fill);
+      const st = getComputedStyle(shade);
+      if (st.display !== 'none') c = c.map((v) => v * (1 - Number(st.fillOpacity)));
+      const k = 1.05 / (lum(c) + 0.05);
+      if (k < 3) low.push([s.getAttribute('data-mode'), look, Math.round(k * 100) / 100]);
+    }
+    s.setAttribute('data-look', old);
+  }
+  return low;
+}"""
+
+
+def test_mode_tile(browser, base):
+    glyphs = ["manual_off", "manual_on", "auto", "delayed", "protected", "unknown", "none"]
+    for theme in THEMES:
+        for vp in ((390, 800), (1366, 900)):
+            for style in ("flat", "modern", "illustrated"):
+                name = "mode tile %s %s %d" % (theme, style, vp[0])
+                print(name)
+                p = Page(browser, base, vp)
+                p.open("harness.html", fixture="hybrid", theme=theme, lang="hu")
+                p.js(MODE_TILE_SETUP, style)
+                got = p.js("""() => [...window.harness.card.shadowRoot.querySelectorAll('.sym')].map((s) => ({
+                  shown: [...s.querySelectorAll('.art g[class^="mg-"]')].filter((g) => getComputedStyle(g).display !== 'none').map((g) => g.getAttribute('class').slice(3)),
+                  aria: s.getAttribute('aria-label') }))""")
+                check([g["shown"] for g in got] == [[g] for g in glyphs], name + ": one glyph per mode: %s" % got)
+                check(got[0]["aria"] == "Szivattyú: kézi ki" and "ismeretlen üzemmód" in got[5]["aria"], name + ": aria-label %s" % got)
+                check(not p.js("document.documentElement.scrollWidth > window.innerWidth"), name + ": horizontal overflow")
+                check(not p.errors, name + ": errors %s" % p.errors)
+                low = p.js(MODE_TILE_CONTRAST)
+                check(not low, name + ": glyph contrast below 3:1: %s" % low)
+                if UPDATE and vp[0] == 1366:
+                    out = os.path.join(ROOT, "docs", "img", "mode-tile-%s-%s.png" % (style, theme))
+                    p.page.locator("#host").screenshot(path=out)
+                    _opt_png(out)
+                p.close()
+
+    name = "mode tile editor"
+    print(name)
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", editor="1", lang="hu")
+    ed_open(p)
+    p.page.locator("hvac-drawer-card-editor .pal-search").fill("jelkocka")
+    p.page.locator('hvac-drawer-card-editor .pal-item[data-type="mode_tile"]').click()
+    fld = lambda m: p.page.locator('hvac-drawer-card-editor [data-f="modes.%s"]' % m)
+    check(fld("auto").input_value() == "auto", name + ": default mapping is shown")
+    fld("auto").fill("2, 3")
+    fld("auto").dispatch_event("change")
+    fld("protected").fill("")
+    fld("protected").dispatch_event("change")
+    modes = ed_doc(p)["symbols"][-1].get("modes")
+    check(modes == {"manual_off": "manual_off", "manual_on": "manual_on", "auto": ["2", "3"], "delayed": "delayed"}, name + ": edited mapping %s" % modes)
+    p.page.locator('hvac-drawer-card-editor .pal-item[data-type="mode_tile"]').scroll_into_view_if_needed()
+    check(not p.errors, name + ": errors %s" % p.errors)
+    p.close()
 
 
 def test_sensor_probe(browser, base):
@@ -3129,6 +3213,7 @@ def main():
             test_performance_stress(browser, base)
             test_accessibility(browser, base)
             test_symbol_style(browser, base)
+            test_mode_tile(browser, base)
             test_sensor_probe(browser, base)
             test_sparkline(browser, base)
             if UPDATE:

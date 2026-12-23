@@ -13,7 +13,7 @@
 3. [A 3 szimbólumstílus összehasonlítása (`symbol_style`)](#3-a-3-szimbólumstílus-összehasonlítása)
 4. [Szimbólumok (`symbols`) – minden beállítási lehetőség](#4-szimbólumok-symbols--minden-beállítási-lehetőség)
 5. [Állapotok (`look`), alapértelmezett szabályok és `state_rules`](#5-állapotok-look-alapértelmezett-szabályok-és-state_rules)
-6. [Mind a 91 beépített szimbólum katalógusa](#6-mind-a-91-beépített-szimbólum-katalógusa)
+6. [Mind a 92 beépített szimbólum katalógusa](#6-mind-a-92-beépített-szimbólum-katalógusa)
 7. [Saját SVG szimbólumok (`custom_symbols`)](#7-saját-svg-szimbólumok-custom_symbols)
 8. [Csővezetékek (`pipes`) és közegszínek](#8-csővezetékek-pipes-és-közegszínek)
 9. [Értékfeliratok (`labels`) és Trend mini-grafikon (`sparkline`)](#9-értékfeliratok-labels-és-trend-mini-grafikon-sparkline)
@@ -82,7 +82,7 @@ options:
 
 ## 3. A 3 szimbólumstílus összehasonlítása
 
-Mind a **91 beépített szimbólum** három stílusban érhető el. A váltás nem mozgatja el a csöveket és nem módosítja a csatlakozási pontokat.
+Mind a **92 beépített szimbólum** három stílusban érhető el. A váltás nem mozgatja el a csöveket és nem módosítja a csatlakozási pontokat.
 
 ![A három szimbólumstílus egymás alatt – világos téma](img/styles-comparison-light.png)
 
@@ -218,7 +218,7 @@ Egy szabályban több kulcs is megadható – **mindnek egyszerre** teljesülnie
 
 ---
 
-## 6. Mind a 91 beépített szimbólum katalógusa
+## 6. Mind a 92 beépített szimbólum katalógusa
 
 A szerkesztő bal oldali palettáján **7 kategóriában** találhatók (ékezetfüggetlen keresővel magyar/angol/típusnévre). A teljes méretet és port-koordinátákat a [CONFIG.md](CONFIG.md) 12. pontja tartalmazza; a teljes vizuális galéria pedig a `docs/img/symbols/gallery-{light,dark,illustrated-light,illustrated-dark,modern-light,modern-dark}.png` fájlokban érhető el.
 
@@ -230,7 +230,30 @@ A szerkesztő bal oldali palettáján **7 kategóriában** találhatók (ékezet
 | **Hőleadók** (`emitter`) | 4 | `radiator`, `floor_heating`, `manifold` *(`params.circuits`: 2–8)*, `fan_coil` |
 | **Légtechnika** (`air`) | 24 | `fan`, `fan_axial`, `damper` *(pozíció)*, `damper_motor` *(pozíció)*, `fire_damper` *(pozíció)*, `filter`, `heating_coil`, `cooling_coil`, `electric_duct_heater`, `heat_recovery_plate`, `heat_recovery_wheel`, `runaround_coil`, `runaround_system`, `humidifier`, `dehumidifier`, `droplet_eliminator`, `mixing_box`, `silencer`, `vav_box` *(pozíció)*, `air_diffuser`, `ahu_frame` *(előbb vedd fel, mint a benne lévő elemeket)*, `duct_temp_sensor` *(probe)*, `duct_humidity_sensor` *(probe)*, `duct_pressure_sensor` *(probe)* |
 | **Hűtés** (`cooling`) | 7 | `chiller`, `ac_outdoor`, `ac_indoor`, `cooling_tower`, `dry_cooler`, `compressor`, `vrf_indoor` |
-| **Mérés és vezérlés** (`measure`) | 18 | `thermostat` *(probe)*, `frost_thermostat` *(probe)*, `temp_sensor` *(probe)*, `thermometer` *(probe)*, `pressure_sensor` *(probe)*, `dp_sensor` *(probe)*, `flow_switch` *(probe)*, `flow_meter`, `co2_sensor` *(probe)*, `humidity_sensor` *(probe)*, `level_sensor` *(probe)*, `heat_meter`, `water_meter`, `gas_meter`, `electricity_meter`, `controller`, `motor`, `service_switch` |
+| **Mérés és vezérlés** (`measure`) | 19 | `thermostat` *(probe)*, `frost_thermostat` *(probe)*, `temp_sensor` *(probe)*, `thermometer` *(probe)*, `pressure_sensor` *(probe)*, `dp_sensor` *(probe)*, `flow_switch` *(probe)*, `flow_meter`, `co2_sensor` *(probe)*, `humidity_sensor` *(probe)*, `level_sensor` *(probe)*, `heat_meter`, `water_meter`, `gas_meter`, `electricity_meter`, `controller`, `motor`, `service_switch`, `mode_tile` *(`modes`)* |
+
+### Üzemmód-jelkocka (`mode_tile`)
+
+Egyetlen kocka mutatja az eszköz aktuális üzemmódját: **kézi ki**, **kézi be**, **automata**, **késleltetett**, **védett**. Csak azt az üzemmódot kell megadni, amelyik az eszközön létezik; ismeretlen értéknél kérdőjel látszik. A szerkesztőben az *Üzemmódok* mezőkben állítható (üresen hagyott mező = nincs ilyen üzemmód). Részletek: [CONFIG.md](CONFIG.md) 5.1. pont.
+
+![Üzemmód-jelkocka, sima stílus](img/mode-tile-flat-light.png)
+![Üzemmód-jelkocka, modern stílus](img/mode-tile-modern-light.png)
+![Üzemmód-jelkocka, illusztrált stílus, sötét téma](img/mode-tile-illustrated-dark.png)
+
+```yaml
+symbols:
+  - id: szivattyu_uzemmod
+    type: mode_tile
+    x: 200
+    y: 80
+    entity: sensor.szivattyu_uzemmod
+    modes:
+      manual_off: "0"
+      manual_on: "1"
+      auto: ["2", "3"]        # több állapot is tartozhat egy üzemmódhoz
+      delayed: "4"
+      # protected kimarad: ezen az eszközön nincs védett állapot
+```
 
 > *Megjegyzés:* A `bell` (riasztás harang) külön elemlistában (`bells`) él, nem a `symbols` között.
 
@@ -411,7 +434,7 @@ A kártya szerkesztőablakában a **Rajzszerkesztő megnyitása** gomb natív mo
 
 ### Főbb funkciók
 
-- **Szimbólumpaletta (bal oldal):** 91 szimbólum 7 kategóriában, ékezetfüggetlen keresővel, húzás-ejtéssel és kattintással, **SVG importálás** gombbal.
+- **Szimbólumpaletta (bal oldal):** 92 szimbólum 7 kategóriában, ékezetfüggetlen keresővel, húzás-ejtéssel és kattintással, **SVG importálás** gombbal.
 - **Sablonok… (eszköztár):** 3 kész alapséma egy kattintással (**Kazánkör**, **Hőszivattyús kör**, **Légkezelő**). Megőrzi a kártya opcióit és a Lovelace gyökérkulcsokat (`grid_options`, `visibility`).
 - **Derékszögű csőrajzolás (`P`):** rácsra és portra (zöld körök, 12 px) illeszt; szimbólum mozgatásakor a végpontok követik a portokat. Dupla kattintás törésponton: töröl; csőszakaszon: új pontot szúr be.
 - **Mérőpont-fogantyú (`probe`):** szenzor alján narancs fogantyúval húzható a csőre/eszközre.

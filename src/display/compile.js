@@ -149,7 +149,7 @@ function dspOnPipe(p, q) {
 
 // Whether the look of a symbol can change (it has a state mark on the display).
 function dspHasLook(e) {
-  return e.state_rules.length > 0 || !!e.manual || !!e.alarm || (!!e.entity && DISPLAY_LOOK_DOMAINS.indexOf(ruleDomain(e.entity)) >= 0);
+  return e.state_rules.length > 0 || !!e.manual || !!e.alarm || (!!e.entity && e.type !== "mode_tile" && DISPLAY_LOOK_DOMAINS.indexOf(ruleDomain(e.entity)) >= 0);
 }
 
 function dspMeasure(text, px, bold) {

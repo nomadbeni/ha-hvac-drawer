@@ -309,6 +309,7 @@ function svgUpdateSymbol(item, hass, lang, options, acks) {
   svgSetAttr(node, "data-alarm", view.alarm);
   svgSetAttr(node, "data-unavail", view.unavailable && showUnavail ? "1" : "0");
   svgSetAttr(node, "data-manual", view.manual ? "1" : "0");
+  if (view.mode !== undefined) svgSetAttr(node, "data-mode", view.mode || "none");
   svgSetAttr(node, "data-pos", view.position !== null ? "1" : "0");
   let posText = "";
   if (view.position !== null) {
@@ -318,7 +319,9 @@ function svgUpdateSymbol(item, hass, lang, options, acks) {
   }
   const name = cfg.name || svgFriendlyName(stateObj) || t(lang, "sym." + cfg.type);
   const parts = [];
-  if (cfg.entity) parts.push(svgStateText(stateObj, hass, lang));
+  if (view.mode && view.mode !== "unknown") parts.push(t(lang, "mode." + view.mode));
+  else if (cfg.entity) parts.push(svgStateText(stateObj, hass, lang));
+  if (view.mode === "unknown") parts.push(t(lang, "mode.unknown"));
   if (view.alarm !== "none") parts.push(t(lang, "alarm.symbol_" + view.alarm));
   else if (look) parts.push(t(lang, "look." + look));
   if (view.manual) parts.push(t(lang, "look.manual"));

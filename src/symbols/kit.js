@@ -334,6 +334,30 @@ const SYMBOL_KIT = (function () {
     return `<rect x="0.5" y="0.5" width="${fx(w - 1)}" height="${fx(h - 1)}" rx="${fx(s * 0.22)}" fill="${c}" stroke="${LN}" stroke-width="1"/><path d="M${fx(w * 0.16)} ${fx(h * 0.66)}H${fx(w * 0.36)}L${fx(w * 0.7)} ${fx(h * 0.34)}M${fx(w * 0.64)} ${fx(h * 0.66)}H${fx(w * 0.84)}" fill="none" stroke="${INK}" stroke-width="${fx(Math.max(1.4, s * 0.1))}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${fx(w * 0.36)}" cy="${fx(h * 0.66)}" r="${fx(s * 0.06)}" fill="${INK}"/>`;
   }
 
+  // Mode tile: colour of the current mode, and all glyphs centred on (0,0). The
+  // stylesheet shows the glyph of data-mode; without it (palette, display
+  // picture) the neutral "0 I A" sign is seen, which claims no mode.
+  const MODE_FILL = act("var(--hd-mode, var(--hd-mode-neutral))");
+  // x, y, w, h, rx: the coloured face. A theme or look colour can be light, so the
+  // stylesheet darkens the face under the white glyph whenever a look applies.
+  function modeFace(x, y, w, h, rx) {
+    const r = `x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"`;
+    return `<rect ${r} fill="${MODE_FILL}"/><rect class="mg-shade" display="none" ${r} fill="var(--hd-mode-shade)" fill-opacity=".3"/>`;
+  }
+  function modeGlyphs() {
+    const g = (name, m) => `<g class="mg-${name}"${name === "none" ? "" : ' display="none"'}>${m}</g>`;
+    const line = (d, sw) => `<path d="${d}" fill="none" stroke="${WH}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const hand = at(-5, 1, line("M-4.4 1V-5.6M-1.4 1V-8.2M1.6 1V-7.7M4.6 1V-5M-4.5 5L-8 0.2", 2.5) +
+      `<path d="M-5.6 0H5.8V5Q5.8 8 2.8 8H-2.6Q-5.6 8 -5.6 5Z" fill="${WH}"/>`);
+    return g("none", vtxt("0", -9, 0, 12, true, false, WH) + vtxt("I", 0, 0, 12, true, false, WH) + vtxt("A", 9, 0, 12, true, false, WH)) +
+      g("manual_off", hand + vtxt("0", 9, 0, 17, true, false, WH)) +
+      g("manual_on", hand + line("M9 -5.5V5.5M6.8 -5.5H11.2M6.8 5.5H11.2", 2.2)) +
+      g("auto", vtxt("A", 0, 0, 25, true, false, WH)) +
+      g("delayed", `<circle cx="0" cy="0" r="11" fill="none" stroke="${WH}" stroke-width="2.6"/>` + line("M0 -6.2V0L4.6 3", 2.6)) +
+      g("protected", line("M0 -12L9.6 -8.4V-0.5C9.6 6 5.6 10 0 12.2C-5.6 10 -9.6 6 -9.6 -0.5V-8.4Z", 2.6) + line("M-4.2 0L-1.2 3.3L4.6 -3.4", 2.6)) +
+      g("unknown", vtxt("?", 0, 0, 25, true, false, WH));
+  }
+
   // Presentation attributes do not reliably accept var(): move every colour
   // that is a CSS variable into a style attribute.
   function paint(markup) {
@@ -348,7 +372,7 @@ const SYMBOL_KIT = (function () {
   }
 
   return Object.freeze({
-    fx, clamp, swOf, poly, at, box, ring, vtxt, stub, flame, act, paint,
+    fx, clamp, swOf, poly, at, box, ring, vtxt, stub, flame, act, paint, modeGlyphs, modeFace,
     INK, LN, BD, BD2, WH, K,
     fanR, pumpR, axial, damperV, filter, coil, plateHrv, runaroundCoil, runaroundSystem, wheel,
     humidifier, silencer, vav, diffuser, acIndoor, fanG, outdoorUnit, heatPumpOutdoor, heatPumpIndoor,

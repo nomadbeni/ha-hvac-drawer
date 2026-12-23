@@ -43,6 +43,14 @@ const CARD_CSS = `
   --hd-k-solar: #2d4f86;
   --hd-k-water: #7fb6f0;
   --hd-k-lcd: #d4e7cf;
+  /* operating modes of the mode tile */
+  --hd-mode-neutral: var(--hd-symbol-mode-neutral, #5d6875);
+  --hd-mode-shade: #000000;
+  --hd-mode-manual_off: var(--hd-symbol-mode-manual-off, #6b7280);
+  --hd-mode-manual_on: var(--hd-symbol-mode-manual-on, #2e7d32);
+  --hd-mode-auto: var(--hd-symbol-mode-auto, #2374c6);
+  --hd-mode-delayed: var(--hd-symbol-mode-delayed, #b45f00);
+  --hd-mode-protected: var(--hd-symbol-mode-protected, #7a4fc0);
   /* modern 2.5D HMI symbol palette (overridable by HA theme) */
   --hd-m-hi: var(--hd-symbol-m-hi, #eef3f8);
   --hd-m-mid: var(--hd-symbol-m-mid, #c7d0da);
@@ -171,6 +179,21 @@ svg.canvas {
 .sym:focus-visible .focus, .bell:focus-visible .focus { display: inline; }
 .lbl:focus-visible, .txt:focus-visible { outline: 2px solid var(--hd-focus); outline-offset: 2px; }
 .sym:hover .hit { fill: var(--hd-focus); fill-opacity: 0.07; }
+
+/* mode tile: one glyph per operating mode, the neutral "0 I A" sign without a value */
+.sym[data-mode]:not([data-mode="none"]) .mg-none { display: none; }
+.sym[data-mode="manual_off"] .mg-manual_off { display: inline; }
+.sym[data-mode="manual_on"] .mg-manual_on { display: inline; }
+.sym[data-mode="auto"] .mg-auto { display: inline; }
+.sym[data-mode="delayed"] .mg-delayed { display: inline; }
+.sym[data-mode="protected"] .mg-protected { display: inline; }
+.sym[data-mode="unknown"] .mg-unknown { display: inline; }
+.sym[data-mode]:not([data-look="none"]) .mg-shade { display: inline; }
+.sym[data-mode="manual_off"] { --hd-mode: var(--hd-mode-manual_off); }
+.sym[data-mode="manual_on"] { --hd-mode: var(--hd-mode-manual_on); }
+.sym[data-mode="auto"] { --hd-mode: var(--hd-mode-auto); }
+.sym[data-mode="delayed"] { --hd-mode: var(--hd-mode-delayed); }
+.sym[data-mode="protected"] { --hd-mode: var(--hd-mode-protected); }
 
 /* overlays (never rotated) */
 .ovl > * { display: none; }

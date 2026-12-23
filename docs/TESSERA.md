@@ -130,7 +130,7 @@ Riasztó entitás: harang entitásai és a szimbólum `alarmIdx` entitása. Rias
 
 ### Szimbólum-kategóriák (`<kind>`)
 
-A 91 beépített szimbólum (a `TESSERA_SYMBOL_KIND` tábla a mérvadó, `src/editor/tessera.js`; az alábbi táblázatot egységteszt veti össze vele) 19 kompakt LVGL rajzkategóriába képeződik le, a saját (`custom_*`) vagy ismeretlen típusok `cu` kódot kapnak:
+A 92 beépített szimbólum (a `TESSERA_SYMBOL_KIND` tábla a mérvadó, `src/editor/tessera.js`; az alábbi táblázatot egységteszt veti össze vele) 19 kompakt LVGL rajzkategóriába képeződik le, a saját (`custom_*`) vagy ismeretlen típusok `cu` kódot kapnak:
 
 | Kód | Szimbólumtípusok |
 |---|---|
@@ -151,13 +151,13 @@ A 91 beépített szimbólum (a `TESSERA_SYMBOL_KIND` tábla a mérvadó, `src/ed
 | `hx` | `plate_heat_exchanger`, `shell_tube_hx`, `heat_recovery_plate`, `heat_recovery_wheel`, `runaround_coil`, `runaround_system` |
 | `fl` | `droplet_eliminator`, `filter` |
 | `sn` | `temp_sensor`, `thermometer`, `pressure_sensor`, `dp_sensor`, `flow_switch`, `co2_sensor`, `humidity_sensor`, `level_sensor`, `duct_temp_sensor`, `duct_humidity_sensor`, `duct_pressure_sensor` |
-| `ct` | `controller`, `thermostat`, `frost_thermostat`, `service_switch` |
+| `ct` | `controller`, `thermostat`, `frost_thermostat`, `service_switch`, `mode_tile` |
 | `mt` | `heat_meter`, `water_meter`, `flow_meter`, `gas_meter`, `electricity_meter` |
 | `cu` | Saját SVG (`custom_*`) vagy ismeretlen típus |
 
 ### Elhagyott funkciók (figyelmeztetéssel)
 
-A kompakt sémába nem kerülnek át a szabad szövegelemek (`texts_omitted`), a feliratok `prefix` előtagjai (`label_prefix_omitted`), a csövek egyedi színe, szaggatottsága és alapértelmezettől eltérő vastagsága (`pipe_style_omitted`), az attribútumot mutató feliratok (`label_attribute_omitted`; entitásrekeszt sem foglalnak), a riasztási feltételek (`alarm_when_omitted`), az állapotszabályok (`state_rules_omitted`), a külön szelepállás-entitás (`position_omitted`; a kísérő plugin a 0.3.0 óta a szimbólum saját állapot-entitásának `current_position` attribútumából vagy `%` mértékegységű állapotából mutatja a nyitást, külön állásentitást a séma nem hordoz), a kézi üzem (`manual_omitted`) és a másodlagos műveletek (`secondary_action_omitted`). A nem támogatott érintési műveletek `unsupported_action`, az elveszett megerősítés `confirmation_dropped` figyelmeztetést kap. A `v2` óta az `alarm_unavailable` átkerül (`u` jelző), ezért az `alarm_unavailable_omitted` figyelmeztetés megszűnt.
+A kompakt sémába nem kerülnek át a szabad szövegelemek (`texts_omitted`), a feliratok `prefix` előtagjai (`label_prefix_omitted`), a csövek egyedi színe, szaggatottsága és alapértelmezettől eltérő vastagsága (`pipe_style_omitted`), az attribútumot mutató feliratok (`label_attribute_omitted`; entitásrekeszt sem foglalnak), a riasztási feltételek (`alarm_when_omitted`), az állapotszabályok (`state_rules_omitted`), a külön szelepállás-entitás (`position_omitted`; a kísérő plugin a 0.3.0 óta a szimbólum saját állapot-entitásának `current_position` attribútumából vagy `%` mértékegységű állapotából mutatja a nyitást, külön állásentitást a séma nem hordoz), a kézi üzem (`manual_omitted`), a `mode_tile` élő üzemmódja (`mode_tile_static`; az entitása csak akkor foglal rekeszt, ha a kockának `toggle` érintése van) és a másodlagos műveletek (`secondary_action_omitted`). A nem támogatott érintési műveletek `unsupported_action`, az elveszett megerősítés `confirmation_dropped` figyelmeztetést kap. A `v2` óta az `alarm_unavailable` átkerül (`u` jelző), ezért az `alarm_unavailable_omitted` figyelmeztetés megszűnt.
 
 ## 5. Méretkorlát és automatikus ritkítás
 

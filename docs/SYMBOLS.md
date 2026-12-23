@@ -149,9 +149,17 @@ Saját rajz mindhárom stílusban (`flat`: `src/symbols/library4.js`, `modern`: 
 | `fireplace_water` | Vízteres kandalló | 80 × 100 | láng (`heating`, `running`) |
 | `water_tap` | Vízcsap (vételi hely) | 30 × 30 | szeleptest / fogantyú, csepp (`open`, `closed`) |
 
+## 6. készlet: üzemmód-jelkocka (tulajdonosi kérés, 2026-12-23)
+
+| Típusnév | Magyar név | Méret | Állapotszínes rész |
+|---|---|---|---|
+| `mode_tile` | Üzemmód-jelkocka | 40 × 40 | a kocka belseje az üzemmód színe; a jel (kéz + 0, kéz + I, A, óra, pajzs, ?) az üzemmódot szín nélkül is mutatja |
+
+Az üzemmódok egyenként elhagyhatók: [CONFIG.md](CONFIG.md) 5.1. pont. Képek: `docs/img/mode-tile-{flat,modern,illustrated}-{light,dark}.png`.
+
 ## Szimbólumstílusok (`options.symbol_style`)
 
-A kártya három beépített stílust támogat mind a 91 szimbólumra (a méretek, csatlakozási pontok és szabályok változatlanok maradnak):
+A kártya három beépített stílust támogat mind a 92 szimbólumra (a méretek, csatlakozási pontok és szabályok változatlanok maradnak):
 
 - **`flat` (alapértelmezett):** klasszikus lapos műszaki séma (`src/symbols/kit.js`, `heating.js`, `library.js`, `library3.js`, `library4.js`).
 - **`illustrated`:** illusztrált, finoman árnyalt rajz (`src/symbols/illustrated.js`) a tulajdonos által mintának adott gépészeti séma hangulatában (saját rajz, a mintából semmi nincs átmásolva): világos, lekerekített testek enyhe vetett árnyékkal és bal oldali fénnyel, kör alakú szivattyú „>” nyíllal, kerek „T”/„P”/„FS” érzékelőfej szárral, fém tárolóhenger tisztítónyílás-peremmel, pirosból lilán át kékbe váltó csőkígyó, falikazán és beltéri egység kijelzővel, kültéri egység forgó ventilátorlapáttal (`hd-spin`). Színátmenet helyett egymásra rakott áttetsző sávok (nincs `url()`, nincs `id`), minden szín CSS-változó (`--hd-i-*`, felülírható: `--hd-symbol-i-*`). Az állapotszín (`--hd-act`) az aktív részen (szivattyúnyíl, láng, lapát, szelepháromszög, zsalulap) és áttetsző tónusként a testen jelenik meg; állapot nélkül a tónus a testszínnel egyezik, ezért nem látszik. A testen kívüli vékony szárak a `--hd-stub` középtónusát kapják, hogy sötét témán is látsszanak. Galéria: `docs/img/symbols/gallery-illustrated-light.png`, `gallery-illustrated-dark.png`.

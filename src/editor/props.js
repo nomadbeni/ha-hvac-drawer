@@ -295,6 +295,32 @@ function edRulesBox(S, ref, el) {
   return box;
 }
 
+// ---- operating modes (mode_tile) ----
+
+function edModesBox(S, ref, el) {
+  const L = S.lang;
+  const box = edNode("div", "box");
+  box.appendChild(edNode("div", "cap", t(L, "ed.f.modes")));
+  box.appendChild(edNode("div", "fld-help", t(L, "ed.fhelp.modes")));
+  const current = (e) => (isPlainObject(e.modes) ? e.modes : cfgModes([], "", null));
+  const cur = current(el);
+  for (const m of SYMBOL_MODES) {
+    const states = cur[m] === undefined || cur[m] === null ? null : cfgStateList(cur[m]);
+    box.appendChild(edTextField(t(L, "mode." + m), states === null ? "" : edRuleValueText({ state: states }, "state"), (v) => {
+      const val = edRuleValue("state", v);
+      S.apply(() => {
+        const e = edFind(S.doc, ref);
+        const next = Object.assign({}, current(e));
+        if (val === null) delete next[m];
+        else next[m] = val;
+        e.modes = next;
+      }, false);
+      return true;
+    }, { key: "modes." + m }));
+  }
+  return box;
+}
+
 // ---- per kind ----
 
 function edSymbolProps(S, ref, el, out) {
@@ -305,9 +331,11 @@ function edSymbolProps(S, ref, el, out) {
   out.appendChild(edStrField(S, ref, "name", t(L, "ed.f.name"), el));
   out.appendChild(edEntityField(S, t(L, "ed.f.entity"), el.entity, (v) => S.setField(ref, "entity", v, false), "entity", t(L, "ed.fhelp.sym_entity")));
   out.appendChild(edStrField(S, ref, "attribute", t(L, "ed.f.attribute"), el, false, t(L, "ed.fhelp.attribute")));
+  if (el.type === "mode_tile") out.appendChild(edModesBox(S, ref, el));
   out.appendChild(edXY(S, ref, el));
   const pair = edNode("div", "pair");
-  pair.appendChild(edTextField(t(L, "ed.f.rotation"), edSymRotation(el), (v) => {
+  const upright = el.type === "mode_tile"; // never turned, see cfgSymbol
+  if (!upright) pair.appendChild(edTextField(t(L, "ed.f.rotation"), edSymRotation(el), (v) => {
     const n = edNumOrNull(v);
     if (String(v).trim() !== "" && n === null) return false;
     const m = n === null ? 0 : edRound(((n % 360) + 360) % 360);
@@ -317,7 +345,7 @@ function edSymbolProps(S, ref, el, out) {
   }, { type: "number", step: "1", key: "rotation", placeholder: "0", hint: t(L, "ed.fhelp.rotation") }));
   pair.appendChild(edNumField(S, ref, "scale", t(L, "ed.f.scale"), el, "0.1"));
   out.appendChild(pair);
-  out.appendChild(edCheckField(t(L, "ed.f.mirror"), el.mirror === true, (on) => S.setField(ref, "mirror", on ? true : null, false), "mirror"));
+  if (!upright) out.appendChild(edCheckField(t(L, "ed.f.mirror"), el.mirror === true, (on) => S.setField(ref, "mirror", on ? true : null, false), "mirror"));
   if (edHasProbeHandle(el)) {
     const pbox = edNode("div", "box");
     pbox.appendChild(edNode("div", "cap", t(L, "ed.f.probe")));

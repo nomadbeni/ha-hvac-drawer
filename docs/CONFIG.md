@@ -145,7 +145,7 @@ symbols:
 | `mirror` | igaz/hamis | `false` | Tükrözés a függőleges tengely mentén (balra-jobbra). A forgatás előtt érvényesül. |
 | `entity` | entitás | nincs | A szimbólumhoz kötött entitás; ez adja az állapotot. |
 | `name` | szöveg | nincs | Megjelenített név (súgószöveg, képernyőolvasó). Legfeljebb 100 karakter. Ha nincs, az entitás `friendly_name`-je, ennek híján a szimbólum típusneve. |
-| `attribute` | attribútumnév | nincs | Elfogadott és tárolt, de az 1. változatban a megjelenítés **nem használja** (fenntartott). Attribútum alapú megjelenéshez használd a `state_rules[].when.attribute` és a `position.attribute` mezőt. |
+| `attribute` | attribútumnév | nincs | Elfogadott és tárolt, de az 1. változatban a megjelenítés **nem használja** (fenntartott), kivéve a `mode_tile` típust (5.1. pont). Attribútum alapú megjelenéshez használd a `state_rules[].when.attribute` és a `position.attribute` mezőt. |
 | `state_rules` | lista | üres | Állapotszabályok, lásd a 8. pontot. |
 | `alarm` | entitás vagy objektum | nincs | A szimbólum saját riasztása (piros + „!” jel), lásd a [15. pontot](#15-riasztások). Rövid alak: `alarm: binary_sensor.kazan_hiba`. Hosszú alak: `{ entity, alarm_when, alarm_unavailable }`. |
 | `manual` | `{ entity }` | nincs | Kézi üzem jelzése: ha a megadott entitás állapota `on`, a szimbólum kézi jelet kap. Az `entity` kötelező és érvényes entitás legyen; hibás: `bad_entity`. Nem objektum: `bad_value`. |
@@ -154,6 +154,7 @@ symbols:
 | `position.min` | szám | `0` | Az érték, amely 0 %-nak felel meg. |
 | `position.max` | szám | `100` | Az érték, amely 100 %-nak felel meg. Ha `min` = `max`: `bad_value`, 0 és 100 lép életbe. Az eredmény 0–100 % közé vágott. |
 | `params` | objektum | `{}` | Szimbólumspecifikus paraméterek. Jelenleg csak a `manifold` használja: `circuits` (2 … 8, alapérték 4). Más kulcsok tárolódnak, de nincs hatásuk. |
+| `modes` | objektum | saját kulcsok | Csak a `mode_tile` típusnál: üzemmód → entitásállapot, lásd az 5.1. pontot. Más típusnál nincs hatása. |
 | `probe` | `[x, y]` | nincs | Szenzor mérési (beépítési) pontja rajzlap-koordinátában: vékony szaggatott mérővezeték és pont jelzi a szenzor aljától a csőre, eszközre vagy elemre mutatva. A grafikus szerkesztőben a szenzor alján lévő narancs pont húzásával helyezhető el (dupla kattintással törölhető). |
 | `tap_action` | művelet | `more-info` (ha van `entity`), különben `none` | Kattintás / koppintás. Lásd a 10. pontot. |
 | `hold_action` | művelet | `more-info` (ha van `entity`), különben `none` | Hosszú nyomás. |
@@ -164,6 +165,45 @@ Megjegyzések:
 - A `valve_2way_motor`, `valve_3way_mix`, `valve_4way`, `valve_butterfly`, `damper`, `damper_motor` és `vav_box` típus a `position` megadása nélkül is mutatja az állást (0–100, `min: 0`, `max: 100`). Más típusnál a sáv csak akkor jelenik meg, ha `position` meg van adva.
 - Ha az `entity` megadott, de nem található vagy nem elérhető (`unavailable`, `unknown`), a szimbólum „nem elérhető” megjelenést kap (szaggatott körvonal és jel), az állapotszabályok ilyenkor nem futnak. Entitás nélküli szimbólum nem kap állapot szerinti megjelenést (kivéve ha a szabályai `when.entity`-vel másik entitásra hivatkoznak).
 - A szimbólum állapota nem csak színnel látszik (alak, jel, felirat), és billentyűzettel is kezelhető (`Enter` / `Space`).
+
+### 5.1. Üzemmód-jelkocka (`type: mode_tile`)
+
+Egy entitás szöveges állapotából mutatja az eszköz aktuális üzemmódját. A `modes` mondja meg, melyik üzemmódhoz melyik állapot tartozik; **amelyik üzemmód az eszközön nincs, azt hagyd ki**.
+
+```yaml
+symbols:
+  - id: szivattyu_uzemmod
+    type: mode_tile
+    x: 200
+    y: 80
+    entity: sensor.szivattyu_uzemmod
+    modes:
+      manual_off: "0"
+      manual_on: "1"
+      auto: ["2", "3"]        # több állapot is tartozhat egy üzemmódhoz
+      delayed: "4"
+      # protected kimarad: ezen az eszközön nincs védett állapot
+```
+
+| `modes` kulcs | Jel | Jelentés |
+|---|---|---|
+| `manual_off` | kéz + 0 | kézi ki |
+| `manual_on` | kéz + I | kézi be |
+| `auto` | A | automata |
+| `delayed` | óra | késleltetett |
+| `protected` | pajzs | védett |
+
+- Az érték egy állapot vagy állapotok listája (szám és `on` / `off` is lehet). Ha egy állapot több üzemmódnál szerepel, a táblázat szerinti első érvényes.
+- Ha a `modes` teljesen hiányzik, minden üzemmódot a saját kulcsa jelöl (`manual_off`, `manual_on`, `auto`, `delayed`, `protected`).
+- A listában nem szereplő állapotnál a kocka **kérdőjelet** mutat, nem tippel. Entitás nélkül vagy nem elérhető entitásnál a semleges `0 I A` jel látszik.
+- Az `attribute` ennél a típusnál működik: megadva az entitás állapota helyett ezt az attribútumot olvassa.
+- Az entitás típusából adódó alapértelmezett megjelenés (9. pont) itt nem érvényes; a saját riasztás és a `state_rules` továbbra is felülírja a kocka színét, a jel marad.
+- Hibás érték: `bad_value`; a hibás (vagy üres) állapot kimarad, a lista többi eleme megmarad. Ha a `modes` nem objektum: `bad_value`, és az alapértelmezett leképezés érvényes. Üres `modes: {}` esetén minden állapotnál kérdőjel látszik.
+- A nagy kérdőjel ismeretlen üzemmódot jelent; a sarokban lévő kis kérdőjel szaggatott kerettel azt, hogy az entitás nem elérhető.
+- A kocka mindig egyenesen áll: a `rotation` és a `mirror` itt nem érvényes.
+- Színek a témából: `--hd-symbol-mode-manual-off`, `-manual-on`, `-auto`, `-delayed`, `-protected`, `-neutral`. Ha riasztás vagy szabály színezi a kockát, a szín kissé sötétebb, hogy a fehér jel olvasható maradjon.
+- A kocka csak kijelez; kattintásra a szokásos művelet fut (alapból a részletek ablak).
+- Kijelzőre küldésnél és Tessera exportnál a kocka nem mutatja az élő üzemmódot (a háttérképen a semleges `0 I A` jel van); ott tegyél mellé feliratot ugyanazzal az entitással.
 
 ## 6. `labels`: értékfeliratok
 
@@ -413,6 +453,7 @@ A „pozíció” oszlop: igen = alapból mutat 0–100 % állást.
 | `motor` | Motor | 24 × 24 | nem | nincs |
 | `dp_sensor` | Nyomáskülönbség-mérő (dP) | 50 × 40 | nem | `plus`: −23.6, 20, dél; `minus`: 23.6, 20, dél |
 | `service_switch` | Szervizkapcsoló | 24 × 24 | nem | nincs |
+| `mode_tile` | Üzemmód-jelkocka (`modes`, lásd 5.1) | 40 × 40 | nem | nincs |
 | `ahu_frame` | Légkezelő keret (szaggatott kontúr) | 200 × 90 | nem | `in`: −100, 0, nyugat; `out`: 100, 0, kelet |
 | `fire_damper` | Tűzvédelmi csappantyú | 30 × 80 | igen | `in`: −15, 0, nyugat; `out`: 15, 0, kelet |
 | `duct_temp_sensor` | Csatorna hőmérséklet-érzékelő | 24 × 34 | nem | `tap`: 0, 17, dél |
@@ -679,7 +720,7 @@ A v0.3.0-tól a kártyának grafikus szerkesztője is van. A dashboard szerkeszt
 
 **Pipes.** `points` (>= 2 `[x, y]` pairs, required), `medium` (default `generic`; colours from `--hd-medium-<medium>` CSS variables, section 13), `width` 1..40 (6), `color` (safe CSS colour only), `flow` (entity; flowing when `on`, `open`, `opening` or numeric > 0), `dashed`.
 
-**Symbols.** `type` (see the table in section 12 with sizes and port names), `x`, `y` (centre), `rotation` (arbitrary degrees, normalized to `[0, 360)`), `scale` 0.1..10, `mirror`, `entity`, `name`, `state_rules`, `manual.entity`, `position {attribute, min, max}`, `params` (only `manifold.circuits` 2..8). Set 2 adds 37 air handling, cooling, heat exchanger, fitting and meter types (table in section 12); mirrored or rotated variants use `mirror` / `rotation`. Also: `tap_action`, `hold_action`, `double_tap_action`. A port is at `(x + port.x, y + port.y)` for rotation 0, scale 1; for other values rotate/scale/mirror the port offset around the centre (see section 12). `attribute` is accepted but unused in schema 1.
+**Symbols.** `type` (see the table in section 12 with sizes and port names), `x`, `y` (centre), `rotation` (arbitrary degrees, normalized to `[0, 360)`), `scale` 0.1..10, `mirror`, `entity`, `name`, `state_rules`, `manual.entity`, `position {attribute, min, max}`, `params` (only `manifold.circuits` 2..8), `modes` (only `mode_tile`: maps `manual_off`, `manual_on`, `auto`, `delayed`, `protected` to one state or a list; leave out the modes the device does not have; an unmapped state shows a question mark; without `modes` each key matches itself; `attribute` is honoured here). Set 2 adds 37 air handling, cooling, heat exchanger, fitting and meter types (table in section 12); mirrored or rotated variants use `mirror` / `rotation`. Also: `tap_action`, `hold_action`, `double_tap_action`. A port is at `(x + port.x, y + port.y)` for rotation 0, scale 1; for other values rotate/scale/mirror the port offset around the centre (see section 12). For other types `attribute` is accepted but unused in schema 1.
 
 **Labels / texts.** Labels show an entity value (`attribute`, `precision` 0..6, `prefix`, `suffix`, `size`, `anchor`, `state_rules`); texts are static (`text`, `size`, `anchor`, `weight`).
 
@@ -689,6 +730,6 @@ A v0.3.0-tól a kártyának grafikus szerkesztője is van. A dashboard szerkeszt
 
 **Alarms (section 15).** An entity is in alarm when (default) it is a `binary_sensor` with device class `problem`, `safety`, `smoke`, `gas`, `moisture` or `heat` and state `on`; `alarm_when` (one condition or a list of up to 20, any match) replaces the default (note: `alarm_when: { unavailable: false }` without another comparison emits an `alarm_always_available` warning because it alerts whenever the entity is available, while keeping the condition active); `alarm_unavailable: true` also treats unavailable / unknown / missing entities as alarms; without it, an unavailable entity only raises an alarm through an `alarm_when` condition that contains `unavailable: true`. `bells[]`: `x`, `y`, `entities` (required, up to 100; or `entity`), `name`, `scale` 0.3..5, `alarm_when`, `alarm_unavailable`, actions (tap default `alarm-list`, hold and double tap `none`). States: none (dim outline), active (red, count badge, blinks), acknowledged (red, count, check mark, no blink). `symbols[].alarm`: an entity id or `{ entity, alarm_when, alarm_unavailable }`; in alarm the symbol shows the `fault` look and a "!" badge, overriding every other look. The alarm list opens inside the card below the drawing (name -> `more-info`, Acknowledge / Acknowledge all, close with the button or Esc). Acknowledging only silences the indication, calls no service, is kept per browser tab (`sessionStorage`) and applies to one occurrence (state + `last_changed`). `options.alarm_blink: false` stops blinking (reduced motion always does); `options.alarm_summary: true` adds a header bell counting every alarm of the card. Error/warning codes: `no_entities`, `alarm_always_available`.
 
-**Graphical editor (section 16, v0.3.0+).** In the card dialog, *Open drawing editor* opens a full-screen studio: symbol palette (91 built-in symbols across categories + custom SVG import, search, drag or click to add), canvas with grid, property panel, toolbar, and built-in help (`?` / `F1`). Select (click, Shift/Ctrl or the multi-select toggle, selection box), move with grid snap (Alt: free; arrow keys), rotate 90° (R), mirror (M), resize (+/−), copy/paste/duplicate/cut, delete, undo/redo (100 steps). Pipe tool (P): right-angled segments, snap to grid and to symbol ports (a click on a port routes there and finishes); pipe ends on a moved symbol's ports follow it. Properties: entity (suggestions from `hass.states`), actions, state rules, alarm/manual entities, position, canvas settings and options; keys the panel does not handle are kept. Import/export as YAML, JSON (512 KiB limit; YAML anchors, aliases, tags and multiple documents are rejected; `__proto__` keys dropped; validated like the card config; undoable), or one-way **Tessera (compact schematic)** (`hvac-tessera-v3`: the schema is at most 16 chunks of 1-64 characters, one per line; the whole `options` JSON stays within 1280 B; `e1`–`e18` entity slots; per-symbol size; live preview per tile size (2x2, 3x2, 4x3, full screen; omitted elements shown as a faint, dashed ghost layer with an × mark, toggleable); see [TESSERA.md](TESSERA.md); **experimental**, not yet tried on a device). *Done* sends the standard `config-changed` event; *Cancel* discards. Touch: tap to select, one-finger drag on empty space scrolls. The editor never calls services and makes no network requests.
+**Graphical editor (section 16, v0.3.0+).** In the card dialog, *Open drawing editor* opens a full-screen studio: symbol palette (92 built-in symbols across categories + custom SVG import, search, drag or click to add), canvas with grid, property panel, toolbar, and built-in help (`?` / `F1`). Select (click, Shift/Ctrl or the multi-select toggle, selection box), move with grid snap (Alt: free; arrow keys), rotate 90° (R), mirror (M), resize (+/−), copy/paste/duplicate/cut, delete, undo/redo (100 steps). Pipe tool (P): right-angled segments, snap to grid and to symbol ports (a click on a port routes there and finishes); pipe ends on a moved symbol's ports follow it. Properties: entity (suggestions from `hass.states`), actions, state rules, alarm/manual entities, position, canvas settings and options; keys the panel does not handle are kept. Import/export as YAML, JSON (512 KiB limit; YAML anchors, aliases, tags and multiple documents are rejected; `__proto__` keys dropped; validated like the card config; undoable), or one-way **Tessera (compact schematic)** (`hvac-tessera-v3`: the schema is at most 16 chunks of 1-64 characters, one per line; the whole `options` JSON stays within 1280 B; `e1`–`e18` entity slots; per-symbol size; live preview per tile size (2x2, 3x2, 4x3, full screen; omitted elements shown as a faint, dashed ghost layer with an × mark, toggleable); see [TESSERA.md](TESSERA.md); **experimental**, not yet tried on a device). *Done* sends the standard `config-changed` event; *Cancel* discards. Touch: tap to select, one-finger drag on empty space scrolls. The editor never calls services and makes no network requests.
 
 **Custom SVG symbols (`custom_symbols`, v0.4.0+).** Up to 30 user-defined SVG symbols (≤ 32 KiB UTF-8, ≤ 400 nodes, depth ≤ 12) referenced as `type: custom_<id>`. Every custom SVG is rebuilt by an allow-list XML sanitizer (`src/symbols/custom.js`) stripping scripts, event handlers, `<foreignObject>`, and external URLs; the color keyword `active` binds to the card's state color. Error codes: `bad_custom_id`, `bad_svg`, `svg_removed`.

@@ -2,7 +2,7 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
-## [Kiadatlan]
+## [1.9.0] – 2026-12-23
 
 ### Új
 - **Üzemmód-jelkocka szimbólum (`mode_tile`):** egy entitás állapotából mutatja az aktuális üzemmódot (kézi ki, kézi be, automata, késleltetett, védett), mindhárom rajzstílusban. Az eszközön nem létező üzemmód a `modes` beállításból kihagyható; ismeretlen értéknél kérdőjel látszik. A szerkesztőben külön *Üzemmódok* mezők.

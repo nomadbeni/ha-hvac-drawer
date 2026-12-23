@@ -1378,3 +1378,13 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - PR #75 beolvasztva (`d6adbc8`), majd a `main` behúzva a `feat-mode-tile` ágba. Ütközés csak a `CHANGELOG.md` és a `docs/WORKLOG.md` fájlban volt, mindkét rész megmaradt; a `dist/` újraépítve, a teljes teszt újrafuttatva.
 
 **Nyitva maradt:** a Tessera PR #31 beolvasztása (tulajdonosi döntés), új kiadás, valódi Home Assistant és kijelzős próba.
+
+## 2026-12-23 – Claude Opus 5.6 (Anthropic) – main – v1.9.0 kiadás
+**Állapot:** a tulajdonos jóváhagyásával.
+
+- PR #76 beolvasztva (`2c42756`), zöld CI után. Tartalom: üzemmód-jelkocka (`mode_tile`) és a kijelzőre küldés javításai (#72, #73, #74).
+- Verzió 1.8.0 → 1.9.0: `src/version.js`, újraépített `dist/`, `CHANGELOG.md`, `README.md`, `ROADMAP.md`.
+- A verzióemelés két commitban van: a `584139f` a `CHANGELOG.md` bejegyzése nélkül került fel (a `check.py` hibát jelzett rá), a következő commit pótolta. A kiadás címkéje már a javított commitra mutat.
+- A Tessera PR #31 közben szintén beolvadt; társ-kiadás most nem készült, a kártya új verziója nem igényli.
+
+**Nyitva maradt:** valódi Home Assistant és kijelzős próba; a Tessera-plugin következő kiadása (CHANGELOG #29, #30).

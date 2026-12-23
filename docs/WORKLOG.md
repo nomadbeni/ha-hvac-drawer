@@ -1306,3 +1306,12 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - Eredmény: 227 egységteszt, 1063 böngészős ellenőrzés, `check.py` zöld (a böngészős tesztek függvényenként, párhuzamos részekben futottak).
 
 **Döntésre vár (tulajdonos):** feltöltés és PR; a „védett” lila színe.
+
+## 2026-12-23 – Gemini (Google) – feat-mode-tile – Utóellenőrzés (2. kör, PR #76: M-1 … M-8)
+**Állapot:** utóellenőrzés lezárva; eredmény: **elfogadva** (`docs/reviews/kiadatlan-2026-12-23-mode-tile-2.md`).
+
+**Ellenőrizve (`git diff 49bbdac..1f8924a`):**
+- `python3 tools/build.py` és `--check`, `python3 tools/check.py`, `python3 tools/test.py` (227/227 egységteszt, 1063/1063 böngészős ellenőrzés, 0 hiba), `AGENTS.md` 4. parancs: mind zöld.
+- M-1 … M-7 javítása helyes és teljes, M-8 dokumentálása megfelelő, új hiba nem keletkezett. Saját `node` próbák igazolták a `cfgModes`, `edRotate`/`edMirror` (egyedi és csoportos) és `edExportTessera` szélsőeseteit; az újragenerált jelkocka-képeket megnéztem.
+
+**Következő lépés:** a tulajdonos jóváhagyásával beolvasztható (nyitott tulajdonosi kérdés a korábbi körből: a „védett” lila színe). Nem pusholtam és nem olvasztottam be.

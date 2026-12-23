@@ -1,4 +1,4 @@
-// Modern 2.5D layered HMI symbol style for all 91 built-in symbols.
+// Modern 2.5D layered HMI symbol style for all 92 built-in symbols.
 // Pure static SVG markup using CSS custom properties only (no literal hex
 // colours, no url() refs), keeping the exact sizes and ports of the base
 // definitions so switching between "flat" and "modern" never shifts pipes.
@@ -1261,4 +1261,11 @@
       `<circle cx="-12" cy="11.5" r="1.8" fill="${CYAN}"/>`
     );
   });
+
+  regM("mode_tile", () =>
+    at(-20, -20, mBox(40, 40, 6, MID)) +
+    `<rect x="-16" y="-16" width="32" height="32" rx="4" fill="${k.MODE_FILL}" stroke="${DK}" stroke-width="1.6"/>` +
+    `<rect x="-14.6" y="-14.6" width="29.2" height="9" rx="3" fill="${HI}" fill-opacity=".16"/>` +
+    k.modeGlyphs()
+  );
 })();

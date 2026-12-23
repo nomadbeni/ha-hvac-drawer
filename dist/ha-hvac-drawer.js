@@ -202,6 +202,13 @@ const I18N = {
     "sym.boiler_solid": "Vegyes tüzelésű / pellet kazán",
     "sym.fireplace_water": "Vízteres kandalló",
     "sym.water_tap": "Vízcsap",
+    "sym.mode_tile": "Üzemmód-jelkocka",
+    "mode.manual_off": "kézi ki",
+    "mode.manual_on": "kézi be",
+    "mode.auto": "automata",
+    "mode.delayed": "késleltetett",
+    "mode.protected": "védett",
+    "mode.unknown": "ismeretlen üzemmód",
     "sym.damper_motor": "Motoros zsalu",
     "sym.electric_duct_heater": "Elektromos légcsatorna-fűtő",
     "sym.dehumidifier": "Párátlanító",
@@ -358,6 +365,13 @@ const I18N = {
     "sym.boiler_solid": "Solid fuel / pellet boiler",
     "sym.fireplace_water": "Fireplace with water jacket",
     "sym.water_tap": "Water tap",
+    "sym.mode_tile": "Operating mode tile",
+    "mode.manual_off": "manual off",
+    "mode.manual_on": "manual on",
+    "mode.auto": "automatic",
+    "mode.delayed": "delayed",
+    "mode.protected": "protected",
+    "mode.unknown": "unknown mode",
     "sym.damper_motor": "Motorized damper",
     "sym.electric_duct_heater": "Electric duct heater",
     "sym.dehumidifier": "Dehumidifier",
@@ -562,6 +576,8 @@ Object.assign(I18N.hu, {
   "ed.f.entities": "Riasztó entitások (soronként egy)",
   "ed.f.alarm": "Riasztás entitás",
   "ed.f.manual": "Kézi üzem entitás",
+  "ed.f.modes": "Üzemmódok",
+  "ed.fhelp.modes": "Melyik üzemmódhoz az entitás melyik állapota tartozik (több érték vesszővel). Amelyik az eszközön nincs, azt hagyd üresen.",
   "ed.f.position": "Állás kijelzése (0–100 %)",
   "ed.f.probe": "Mérési pont (beépítés helye)",
   "ed.f.probe_x": "Pont X",
@@ -961,6 +977,8 @@ Object.assign(I18N.en, {
   "ed.f.entities": "Alarm entities (one per line)",
   "ed.f.alarm": "Alarm entity",
   "ed.f.manual": "Manual mode entity",
+  "ed.f.modes": "Operating modes",
+  "ed.fhelp.modes": "Which entity state belongs to which mode (separate several values with commas). Leave a mode empty if the device does not have it.",
   "ed.f.position": "Show position (0–100 %)",
   "ed.f.probe": "Measurement probe point",
   "ed.f.probe_x": "Probe X",
@@ -1596,6 +1614,27 @@ function cfgList(errors, raw, key, prefix, build) {
   return out;
 }
 
+// Mode mapping of a mode_tile: { mode: state | [states] }. Modes left out do not
+// exist on the device. Without a mapping each mode is matched by its own key.
+function cfgModes(errors, path, raw) {
+  const out = {};
+  if (raw === undefined || raw === null) {
+    for (const m of SYMBOL_MODES) out[m] = m;
+    return out;
+  }
+  if (!isPlainObject(raw)) {
+    cfgErr(errors, path, "bad_value", { field: "modes" });
+    return cfgModes(errors, path, null);
+  }
+  for (const m of SYMBOL_MODES) {
+    if (!Object.prototype.hasOwnProperty.call(raw, m) || raw[m] === null || raw[m] === undefined) continue;
+    const s = cfgStateList(raw[m]);
+    if (s === null || s === "") cfgErr(errors, path + "." + m, "bad_value", { field: "modes." + m });
+    else out[m] = s;
+  }
+  return out;
+}
+
 function cfgSymbol(errors, item, path, id) {
   if (typeof item.type !== "string" || !/^[a-z0-9_]{1,64}$/.test(item.type)) {
     cfgErr(errors, path + ".type", "bad_type");
@@ -1666,6 +1705,7 @@ function cfgSymbol(errors, item, path, id) {
       probe,
       params
     },
+    item.type === "mode_tile" ? { modes: cfgModes(errors, path + ".modes", item.modes) } : null,
     cfgActions(errors, path, item, !!entity, "symbol")
   );
 }
@@ -1931,6 +1971,10 @@ const LOOKS = [
   "open", "closed", "heating", "cooling", "defrost", "idle", "off"
 ];
 
+// Operating modes of the "mode_tile" symbol, in matching order. A mode the
+// device does not have is simply left out of the symbol's "modes" mapping.
+const SYMBOL_MODES = ["manual_off", "manual_on", "auto", "delayed", "protected"];
+
 const RULE_PROBLEM_CLASSES = ["problem", "safety", "smoke", "gas", "moisture", "heat"];
 const RULE_POSITION_TYPES = ["valve_2way_motor", "valve_3way_mix", "valve_4way", "valve_butterfly", "damper", "damper_motor", "vav_box"];
 
@@ -2019,6 +2063,20 @@ function defaultLook(stateObj, entityId) {
   }
 }
 
+// Mode of a mode_tile: a SYMBOL_MODES key, "unknown" (the entity has a value that
+// no configured mode covers; never guessed) or null (no entity or no value).
+function resolveMode(sym, stateObj) {
+  if (isUnavailable(stateObj)) return null;
+  const raw = sym.attribute ? (stateObj.attributes ? stateObj.attributes[sym.attribute] : undefined) : stateObj.state;
+  if (raw === undefined || raw === null) return "unknown";
+  const text = raw === true ? "on" : raw === false ? "off" : String(raw);
+  const modes = sym.modes || {};
+  for (const m of SYMBOL_MODES) {
+    if (Object.prototype.hasOwnProperty.call(modes, m) && ruleList(modes[m]).some((s) => String(s) === text)) return m;
+  }
+  return "unknown";
+}
+
 function computeSymbolView(sym, states, acks) {
   const entity = sym && sym.entity ? sym.entity : null;
   const stateObj = entity ? ruleState(states, entity) : undefined;
@@ -2026,10 +2084,11 @@ function computeSymbolView(sym, states, acks) {
   const unavailable = entity ? isUnavailable(stateObj) : false;
   // The symbol's own alarm wins over every other look (computeSymbolAlarm: src/alarms.js).
   const alarm = computeSymbolAlarm(sym, states, acks);
+  const isMode = !!sym && sym.type === "mode_tile";
   let look = null;
   if (alarm !== "none") look = "fault";
   else if (unavailable) look = "unavailable";
-  else look = resolveLook(sym && sym.state_rules, entity, states) || (stateObj ? defaultLook(stateObj, entity) : null);
+  else look = resolveLook(sym && sym.state_rules, entity, states) || (stateObj && !isMode ? defaultLook(stateObj, entity) : null);
   const manualObj = sym && sym.manual && sym.manual.entity ? ruleState(states, sym.manual.entity) : undefined;
   const manual = !!manualObj && manualObj.state === "on";
   let position = null;
@@ -2042,7 +2101,9 @@ function computeSymbolView(sym, states, acks) {
     const max = toNumber(cfg.max) === null ? 100 : cfg.max;
     if (n !== null && max !== min) position = clamp((n - min) / (max - min), 0, 1);
   }
-  return { look, unavailable, missing, manual, position, alarm, state: stateObj ? String(stateObj.state) : null };
+  const view = { look, unavailable, missing, manual, position, alarm, state: stateObj ? String(stateObj.state) : null };
+  if (isMode) view.mode = resolveMode(sym, stateObj);
+  return view;
 }
 
 function labelRawValue(label, stateObj) {
@@ -3429,6 +3490,24 @@ const SYMBOL_KIT = (function () {
 
   // Presentation attributes do not reliably accept var(): move every colour
   // that is a CSS variable into a style attribute.
+  // Mode tile: colour of the current mode, and all glyphs centred on (0,0). The
+  // stylesheet shows the glyph of data-mode; without it (palette, display
+  // picture) the neutral "0 I A" sign is seen, which claims no mode.
+  const MODE_FILL = act("var(--hd-mode, " + K.gray + ")");
+  function modeGlyphs() {
+    const g = (name, m) => `<g class="mg-${name}"${name === "none" ? "" : ' display="none"'}>${m}</g>`;
+    const line = (d, sw) => `<path d="${d}" fill="none" stroke="${WH}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const hand = at(-5, 1, line("M-4.4 1V-5.6M-1.4 1V-8.2M1.6 1V-7.7M4.6 1V-5M-4.5 5L-8 0.2", 2.5) +
+      `<path d="M-5.6 0H5.8V5Q5.8 8 2.8 8H-2.6Q-5.6 8 -5.6 5Z" fill="${WH}"/>`);
+    return g("none", vtxt("0", -9, 0, 12, true, false, WH) + vtxt("I", 0, 0, 12, true, false, WH) + vtxt("A", 9, 0, 12, true, false, WH)) +
+      g("manual_off", hand + vtxt("0", 9, 0, 17, true, false, WH)) +
+      g("manual_on", hand + line("M9 -5.5V5.5M6.8 -5.5H11.2M6.8 5.5H11.2", 2.2)) +
+      g("auto", vtxt("A", 0, 0, 25, true, false, WH)) +
+      g("delayed", `<circle cx="0" cy="0" r="11" fill="none" stroke="${WH}" stroke-width="2.6"/>` + line("M0 -6.2V0L4.6 3", 2.6)) +
+      g("protected", line("M0 -12L9.6 -8.4V-0.5C9.6 6 5.6 10 0 12.2C-5.6 10 -9.6 6 -9.6 -0.5V-8.4Z", 2.6) + line("M-4.2 0L-1.2 3.3L4.6 -3.4", 2.6)) +
+      g("unknown", vtxt("?", 0, 0, 25, true, false, WH));
+  }
+
   function paint(markup) {
     return markup.replace(/<([a-zA-Z]+)((?:\s[^<>]*?)?)(\/?)>/g, (all, tag, attrs, close) => {
       let style = "";
@@ -3441,7 +3520,7 @@ const SYMBOL_KIT = (function () {
   }
 
   return Object.freeze({
-    fx, clamp, swOf, poly, at, box, ring, vtxt, stub, flame, act, paint,
+    fx, clamp, swOf, poly, at, box, ring, vtxt, stub, flame, act, paint, modeGlyphs, MODE_FILL,
     INK, LN, BD, BD2, WH, K,
     fanR, pumpR, axial, damperV, filter, coil, plateHrv, runaroundCoil, runaroundSystem, wheel,
     humidifier, silencer, vav, diffuser, acIndoor, fanG, outdoorUnit, heatPumpOutdoor, heatPumpIndoor,
@@ -4283,10 +4362,20 @@ const SYMBOL_KIT = (function () {
       );
     },
   });
+
+  // Operating mode tile (owner request, 2026-12-23): the glyph and the colour
+  // follow the configured modes (see resolveMode in rules.js).
+  reg("mode_tile", {
+    size: [40, 40],
+    body: (w, h) =>
+      box(w, h, BD) +
+      `<rect x="3.6" y="3.6" width="32.8" height="32.8" rx="2.5" fill="${k.MODE_FILL}"/>` +
+      at(w / 2, h / 2, k.modeGlyphs()),
+  });
 })();
 
 // ---- src/symbols/modern.js ----
-// Modern 2.5D layered HMI symbol style for all 91 built-in symbols.
+// Modern 2.5D layered HMI symbol style for all 92 built-in symbols.
 // Pure static SVG markup using CSS custom properties only (no literal hex
 // colours, no url() refs), keeping the exact sizes and ports of the base
 // definitions so switching between "flat" and "modern" never shifts pipes.
@@ -5549,10 +5638,17 @@ const SYMBOL_KIT = (function () {
       `<circle cx="-12" cy="11.5" r="1.8" fill="${CYAN}"/>`
     );
   });
+
+  regM("mode_tile", () =>
+    at(-20, -20, mBox(40, 40, 6, MID)) +
+    `<rect x="-16" y="-16" width="32" height="32" rx="4" fill="${k.MODE_FILL}" stroke="${DK}" stroke-width="1.6"/>` +
+    `<rect x="-14.6" y="-14.6" width="29.2" height="9" rx="3" fill="${HI}" fill-opacity=".16"/>` +
+    k.modeGlyphs()
+  );
 })();
 
 // ---- src/symbols/illustrated.js ----
-// Illustrated symbol style for all 91 built-in symbols: soft, lightly shaded
+// Illustrated symbol style for all 92 built-in symbols: soft, lightly shaded
 // light bodies with rounded corners and a gentle drop shadow, round pumps with
 // a chevron, round "T"/"P" probes, metal storage cylinders with inspection
 // flanges and red-to-blue heat exchanger coils, as in a hand-drawn building
@@ -6504,6 +6600,12 @@ const SYMBOL_KIT = (function () {
     `<rect x="-5" y="-11" width="10" height="3" rx="1.5" fill="${act(SH)}" stroke="${LN}" stroke-width=".9"/>` +
     cylH(-6, -5, 13, 10, 3, MET) +
     drop(-12, 12, 2, act(COLD)));
+
+  // Operating mode tile: soft key with the glyph of the current mode.
+  regI("mode_tile", () =>
+    panel(-19, -19, 37.5, 37.5, 6) +
+    `<rect x="-16" y="-16" width="31.5" height="31.5" rx="4.5" fill="${k.MODE_FILL}" stroke="${LN}" stroke-width=".8"/>` +
+    k.modeGlyphs());
 })();
 
 // ---- src/symbols/custom.js ----
@@ -6873,7 +6975,7 @@ const ED_CATEGORIES = [
   ["measure", [
     "thermostat", "frost_thermostat", "temp_sensor", "thermometer", "pressure_sensor", "dp_sensor", "flow_switch",
     "flow_meter", "co2_sensor", "humidity_sensor", "level_sensor", "heat_meter", "water_meter", "gas_meter",
-    "electricity_meter", "controller", "motor", "service_switch"
+    "electricity_meter", "controller", "motor", "service_switch", "mode_tile"
   ]]
 ];
 
@@ -8326,6 +8428,7 @@ const TESSERA_SYMBOL_KIND = Object.freeze({
   thermostat: "ct",
   frost_thermostat: "ct",
   service_switch: "ct",
+  mode_tile: "ct",
   heat_meter: "mt",
   water_meter: "mt",
   flow_meter: "mt",
@@ -9487,7 +9590,7 @@ function dspOnPipe(p, q) {
 
 // Whether the look of a symbol can change (it has a state mark on the display).
 function dspHasLook(e) {
-  return e.state_rules.length > 0 || !!e.manual || !!e.alarm || (!!e.entity && DISPLAY_LOOK_DOMAINS.indexOf(ruleDomain(e.entity)) >= 0);
+  return e.state_rules.length > 0 || !!e.manual || !!e.alarm || (!!e.entity && e.type !== "mode_tile" && DISPLAY_LOOK_DOMAINS.indexOf(ruleDomain(e.entity)) >= 0);
 }
 
 function dspMeasure(text, px, bold) {
@@ -10583,6 +10686,12 @@ const CARD_CSS = `
   --hd-k-solar: #2d4f86;
   --hd-k-water: #7fb6f0;
   --hd-k-lcd: #d4e7cf;
+  /* operating modes of the mode tile */
+  --hd-mode-manual_off: var(--hd-symbol-mode-manual-off, #6b7280);
+  --hd-mode-manual_on: var(--hd-symbol-mode-manual-on, #2e7d32);
+  --hd-mode-auto: var(--hd-symbol-mode-auto, #2374c6);
+  --hd-mode-delayed: var(--hd-symbol-mode-delayed, #b45f00);
+  --hd-mode-protected: var(--hd-symbol-mode-protected, #7a4fc0);
   /* modern 2.5D HMI symbol palette (overridable by HA theme) */
   --hd-m-hi: var(--hd-symbol-m-hi, #eef3f8);
   --hd-m-mid: var(--hd-symbol-m-mid, #c7d0da);
@@ -10711,6 +10820,20 @@ svg.canvas {
 .sym:focus-visible .focus, .bell:focus-visible .focus { display: inline; }
 .lbl:focus-visible, .txt:focus-visible { outline: 2px solid var(--hd-focus); outline-offset: 2px; }
 .sym:hover .hit { fill: var(--hd-focus); fill-opacity: 0.07; }
+
+/* mode tile: one glyph per operating mode, the neutral "0 I A" sign without a value */
+.sym[data-mode]:not([data-mode="none"]) .mg-none { display: none; }
+.sym[data-mode="manual_off"] .mg-manual_off { display: inline; }
+.sym[data-mode="manual_on"] .mg-manual_on { display: inline; }
+.sym[data-mode="auto"] .mg-auto { display: inline; }
+.sym[data-mode="delayed"] .mg-delayed { display: inline; }
+.sym[data-mode="protected"] .mg-protected { display: inline; }
+.sym[data-mode="unknown"] .mg-unknown { display: inline; }
+.sym[data-mode="manual_off"] { --hd-mode: var(--hd-mode-manual_off); }
+.sym[data-mode="manual_on"] { --hd-mode: var(--hd-mode-manual_on); }
+.sym[data-mode="auto"] { --hd-mode: var(--hd-mode-auto); }
+.sym[data-mode="delayed"] { --hd-mode: var(--hd-mode-delayed); }
+.sym[data-mode="protected"] { --hd-mode: var(--hd-mode-protected); }
 
 /* overlays (never rotated) */
 .ovl > * { display: none; }
@@ -11192,6 +11315,7 @@ function svgUpdateSymbol(item, hass, lang, options, acks) {
   svgSetAttr(node, "data-alarm", view.alarm);
   svgSetAttr(node, "data-unavail", view.unavailable && showUnavail ? "1" : "0");
   svgSetAttr(node, "data-manual", view.manual ? "1" : "0");
+  if (view.mode !== undefined) svgSetAttr(node, "data-mode", view.mode || "none");
   svgSetAttr(node, "data-pos", view.position !== null ? "1" : "0");
   let posText = "";
   if (view.position !== null) {
@@ -11201,7 +11325,9 @@ function svgUpdateSymbol(item, hass, lang, options, acks) {
   }
   const name = cfg.name || svgFriendlyName(stateObj) || t(lang, "sym." + cfg.type);
   const parts = [];
-  if (cfg.entity) parts.push(svgStateText(stateObj, hass, lang));
+  if (view.mode && view.mode !== "unknown") parts.push(t(lang, "mode." + view.mode));
+  else if (cfg.entity) parts.push(svgStateText(stateObj, hass, lang));
+  if (view.mode === "unknown") parts.push(t(lang, "mode.unknown"));
   if (view.alarm !== "none") parts.push(t(lang, "alarm.symbol_" + view.alarm));
   else if (look) parts.push(t(lang, "look." + look));
   if (view.manual) parts.push(t(lang, "look.manual"));
@@ -12831,6 +12957,32 @@ function edRulesBox(S, ref, el) {
   return box;
 }
 
+// ---- operating modes (mode_tile) ----
+
+function edModesBox(S, ref, el) {
+  const L = S.lang;
+  const box = edNode("div", "box");
+  box.appendChild(edNode("div", "cap", t(L, "ed.f.modes")));
+  box.appendChild(edNode("div", "fld-help", t(L, "ed.fhelp.modes")));
+  const current = (e) => (isPlainObject(e.modes) ? e.modes : cfgModes([], "", null));
+  const cur = current(el);
+  for (const m of SYMBOL_MODES) {
+    const states = cur[m] === undefined || cur[m] === null ? null : cfgStateList(cur[m]);
+    box.appendChild(edTextField(t(L, "mode." + m), states === null ? "" : edRuleValueText({ state: states }, "state"), (v) => {
+      const val = edRuleValue("state", v);
+      S.apply(() => {
+        const e = edFind(S.doc, ref);
+        const next = Object.assign({}, current(e));
+        if (val === null) delete next[m];
+        else next[m] = val;
+        e.modes = next;
+      }, false);
+      return true;
+    }, { key: "modes." + m }));
+  }
+  return box;
+}
+
 // ---- per kind ----
 
 function edSymbolProps(S, ref, el, out) {
@@ -12841,6 +12993,7 @@ function edSymbolProps(S, ref, el, out) {
   out.appendChild(edStrField(S, ref, "name", t(L, "ed.f.name"), el));
   out.appendChild(edEntityField(S, t(L, "ed.f.entity"), el.entity, (v) => S.setField(ref, "entity", v, false), "entity", t(L, "ed.fhelp.sym_entity")));
   out.appendChild(edStrField(S, ref, "attribute", t(L, "ed.f.attribute"), el, false, t(L, "ed.fhelp.attribute")));
+  if (el.type === "mode_tile") out.appendChild(edModesBox(S, ref, el));
   out.appendChild(edXY(S, ref, el));
   const pair = edNode("div", "pair");
   pair.appendChild(edTextField(t(L, "ed.f.rotation"), edSymRotation(el), (v) => {

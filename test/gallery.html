@@ -29,7 +29,7 @@
   for (const k of Object.keys(vars)) document.documentElement.style.setProperty(k, vars[k]);
   document.documentElement.style.colorScheme = theme;
 
-  const TYPES = ["boiler_gas", "heat_pump_monoblock", "electric_heater", "pv_panel", "dhw_tank", "buffer_tank", "expansion_vessel", "pump", "valve_2way", "valve_2way_motor", "valve_3way_mix", "valve_check", "valve_bypass", "radiator", "floor_heating", "manifold", "thermostat", "temp_sensor", "pressure_sensor", "flow_switch", "controller", "fan", "fan_axial", "damper", "filter", "heating_coil", "cooling_coil", "heat_recovery_plate", "heat_recovery_wheel", "runaround_coil", "runaround_system", "humidifier", "silencer", "vav_box", "air_diffuser", "ac_indoor", "ac_outdoor", "chiller", "heat_pump_indoor", "plate_heat_exchanger", "solar_collector", "cooling_tower", "dry_cooler", "fan_coil", "chilled_water_tank", "hydraulic_separator", "air_vent", "valve_3way", "valve_balancing", "valve_thermostatic", "valve_safety", "strainer", "heat_meter", "water_meter", "thermometer", "motor", "dp_sensor", "service_switch", "ahu_frame", "fire_damper", "duct_temp_sensor", "duct_humidity_sensor", "duct_pressure_sensor", "compressor", "vrf_indoor", "district_heating_station", "water_softener", "gas_meter", "electricity_meter", "valve_4way", "valve_ball", "valve_butterfly", "valve_solenoid", "valve_pressure_reducing", "dirt_separator", "air_separator", "pump_double", "shell_tube_hx", "boiler_solid", "damper_motor", "electric_duct_heater", "dehumidifier", "droplet_eliminator", "mixing_box", "co2_sensor", "humidity_sensor", "level_sensor", "flow_meter", "frost_thermostat", "fireplace_water", "water_tap"];
+  const TYPES = ["boiler_gas", "heat_pump_monoblock", "electric_heater", "pv_panel", "dhw_tank", "buffer_tank", "expansion_vessel", "pump", "valve_2way", "valve_2way_motor", "valve_3way_mix", "valve_check", "valve_bypass", "radiator", "floor_heating", "manifold", "thermostat", "temp_sensor", "pressure_sensor", "flow_switch", "controller", "fan", "fan_axial", "damper", "filter", "heating_coil", "cooling_coil", "heat_recovery_plate", "heat_recovery_wheel", "runaround_coil", "runaround_system", "humidifier", "silencer", "vav_box", "air_diffuser", "ac_indoor", "ac_outdoor", "chiller", "heat_pump_indoor", "plate_heat_exchanger", "solar_collector", "cooling_tower", "dry_cooler", "fan_coil", "chilled_water_tank", "hydraulic_separator", "air_vent", "valve_3way", "valve_balancing", "valve_thermostatic", "valve_safety", "strainer", "heat_meter", "water_meter", "thermometer", "motor", "dp_sensor", "service_switch", "mode_tile", "ahu_frame", "fire_damper", "duct_temp_sensor", "duct_humidity_sensor", "duct_pressure_sensor", "compressor", "vrf_indoor", "district_heating_station", "water_softener", "gas_meter", "electricity_meter", "valve_4way", "valve_ball", "valve_butterfly", "valve_solenoid", "valve_pressure_reducing", "dirt_separator", "air_separator", "pump_double", "shell_tube_hx", "boiler_solid", "damper_motor", "electric_duct_heater", "dehumidifier", "droplet_eliminator", "mixing_box", "co2_sensor", "humidity_sensor", "level_sensor", "flow_meter", "frost_thermostat", "fireplace_water", "water_tap"];
   const CASES = [
     { name: "running", look: "running" },
     { name: "stopped", look: "stopped" },
@@ -42,6 +42,7 @@
     { name: "closed", look: "closed" },
     { name: "position 50%", look: "open", position: 50 }
   ];
+  const MODES = ["manual_off", "manual_on", "auto", null, "delayed", "protected", "other"];
   const COLS = 5, CW = 150, CH = 185;
   const states = {};
   const mk = (id, state, attrs) => { states[id] = { entity_id: id, state: state, attributes: attrs || {}, last_changed: "2026-01-01T00:00:00Z" }; };
@@ -58,10 +59,13 @@
       const cx = col * CW + CW / 2, cy = row * CH + 70;
       const s = { id: "s" + ci, type: type, x: cx, y: cy, entity: id, tap_action: { action: "none" },
         state_rules: [{ when: { state: "go" }, look: c.look }], params: { circuits: 4 } };
-      if (c.manual) s.manual = { entity: "input_boolean.g_manual" };
+      // The mode tile shows its own five modes and the unknown state first.
+      const mode = type === "mode_tile" && c.look !== "unavailable" ? MODES[ci] : null;
+      if (mode) { mk(id, mode); s.state_rules = []; }
+      if (c.manual && !mode) s.manual = { entity: "input_boolean.g_manual" };
       if (c.position !== undefined) s.position = { attribute: "pos", min: 0, max: 100 };
       symbols.push(s);
-      texts.push({ id: "t" + ci, x: cx, y: row * CH + 172, text: c.name, size: 11, anchor: "middle" });
+      texts.push({ id: "t" + ci, x: cx, y: row * CH + 172, text: mode || c.name, size: 11, anchor: "middle" });
     });
     const card = document.createElement("hvac-drawer-card");
     grid.appendChild(card);

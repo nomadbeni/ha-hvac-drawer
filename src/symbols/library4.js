@@ -363,4 +363,14 @@
       );
     },
   });
+
+  // Operating mode tile (owner request, 2026-12-23): the glyph and the colour
+  // follow the configured modes (see resolveMode in rules.js).
+  reg("mode_tile", {
+    size: [40, 40],
+    body: (w, h) =>
+      box(w, h, BD) +
+      `<rect x="3.6" y="3.6" width="32.8" height="32.8" rx="2.5" fill="${k.MODE_FILL}"/>` +
+      at(w / 2, h / 2, k.modeGlyphs()),
+  });
 })();

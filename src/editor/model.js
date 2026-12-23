@@ -35,7 +35,7 @@ const ED_CATEGORIES = [
   ["measure", [
     "thermostat", "frost_thermostat", "temp_sensor", "thermometer", "pressure_sensor", "dp_sensor", "flow_switch",
     "flow_meter", "co2_sensor", "humidity_sensor", "level_sensor", "heat_meter", "water_meter", "gas_meter",
-    "electricity_meter", "controller", "motor", "service_switch"
+    "electricity_meter", "controller", "motor", "service_switch", "mode_tile"
   ]]
 ];
 

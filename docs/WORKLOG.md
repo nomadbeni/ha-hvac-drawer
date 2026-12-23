@@ -1262,3 +1262,20 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 **Nyitva maradt (későbbi körre):**
 - Az utóellenőrzés U-1 (`copy_utf8` → `copy_text` a Tessera pluginban) és U-2 (K-7 tesztrajz bővítése) megjegyzései, valamint a korábbi `w_old_integration` figyelmeztetés.
 - Valódi Home Assistant példányban és Tessera kijelzőn történő próba (`docs/KIJELZOS-PROBA.md` 8. pont).
+
+## 2026-12-23 – Claude Opus 5.6 (Anthropic) – feat-mode-tile – Üzemmód-jelkocka (`mode_tile`)
+**Állapot:** kész, független ellenőrzésre vár (az ág a `main` @ `d52902a` commitból indult, a PR #75 nincs benne).
+
+**Elkészült (tulajdonosi kérés, a négy bemutatott változatból a „jelkocka” lett kiválasztva):**
+- Új szimbólum mindhárom stílusban: kézi ki, kézi be, automata, késleltetett, védett. A `modes` leképezésből az eszközön nem létező üzemmód kihagyható (`src/config.js` `cfgModes`, `src/rules.js` `resolveMode`). Nem sémaváltás: új típus, új, csak nála értelmezett mező.
+- Ismeretlen állapotnál kérdőjel, érték nélkül semleges `0 I A` jel; az üzemmód az `aria-label`-ben is szerepel. Az `attribute` ennél a típusnál működik.
+- A kulcs `manual_off` / `manual_on`, nem `off` / `on`, mert azokat a YAML logikai értéknek olvashatja.
+- Szerkesztő: *Üzemmódok* mezők; Tessera kategória: `ct`.
+- Tesztek: `test/unit/mode_tile.test.mjs`, `test_mode_tile` (3 stílus, 2 téma, 390 és 1366 px, szerkesztő). Eredmény: 225 egységteszt, 1051 böngészős ellenőrzés, `check.py` zöld. Galériaképek újragenerálva.
+
+**Nyitva maradt:**
+- A kijelzőre küldött háttérképen és a Tessera exportban a kocka nem mutatja az élő üzemmódot (semleges jel); mellé felirat tehető. Élő jelkocka a kijelzőn a wire-formátum és a Tessera-plugin bővítését kívánná.
+- Valódi Home Assistantban nem volt kipróbálva.
+- A PR #75 beolvasztása után a `CHANGELOG.md`, a `docs/WORKLOG.md` és a `dist/` ütközhet: a szövegekből mindkét rész marad, a `dist/` újraépítendő.
+
+**Döntésre vár (tulajdonos):** a „védett” most lila, nem hibaszínű (védelem miatti tiltásként értelmezve); jó-e így.

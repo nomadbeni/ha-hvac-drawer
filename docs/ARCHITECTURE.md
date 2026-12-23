@@ -127,6 +127,12 @@ symbols:
     y: 200
     entity: sensor.kor1_szelep_allas
     position: { attribute: null, min: 0, max: 100 }   # szelepállás kitöltés %-ban
+  - id: s3
+    type: mode_tile                 # üzemmód-jelkocka
+    x: 600
+    y: 200
+    entity: sensor.szivattyu_uzemmod
+    modes: { manual_off: "0", manual_on: "1", auto: "2" }   # a hiányzó üzemmód az eszközön nincs
 
 labels:
   - id: l1

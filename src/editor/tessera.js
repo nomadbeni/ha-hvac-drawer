@@ -151,6 +151,7 @@ const TESSERA_SYMBOL_KIND = Object.freeze({
   thermostat: "ct",
   frost_thermostat: "ct",
   service_switch: "ct",
+  mode_tile: "ct",
   heat_meter: "mt",
   water_meter: "mt",
   flow_meter: "mt",

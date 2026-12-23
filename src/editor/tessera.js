@@ -288,6 +288,12 @@ function tesseraActionCode(sym) {
   return "n";
 }
 
+// The panel cannot show the operating mode, so the entity of a mode_tile takes no
+// slot, unless it is needed for an explicit toggle.
+function tesseraStaticTile(sym) {
+  return sym.type === "mode_tile" && tesseraActionCode(sym) !== "t";
+}
+
 function tesseraHasConfirmation(sym) {
   const tap = tesseraTapAction(sym);
   return !!(tap && tap.confirmation);
@@ -514,7 +520,7 @@ function edExportTessera(rawConfig) {
   }
   // Priority 3: remaining symbols.
   for (const s of cfg.symbols) {
-    if (s.entity) registerEntity(s.entity, "symbol", s.name || s.id);
+    if (s.entity && !tesseraStaticTile(s)) registerEntity(s.entity, "symbol", s.name || s.id);
   }
   // Priority 4: labels.
   for (const l of cfg.labels) {
@@ -535,6 +541,7 @@ function edExportTessera(rawConfig) {
   let stateRulesCount = 0;
   let positionCount = 0;
   let manualCount = 0;
+  let modeTileCount = 0;
   let alarmWhenCount = 0;
   let labelAttributeCount = 0;
   const boxes = cfg.symbols.map((s) => tesseraSymbolBox(s, cfg.customDefs));
@@ -570,7 +577,9 @@ function edExportTessera(rawConfig) {
     if (s.position) positionCount++;
     if (s.manual) manualCount++;
     if (s.alarm && tesseraHasAlarmWhen(s.alarm)) alarmWhenCount++;
-    const eIdx = s.entity && Object.prototype.hasOwnProperty.call(entityMap, s.entity) ? entityMap[s.entity] : -1;
+    const isStatic = tesseraStaticTile(s);
+    if (s.type === "mode_tile" && s.entity) modeTileCount++;
+    const eIdx = s.entity && !isStatic && Object.prototype.hasOwnProperty.call(entityMap, s.entity) ? entityMap[s.entity] : -1;
     const alarmIdx = s.alarm && s.alarm.entity && Object.prototype.hasOwnProperty.call(entityMap, s.alarm.entity) ? entityMap[s.alarm.entity] : -1;
     const act = eIdx >= 0 ? tesseraActionCode(s) : "n";
     if (act === "t" && tesseraHasConfirmation(s)) confirmationDroppedCount++;
@@ -662,6 +671,9 @@ function edExportTessera(rawConfig) {
   }
   if (manualCount > 0) {
     warnings.push({ code: "manual_omitted", count: manualCount });
+  }
+  if (modeTileCount > 0) {
+    warnings.push({ code: "mode_tile_static", count: modeTileCount });
   }
   if (labelAttributeCount > 0) {
     warnings.push({ code: "label_attribute_omitted", count: labelAttributeCount });

@@ -145,7 +145,7 @@ symbols:
 | `mirror` | igaz/hamis | `false` | Tükrözés a függőleges tengely mentén (balra-jobbra). A forgatás előtt érvényesül. |
 | `entity` | entitás | nincs | A szimbólumhoz kötött entitás; ez adja az állapotot. |
 | `name` | szöveg | nincs | Megjelenített név (súgószöveg, képernyőolvasó). Legfeljebb 100 karakter. Ha nincs, az entitás `friendly_name`-je, ennek híján a szimbólum típusneve. |
-| `attribute` | attribútumnév | nincs | Elfogadott és tárolt, de az 1. változatban a megjelenítés **nem használja** (fenntartott). Attribútum alapú megjelenéshez használd a `state_rules[].when.attribute` és a `position.attribute` mezőt. |
+| `attribute` | attribútumnév | nincs | Elfogadott és tárolt, de az 1. változatban a megjelenítés **nem használja** (fenntartott), kivéve a `mode_tile` típust (5.1. pont). Attribútum alapú megjelenéshez használd a `state_rules[].when.attribute` és a `position.attribute` mezőt. |
 | `state_rules` | lista | üres | Állapotszabályok, lásd a 8. pontot. |
 | `alarm` | entitás vagy objektum | nincs | A szimbólum saját riasztása (piros + „!” jel), lásd a [15. pontot](#15-riasztások). Rövid alak: `alarm: binary_sensor.kazan_hiba`. Hosszú alak: `{ entity, alarm_when, alarm_unavailable }`. |
 | `manual` | `{ entity }` | nincs | Kézi üzem jelzése: ha a megadott entitás állapota `on`, a szimbólum kézi jelet kap. Az `entity` kötelező és érvényes entitás legyen; hibás: `bad_entity`. Nem objektum: `bad_value`. |
@@ -154,6 +154,7 @@ symbols:
 | `position.min` | szám | `0` | Az érték, amely 0 %-nak felel meg. |
 | `position.max` | szám | `100` | Az érték, amely 100 %-nak felel meg. Ha `min` = `max`: `bad_value`, 0 és 100 lép életbe. Az eredmény 0–100 % közé vágott. |
 | `params` | objektum | `{}` | Szimbólumspecifikus paraméterek. Jelenleg csak a `manifold` használja: `circuits` (2 … 8, alapérték 4). Más kulcsok tárolódnak, de nincs hatásuk. |
+| `modes` | objektum | saját kulcsok | Csak a `mode_tile` típusnál: üzemmód → entitásállapot, lásd az 5.1. pontot. Más típusnál nincs hatása. |
 | `probe` | `[x, y]` | nincs | Szenzor mérési (beépítési) pontja rajzlap-koordinátában: vékony szaggatott mérővezeték és pont jelzi a szenzor aljától a csőre, eszközre vagy elemre mutatva. A grafikus szerkesztőben a szenzor alján lévő narancs pont húzásával helyezhető el (dupla kattintással törölhető). |
 | `tap_action` | művelet | `more-info` (ha van `entity`), különben `none` | Kattintás / koppintás. Lásd a 10. pontot. |
 | `hold_action` | művelet | `more-info` (ha van `entity`), különben `none` | Hosszú nyomás. |
@@ -197,8 +198,10 @@ symbols:
 - A listában nem szereplő állapotnál a kocka **kérdőjelet** mutat, nem tippel. Entitás nélkül vagy nem elérhető entitásnál a semleges `0 I A` jel látszik.
 - Az `attribute` ennél a típusnál működik: megadva az entitás állapota helyett ezt az attribútumot olvassa.
 - Az entitás típusából adódó alapértelmezett megjelenés (9. pont) itt nem érvényes; a saját riasztás és a `state_rules` továbbra is felülírja a kocka színét, a jel marad.
-- Hibás `modes`: `bad_value`, a hibás üzemmód kimarad.
-- Színek a témából: `--hd-symbol-mode-manual-off`, `-manual-on`, `-auto`, `-delayed`, `-protected`.
+- Hibás érték: `bad_value`; a hibás (vagy üres) állapot kimarad, a lista többi eleme megmarad. Ha a `modes` nem objektum: `bad_value`, és az alapértelmezett leképezés érvényes. Üres `modes: {}` esetén minden állapotnál kérdőjel látszik.
+- A nagy kérdőjel ismeretlen üzemmódot jelent; a sarokban lévő kis kérdőjel szaggatott kerettel azt, hogy az entitás nem elérhető.
+- A kocka mindig egyenesen áll: a `rotation` és a `mirror` itt nem érvényes.
+- Színek a témából: `--hd-symbol-mode-manual-off`, `-manual-on`, `-auto`, `-delayed`, `-protected`, `-neutral`. Ha riasztás vagy szabály színezi a kockát, a szín kissé sötétebb, hogy a fehér jel olvasható maradjon.
 - A kocka csak kijelez; kattintásra a szokásos művelet fut (alapból a részletek ablak).
 - Kijelzőre küldésnél és Tessera exportnál a kocka nem mutatja az élő üzemmódot (a háttérképen a semleges `0 I A` jel van); ott tegyél mellé feliratot ugyanazzal az entitással.
 

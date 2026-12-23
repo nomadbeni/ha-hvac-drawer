@@ -124,6 +124,7 @@ function edAllRefs(doc) {
 // ---- symbol geometry ----
 
 function edSymRotation(el) {
+  if (el.type === "mode_tile") return 0; // always upright, see cfgSymbol
   const r = toNumber(el.rotation);
   if (r === null) return 0;
   const m = edRound(((r % 360) + 360) % 360);
@@ -467,7 +468,7 @@ function edRotate(doc, refs, grid) {
   for (const r of refs) {
     const el = edFind(doc, r);
     if (!el) continue;
-    if (r.kind === "symbol") el.rotation = edRound((edSymRotation(el) + 90) % 360);
+    if (r.kind === "symbol" && el.type !== "mode_tile") el.rotation = edRound((edSymRotation(el) + 90) % 360);
     if (!pivot) continue;
     if (r.kind === "pipe") {
       if (Array.isArray(el.points)) el.points = el.points.filter(Array.isArray).map((p) => rot([toNumber(p[0]) || 0, toNumber(p[1]) || 0]));
@@ -490,7 +491,7 @@ function edMirror(doc, refs, grid) {
   for (const r of refs) {
     const el = edFind(doc, r);
     if (!el) continue;
-    if (r.kind === "symbol") {
+    if (r.kind === "symbol" && el.type !== "mode_tile") {
       el.mirror = el.mirror !== true;
       el.rotation = edRound((360 - edSymRotation(el)) % 360);
     }

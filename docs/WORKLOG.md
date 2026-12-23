@@ -1293,3 +1293,16 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - Tulajdonosi döntéshez: a „védett” lila színe rendben van, riasztáskor a piros háttér és a pajzs jel jól elkülönül.
 
 **Következő lépés:** a tulajdonos döntése, hogy az M-1…M-4 apró hibákat javítjuk-e beolvasztás előtt, vagy ebben az állapotban kerül beolvasztásra. Nem pusholtam és nem olvasztottam be.
+
+## 2026-12-23 – Claude Opus 5.6 (Anthropic) – feat-mode-tile – Ellenőrzési megjegyzések javítása (M-1 … M-7)
+**Állapot:** kész, utóellenőrzésre vár (jelentés: `docs/reviews/kiadatlan-2026-12-23-mode-tile.md`).
+
+- **M-1:** az ismeretlen és a semleges kocka sötétebb szürke (`--hd-mode-neutral`); ha riasztás, szabály vagy nem elérhető állapot színezi a kockát, 30%-os sötétítés kerül a fehér jel alá. Böngészős teszt méri: minden üzemmód és minden `look` legalább 3:1, világos és sötét témában.
+- **M-2:** a kocka mindig egyenesen áll: a normalizálás a `rotation` és a `mirror` értékét figyelmen kívül hagyja, a szerkesztő nem írja és nem kínálja fel.
+- **M-3, M-7:** `docs/CONFIG.md` 5. és 5.1. pont kiegészítve (`attribute`, `modes`, hibás és üres `modes`, a kétféle kérdőjel).
+- **M-4:** a Tessera export `mode_tile_static` figyelmeztetést ad; az entitás nem foglal rekeszt, kivéve, ha a kockának `toggle` érintése van.
+- **M-5:** listában az üres vagy rossz elem `bad_value`, a jó elemek megmaradnak. **M-6:** a komment a helyére került.
+- **M-8:** nem változott; az üres `modes: {}` hatását a `CONFIG.md` írja le.
+- Eredmény: 227 egységteszt, 1063 böngészős ellenőrzés, `check.py` zöld (a böngészős tesztek függvényenként, párhuzamos részekben futottak).
+
+**Döntésre vár (tulajdonos):** feltöltés és PR; a „védett” lila színe.

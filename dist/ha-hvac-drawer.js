@@ -789,6 +789,7 @@ Object.assign(I18N.hu, {
   "ed.tessera.w_state_rules_omitted": "{count} elem állapotszabálya (state_rules) kimaradt; a Tesserán az alapértelmezett megjelenés látszik.",
   "ed.tessera.w_position_omitted": "{count} szimbólum szelepállás-megjelenítése (position) kimaradt a Tessera exportból.",
   "ed.tessera.w_manual_omitted": "{count} szimbólum kézi üzem jelzése (manual) kimaradt a Tessera exportból.",
+  "ed.tessera.w_mode_tile_static": "{count} üzemmód-jelkocka a Tesserán nem mutatja az élő üzemmódot. Tegyél mellé feliratot ugyanazzal az entitással.",
   "ed.tessera.w_label_attribute_omitted": "{count} attribútumot mutató felirat kimaradt a Tessera exportból, mert a kijelző az attribútum helyett az entitás állapotát írná ki.",
   "ed.tessera.w_custom_simplified": "{count} saját SVG szimbólum egyszerűsített (általános) jelölést kapott.",
   "ed.tessera.w_pruned": "A Tessera méret- vagy elemkorlátja miatt {count} elem (cső/felirat/szimbólum/harang) kimaradt.",
@@ -1190,6 +1191,7 @@ Object.assign(I18N.en, {
   "ed.tessera.w_state_rules_omitted": "{count} item(s) have state_rules that were omitted; the default look is shown on the Tessera.",
   "ed.tessera.w_position_omitted": "{count} symbol(s) have a valve position display (position) that was omitted from the Tessera export.",
   "ed.tessera.w_manual_omitted": "{count} symbol(s) have a manual-mode indicator (manual) that was omitted from the Tessera export.",
+  "ed.tessera.w_mode_tile_static": "{count} operating mode tile(s) do not show the live mode on Tessera. Put a label with the same entity next to them.",
   "ed.tessera.w_label_attribute_omitted": "{count} label(s) showing an attribute were omitted from the Tessera export because the panel would show the entity state instead.",
   "ed.tessera.w_custom_simplified": "{count} custom SVG symbol(s) were mapped to a generic placeholder.",
   "ed.tessera.w_pruned": "{count} item(s) (pipes/labels/symbols/bells) were omitted to stay within Tessera size or capacity limits.",
@@ -1616,6 +1618,7 @@ function cfgList(errors, raw, key, prefix, build) {
 
 // Mode mapping of a mode_tile: { mode: state | [states] }. Modes left out do not
 // exist on the device. Without a mapping each mode is matched by its own key.
+// (The tile itself is never rotated or mirrored: its glyph must stay readable.)
 function cfgModes(errors, path, raw) {
   const out = {};
   if (raw === undefined || raw === null) {
@@ -1628,9 +1631,12 @@ function cfgModes(errors, path, raw) {
   }
   for (const m of SYMBOL_MODES) {
     if (!Object.prototype.hasOwnProperty.call(raw, m) || raw[m] === null || raw[m] === undefined) continue;
-    const s = cfgStateList(raw[m]);
-    if (s === null || s === "") cfgErr(errors, path + "." + m, "bad_value", { field: "modes." + m });
-    else out[m] = s;
+    const isList = Array.isArray(raw[m]);
+    const given = (isList ? raw[m].slice(0, 50) : [raw[m]]).map(cfgStateList);
+    // cfgStateList gives an array for a nested list: not a state either.
+    const good = given.filter((s) => typeof s === "string" && s !== "");
+    if (!good.length || good.length < given.length) cfgErr(errors, path + "." + m, "bad_value", { field: "modes." + m });
+    if (good.length) out[m] = isList ? good : good[0];
   }
   return out;
 }
@@ -1705,7 +1711,7 @@ function cfgSymbol(errors, item, path, id) {
       probe,
       params
     },
-    item.type === "mode_tile" ? { modes: cfgModes(errors, path + ".modes", item.modes) } : null,
+    item.type === "mode_tile" ? { modes: cfgModes(errors, path + ".modes", item.modes), rotation: 0, mirror: false } : null,
     cfgActions(errors, path, item, !!entity, "symbol")
   );
 }
@@ -3488,12 +3494,16 @@ const SYMBOL_KIT = (function () {
     return `<rect x="0.5" y="0.5" width="${fx(w - 1)}" height="${fx(h - 1)}" rx="${fx(s * 0.22)}" fill="${c}" stroke="${LN}" stroke-width="1"/><path d="M${fx(w * 0.16)} ${fx(h * 0.66)}H${fx(w * 0.36)}L${fx(w * 0.7)} ${fx(h * 0.34)}M${fx(w * 0.64)} ${fx(h * 0.66)}H${fx(w * 0.84)}" fill="none" stroke="${INK}" stroke-width="${fx(Math.max(1.4, s * 0.1))}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${fx(w * 0.36)}" cy="${fx(h * 0.66)}" r="${fx(s * 0.06)}" fill="${INK}"/>`;
   }
 
-  // Presentation attributes do not reliably accept var(): move every colour
-  // that is a CSS variable into a style attribute.
   // Mode tile: colour of the current mode, and all glyphs centred on (0,0). The
   // stylesheet shows the glyph of data-mode; without it (palette, display
   // picture) the neutral "0 I A" sign is seen, which claims no mode.
-  const MODE_FILL = act("var(--hd-mode, " + K.gray + ")");
+  const MODE_FILL = act("var(--hd-mode, var(--hd-mode-neutral))");
+  // x, y, w, h, rx: the coloured face. A theme or look colour can be light, so the
+  // stylesheet darkens the face under the white glyph whenever a look applies.
+  function modeFace(x, y, w, h, rx) {
+    const r = `x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"`;
+    return `<rect ${r} fill="${MODE_FILL}"/><rect class="mg-shade" display="none" ${r} fill="var(--hd-mode-shade)" fill-opacity=".3"/>`;
+  }
   function modeGlyphs() {
     const g = (name, m) => `<g class="mg-${name}"${name === "none" ? "" : ' display="none"'}>${m}</g>`;
     const line = (d, sw) => `<path d="${d}" fill="none" stroke="${WH}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -3508,6 +3518,8 @@ const SYMBOL_KIT = (function () {
       g("unknown", vtxt("?", 0, 0, 25, true, false, WH));
   }
 
+  // Presentation attributes do not reliably accept var(): move every colour
+  // that is a CSS variable into a style attribute.
   function paint(markup) {
     return markup.replace(/<([a-zA-Z]+)((?:\s[^<>]*?)?)(\/?)>/g, (all, tag, attrs, close) => {
       let style = "";
@@ -3520,7 +3532,7 @@ const SYMBOL_KIT = (function () {
   }
 
   return Object.freeze({
-    fx, clamp, swOf, poly, at, box, ring, vtxt, stub, flame, act, paint, modeGlyphs, MODE_FILL,
+    fx, clamp, swOf, poly, at, box, ring, vtxt, stub, flame, act, paint, modeGlyphs, modeFace,
     INK, LN, BD, BD2, WH, K,
     fanR, pumpR, axial, damperV, filter, coil, plateHrv, runaroundCoil, runaroundSystem, wheel,
     humidifier, silencer, vav, diffuser, acIndoor, fanG, outdoorUnit, heatPumpOutdoor, heatPumpIndoor,
@@ -4369,7 +4381,7 @@ const SYMBOL_KIT = (function () {
     size: [40, 40],
     body: (w, h) =>
       box(w, h, BD) +
-      `<rect x="3.6" y="3.6" width="32.8" height="32.8" rx="2.5" fill="${k.MODE_FILL}"/>` +
+      k.modeFace(3.6, 3.6, 32.8, 32.8, 2.5) +
       at(w / 2, h / 2, k.modeGlyphs()),
   });
 })();
@@ -5641,7 +5653,8 @@ const SYMBOL_KIT = (function () {
 
   regM("mode_tile", () =>
     at(-20, -20, mBox(40, 40, 6, MID)) +
-    `<rect x="-16" y="-16" width="32" height="32" rx="4" fill="${k.MODE_FILL}" stroke="${DK}" stroke-width="1.6"/>` +
+    k.modeFace(-16, -16, 32, 32, 4) +
+    `<rect x="-16" y="-16" width="32" height="32" rx="4" fill="none" stroke="${DK}" stroke-width="1.6"/>` +
     `<rect x="-14.6" y="-14.6" width="29.2" height="9" rx="3" fill="${HI}" fill-opacity=".16"/>` +
     k.modeGlyphs()
   );
@@ -6604,7 +6617,8 @@ const SYMBOL_KIT = (function () {
   // Operating mode tile: soft key with the glyph of the current mode.
   regI("mode_tile", () =>
     panel(-19, -19, 37.5, 37.5, 6) +
-    `<rect x="-16" y="-16" width="31.5" height="31.5" rx="4.5" fill="${k.MODE_FILL}" stroke="${LN}" stroke-width=".8"/>` +
+    k.modeFace(-16, -16, 31.5, 31.5, 4.5) +
+    `<rect x="-16" y="-16" width="31.5" height="31.5" rx="4.5" fill="none" stroke="${LN}" stroke-width=".8"/>` +
     k.modeGlyphs());
 })();
 
@@ -7064,6 +7078,7 @@ function edAllRefs(doc) {
 // ---- symbol geometry ----
 
 function edSymRotation(el) {
+  if (el.type === "mode_tile") return 0; // always upright, see cfgSymbol
   const r = toNumber(el.rotation);
   if (r === null) return 0;
   const m = edRound(((r % 360) + 360) % 360);
@@ -7407,7 +7422,7 @@ function edRotate(doc, refs, grid) {
   for (const r of refs) {
     const el = edFind(doc, r);
     if (!el) continue;
-    if (r.kind === "symbol") el.rotation = edRound((edSymRotation(el) + 90) % 360);
+    if (r.kind === "symbol" && el.type !== "mode_tile") el.rotation = edRound((edSymRotation(el) + 90) % 360);
     if (!pivot) continue;
     if (r.kind === "pipe") {
       if (Array.isArray(el.points)) el.points = el.points.filter(Array.isArray).map((p) => rot([toNumber(p[0]) || 0, toNumber(p[1]) || 0]));
@@ -7430,7 +7445,7 @@ function edMirror(doc, refs, grid) {
   for (const r of refs) {
     const el = edFind(doc, r);
     if (!el) continue;
-    if (r.kind === "symbol") {
+    if (r.kind === "symbol" && el.type !== "mode_tile") {
       el.mirror = el.mirror !== true;
       el.rotation = edRound((360 - edSymRotation(el)) % 360);
     }
@@ -8565,6 +8580,12 @@ function tesseraActionCode(sym) {
   return "n";
 }
 
+// The panel cannot show the operating mode, so the entity of a mode_tile takes no
+// slot, unless it is needed for an explicit toggle.
+function tesseraStaticTile(sym) {
+  return sym.type === "mode_tile" && tesseraActionCode(sym) !== "t";
+}
+
 function tesseraHasConfirmation(sym) {
   const tap = tesseraTapAction(sym);
   return !!(tap && tap.confirmation);
@@ -8791,7 +8812,7 @@ function edExportTessera(rawConfig) {
   }
   // Priority 3: remaining symbols.
   for (const s of cfg.symbols) {
-    if (s.entity) registerEntity(s.entity, "symbol", s.name || s.id);
+    if (s.entity && !tesseraStaticTile(s)) registerEntity(s.entity, "symbol", s.name || s.id);
   }
   // Priority 4: labels.
   for (const l of cfg.labels) {
@@ -8812,6 +8833,7 @@ function edExportTessera(rawConfig) {
   let stateRulesCount = 0;
   let positionCount = 0;
   let manualCount = 0;
+  let modeTileCount = 0;
   let alarmWhenCount = 0;
   let labelAttributeCount = 0;
   const boxes = cfg.symbols.map((s) => tesseraSymbolBox(s, cfg.customDefs));
@@ -8847,7 +8869,9 @@ function edExportTessera(rawConfig) {
     if (s.position) positionCount++;
     if (s.manual) manualCount++;
     if (s.alarm && tesseraHasAlarmWhen(s.alarm)) alarmWhenCount++;
-    const eIdx = s.entity && Object.prototype.hasOwnProperty.call(entityMap, s.entity) ? entityMap[s.entity] : -1;
+    const isStatic = tesseraStaticTile(s);
+    if (s.type === "mode_tile" && s.entity) modeTileCount++;
+    const eIdx = s.entity && !isStatic && Object.prototype.hasOwnProperty.call(entityMap, s.entity) ? entityMap[s.entity] : -1;
     const alarmIdx = s.alarm && s.alarm.entity && Object.prototype.hasOwnProperty.call(entityMap, s.alarm.entity) ? entityMap[s.alarm.entity] : -1;
     const act = eIdx >= 0 ? tesseraActionCode(s) : "n";
     if (act === "t" && tesseraHasConfirmation(s)) confirmationDroppedCount++;
@@ -8939,6 +8963,9 @@ function edExportTessera(rawConfig) {
   }
   if (manualCount > 0) {
     warnings.push({ code: "manual_omitted", count: manualCount });
+  }
+  if (modeTileCount > 0) {
+    warnings.push({ code: "mode_tile_static", count: modeTileCount });
   }
   if (labelAttributeCount > 0) {
     warnings.push({ code: "label_attribute_omitted", count: labelAttributeCount });
@@ -10687,6 +10714,8 @@ const CARD_CSS = `
   --hd-k-water: #7fb6f0;
   --hd-k-lcd: #d4e7cf;
   /* operating modes of the mode tile */
+  --hd-mode-neutral: var(--hd-symbol-mode-neutral, #5d6875);
+  --hd-mode-shade: #000000;
   --hd-mode-manual_off: var(--hd-symbol-mode-manual-off, #6b7280);
   --hd-mode-manual_on: var(--hd-symbol-mode-manual-on, #2e7d32);
   --hd-mode-auto: var(--hd-symbol-mode-auto, #2374c6);
@@ -10829,6 +10858,7 @@ svg.canvas {
 .sym[data-mode="delayed"] .mg-delayed { display: inline; }
 .sym[data-mode="protected"] .mg-protected { display: inline; }
 .sym[data-mode="unknown"] .mg-unknown { display: inline; }
+.sym[data-mode]:not([data-look="none"]) .mg-shade { display: inline; }
 .sym[data-mode="manual_off"] { --hd-mode: var(--hd-mode-manual_off); }
 .sym[data-mode="manual_on"] { --hd-mode: var(--hd-mode-manual_on); }
 .sym[data-mode="auto"] { --hd-mode: var(--hd-mode-auto); }
@@ -12996,7 +13026,8 @@ function edSymbolProps(S, ref, el, out) {
   if (el.type === "mode_tile") out.appendChild(edModesBox(S, ref, el));
   out.appendChild(edXY(S, ref, el));
   const pair = edNode("div", "pair");
-  pair.appendChild(edTextField(t(L, "ed.f.rotation"), edSymRotation(el), (v) => {
+  const upright = el.type === "mode_tile"; // never turned, see cfgSymbol
+  if (!upright) pair.appendChild(edTextField(t(L, "ed.f.rotation"), edSymRotation(el), (v) => {
     const n = edNumOrNull(v);
     if (String(v).trim() !== "" && n === null) return false;
     const m = n === null ? 0 : edRound(((n % 360) + 360) % 360);
@@ -13006,7 +13037,7 @@ function edSymbolProps(S, ref, el, out) {
   }, { type: "number", step: "1", key: "rotation", placeholder: "0", hint: t(L, "ed.fhelp.rotation") }));
   pair.appendChild(edNumField(S, ref, "scale", t(L, "ed.f.scale"), el, "0.1"));
   out.appendChild(pair);
-  out.appendChild(edCheckField(t(L, "ed.f.mirror"), el.mirror === true, (on) => S.setField(ref, "mirror", on ? true : null, false), "mirror"));
+  if (!upright) out.appendChild(edCheckField(t(L, "ed.f.mirror"), el.mirror === true, (on) => S.setField(ref, "mirror", on ? true : null, false), "mirror"));
   if (edHasProbeHandle(el)) {
     const pbox = edNode("div", "box");
     pbox.appendChild(edNode("div", "cap", t(L, "ed.f.probe")));

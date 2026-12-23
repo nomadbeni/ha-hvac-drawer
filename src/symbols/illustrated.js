@@ -954,6 +954,7 @@
   // Operating mode tile: soft key with the glyph of the current mode.
   regI("mode_tile", () =>
     panel(-19, -19, 37.5, 37.5, 6) +
-    `<rect x="-16" y="-16" width="31.5" height="31.5" rx="4.5" fill="${k.MODE_FILL}" stroke="${LN}" stroke-width=".8"/>` +
+    k.modeFace(-16, -16, 31.5, 31.5, 4.5) +
+    `<rect x="-16" y="-16" width="31.5" height="31.5" rx="4.5" fill="none" stroke="${LN}" stroke-width=".8"/>` +
     k.modeGlyphs());
 })();

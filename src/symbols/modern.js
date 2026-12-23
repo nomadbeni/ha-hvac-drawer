@@ -1264,7 +1264,8 @@
 
   regM("mode_tile", () =>
     at(-20, -20, mBox(40, 40, 6, MID)) +
-    `<rect x="-16" y="-16" width="32" height="32" rx="4" fill="${k.MODE_FILL}" stroke="${DK}" stroke-width="1.6"/>` +
+    k.modeFace(-16, -16, 32, 32, 4) +
+    `<rect x="-16" y="-16" width="32" height="32" rx="4" fill="none" stroke="${DK}" stroke-width="1.6"/>` +
     `<rect x="-14.6" y="-14.6" width="29.2" height="9" rx="3" fill="${HI}" fill-opacity=".16"/>` +
     k.modeGlyphs()
   );

@@ -1715,6 +1715,29 @@ MODE_TILE_SETUP = """(style) => {
 }"""
 
 
+# Contrast of the white glyph with the face, for every mode and every look.
+MODE_TILE_CONTRAST = """() => {
+  const rgb = (s) => s.match(/[0-9.]+/g).slice(0, 3).map(Number);
+  const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)))
+    .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const low = [];
+  for (const s of window.harness.card.shadowRoot.querySelectorAll('.sym')) {
+    const old = s.getAttribute('data-look');
+    const shade = s.querySelector('.mg-shade');
+    for (const look of ['none', 'running', 'stopped', 'fault', 'warning', 'manual', 'unavailable', 'open', 'closed', 'heating', 'cooling', 'defrost', 'idle', 'off']) {
+      s.setAttribute('data-look', look);
+      let c = rgb(getComputedStyle(shade.previousElementSibling).fill);
+      const st = getComputedStyle(shade);
+      if (st.display !== 'none') c = c.map((v) => v * (1 - Number(st.fillOpacity)));
+      const k = 1.05 / (lum(c) + 0.05);
+      if (k < 3) low.push([s.getAttribute('data-mode'), look, Math.round(k * 100) / 100]);
+    }
+    s.setAttribute('data-look', old);
+  }
+  return low;
+}"""
+
+
 def test_mode_tile(browser, base):
     glyphs = ["manual_off", "manual_on", "auto", "delayed", "protected", "unknown", "none"]
     for theme in THEMES:
@@ -1732,6 +1755,8 @@ def test_mode_tile(browser, base):
                 check(got[0]["aria"] == "Szivattyú: kézi ki" and "ismeretlen üzemmód" in got[5]["aria"], name + ": aria-label %s" % got)
                 check(not p.js("document.documentElement.scrollWidth > window.innerWidth"), name + ": horizontal overflow")
                 check(not p.errors, name + ": errors %s" % p.errors)
+                low = p.js(MODE_TILE_CONTRAST)
+                check(not low, name + ": glyph contrast below 3:1: %s" % low)
                 if UPDATE and vp[0] == 1366:
                     out = os.path.join(ROOT, "docs", "img", "mode-tile-%s-%s.png" % (style, theme))
                     p.page.locator("#host").screenshot(path=out)

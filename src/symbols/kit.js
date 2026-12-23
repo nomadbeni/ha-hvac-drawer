@@ -334,12 +334,16 @@ const SYMBOL_KIT = (function () {
     return `<rect x="0.5" y="0.5" width="${fx(w - 1)}" height="${fx(h - 1)}" rx="${fx(s * 0.22)}" fill="${c}" stroke="${LN}" stroke-width="1"/><path d="M${fx(w * 0.16)} ${fx(h * 0.66)}H${fx(w * 0.36)}L${fx(w * 0.7)} ${fx(h * 0.34)}M${fx(w * 0.64)} ${fx(h * 0.66)}H${fx(w * 0.84)}" fill="none" stroke="${INK}" stroke-width="${fx(Math.max(1.4, s * 0.1))}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${fx(w * 0.36)}" cy="${fx(h * 0.66)}" r="${fx(s * 0.06)}" fill="${INK}"/>`;
   }
 
-  // Presentation attributes do not reliably accept var(): move every colour
-  // that is a CSS variable into a style attribute.
   // Mode tile: colour of the current mode, and all glyphs centred on (0,0). The
   // stylesheet shows the glyph of data-mode; without it (palette, display
   // picture) the neutral "0 I A" sign is seen, which claims no mode.
-  const MODE_FILL = act("var(--hd-mode, " + K.gray + ")");
+  const MODE_FILL = act("var(--hd-mode, var(--hd-mode-neutral))");
+  // x, y, w, h, rx: the coloured face. A theme or look colour can be light, so the
+  // stylesheet darkens the face under the white glyph whenever a look applies.
+  function modeFace(x, y, w, h, rx) {
+    const r = `x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"`;
+    return `<rect ${r} fill="${MODE_FILL}"/><rect class="mg-shade" display="none" ${r} fill="var(--hd-mode-shade)" fill-opacity=".3"/>`;
+  }
   function modeGlyphs() {
     const g = (name, m) => `<g class="mg-${name}"${name === "none" ? "" : ' display="none"'}>${m}</g>`;
     const line = (d, sw) => `<path d="${d}" fill="none" stroke="${WH}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -354,6 +358,8 @@ const SYMBOL_KIT = (function () {
       g("unknown", vtxt("?", 0, 0, 25, true, false, WH));
   }
 
+  // Presentation attributes do not reliably accept var(): move every colour
+  // that is a CSS variable into a style attribute.
   function paint(markup) {
     return markup.replace(/<([a-zA-Z]+)((?:\s[^<>]*?)?)(\/?)>/g, (all, tag, attrs, close) => {
       let style = "";
@@ -366,7 +372,7 @@ const SYMBOL_KIT = (function () {
   }
 
   return Object.freeze({
-    fx, clamp, swOf, poly, at, box, ring, vtxt, stub, flame, act, paint, modeGlyphs, MODE_FILL,
+    fx, clamp, swOf, poly, at, box, ring, vtxt, stub, flame, act, paint, modeGlyphs, modeFace,
     INK, LN, BD, BD2, WH, K,
     fanR, pumpR, axial, damperV, filter, coil, plateHrv, runaroundCoil, runaroundSystem, wheel,
     humidifier, silencer, vav, diffuser, acIndoor, fanG, outdoorUnit, heatPumpOutdoor, heatPumpIndoor,

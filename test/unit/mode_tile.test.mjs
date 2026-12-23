@@ -48,6 +48,9 @@ test("mode_tile: bad modes are reported with the field", () => {
   const b = norm({ modes: { auto: { x: 1 }, delayed: "d" } });
   assert.equal(b.errors[0].path, "symbols[0].modes.auto");
   assert.deepEqual(b.sym.modes, { delayed: "d" });
+  const c = norm({ modes: { auto: ["", 1, {}, ["y"], "x"], delayed: [""], protected: ["p"] } });
+  assert.deepEqual(c.errors.map((e) => e.path), ["symbols[0].modes.auto", "symbols[0].modes.delayed"]);
+  assert.deepEqual(c.sym.modes, { auto: ["1", "x"], protected: ["p"] });
 });
 
 test("mode_tile: no default on/off look, but rules and alarms still colour it", () => {
@@ -57,4 +60,22 @@ test("mode_tile: no default on/off look, but rules and alarms still colour it", 
   const ruled = norm({ state_rules: [{ when: { state: "protected" }, look: "warning" }] }).sym;
   assert.equal(view(ruled, "protected").look, "warning");
   assert.equal(U.dspHasLook(ruled), true);
+});
+
+test("mode_tile: always upright, in the card and in the editor", () => {
+  const { sym } = norm({ rotation: 90, mirror: true });
+  assert.equal(sym.rotation, 0);
+  assert.equal(sym.mirror, false);
+  const doc = { symbols: [{ id: "m", type: "mode_tile", x: 1, y: 1, rotation: 90 }] };
+  assert.equal(U.edSymRotation(doc.symbols[0]), 0);
+});
+
+test("mode_tile: Tessera export takes no entity slot and warns", () => {
+  const out = U.edExportTessera({ symbols: [{ id: "m", type: "mode_tile", x: 100, y: 100, entity: E }] });
+  assert.equal(out.schema.includes("Sct"), true);
+  assert.equal(JSON.stringify(out.entities).includes(E), false);
+  assert.equal(out.warnings.find((w) => w.code === "mode_tile_static").count, 1);
+  for (const lang of ["hu", "en"]) assert.notEqual(U.t(lang, "ed.tessera.w_mode_tile_static"), "ed.tessera.w_mode_tile_static");
+  const tap = U.edExportTessera({ symbols: [{ id: "m", type: "mode_tile", x: 100, y: 100, entity: "input_boolean.szivattyu_auto", tap_action: { action: "toggle" } }] });
+  assert.equal(U.edParseTessera(tap.schema).symbols[0].eIdx, 0);
 });

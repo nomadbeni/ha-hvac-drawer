@@ -370,7 +370,7 @@
     size: [40, 40],
     body: (w, h) =>
       box(w, h, BD) +
-      `<rect x="3.6" y="3.6" width="32.8" height="32.8" rx="2.5" fill="${k.MODE_FILL}"/>` +
+      k.modeFace(3.6, 3.6, 32.8, 32.8, 2.5) +
       at(w / 2, h / 2, k.modeGlyphs()),
   });
 })();

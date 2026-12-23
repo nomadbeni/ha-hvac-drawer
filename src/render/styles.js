@@ -44,6 +44,8 @@ const CARD_CSS = `
   --hd-k-water: #7fb6f0;
   --hd-k-lcd: #d4e7cf;
   /* operating modes of the mode tile */
+  --hd-mode-neutral: var(--hd-symbol-mode-neutral, #5d6875);
+  --hd-mode-shade: #000000;
   --hd-mode-manual_off: var(--hd-symbol-mode-manual-off, #6b7280);
   --hd-mode-manual_on: var(--hd-symbol-mode-manual-on, #2e7d32);
   --hd-mode-auto: var(--hd-symbol-mode-auto, #2374c6);
@@ -186,6 +188,7 @@ svg.canvas {
 .sym[data-mode="delayed"] .mg-delayed { display: inline; }
 .sym[data-mode="protected"] .mg-protected { display: inline; }
 .sym[data-mode="unknown"] .mg-unknown { display: inline; }
+.sym[data-mode]:not([data-look="none"]) .mg-shade { display: inline; }
 .sym[data-mode="manual_off"] { --hd-mode: var(--hd-mode-manual_off); }
 .sym[data-mode="manual_on"] { --hd-mode: var(--hd-mode-manual_on); }
 .sym[data-mode="auto"] { --hd-mode: var(--hd-mode-auto); }

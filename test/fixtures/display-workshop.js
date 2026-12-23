@@ -45,6 +45,7 @@
       { id: "sz_cirk", type: "pump", x: 614, y: 518, mirror: true, entity: "switch.cirkulacios_szivattyu" },
       { id: "kev_muhely", type: "valve_3way_mix", x: 622, y: 252, rotation: 270, entity: "valve.muhely_kevero" },
       { id: "sz_muhely", type: "pump", x: 622, y: 192, rotation: 270, entity: "switch.muhely_szivattyu",
+        name: "Műhely szivattyú",
         manual: { entity: "input_boolean.muhely_kezi" }, tap_action: { action: "toggle", confirmation: true } },
       { id: "t_muhely", type: "temp_sensor", x: 638, y: 138, rotation: 90, entity: "sensor.muhely_eloremeno" },
       { id: "rad_muhely", type: "radiator", x: 714, y: 94 },
@@ -68,7 +69,7 @@
       { id: "e_muhely_cel", x: 708, y: 172, entity: "number.muhely_alapjel", prefix: "alapjel: ", precision: 0, size: 12 },
       { id: "e_terem", x: 936, y: 152, entity: "sensor.tanterem_eloremeno", precision: 1 },
       { id: "e_terem_cel", x: 936, y: 172, entity: "number.tanterem_alapjel", prefix: "alapjel: ", precision: 0, size: 12 },
-      { id: "e_mod", x: 1098, y: 236, entity: "sensor.vezerlo_uzemmod" },
+      { id: "e_mod", x: 1098, y: 236, entity: "select.vezerlo_uzemmod" },
       { id: "e_legfuto", x: 1090, y: 534, entity: "sensor.legfuto_befujt", precision: 1 }
     ],
     texts: [
@@ -111,7 +112,7 @@
     "number.muhely_alapjel": temp("46"),
     "sensor.tanterem_eloremeno": temp("26.5"),
     "number.tanterem_alapjel": temp("42"),
-    "sensor.vezerlo_uzemmod": st("Nappali"),
+    "select.vezerlo_uzemmod": st("Nappali", { friendly_name: "Üzemmód", options: ["Nappali", "Éjjel", "Ki"] }),
     "sensor.legfuto_befujt": temp("31.6")
   };
   fx.workshop = { config: config, states: states };

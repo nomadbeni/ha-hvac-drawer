@@ -2,6 +2,15 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
+## [Kiadatlan]
+
+### Javítva
+- **Kijelzőre küldés: régi integráció figyelmeztetése (#72):** `fmt < 3` (régebbi, `fmt 2`-es) integrációnál a küldési párbeszédablak mostantól megjeleníti a `w_old_integration` figyelmeztetést (`data-code="old_integration"`), a `tap_kind_left` mellett és önállóan (más figyelmeztetés nélkül) is, aszinkron `hvac_drawer/info` válasz után is frissítve.
+- **Kijelzőre küldés: érintéstípusok szűrése a korlát, az összegző és a diff előtt (#74):** a `displayCompile` a támogatott `tapKinds` lista szerint már a 40-es érintéskorlát (`tap_limit`), az összegző sor (`.send-sum`) és a változás-összefoglaló (`displayDiff`) előtt kiszűri a régebbi integráció által nem támogatott érintéstípusokat (`tap_kind_left`), így azok nem veszik el a helyet `toggle` érintések elől, és változatlan rajz újraküldésekor nem okoznak hamis `T +N` / elmozdult eltérést (`displayReadD` a `d` v2 / `fmt 3` 10 karakteres `V` rekordját is értelmezi).
+
+### Módosítva
+- **Kijelzőre küldés: böngészős tesztlefedettség bővítése (#73):** a `test/fixtures/display-workshop.js` mintarajz `name`-es megerősítéses `toggle` és `select` érintést is kapott, a `test/browser_test.py` `WS_MOCK` pedig késleltetett `hvac_drawer/info` módot az aszinkron figyelmeztetés-frissítés és a `fmt 2`-es `kind`/`name`/`select` szűrés regressziós teszteléséhez.
+
 ## [1.8.0] – 2026-12-22
 
 ### Javítva

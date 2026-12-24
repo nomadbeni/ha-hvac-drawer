@@ -9,6 +9,7 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ### Javítva
 - **Osztó-gyűjtő csatlakozási pontjai:** a szerkesztő és a kijelzőre küldés a beállított körszámtól függetlenül mindig a 8 körös csatlakozási pontokkal számolt; mostantól a rajzolt körökhöz illeszt.
+- **Osztó-gyűjtő, üres vagy hibás `params.circuits`:** az üresen hagyott vagy nem szám érték a leírásnak megfelelően 4 kört ad (eddig 2-t).
 - **Osztó-gyűjtő, körök sorszáma sötét témában:** sima és illusztrált stílusban a számok a téma szövegszínét kapják, így sötét háttéren is olvashatók. Illusztrált stílusban a szám a csonk mellé került.
 
 ### Módosítva

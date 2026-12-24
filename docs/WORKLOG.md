@@ -1437,3 +1437,10 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 
 **Következő lépés:** a tulajdonos döntése szerint az M-1 javítható a beolvasztás előtt vagy külön, illetve a PR beolvasztható. Nem pusholtam és nem olvasztottam be.
 
+
+## 2026-12-24 – Claude Opus 5.6 (Anthropic) – manifold-circuits – Ellenőrzési megjegyzések javítása (PR #78)
+**Állapot:** kész, a tulajdonos jóváhagyására vár (jelentés: `docs/reviews/kiadatlan-2026-12-24-pr78.md`, elfogadva megjegyzésekkel).
+
+- **M-1:** `manifoldCircuits` a `toNumber` segédfüggvényt használja; üres, logikai vagy más nem szám érték 4 kört ad. Egységteszttel lefedve.
+- **M-2:** nem változott; a három `def.ports` csak a `tap` pontot keresi, az osztót nem érinti. **M-3:** a ROADMAP sora a jelentésre hivatkozik.
+- Eredmény: 236 egységteszt, 1157 böngészős ellenőrzés, `check.py` zöld.

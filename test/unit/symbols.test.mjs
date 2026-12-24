@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const src = ["src/symbols/index.js", "src/symbols/kit.js", "src/symbols/heating.js", "src/symbols/library.js", "src/symbols/library3.js", "src/symbols/library4.js", "src/symbols/modern.js", "src/symbols/illustrated.js"]
+const src = ["src/util.js", "src/symbols/index.js", "src/symbols/kit.js", "src/symbols/heating.js", "src/symbols/library.js", "src/symbols/library3.js", "src/symbols/library4.js", "src/symbols/modern.js", "src/symbols/illustrated.js"]
   .map((f) => fs.readFileSync(path.join(root, f), "utf8"))
   .join("\n");
 const ctx = vm.createContext({});
@@ -121,6 +121,9 @@ test("manifold clamps circuits and exposes ports", () => {
   assert.equal(count(d.draw({ circuits: 99 })), 8);
   assert.equal(count(d.draw({ circuits: "x" })), 4);
   assert.equal(count(d.draw()), 4);
+  // Not a number (e.g. an empty key in YAML): the default, not the minimum.
+  for (const v of [null, "", "   ", true, false, [], {}, NaN]) assert.equal(count(d.draw({ circuits: v })), 4, JSON.stringify(v));
+  assert.equal(count(d.draw({ circuits: "6" })), 6);
   assert.equal(d.portsFor({ circuits: 6 }).length, 2 + 12);
   assert.equal(d.portsFor({ circuits: 0 }).length, 2 + 4);
   assert.equal(d.ports.length, 2 + 16);

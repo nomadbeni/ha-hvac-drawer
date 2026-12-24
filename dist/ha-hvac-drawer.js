@@ -3151,8 +3151,8 @@ function symbolPorts(type, params) {
 const MANIFOLD_CIRCUITS = Object.freeze({ min: 2, max: 8, def: 4 });
 
 function manifoldCircuits(params) {
-  const n = Math.round(Number(params && params.circuits));
-  return Number.isFinite(n) ? Math.max(MANIFOLD_CIRCUITS.min, Math.min(MANIFOLD_CIRCUITS.max, n)) : MANIFOLD_CIRCUITS.def;
+  const n = toNumber(params && params.circuits);
+  return n === null ? MANIFOLD_CIRCUITS.def : clamp(Math.round(n), MANIFOLD_CIRCUITS.min, MANIFOLD_CIRCUITS.max);
 }
 
 // Returns static SVG markup for a symbol type in the requested style, falling

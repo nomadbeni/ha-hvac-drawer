@@ -328,7 +328,7 @@ function tesseraSymbolBox(s, customDefs) {
   let def = null;
   if (customDefs && typeof type === "string" && Object.prototype.hasOwnProperty.call(customDefs, type)) def = customDefs[type];
   else def = symbolDef(type);
-  const size = def && Array.isArray(def.size) ? def.size : [40, 40];
+  const size = def && typeof def.sizeFor === "function" ? def.sizeFor(s.params) : def && Array.isArray(def.size) ? def.size : [40, 40];
   const sc = edSymScale(s);
   let w = (toNumber(size[0]) || 40) * sc;
   let h = (toNumber(size[1]) || 40) * sc;

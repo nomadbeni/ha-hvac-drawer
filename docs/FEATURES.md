@@ -152,7 +152,8 @@ symbols:
 | `alarm` | entitás / objektum | nincs | Saját riasztás (piros `fault` + villogó `!` jelvény, **minden mást felülír**). Rövid alak: `alarm: binary_sensor.hiba`. Hosszú: `{ entity, alarm_when, alarm_unavailable }`. |
 | `manual` | `{ entity }` | nincs | Kézi üzem jelvény: ha a megadott entitás `on`, kék **kéz ikon** jelenik meg a szimbólumon (nem színezi át a testet). A szerkesztőben csak vezérelhető berendezésnél látszik a mezője. |
 | `position` | objektum | nincs *(kivéve 7 típus)* | Folyamatos állás sáv + % kijelzése: `{ attribute, min: 0, max: 100 }`. Ha `attribute` üres, `valve`/`cover` entitásnál `current_position`, másnál a számszerű állapot. |
-| `params.circuits` | egész | `4` | Csak `manifold` (osztó-gyűjtő) típusnál használatos: körök (leágazások) száma (`2 … 8`). A szerkesztőben a *Leágazások (körök) száma* mező. |
+| `params.circuits` | egész | `4` | Csak `manifold` (osztó-gyűjtő) típusnál: körök (leágazások) száma, `2 … 16` (régi elrendezésben `2 … 8`). |
+| `params.layout`, `params.side` | szöveg | nincs, `left` | Csak `manifold`: `same_side` = minden ág egy irányba; a fő ág oldala (`left`, `right`). |
 | `probe` | `[x, y]` | nincs | Mérési pont koordinátája rajzlapon: szaggatott mérővezetéket és pontot húz a szenzor aljától (`tap` port) a csőig vagy gépig. A szerkesztőben narancs fogantyúval húzható (dupla kattintással törölhető). |
 | `state_rules` | lista | `[]` | Állapotszabályok (max. 50 db, lásd 5. pont). |
 | `tap_action` | művelet | `more-info` (entitással) / `none` | Kattintás / koppintás művelet. |
@@ -227,17 +228,24 @@ A szerkesztő bal oldali palettáján **7 kategóriában** találhatók (ékezet
 | **Hőtermelők** (`heat_source`) | 9 | `boiler_gas`, `boiler_solid`, `fireplace_water`, `heat_pump_monoblock`, `heat_pump_indoor`, `electric_heater`, `solar_collector`, `pv_panel`, `district_heating_station` |
 | **Tárolók és hőcserélők** (`storage`) | 8 | `buffer_tank`, `dhw_tank`, `chilled_water_tank`, `expansion_vessel`, `hydraulic_separator`, `plate_heat_exchanger`, `shell_tube_hx`, `water_softener` |
 | **Szivattyúk és szelepek** (`pump_valve`) | 21 | `pump`, `pump_double`, `valve_2way`, `valve_2way_motor` *(pozíció)*, `valve_3way_mix` *(pozíció)*, `valve_3way`, `valve_4way` *(pozíció)*, `valve_ball`, `valve_butterfly` *(pozíció)*, `valve_solenoid`, `valve_pressure_reducing`, `valve_check`, `valve_bypass`, `valve_balancing`, `valve_thermostatic`, `valve_safety`, `strainer`, `dirt_separator`, `air_separator`, `air_vent`, `water_tap` |
-| **Hőleadók** (`emitter`) | 4 | `radiator`, `floor_heating`, `manifold` *(`params.circuits`: 2–8)*, `fan_coil` |
+| **Hőleadók** (`emitter`) | 4 | `radiator`, `floor_heating`, `manifold` *(`params.circuits`: 2–16)*, `fan_coil` |
 | **Légtechnika** (`air`) | 24 | `fan`, `fan_axial`, `damper` *(pozíció)*, `damper_motor` *(pozíció)*, `fire_damper` *(pozíció)*, `filter`, `heating_coil`, `cooling_coil`, `electric_duct_heater`, `heat_recovery_plate`, `heat_recovery_wheel`, `runaround_coil`, `runaround_system`, `humidifier`, `dehumidifier`, `droplet_eliminator`, `mixing_box`, `silencer`, `vav_box` *(pozíció)*, `air_diffuser`, `ahu_frame` *(előbb vedd fel, mint a benne lévő elemeket)*, `duct_temp_sensor` *(probe)*, `duct_humidity_sensor` *(probe)*, `duct_pressure_sensor` *(probe)* |
 | **Hűtés** (`cooling`) | 7 | `chiller`, `ac_outdoor`, `ac_indoor`, `cooling_tower`, `dry_cooler`, `compressor`, `vrf_indoor` |
 | **Mérés és vezérlés** (`measure`) | 19 | `thermostat` *(probe)*, `frost_thermostat` *(probe)*, `temp_sensor` *(probe)*, `thermometer` *(probe)*, `pressure_sensor` *(probe)*, `dp_sensor` *(probe)*, `flow_switch` *(probe)*, `flow_meter`, `co2_sensor` *(probe)*, `humidity_sensor` *(probe)*, `level_sensor` *(probe)*, `heat_meter`, `water_meter`, `gas_meter`, `electricity_meter`, `controller`, `motor`, `service_switch`, `mode_tile` *(`modes`)* |
 
-### Osztó-gyűjtő (`manifold`): leágazások száma
+### Osztó-gyűjtő (`manifold`)
 
-A szerkesztőben a kijelölt osztó-gyűjtő *Leágazások (körök) száma* mezőjével 2 és 8 között állítható (YAML: `params.circuits`, alapérték 4). A rajz és a csatlakozási pontok együtt változnak; a körökre kötött csövek vége követi a leágazást, a megszűnő körre kötött cső a helyén marad.
+Minden ág egy irányba néz: előremenő, egy fan-coilnyi (vagy radiátornyi) hely, visszatérő. A szerkesztőben állítható:
 
-![Osztó-gyűjtő 2, 4, 6 és 8 körrel, világos téma](img/manifold-circuits-light.png)
-![Osztó-gyűjtő 2, 4, 6 és 8 körrel, sötét téma](img/manifold-circuits-dark.png)
+- *Leágazások (körök) száma*: 2 … 16 (`params.circuits`). Az új kör a sor végére kerül, a meglévő ágak a helyükön maradnak.
+- *Fő ág csatlakozása*: bal vagy jobb oldal (`params.side`).
+- *Elrendezés*: egy irányba (`params.layout: same_side`), vagy a régi, két irányba néző rajz legfeljebb 8 körrel. A korábban készült rajzok a régit tartják meg, amíg át nem állítod.
+
+A rákötött csövek vége követi a csatlakozást; a megszűnő körre kötött cső a helyén marad.
+
+![Osztó-gyűjtő öt radiátorral, sima stílus, sötét téma](img/manifold-flat-dark.png)
+![Osztó-gyűjtő öt radiátorral, modern stílus, sötét téma](img/manifold-modern-dark.png)
+![Osztó-gyűjtő öt radiátorral, illusztrált stílus, világos téma](img/manifold-illustrated-light.png)
 
 ### Üzemmód-jelkocka (`mode_tile`)
 

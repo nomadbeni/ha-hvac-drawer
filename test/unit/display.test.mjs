@@ -43,6 +43,17 @@ test("manifold pipe ends use the ports of the set circuit count", () => {
   assert.equal(end(4, 200).n, null, "no branch in the middle of 4");
 });
 
+test("same-side manifold: branch ends are ports, the box follows the size", () => {
+  const p = compile(drawing({
+    canvas: { width: 800, height: 300 },
+    symbols: [{ id: "m", type: "manifold", x: 400, y: 200, params: { layout: "same_side", circuits: 5, side: "right" } }],
+    pipes: [[120, 160, 120, 60], [680, 160, 680, 60], [700, 190, 760, 190]].map((q, i) => ({ id: "p" + i, points: [[q[0], q[1]], [q[2], q[3]]] }))
+  }));
+  for (const q of p.art.pipes) assert.ok(q.ends[0] && q.ends[0].sym === "m" && q.ends[0].n, q.id);
+  const m = p.art.symbols[0];
+  assert.ok(Math.abs(m.box.x1 - m.box.x0 - 600 * p.scale) < 0.01);
+});
+
 test("slug", () => {
   assert.equal(U.displaySlug("Tanműhely fűtés"), "tanmuhely_futes");
   assert.equal(U.displaySlug("  --  "), "hvac");

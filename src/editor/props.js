@@ -321,24 +321,41 @@ function edModesBox(S, ref, el) {
   return box;
 }
 
+// ---- manifold ----
+
+function edManifoldFields(S, ref, el, out) {
+  const L = S.lang;
+  const same = manifoldSameSide(el.params);
+  const set = (patch, rebuild) => S.apply(() => edSetManifold(S.doc, ref, patch), rebuild);
+  out.appendChild(edSelectField(t(L, "ed.f.mf_layout"), same ? "same_side" : "", [["same_side", t(L, "ed.mf.same_side")], ["", t(L, "ed.mf.both_sides")]],
+    (v) => set({ layout: v || null }, true), "params.layout", t(L, "ed.fhelp.mf_layout")));
+  const counts = [];
+  for (let n = MANIFOLD_CIRCUITS.min; n <= manifoldMaxCircuits(el.params); n++) counts.push([String(n), String(n)]);
+  // Rebuilt: a same-side manifold is re-centred, the x / y fields change.
+  out.appendChild(edSelectField(t(L, "ed.f.circuits"), String(manifoldCircuits(el.params)), counts,
+    (v) => set({ circuits: Number(v) }, true), "params.circuits", t(L, "ed.fhelp.circuits")));
+  if (!same) return;
+  out.appendChild(edSelectField(t(L, "ed.f.mf_side"), el.params.side === "right" ? "right" : "left", [["left", t(L, "ed.mf.left")], ["right", t(L, "ed.mf.right")]],
+    (v) => set({ side: v === "right" ? "right" : null }, false), "params.side", t(L, "ed.fhelp.mf_side")));
+}
+
 // ---- per kind ----
 
 function edSymbolProps(S, ref, el, out) {
   const L = S.lang;
   const types = SYMBOL_TYPES().concat(CUSTOM_TYPES()).map((ty) => [ty, edSymbolLabel(L, ty)]).sort((a, b) => a[1].localeCompare(b[1]));
   if (types.every((o) => o[0] !== el.type)) types.unshift([String(el.type), String(el.type)]);
-  out.appendChild(edSelectField(t(L, "ed.f.type"), String(el.type), types, (v) => S.setField(ref, "type", v, true), "type"));
+  out.appendChild(edSelectField(t(L, "ed.f.type"), String(el.type), types, (v) => S.apply(() => {
+    edSetField(S.doc, ref, "type", v);
+    const e = edFind(S.doc, ref);
+    const init = (symbolDef(v) || {}).initParams;
+    if (init && !e.params) e.params = safeClone(init);
+  }, true), "type"));
   out.appendChild(edStrField(S, ref, "name", t(L, "ed.f.name"), el));
   out.appendChild(edEntityField(S, t(L, "ed.f.entity"), el.entity, (v) => S.setField(ref, "entity", v, false), "entity", t(L, "ed.fhelp.sym_entity")));
   out.appendChild(edStrField(S, ref, "attribute", t(L, "ed.f.attribute"), el, false, t(L, "ed.fhelp.attribute")));
   if (el.type === "mode_tile") out.appendChild(edModesBox(S, ref, el));
-  if (el.type === "manifold") {
-    const counts = [];
-    for (let n = MANIFOLD_CIRCUITS.min; n <= MANIFOLD_CIRCUITS.max; n++) counts.push([String(n), String(n)]);
-    out.appendChild(edSelectField(t(L, "ed.f.circuits"), String(manifoldCircuits(el.params)), counts, (v) => {
-      S.apply(() => edSetCircuits(S.doc, ref, Number(v)), false);
-    }, "params.circuits", t(L, "ed.fhelp.circuits")));
-  }
+  if (el.type === "manifold") edManifoldFields(S, ref, el, out);
   out.appendChild(edXY(S, ref, el));
   const pair = edNode("div", "pair");
   const upright = el.type === "mode_tile"; // never turned, see cfgSymbol

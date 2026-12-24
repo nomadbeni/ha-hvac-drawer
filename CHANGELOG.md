@@ -2,6 +2,14 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
+## [Kiadatlan]
+
+### Új
+- **Osztó-gyűjtő, új elrendezés (tulajdonosi kérés):** minden ág egy irányba néz, sorrendben előremenő, egy fan-coilnyi hely, visszatérő; a két vízszintes cső távolabb van egymástól. Legfeljebb 16 kör, a fő ág bal vagy jobb oldalon csatlakozhat (`params.layout: same_side`, `params.side`). Új osztó ezzel jön létre; a meglévő rajzok a régi elrendezést tartják meg, a szerkesztő *Elrendezés* mezőjével válthatók át.
+
+### Módosítva
+- **Osztó-gyűjtő, körszám állítása:** az új elrendezésben az új kör a sor végére kerül, a meglévő ágak nem mozdulnak el.
+
 ## [1.10.0] – 2026-12-24
 
 ### Új

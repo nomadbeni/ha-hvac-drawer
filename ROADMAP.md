@@ -132,6 +132,7 @@ Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont, formátum: `docs/TES
 - [x] Kiadás v1.9.0 (tulajdonosi jóváhagyással, GitHub Release `v1.9.0`, 2026-12-23)
 - [x] Osztó-gyűjtő leágazásszáma a szerkesztőben, a csatlakozási pontok javításával (tulajdonosi kérés, 2026-12-24; PR #78, független ellenőrzés: `docs/reviews/kiadatlan-2026-12-24-pr78.md`, elfogadva megjegyzésekkel, M-1 javítva)
 - [x] Kiadás v1.10.0 (tulajdonosi jóváhagyással, GitHub Release `v1.10.0`, 2026-12-24)
+- [x] Osztó-gyűjtő új elrendezése: ágak egy irányba, 16 kör, választható főág-oldal (tulajdonosi kérés, 2026-12-24; ág: `manifold-same-side`, független ellenőrzésre vár)
 - [ ] Küldés a kijelzőre: kész háttérkép (sötét és világos) + élő elemek a HVAC Drawer integráción át (`docs/DISPLAY.md`)
   - [x] Kártyaoldal megírva: közös tesztvektorok, elrendezés, képkészítés, szerkesztőpanel, HU/EN szövegek, tesztek
   - [x] Első független ellenőrzés: visszaküldve (`docs/reviews/kiadatlan-2026-12-20-kijelzo-kuldes.md`); a P2-1..P2-4 és a P3-1..P3-5 hiba javítva, tesztekkel

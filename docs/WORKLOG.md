@@ -1453,3 +1453,17 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - Verzió 1.9.0 → 1.10.0: `src/version.js`, újraépített `dist/`, `CHANGELOG.md`, `README.md`, `ROADMAP.md`, egy commitban.
 
 **Nyitva maradt:** valódi Home Assistant és kijelzős próba.
+
+## 2026-12-24 – Claude Opus 5.6 (Anthropic) – manifold-same-side – Osztó-gyűjtő új elrendezése
+**Állapot:** kész, független ellenőrzésre vár.
+
+- Tulajdonosi kérés mintakép alapján: 16 kör, minden ág egy irányba (előremenő, fan-coilnyi hely, visszatérő), nagyobb távolság a két vízszintes cső között, állítható főág-oldal.
+- Új, nem kötelező kulcsok: `params.layout: same_side`, `params.side`. `layout` nélkül a régi rajz marad, így a meglévő konfigurációk nem változnak; a `schema` maradt 1.
+- A szimbólum mérete most függhet a paraméterektől: `symbolSize(type, params)` használandó a `def.size` helyett (`src/symbols/index.js`). A közös geometria a `manifoldRow`, ezt rajzolja mindhárom stílus.
+- `edSetManifold` (`src/editor/model.js`, korábban `edSetCircuits`): az első ágat rögzíti, a csövek név szerint követik a csatlakozásokat.
+- Eredmény: 240 egységteszt, 1179 böngészős ellenőrzés, `check.py` zöld.
+
+**Tudnivaló:**
+- A 16 körös osztó 1920 egység széles (méretarány 1); kisebb rajzlapon a `scale` csökkenthető, ekkor a köztes hely is arányosan kisebb.
+- A Tessera kompakt export az osztó méretét átviszi, az új elrendezést és a körszámot nem (a plugin saját rajzát mutatja). A kijelzőre küldött kép az új rajzot tartalmazza.
+- Valódi Home Assistantban nem volt kipróbálva.

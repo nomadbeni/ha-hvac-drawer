@@ -585,7 +585,8 @@ class EdStudio {
     const g = this._grid();
     let ref;
     this._apply(() => {
-      ref = edAdd(this.doc, "symbol", { type, x: edSnap(x, g), y: edSnap(y, g) });
+      const init = (symbolDef(type) || {}).initParams;
+      ref = edAdd(this.doc, "symbol", Object.assign({ type, x: edSnap(x, g), y: edSnap(y, g) }, init ? { params: init } : {}));
     });
     this.select([ref], false);
     if (this._narrow() && this.pal.getAttribute("data-open") === "1") {

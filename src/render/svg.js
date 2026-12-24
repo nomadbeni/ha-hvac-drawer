@@ -33,7 +33,7 @@ function svgIsInteractive(cfg) {
 
 // Half extents of a symbol frame after rotation and scale.
 function svgExtents(def, cfg) {
-  const size = def && Array.isArray(def.size) ? def.size : [40, 40];
+  const size = symbolSize(cfg.type, cfg.params);
   const rad = ((Number(cfg.rotation) || 0) * Math.PI) / 180;
   const c = Math.abs(Math.cos(rad));
   const s = Math.abs(Math.sin(rad));
@@ -53,7 +53,7 @@ function svgBadge(cls, label) {
 function svgProbeOrigin(def, cfg) {
   const ports = def && Array.isArray(def.ports) ? def.ports : [];
   const tap = ports.find((p) => p && p.name === "tap");
-  const size = def && Array.isArray(def.size) ? def.size : [40, 40];
+  const size = symbolSize(cfg.type, cfg.params);
   const lx = (tap ? tap.x : 0) * (cfg.mirror ? -cfg.scale : cfg.scale);
   const ly = (tap ? tap.y : size[1] / 2) * cfg.scale;
   const rad = ((Number(cfg.rotation) || 0) * Math.PI) / 180;
@@ -459,8 +459,8 @@ function svgApplyRoles(item, lang) {
 function svgSymbolPreview(type, symbolStyle) {
   const def = symbolDef(type);
   if (!def) return null;
-  const w = def.size[0];
-  const h = def.size[1];
+  const params = def.previewParams || {};
+  const [w, h] = symbolSize(type, params);
   const m = 3;
   const svg = svgEl("svg", "", {
     viewBox: svgNum(-w / 2 - m) + " " + svgNum(-h / 2 - m) + " " + svgNum(w + 2 * m) + " " + svgNum(h + 2 * m),
@@ -468,7 +468,7 @@ function svgSymbolPreview(type, symbolStyle) {
     focusable: "false",
   });
   const g = svgEl("g");
-  g.innerHTML = symbolDraw(type, {}, symbolStyle); // static-markup: built-in symbol drawing, no user text
+  g.innerHTML = symbolDraw(type, params, symbolStyle); // static-markup: built-in symbol drawing, no user text
   svg.appendChild(g);
   return svg;
 }

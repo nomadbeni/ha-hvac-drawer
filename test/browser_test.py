@@ -1814,25 +1814,52 @@ MANIFOLD_CONTRAST = """() => {
 }"""
 
 
+# Five radiators over a same-side manifold, main connection on the right.
+MANIFOLD_ROW_SETUP = """(style) => {
+  const E = 'input_select.szelep_uzemmod_';
+  const card = window.harness.card;
+  const names = ['Hálószoba', 'Fürdőszoba', 'Közlekedő', 'Nappali', 'Lépcsőház'];
+  const mid = names.map((n, i) => 70 + i * 120);
+  const states = Object.assign({}, window.harness.hass.states);
+  mid.forEach((x, i) => { states[E + i] = { entity_id: E + i, state: 'auto', attributes: {}, last_changed: '2026-01-01T00:00:00Z' }; });
+  card.setConfig({ type: 'custom:hvac-drawer-card', schema: 1, options: { animations: false, symbol_style: style },
+    canvas: { width: 680, height: 290 },
+    pipes: mid.flatMap((x, i) => [{ id: 'f' + i, medium: 'supply', points: [[x - 40, 190], [x - 40, 55]] }, { id: 'r' + i, medium: 'return', points: [[x + 40, 190], [x + 40, 55]] }])
+      .concat([{ id: 'ms', medium: 'supply', points: [[610, 220], [660, 220], [660, 290]] }, { id: 'mr', medium: 'return', points: [[610, 260], [630, 260], [630, 290]] }]),
+    symbols: mid.flatMap((x, i) => [{ id: 'rad' + i, type: 'radiator', x, y: 55 }, { id: 'v' + i, type: 'valve_2way_motor', x: x - 40, y: 130, rotation: 270 },
+      { id: 'a' + i, type: 'mode_tile', x: x + 8, y: 130, scale: 0.6, entity: E + i }])
+      .concat([{ id: 'mf', type: 'manifold', x: 310, y: 230, params: { layout: 'same_side', circuits: 5, side: 'right' } }]),
+    texts: names.map((n, i) => ({ id: 't' + i, x: mid[i], y: 20, size: 13, anchor: 'middle', text: n })) });
+  card.hass = Object.assign({}, window.harness.hass, { states });
+}"""
+
+
 def test_manifold_circuits(browser, base):
     for theme in THEMES:
-        for style in ("flat", "illustrated"):  # modern: numbers on a dark disc of their own
+        for style in ("flat", "modern", "illustrated"):
+            name = "manifold numbers %s %s" % (theme, style)
             p = Page(browser, base, (1366, 900))
             p.open("harness.html", fixture="hybrid", theme=theme, lang="hu")
-            p.js(MANIFOLD_SETUP, style)
-            got = p.js(MANIFOLD_CONTRAST)
-            check(len(got) == 20 and min(got) >= 4.5, "manifold numbers %s %s: contrast %s" % (theme, style, min(got or [0])))
+            if style != "modern":  # modern: numbers on a dark disc of their own
+                p.js(MANIFOLD_SETUP, style)
+                got = p.js(MANIFOLD_CONTRAST)
+                check(len(got) == 20 and min(got) >= 4.5, name + ": contrast %s" % min(got or [0]))
+            p.js(MANIFOLD_ROW_SETUP, style)
+            if style != "modern":
+                got = p.js(MANIFOLD_CONTRAST)
+                check(len(got) >= 5 and min(got[-5:]) >= 4.5, name + ": same-side contrast %s" % got[-5:])
+            box = p.js("""() => { const s = window.harness.card.shadowRoot.querySelector('.sym[data-id="mf"]');
+              const a = s.querySelector('.art').getBBox(), h = s.querySelector('.hit').getBBox();
+              return [a.x - h.x, a.y - h.y, h.x + h.width - a.x - a.width, h.y + h.height - a.y - a.height, h.width]; }""")
+            check(min(box) >= -0.01 and box[4] == 600, name + ": the drawing fills its own frame %s" % box)
+            check(not p.errors, name + ": errors %s" % p.errors)
+            if UPDATE:
+                out = os.path.join(ROOT, "docs", "img", "manifold-%s-%s.png" % (style, theme))
+                p.page.locator("#host").screenshot(path=out)
+                _opt_png(out)
             p.close()
-    for theme in THEMES if UPDATE else ():
-        p = Page(browser, base, (1366, 900))
-        p.open("harness.html", fixture="hybrid", theme=theme, lang="hu")
-        p.js(MANIFOLD_SETUP, "flat")
-        out = os.path.join(ROOT, "docs", "img", "manifold-circuits-%s.png" % theme)
-        p.page.locator("#host").screenshot(path=out)
-        _opt_png(out)
-        p.close()
     for lang, vp in (("hu", (1366, 900)), ("en", (390, 800))):
-        name = "manifold circuits %s %d" % (lang, vp[0])
+        name = "manifold editor %s %d" % (lang, vp[0])
         print(name)
         p = Page(browser, base, (1366, 900))
         p.open("harness.html", fixture="hybrid", editor="1", lang=lang)
@@ -1842,14 +1869,20 @@ def test_manifold_circuits(browser, base):
         p.page.set_viewport_size({"width": vp[0], "height": vp[1]})
         if vp[0] <= 900:
             p.page.locator("hvac-drawer-card-editor .st-toggle").last.click()  # the panel is folded on narrow screens
-        fld = p.page.locator('hvac-drawer-card-editor [data-f="params.circuits"]')
-        sid = ed_doc(p)["symbols"][-1]["id"]
-        art = p.page.locator('hvac-drawer-card-editor .sym[data-id="%s"] .art text' % sid)
-        check(fld.input_value() == "4" and art.count() == 4, name + ": default is 4 (%s, %d)" % (fld.input_value(), art.count()))
-        for n in (2, 7, 8):
-            fld.select_option(str(n))
-            check(ed_doc(p)["symbols"][-1].get("params") == {"circuits": n}, name + ": params after %d" % n)
-            check(art.count() == n, name + ": %d branches drawn, got %d" % (n, art.count()))
+        fld = lambda k: p.page.locator('hvac-drawer-card-editor [data-f="params.%s"]' % k)
+        sym = lambda: ed_doc(p)["symbols"][-1]
+        art = p.page.locator('hvac-drawer-card-editor .sym[data-id="%s"] .art text' % sym()["id"])
+        check(sym()["params"] == {"layout": "same_side"} and fld("circuits").input_value() == "4" and art.count() == 4, name + ": new manifold %s" % sym())
+        x0 = sym()["x"]
+        for n in (2, 11, 16):
+            fld("circuits").select_option(str(n))
+            check(sym()["params"] == {"layout": "same_side", "circuits": n} and art.count() == n, name + ": %d branches, got %d" % (n, art.count()))
+            check(sym()["x"] == x0 + (n - 4) * 60, name + ": the first branch stays in place")
+        fld("side").select_option("right")
+        check(sym()["params"].get("side") == "right", name + ": main side")
+        fld("layout").select_option("")
+        check("layout" not in sym()["params"] and art.count() == 8 and fld("side").count() == 0, name + ": old layout, at most 8 circuits")
+        check(fld("circuits").locator("option").count() == 7, name + ": choices of the old layout")
         check(not p.errors, name + ": errors %s" % p.errors)
         p.close()
 

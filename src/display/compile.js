@@ -129,7 +129,7 @@ function dspFromSymbol(s, q) {
   const rad = (-s.rotation * Math.PI) / 180;
   const dx = q[0] - s.x;
   const dy = q[1] - s.y;
-  const size = symbolDef(s.type).size;
+  const size = symbolSize(s.type, s.params);
   const x = Math.abs(dx * Math.cos(rad) - dy * Math.sin(rad)) - (size[0] * s.scale) / 2;
   const y = Math.abs(dx * Math.sin(rad) + dy * Math.cos(rad)) - (size[1] * s.scale) / 2;
   return Math.hypot(Math.max(0, x), Math.max(0, y));

@@ -190,7 +190,7 @@ function edSymbolProbeOrigin(el) {
   const def = symbolDef(el && el.type);
   if (!def) return [edRound(toNumber(el && el.x) || 0), edRound(toNumber(el && el.y) || 0)];
   const tap = Array.isArray(def.ports) ? def.ports.find((p) => p && p.name === "tap") : null;
-  return tap ? edLocalToWorld(el, tap.x, tap.y) : edLocalToWorld(el, 0, def.size[1] / 2);
+  return tap ? edLocalToWorld(el, tap.x, tap.y) : edLocalToWorld(el, 0, symbolSize(el.type, el.params)[1] / 2);
 }
 
 // Axis-aligned bounds { x1, y1, x2, y2 } of an element (labels and texts:
@@ -199,8 +199,7 @@ function edBounds(kind, el) {
   const x = toNumber(el.x) || 0;
   const y = toNumber(el.y) || 0;
   if (kind === "symbol") {
-    const def = symbolDef(el.type);
-    const size = def ? def.size : [40, 40];
+    const size = symbolSize(el.type, el.params);
     const r = edSymRotation(el);
     const s = edSymScale(el);
     const rad = (r * Math.PI) / 180;
@@ -300,8 +299,7 @@ function edSnapProbe(doc, x, y, grid, radius, excludeKeys) {
     // 3. Other symbols' oriented bounding box (OBB) perimeter / centre.
     for (const sym of Array.isArray(doc.symbols) ? doc.symbols : []) {
       if (!isPlainObject(sym) || (excludeKeys && excludeKeys.has("symbol:" + sym.id))) continue;
-      const def = symbolDef(sym.type);
-      const size = def ? def.size : [40, 40];
+      const size = symbolSize(sym.type, sym.params);
       const cx = toNumber(sym.x) || 0;
       const cy = toNumber(sym.y) || 0;
       const s = edSymScale(sym);
@@ -437,13 +435,24 @@ function edMove(doc, refs, dx, dy, follow) {
   }
 }
 
-// Sets the circuit count of a manifold. The branches move with the count, so
-// pipe ends on a port that still exists follow it; an end on a removed branch stays.
-function edSetCircuits(doc, ref, n) {
+// Changes manifold parameters (circuits, layout, side; null removes one). Ports move, so
+// pipe ends on a port that still exists follow it; an end on a removed branch stays. A
+// same-side manifold grows and shrinks at its last circuit: the other branches stay put.
+function edSetManifold(doc, ref, patch) {
   const el = edFind(doc, ref);
   if (!el) return;
   const before = edPortsWorld(el);
-  el.params = Object.assign({}, isPlainObject(el.params) ? el.params : {}, { circuits: n });
+  const wasRow = manifoldSameSide(el.params);
+  const params = Object.assign({}, isPlainObject(el.params) ? el.params : {}, patch);
+  for (const key of Object.keys(patch)) if (params[key] === null) delete params[key];
+  el.params = params;
+  if (wasRow && manifoldSameSide(params)) {
+    const first = (list) => list.find((p) => p.name === "flow1");
+    const a = first(before);
+    const b = first(edPortsWorld(el));
+    el.x = edRound((toNumber(el.x) || 0) + a.x - b.x);
+    el.y = edRound((toNumber(el.y) || 0) + a.y - b.y);
+  }
   const after = new Map(edPortsWorld(el).map((p) => [p.name, p]));
   const follow = (pts) => {
     const from = before.find((q) => Math.abs(q.x - pts[0][0]) <= ED_PORT_EPS && Math.abs(q.y - pts[0][1]) <= ED_PORT_EPS);

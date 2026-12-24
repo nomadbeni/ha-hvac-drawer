@@ -1467,3 +1467,12 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - A 16 körös osztó 1920 egység széles (méretarány 1); kisebb rajzlapon a `scale` csökkenthető, ekkor a köztes hely is arányosan kisebb.
 - A Tessera kompakt export az osztó méretét átviszi, az új elrendezést és a körszámot nem (a plugin saját rajzát mutatja). A kijelzőre küldött kép az új rajzot tartalmazza.
 - Valódi Home Assistantban nem volt kipróbálva.
+
+## 2026-12-24 – Gemini (Google) – manifold-same-side – Független ellenőrzés (PR #79)
+**Állapot:** ellenőrzés lezárva; eredmény: **elfogadva** (`docs/reviews/kiadatlan-2026-12-24-pr79.md`).
+
+- Lefuttatva: `python3 tools/build.py --check`, `python3 tools/check.py`, `python3 tools/test.py` (240/240 egységteszt, 1179/1179 böngészős ellenőrzés, 0 hiba) és a commit-tisztasági parancs — mind zöld.
+- Saját próbák (`node` és Playwright, 228/228 ellenőrzés): régi rajzok bitről bitre egyezése az `origin/main`-nel 21 paraméter-esetre és 3 stílusban; `same_side` 2–16 kör, bal/jobb főág és hibás `layout`/`side`/`circuits` bemenetek; `def.size`/`def.ports` átvizsgálása a teljes `src/` alatt; `edSetManifold` 10 transzformáción, kétvégű csöveken, csőkövetéssel és 3 lépéses Visszavonás/Újra próbával; palettáról kattintás, húzás és típusváltás; olvashatóság és keret 3 stílusban, világos/sötét témában, 390/1366 px-en; mind a 6 új kép, a HU/EN szövegek, a dokumentáció, a kijelzőre küldés és a Tessera v3 méretátvitel ellenőrzése.
+- Blokkoló vagy kisebb hiba nem került elő (4 tájékoztató megjegyzés a jelentésben).
+
+**Következő lépés:** a tulajdonos jóváhagyásával beolvasztható. Nem pusholtam és nem olvasztottam be.

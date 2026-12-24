@@ -159,23 +159,49 @@
       at(-26, -56, k.tank(52, 112, act(K.tank))),
   });
 
-  // Manifold: circuit count is a parameter (2..8); ports follow it.
+  // Manifold: layout, main side and circuit count are parameters; ports and size follow.
   const xsOf = (n) => {
     const xs = [];
     for (let i = 0; i < n; i++) xs.push((i - (n - 1) / 2) * 12);
     return xs;
   };
   const manifoldPorts = (params) => {
+    if (manifoldSameSide(params)) {
+      const m = manifoldRow(params);
+      const x = m.right ? m.half : -m.half;
+      const dir = m.right ? "e" : "w";
+      const row = [port("supply", x, m.ySupply, dir), port("return", x, m.yReturn, dir)];
+      for (let i = 0; i < m.n; i++) row.push(port("flow" + (i + 1), m.flow[i], m.top, "n"), port("ret" + (i + 1), m.back[i], m.top, "n"));
+      return row;
+    }
     const ports = [port("supply", -60, -10, "w"), port("return", -60, 10, "w")];
     xsOf(manifoldCircuits(params)).forEach((x, i) => {
       ports.push(port("flow" + (i + 1), x, -40, "n"), port("ret" + (i + 1), x, 40, "s"));
     });
     return ports;
   };
+  // The return branches pass in front of the supply header: their outline separates them.
+  const sameSide = (m) => {
+    const branch = (x, y, c) => {
+      const d = `M${k.fx(x)} ${m.top} V${y}`;
+      return `<path d="${d}" fill="none" stroke="${LN}" stroke-width="8"/><path d="${d}" fill="none" stroke="${c}" stroke-width="5.2"/>`;
+    };
+    const bar = (y, [x0, x1], c) => `<rect x="${k.fx(x0)}" y="${y - 5}" width="${k.fx(x1 - x0)}" height="10" rx="3" fill="${c}" stroke="${LN}" stroke-width="1.4"/>`;
+    return (
+      m.flow.map((x) => branch(x, m.ySupply, K.red)).join("") + bar(m.ySupply, m.supply, act(K.red)) +
+      m.back.map((x) => branch(x, m.yReturn, K.blue)).join("") + bar(m.yReturn, m.ret, K.blue) +
+      m.mid.map((x, i) => k.vtxt(String(i + 1), x, -27, 10, true, false, "var(--hd-stroke)")).join("")
+    );
+  };
   registerSymbol("manifold", {
     size: [120, 80],
     ports: manifoldPorts({ circuits: 8 }),
+    portsFor: manifoldPorts,
+    sizeFor: (params) => (manifoldSameSide(params) ? [manifoldCircuits(params) * 120, 80] : [120, 80]),
+    initParams: Object.freeze({ layout: "same_side" }),
+    previewParams: Object.freeze({ layout: "same_side", circuits: 2 }),
     draw: (params) => {
+      if (manifoldSameSide(params)) return paint(sameSide(manifoldRow(params)));
       const n = manifoldCircuits(params);
       const xs = xsOf(n);
       const right = xs[n - 1] + 8;
@@ -190,7 +216,4 @@
       return paint(out);
     },
   });
-  // Dynamic ports of the manifold depend on the circuit count.
-  const manifold = symbolDef("manifold");
-  SYMBOLS.manifold = Object.freeze(Object.assign({}, manifold, { portsFor: manifoldPorts }));
 })();

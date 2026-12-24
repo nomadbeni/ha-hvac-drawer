@@ -74,7 +74,7 @@ test("manifold ports follow the circuit count", () => {
   assert.equal(xs({ circuits: 8 }).length, 8);
 });
 
-test("edSetCircuits: pipes stay on their branch, other params are kept", () => {
+test("edSetManifold: pipes stay on their branch, other params are kept", () => {
   const doc = U.edPrepare({
     symbols: [{ id: "m", type: "manifold", x: 100, y: 100, params: { other: 1 } }],
     pipes: [
@@ -88,13 +88,43 @@ test("edSetCircuits: pipes stay on their branch, other params are kept", () => {
   });
   const pts = () => Object.fromEntries(plain(doc.pipes).map((p) => [p.id, p.points]));
   const old = pts();
-  U.edSetCircuits(doc, { kind: "symbol", id: "m" }, 3);
+  U.edSetManifold(doc, { kind: "symbol", id: "m" }, { circuits: 3 });
   assert.deepEqual(plain(doc.symbols[0].params), { other: 1, circuits: 3 });
   const now = pts();
   assert.deepEqual(now.two, [[88, 60], [88, 35], [82, 35], [82, 10]]);
   assert.deepEqual(now.elbow, [[200, 20], [100, 20], [100, 60]]);
   assert.deepEqual(now.both, [[88, 140], [88, 160], [100, 160], [100, 140]]);
   for (const id of ["gone", "supply", "free"]) assert.deepEqual(now[id], old[id], id);
+});
+
+test("same-side manifold: size, ports, main side", () => {
+  const el = (params, o) => Object.assign({ type: "manifold", x: 0, y: 0, params: Object.assign({ layout: "same_side" }, params) }, o);
+  const ports = (e) => Object.fromEntries(plain(U.edPortsWorld(e)).map((p) => [p.name, [p.x, p.y]]));
+  const p = ports(el({ circuits: 2 }));
+  assert.deepEqual(p, { supply: [-120, -10], return: [-120, 30], flow1: [-100, -40], ret1: [-20, -40], flow2: [20, -40], ret2: [100, -40] });
+  assert.deepEqual(ports(el({ circuits: 2, side: "right" })).supply, [120, -10]);
+  assert.equal(Object.keys(ports(el({ circuits: 99 }))).length, 2 + 32);
+  assert.deepEqual(plain(U.edBounds("symbol", el({ circuits: 16 }))), { x1: -960, y1: -40, x2: 960, y2: 40 });
+  assert.equal(U.manifoldCircuits({ circuits: 16 }), 8, "the old layout keeps its limit");
+  // A radiator above the circuit meets both branches with its own ports.
+  assert.deepEqual(plain(U.edPortsWorld({ type: "radiator", x: -60, y: -40 })).map((q) => [q.x, q.y]), [p.flow1, p.ret1]);
+});
+
+test("same-side manifold: existing branches stay when the count or side changes", () => {
+  for (const o of [{}, { rotation: 90 }, { mirror: true, scale: 1.5 }]) {
+    const doc = U.edPrepare({ symbols: [Object.assign({ id: "m", type: "manifold", x: 500, y: 300, params: { layout: "same_side", circuits: 3, side: "right" } }, o)] });
+    const ref = { kind: "symbol", id: "m" };
+    const at = (name) => plain(U.edPortsWorld(doc.symbols[0])).find((p) => p.name === name);
+    const main = at("supply");
+    doc.pipes = [{ id: "main", points: [[main.x, main.y], [main.x + 7, main.y + 9], [900, 900]] }];
+    const old = [at("flow1"), at("ret3")];
+    U.edSetManifold(doc, ref, { circuits: 16 });
+    assert.deepEqual([at("flow1"), at("ret3")], old);
+    assert.deepEqual(plain(doc.pipes[0].points[0]), [at("supply").x, at("supply").y], "main pipe follows");
+    U.edSetManifold(doc, ref, { side: null });
+    assert.deepEqual([at("flow1"), at("ret3")], old);
+    assert.deepEqual(plain(doc.symbols[0].params), { layout: "same_side", circuits: 16 });
+  }
 });
 
 test("edSnapPoint prefers a port within the radius", () => {

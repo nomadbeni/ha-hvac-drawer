@@ -263,7 +263,6 @@ const I18N = {
     "alarm.symbol_active": "riasztás",
     "alarm.symbol_acked": "riasztás (nyugtázva)",
 
-    "ai_notice": "A kártya kódját és leírását teljes egészében MI készítette, az ellenőrzést egy másik MI végezte.",
     "state.missing": "entitás nem található",
     "state.unavailable": "nem elérhető",
     "confirm.default": "Biztosan végrehajtod: {action}?",
@@ -426,7 +425,6 @@ const I18N = {
     "alarm.symbol_active": "alarm",
     "alarm.symbol_acked": "alarm (acknowledged)",
 
-    "ai_notice": "The code and documentation of this card were created entirely by AI; the review was done by another AI.",
     "state.missing": "entity not found",
     "state.unavailable": "unavailable",
     "confirm.default": "Are you sure you want to run: {action}?",
@@ -577,7 +575,15 @@ Object.assign(I18N.hu, {
   "ed.f.alarm": "Riasztás entitás",
   "ed.f.manual": "Kézi üzem entitás",
   "ed.f.circuits": "Leágazások (körök) száma",
-  "ed.fhelp.circuits": "2–8 kör. A körökre kötött csövek vége követi a leágazást; a megszűnő körre kötött cső a helyén marad.",
+  "ed.f.mf_layout": "Elrendezés",
+  "ed.fhelp.mf_layout": "Egy irányba: előremenő, egy fan-coilnyi hely, visszatérő; legfeljebb 16 kör. Két irányba: a régi rajz, legfeljebb 8 kör.",
+  "ed.mf.same_side": "Minden ág egy irányba",
+  "ed.mf.both_sides": "Ágak két irányba (régi)",
+  "ed.f.mf_side": "Fő ág csatlakozása",
+  "ed.fhelp.mf_side": "Melyik oldalon csatlakozik a fő előremenő és visszatérő (forgatás és tükrözés nélkül nézve).",
+  "ed.mf.left": "Bal oldal",
+  "ed.mf.right": "Jobb oldal",
+  "ed.fhelp.circuits": "A körökre kötött csövek vége követi a leágazást; a megszűnő körre kötött cső a helyén marad.",
   "ed.f.modes": "Üzemmódok",
   "ed.fhelp.modes": "Melyik üzemmódhoz az entitás melyik állapota tartozik (több érték vesszővel). Amelyik az eszközön nincs, azt hagyd üresen.",
   "ed.f.position": "Állás kijelzése (0–100 %)",
@@ -981,7 +987,15 @@ Object.assign(I18N.en, {
   "ed.f.alarm": "Alarm entity",
   "ed.f.manual": "Manual mode entity",
   "ed.f.circuits": "Number of branches (circuits)",
-  "ed.fhelp.circuits": "2–8 circuits. Pipe ends on a branch follow it; a pipe on a removed branch stays where it is.",
+  "ed.f.mf_layout": "Layout",
+  "ed.fhelp.mf_layout": "One direction: flow, room for a fan coil, return; up to 16 circuits. Two directions: the older drawing, up to 8 circuits.",
+  "ed.mf.same_side": "All branches in one direction",
+  "ed.mf.both_sides": "Branches in two directions (old)",
+  "ed.f.mf_side": "Main connection",
+  "ed.fhelp.mf_side": "The side where the main flow and return connect (as seen without rotation and mirroring).",
+  "ed.mf.left": "Left side",
+  "ed.mf.right": "Right side",
+  "ed.fhelp.circuits": "Pipe ends on a branch follow it; a pipe on a removed branch stays where it is.",
   "ed.f.modes": "Operating modes",
   "ed.fhelp.modes": "Which entity state belongs to which mode (separate several values with commas). Leave a mode empty if the device does not have it.",
   "ed.f.position": "Show position (0–100 %)",
@@ -3109,6 +3123,10 @@ function registerSymbol(type, def) {
     ports: def.ports || [],
     position: def.position === true,
     draw: def.draw,
+    portsFor: def.portsFor, // optional: ports depending on params, see symbolPorts
+    sizeFor: def.sizeFor, // optional: size depending on params, see symbolSize
+    initParams: def.initParams, // optional: params of a newly added symbol
+    previewParams: def.previewParams, // optional: params of the palette picture
   });
 }
 
@@ -3147,12 +3165,46 @@ function symbolPorts(type, params) {
   return typeof def.portsFor === "function" ? def.portsFor(params) : def.ports;
 }
 
-// Circuit count of a manifold: params.circuits rounded and clamped to 2..8, else 4.
-const MANIFOLD_CIRCUITS = Object.freeze({ min: 2, max: 8, def: 4 });
+// Drawing size of a symbol with its own params (a same-side manifold grows with
+// the circuit count). Use this instead of def.size wherever an element is at hand.
+function symbolSize(type, params) {
+  const def = symbolDef(type);
+  if (!def || !Array.isArray(def.size)) return [40, 40];
+  return typeof def.sizeFor === "function" ? def.sizeFor(params) : def.size;
+}
 
+// Manifold layouts. Without params.layout: branches on both sides (flow up, return
+// down), 2..8 circuits; kept as it is for existing drawings. "same_side": every branch
+// points up, 2..16 circuits, room for a fan coil between flow and return.
+const MANIFOLD_CIRCUITS = Object.freeze({ min: 2, max: 8, maxSameSide: 16, def: 4 });
+
+function manifoldSameSide(params) {
+  return !!params && params.layout === "same_side";
+}
+
+function manifoldMaxCircuits(params) {
+  return manifoldSameSide(params) ? MANIFOLD_CIRCUITS.maxSameSide : MANIFOLD_CIRCUITS.max;
+}
+
+// Circuit count: params.circuits rounded and clamped to the range of the layout, else 4.
 function manifoldCircuits(params) {
   const n = toNumber(params && params.circuits);
-  return n === null ? MANIFOLD_CIRCUITS.def : clamp(Math.round(n), MANIFOLD_CIRCUITS.min, MANIFOLD_CIRCUITS.max);
+  return n === null ? MANIFOLD_CIRCUITS.def : clamp(Math.round(n), MANIFOLD_CIRCUITS.min, manifoldMaxCircuits(params));
+}
+
+// Geometry of the same-side manifold, shared by the three styles. A circuit is 120 wide:
+// flow, 80 (the width of a fan coil or radiator), return, 40 to the next flow.
+// side: where the main pipes connect. supply / ret: [x0, x1] of the headers.
+function manifoldRow(params) {
+  const n = manifoldCircuits(params);
+  const half = n * 60;
+  const right = params.side === "right";
+  const mid = [];
+  for (let i = 0; i < n; i++) mid.push((i - (n - 1) / 2) * 120);
+  const flow = mid.map((x) => x - 40);
+  const back = mid.map((x) => x + 40);
+  const span = (xs) => (right ? [xs[0] - 8, half] : [-half, xs[n - 1] + 8]);
+  return { n, half, right, mid, flow, back, top: -40, ySupply: -10, yReturn: 30, supply: span(flow), ret: span(back) };
 }
 
 // Returns static SVG markup for a symbol type in the requested style, falling
@@ -3727,23 +3779,49 @@ const SYMBOL_KIT = (function () {
       at(-26, -56, k.tank(52, 112, act(K.tank))),
   });
 
-  // Manifold: circuit count is a parameter (2..8); ports follow it.
+  // Manifold: layout, main side and circuit count are parameters; ports and size follow.
   const xsOf = (n) => {
     const xs = [];
     for (let i = 0; i < n; i++) xs.push((i - (n - 1) / 2) * 12);
     return xs;
   };
   const manifoldPorts = (params) => {
+    if (manifoldSameSide(params)) {
+      const m = manifoldRow(params);
+      const x = m.right ? m.half : -m.half;
+      const dir = m.right ? "e" : "w";
+      const row = [port("supply", x, m.ySupply, dir), port("return", x, m.yReturn, dir)];
+      for (let i = 0; i < m.n; i++) row.push(port("flow" + (i + 1), m.flow[i], m.top, "n"), port("ret" + (i + 1), m.back[i], m.top, "n"));
+      return row;
+    }
     const ports = [port("supply", -60, -10, "w"), port("return", -60, 10, "w")];
     xsOf(manifoldCircuits(params)).forEach((x, i) => {
       ports.push(port("flow" + (i + 1), x, -40, "n"), port("ret" + (i + 1), x, 40, "s"));
     });
     return ports;
   };
+  // The return branches pass in front of the supply header: their outline separates them.
+  const sameSide = (m) => {
+    const branch = (x, y, c) => {
+      const d = `M${k.fx(x)} ${m.top} V${y}`;
+      return `<path d="${d}" fill="none" stroke="${LN}" stroke-width="8"/><path d="${d}" fill="none" stroke="${c}" stroke-width="5.2"/>`;
+    };
+    const bar = (y, [x0, x1], c) => `<rect x="${k.fx(x0)}" y="${y - 5}" width="${k.fx(x1 - x0)}" height="10" rx="3" fill="${c}" stroke="${LN}" stroke-width="1.4"/>`;
+    return (
+      m.flow.map((x) => branch(x, m.ySupply, K.red)).join("") + bar(m.ySupply, m.supply, act(K.red)) +
+      m.back.map((x) => branch(x, m.yReturn, K.blue)).join("") + bar(m.yReturn, m.ret, K.blue) +
+      m.mid.map((x, i) => k.vtxt(String(i + 1), x, -27, 10, true, false, "var(--hd-stroke)")).join("")
+    );
+  };
   registerSymbol("manifold", {
     size: [120, 80],
     ports: manifoldPorts({ circuits: 8 }),
+    portsFor: manifoldPorts,
+    sizeFor: (params) => (manifoldSameSide(params) ? [manifoldCircuits(params) * 120, 80] : [120, 80]),
+    initParams: Object.freeze({ layout: "same_side" }),
+    previewParams: Object.freeze({ layout: "same_side", circuits: 2 }),
     draw: (params) => {
+      if (manifoldSameSide(params)) return paint(sameSide(manifoldRow(params)));
       const n = manifoldCircuits(params);
       const xs = xsOf(n);
       const right = xs[n - 1] + 8;
@@ -3758,9 +3836,6 @@ const SYMBOL_KIT = (function () {
       return paint(out);
     },
   });
-  // Dynamic ports of the manifold depend on the circuit count.
-  const manifold = symbolDef("manifold");
-  SYMBOLS.manifold = Object.freeze(Object.assign({}, manifold, { portsFor: manifoldPorts }));
 })();
 
 // ---- src/symbols/library.js ----
@@ -4843,7 +4918,32 @@ const SYMBOL_KIT = (function () {
     );
   });
 
+  const manifoldSame = (m) => {
+    const branch = (x, y, c) =>
+      `<rect x="${fx(x - 4)}" y="${m.top}" width="8" height="${y - m.top}" fill="${MID}" stroke="${LN}" stroke-width="1"/>` +
+      `<rect x="${fx(x - 3)}" y="${m.top}" width="2" height="${y - m.top}" fill="${HI}" fill-opacity=".7"/>` +
+      `<rect x="${fx(x - 0.6)}" y="${m.top}" width="2.6" height="${y - m.top}" fill="${c}"/>` +
+      `<rect x="${fx(x - 6)}" y="${m.top + 0.6}" width="12" height="4" rx="1" fill="${HI}" stroke="${LN}" stroke-width="1"/>`;
+    const px = m.right ? m.half : -m.half;
+    const bar = (y, [x0, x1], c) => {
+      const a = m.right ? x0 : x0 + 4;
+      const w = x1 - x0 - 4;
+      return (
+        flangeH(px, y, m.right ? 1 : -1, 9, 7) +
+        `<rect x="${fx(a)}" y="${y - 6}" width="${fx(w)}" height="12" rx="4.5" fill="${MID}" stroke="${LN}" stroke-width="1.3"/>` +
+        `<rect x="${fx(a + 2)}" y="${fx(y - 4.4)}" width="${fx(w - 4)}" height="3" rx="1.5" fill="${HI}" fill-opacity=".7"/>` +
+        `<rect x="${fx(a + 3)}" y="${fx(y + 0.6)}" width="${fx(w - 6)}" height="3" rx="1.5" fill="${c}"/>`
+      );
+    };
+    return (
+      m.flow.map((x) => branch(x, m.ySupply, HOT)).join("") + bar(m.ySupply, m.supply, act(HOT)) +
+      m.back.map((x) => branch(x, m.yReturn, COOL)).join("") + bar(m.yReturn, m.ret, COOL) +
+      m.mid.map((x, i) => `<circle cx="${fx(x)}" cy="-28" r="7" fill="${DK}" stroke="${LN}" stroke-width=".8"/>` + vtxt(String(i + 1), x, -28, 9, true, false, HI)).join("")
+    );
+  };
+
   regM("manifold", (params) => {
+    if (manifoldSameSide(params)) return manifoldSame(manifoldRow(params));
     const n = manifoldCircuits(params);
     const xs = [];
     for (let i = 0; i < n; i++) xs.push((i - (n - 1) / 2) * 12);
@@ -6067,8 +6167,26 @@ const SYMBOL_KIT = (function () {
     return stub("M-40 -10H-32M-40 10H-32") + panel(-32, -18, 68, 36, 4) + rectO(-28, -15, 60, 30, 2.5, SH, 0.8, 0.45) + coilPath(d, 2.4, act(HOT));
   });
 
-  // Manifold: circuit count 2..8, numbered (exactly n text elements).
+  // Manifold: numbered circuits (exactly n text elements).
+  const manifoldSame = (m) => {
+    const branch = (x, y, c) =>
+      `<rect x="${fx(x - 4)}" y="${m.top}" width="8" height="${y - m.top}" fill="${MET}" stroke="${LN}" stroke-width="1.2"/>` +
+      `<rect x="${fx(x - 1.5)}" y="${m.top}" width="3" height="${y - m.top}" fill="${c}"/>`;
+    const px = m.right ? m.half : -m.half;
+    const bar = (y, [x0, x1], c) => {
+      const a = m.right ? x0 : x0 + 4;
+      const w = x1 - x0 - 4;
+      return stub(`M${px} ${y}H${m.right ? px - 8 : px + 8}`) + cylH(a, y - 6, w, 12, 4, MET) + `<rect x="${fx(a + 4)}" y="${y - 1.5}" width="${fx(w - 8)}" height="3" rx="1.5" fill="${c}"/>`;
+    };
+    return (
+      m.flow.map((x) => branch(x, m.ySupply, HOT)).join("") + bar(m.ySupply, m.supply, act(HOT)) +
+      m.back.map((x) => branch(x, m.yReturn, COLD)).join("") + bar(m.yReturn, m.ret, COLD) +
+      m.mid.map((x, i) => vtxt(String(i + 1), x, -28, 10, true, false, "var(--hd-stroke)")).join("")
+    );
+  };
+
   regI("manifold", (params) => {
+    if (manifoldSameSide(params)) return manifoldSame(manifoldRow(params));
     const n = manifoldCircuits(params);
     const xs = [];
     for (let i = 0; i < n; i++) xs.push((i - (n - 1) / 2) * 12);
@@ -7158,7 +7276,7 @@ function edSymbolProbeOrigin(el) {
   const def = symbolDef(el && el.type);
   if (!def) return [edRound(toNumber(el && el.x) || 0), edRound(toNumber(el && el.y) || 0)];
   const tap = Array.isArray(def.ports) ? def.ports.find((p) => p && p.name === "tap") : null;
-  return tap ? edLocalToWorld(el, tap.x, tap.y) : edLocalToWorld(el, 0, def.size[1] / 2);
+  return tap ? edLocalToWorld(el, tap.x, tap.y) : edLocalToWorld(el, 0, symbolSize(el.type, el.params)[1] / 2);
 }
 
 // Axis-aligned bounds { x1, y1, x2, y2 } of an element (labels and texts:
@@ -7167,8 +7285,7 @@ function edBounds(kind, el) {
   const x = toNumber(el.x) || 0;
   const y = toNumber(el.y) || 0;
   if (kind === "symbol") {
-    const def = symbolDef(el.type);
-    const size = def ? def.size : [40, 40];
+    const size = symbolSize(el.type, el.params);
     const r = edSymRotation(el);
     const s = edSymScale(el);
     const rad = (r * Math.PI) / 180;
@@ -7268,8 +7385,7 @@ function edSnapProbe(doc, x, y, grid, radius, excludeKeys) {
     // 3. Other symbols' oriented bounding box (OBB) perimeter / centre.
     for (const sym of Array.isArray(doc.symbols) ? doc.symbols : []) {
       if (!isPlainObject(sym) || (excludeKeys && excludeKeys.has("symbol:" + sym.id))) continue;
-      const def = symbolDef(sym.type);
-      const size = def ? def.size : [40, 40];
+      const size = symbolSize(sym.type, sym.params);
       const cx = toNumber(sym.x) || 0;
       const cy = toNumber(sym.y) || 0;
       const s = edSymScale(sym);
@@ -7405,13 +7521,24 @@ function edMove(doc, refs, dx, dy, follow) {
   }
 }
 
-// Sets the circuit count of a manifold. The branches move with the count, so
-// pipe ends on a port that still exists follow it; an end on a removed branch stays.
-function edSetCircuits(doc, ref, n) {
+// Changes manifold parameters (circuits, layout, side; null removes one). Ports move, so
+// pipe ends on a port that still exists follow it; an end on a removed branch stays. A
+// same-side manifold grows and shrinks at its last circuit: the other branches stay put.
+function edSetManifold(doc, ref, patch) {
   const el = edFind(doc, ref);
   if (!el) return;
   const before = edPortsWorld(el);
-  el.params = Object.assign({}, isPlainObject(el.params) ? el.params : {}, { circuits: n });
+  const wasRow = manifoldSameSide(el.params);
+  const params = Object.assign({}, isPlainObject(el.params) ? el.params : {}, patch);
+  for (const key of Object.keys(patch)) if (params[key] === null) delete params[key];
+  el.params = params;
+  if (wasRow && manifoldSameSide(params)) {
+    const first = (list) => list.find((p) => p.name === "flow1");
+    const a = first(before);
+    const b = first(edPortsWorld(el));
+    el.x = edRound((toNumber(el.x) || 0) + a.x - b.x);
+    el.y = edRound((toNumber(el.y) || 0) + a.y - b.y);
+  }
   const after = new Map(edPortsWorld(el).map((p) => [p.name, p]));
   const follow = (pts) => {
     const from = before.find((q) => Math.abs(q.x - pts[0][0]) <= ED_PORT_EPS && Math.abs(q.y - pts[0][1]) <= ED_PORT_EPS);
@@ -8674,7 +8801,7 @@ function tesseraSymbolBox(s, customDefs) {
   let def = null;
   if (customDefs && typeof type === "string" && Object.prototype.hasOwnProperty.call(customDefs, type)) def = customDefs[type];
   else def = symbolDef(type);
-  const size = def && Array.isArray(def.size) ? def.size : [40, 40];
+  const size = def && typeof def.sizeFor === "function" ? def.sizeFor(s.params) : def && Array.isArray(def.size) ? def.size : [40, 40];
   const sc = edSymScale(s);
   let w = (toNumber(size[0]) || 40) * sc;
   let h = (toNumber(size[1]) || 40) * sc;
@@ -9651,7 +9778,7 @@ function dspFromSymbol(s, q) {
   const rad = (-s.rotation * Math.PI) / 180;
   const dx = q[0] - s.x;
   const dy = q[1] - s.y;
-  const size = symbolDef(s.type).size;
+  const size = symbolSize(s.type, s.params);
   const x = Math.abs(dx * Math.cos(rad) - dy * Math.sin(rad)) - (size[0] * s.scale) / 2;
   const y = Math.abs(dx * Math.sin(rad) + dy * Math.cos(rad)) - (size[1] * s.scale) / 2;
   return Math.hypot(Math.max(0, x), Math.max(0, y));
@@ -11070,7 +11197,6 @@ svg.canvas {
 .errors ul { margin: 6px 0; padding-left: 18px; }
 .errors li { overflow-wrap: anywhere; }
 .errors code { font-family: monospace; font-size: 12px; }
-.errors .ai { margin-top: 6px; font-size: 11px; color: var(--secondary-text-color, #727272); }
 
 /* action service error banner */
 .action-err {
@@ -11136,7 +11262,7 @@ function svgIsInteractive(cfg) {
 
 // Half extents of a symbol frame after rotation and scale.
 function svgExtents(def, cfg) {
-  const size = def && Array.isArray(def.size) ? def.size : [40, 40];
+  const size = symbolSize(cfg.type, cfg.params);
   const rad = ((Number(cfg.rotation) || 0) * Math.PI) / 180;
   const c = Math.abs(Math.cos(rad));
   const s = Math.abs(Math.sin(rad));
@@ -11156,7 +11282,7 @@ function svgBadge(cls, label) {
 function svgProbeOrigin(def, cfg) {
   const ports = def && Array.isArray(def.ports) ? def.ports : [];
   const tap = ports.find((p) => p && p.name === "tap");
-  const size = def && Array.isArray(def.size) ? def.size : [40, 40];
+  const size = symbolSize(cfg.type, cfg.params);
   const lx = (tap ? tap.x : 0) * (cfg.mirror ? -cfg.scale : cfg.scale);
   const ly = (tap ? tap.y : size[1] / 2) * cfg.scale;
   const rad = ((Number(cfg.rotation) || 0) * Math.PI) / 180;
@@ -11562,8 +11688,8 @@ function svgApplyRoles(item, lang) {
 function svgSymbolPreview(type, symbolStyle) {
   const def = symbolDef(type);
   if (!def) return null;
-  const w = def.size[0];
-  const h = def.size[1];
+  const params = def.previewParams || {};
+  const [w, h] = symbolSize(type, params);
   const m = 3;
   const svg = svgEl("svg", "", {
     viewBox: svgNum(-w / 2 - m) + " " + svgNum(-h / 2 - m) + " " + svgNum(w + 2 * m) + " " + svgNum(h + 2 * m),
@@ -11571,7 +11697,7 @@ function svgSymbolPreview(type, symbolStyle) {
     focusable: "false",
   });
   const g = svgEl("g");
-  g.innerHTML = symbolDraw(type, {}, symbolStyle); // static-markup: built-in symbol drawing, no user text
+  g.innerHTML = symbolDraw(type, params, symbolStyle); // static-markup: built-in symbol drawing, no user text
   svg.appendChild(g);
   return svg;
 }
@@ -12569,7 +12695,6 @@ const EDITOR_CSS = `
 .ed-btn:disabled { opacity: 0.45; cursor: default; }
 .ed-btn:focus-visible, .ed-ico:focus-visible, .pal-item:focus-visible, .el-item:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
 .ed-muted { color: var(--secondary-text-color, #727272); font-size: 13px; }
-.ed-ai { color: var(--secondary-text-color, #727272); font-size: 12px; }
 
 dialog.studio {
   position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; margin: 0; padding: 0; border: 0;
@@ -12735,7 +12860,6 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 }
 .help-link { display: inline-block; color: var(--primary-color, #03a9f4); font-size: 14px; font-weight: 500; text-decoration: underline; margin: 4px 0; overflow-wrap: anywhere; }
 .help-link:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; border-radius: 4px; }
-.help-ai { padding-top: 8px; border-top: 1px solid var(--divider-color, #e0e0e0); }
 @media (max-width: 520px) {
   .help { padding: 10px 12px; }
   .help-keys { grid-template-columns: 1fr; gap: 2px; }
@@ -13080,24 +13204,41 @@ function edModesBox(S, ref, el) {
   return box;
 }
 
+// ---- manifold ----
+
+function edManifoldFields(S, ref, el, out) {
+  const L = S.lang;
+  const same = manifoldSameSide(el.params);
+  const set = (patch, rebuild) => S.apply(() => edSetManifold(S.doc, ref, patch), rebuild);
+  out.appendChild(edSelectField(t(L, "ed.f.mf_layout"), same ? "same_side" : "", [["same_side", t(L, "ed.mf.same_side")], ["", t(L, "ed.mf.both_sides")]],
+    (v) => set({ layout: v || null }, true), "params.layout", t(L, "ed.fhelp.mf_layout")));
+  const counts = [];
+  for (let n = MANIFOLD_CIRCUITS.min; n <= manifoldMaxCircuits(el.params); n++) counts.push([String(n), String(n)]);
+  // Rebuilt: a same-side manifold is re-centred, the x / y fields change.
+  out.appendChild(edSelectField(t(L, "ed.f.circuits"), String(manifoldCircuits(el.params)), counts,
+    (v) => set({ circuits: Number(v) }, true), "params.circuits", t(L, "ed.fhelp.circuits")));
+  if (!same) return;
+  out.appendChild(edSelectField(t(L, "ed.f.mf_side"), el.params.side === "right" ? "right" : "left", [["left", t(L, "ed.mf.left")], ["right", t(L, "ed.mf.right")]],
+    (v) => set({ side: v === "right" ? "right" : null }, false), "params.side", t(L, "ed.fhelp.mf_side")));
+}
+
 // ---- per kind ----
 
 function edSymbolProps(S, ref, el, out) {
   const L = S.lang;
   const types = SYMBOL_TYPES().concat(CUSTOM_TYPES()).map((ty) => [ty, edSymbolLabel(L, ty)]).sort((a, b) => a[1].localeCompare(b[1]));
   if (types.every((o) => o[0] !== el.type)) types.unshift([String(el.type), String(el.type)]);
-  out.appendChild(edSelectField(t(L, "ed.f.type"), String(el.type), types, (v) => S.setField(ref, "type", v, true), "type"));
+  out.appendChild(edSelectField(t(L, "ed.f.type"), String(el.type), types, (v) => S.apply(() => {
+    edSetField(S.doc, ref, "type", v);
+    const e = edFind(S.doc, ref);
+    const init = (symbolDef(v) || {}).initParams;
+    if (init && !e.params) e.params = safeClone(init);
+  }, true), "type"));
   out.appendChild(edStrField(S, ref, "name", t(L, "ed.f.name"), el));
   out.appendChild(edEntityField(S, t(L, "ed.f.entity"), el.entity, (v) => S.setField(ref, "entity", v, false), "entity", t(L, "ed.fhelp.sym_entity")));
   out.appendChild(edStrField(S, ref, "attribute", t(L, "ed.f.attribute"), el, false, t(L, "ed.fhelp.attribute")));
   if (el.type === "mode_tile") out.appendChild(edModesBox(S, ref, el));
-  if (el.type === "manifold") {
-    const counts = [];
-    for (let n = MANIFOLD_CIRCUITS.min; n <= MANIFOLD_CIRCUITS.max; n++) counts.push([String(n), String(n)]);
-    out.appendChild(edSelectField(t(L, "ed.f.circuits"), String(manifoldCircuits(el.params)), counts, (v) => {
-      S.apply(() => edSetCircuits(S.doc, ref, Number(v)), false);
-    }, "params.circuits", t(L, "ed.fhelp.circuits")));
-  }
+  if (el.type === "manifold") edManifoldFields(S, ref, el, out);
   out.appendChild(edXY(S, ref, el));
   const pair = edNode("div", "pair");
   const upright = el.type === "mode_tile"; // never turned, see cfgSymbol
@@ -14165,7 +14306,6 @@ class EdStudio {
     this.statusEl.setAttribute("aria-live", "polite");
     foot.appendChild(this.hintEl);
     foot.appendChild(this.statusEl);
-    foot.appendChild(edNode("span", "ed-ai", t(L, "ai_notice")));
     st.appendChild(foot);
     this.datalist = edNode("datalist");
     this.datalist.id = "ed-entities";
@@ -14589,7 +14729,8 @@ class EdStudio {
     const g = this._grid();
     let ref;
     this._apply(() => {
-      ref = edAdd(this.doc, "symbol", { type, x: edSnap(x, g), y: edSnap(y, g) });
+      const init = (symbolDef(type) || {}).initParams;
+      ref = edAdd(this.doc, "symbol", Object.assign({ type, x: edSnap(x, g), y: edSnap(y, g) }, init ? { params: init } : {}));
     });
     this.select([ref], false);
     if (this._narrow() && this.pal.getAttribute("data-open") === "1") {
@@ -15458,7 +15599,6 @@ class EdStudio {
     guideBox.appendChild(edNode("div", "ed-muted", t(L, "ed.help.guide_note")));
     inner.appendChild(guideBox);
 
-    inner.appendChild(edNode("div", "ed-ai help-ai", t(L, "ai_notice")));
     help.appendChild(inner);
     this.main.appendChild(help);
     this.help = help;
@@ -15862,7 +16002,6 @@ class HvacDrawerCardEditor extends HTMLElement {
       this._changed(next);
     }, "options.symbol_style", t(L, "ed.fhelp.symbol_style")));
     panel.appendChild(edNode("div", "ed-muted", t(L, "ed.yaml_hint")));
-    panel.appendChild(edNode("div", "ed-ai", t(L, "ai_notice")));
     this._root.appendChild(panel);
     for (const k of keep) this._root.appendChild(k);
   }
@@ -16319,10 +16458,6 @@ class HvacDrawerCard extends HTMLElement {
       ul.appendChild(li);
     }
     panel.appendChild(ul);
-    const ai = document.createElement("div");
-    ai.className = "ai";
-    ai.textContent = t(lang, "ai_notice");
-    panel.appendChild(ai);
     return panel;
   }
 }
@@ -16344,8 +16479,8 @@ if (!window.customCards.some((c) => c && c.type === "hvac-drawer-card")) {
     type: "hvac-drawer-card",
     name: "HVAC Drawer",
     description:
-      "HVAC flow diagrams with live entity states. Code and docs created entirely by AI, reviewed by another AI. / " +
-      "Gépészeti folyamatábra élő állapotokkal. A kódot és a leírást teljes egészében MI készítette, az ellenőrzést egy másik MI végezte.",
+      "HVAC flow diagrams with live entity states. / " +
+      "Gépészeti folyamatábra élő állapotokkal.",
     preview: false,
   });
 }

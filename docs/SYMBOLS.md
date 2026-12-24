@@ -10,7 +10,7 @@ A szimbólumok saját rajzú SVG-k, a szokásos gépészeti folyamatábra-jelké
 - Szín nincs beégetve a rajzba, csak CSS-változó (a `paint()` a `style` attribútumba teszi, mert a megjelenítési attribútum nem minden böngészőben fogad `var()`-t). Az aktív rész színe `var(--hd-act, <alapszín>)`: ha a szimbólumra szabály vagy alapértelmezett megjelenés (`look`) vonatkozik, az állapot színe (`currentColor`), különben a szimbólum saját alapszíne.
 - Paletta (`src/render/styles.js`, `:host`): `--hd-ink` körvonal, `--hd-stub` csatlakozócsonk (középtónus, világos és sötét háttéren is látszik), `--hd-ink2` szöveg, `--hd-body` / `--hd-body2` test, `--hd-white`, és az alapszínek `--hd-k-*` (szürke, zöld, piros, kék, sárga, narancs, HMV, hűtöttvíz, tartály, türkiz, napkollektor, víz, kijelző). A test sötét témában is világos marad (a tulajdonos döntése, 2026-12-05); a HA témában átírható: `--hd-symbol-ink`, `--hd-symbol-stub`, `--hd-symbol-text`, `--hd-symbol-body`, `--hd-symbol-body2`, `--hd-symbol-white`.
 - Forgó rész (ventilátorlapát): `class="hd-spin"` csoport, a (0, 0) körül rajzolva és a forgástengelybe tolva; jár/nyitva/fűt/hűt állapotban forog.
-- Minden szimbólum megadja a **csatlakozási pontjait** (`ports`: név, x, y, irány), a szerkesztő ide illeszti a csöveket. Ha a pontok paramétertől függnek (`manifold`), a típus `portsFor(params)` függvényt is ad; elemhez mindig a `symbolPorts(type, params)` hívandó, nem a `def.ports`.
+- Minden szimbólum megadja a **csatlakozási pontjait** (`ports`: név, x, y, irány), a szerkesztő ide illeszti a csöveket. Ha a pontok paramétertől függnek (`manifold`), a típus `portsFor(params)` függvényt is ad; elemhez mindig a `symbolPorts(type, params)` hívandó, nem a `def.ports`; ugyanígy `sizeFor(params)` és `symbolSize(type, params)` a mérethez.
 - Állapotok: legalább `running`/`open`, `stopped`/`closed`, `fault`, `unavailable`; ahol értelmes, `manual`, `heating`, `cooling`, és folytonos érték (szelepállás 0–100 %).
 - Az állapot ne csak színnel látszódjon: hiba = piros + felkiáltójel, nem elérhető = szaggatott körvonal + kérdőjel, kézi = kéz jel, jár = forgás/kitöltött jel.
 - Animáció csak CSS-sel, `prefers-reduced-motion` és a kártya `options.animations` szerint kikapcsolható.
@@ -36,7 +36,7 @@ Ezek egy tipikus családi házas, hőszivattyú + gázkazán hibrid, radiátoros
 | `expansion_vessel` | Tágulási tartály | — | |
 | `radiator` | Radiátor | heating, idle | |
 | `floor_heating` | Padlófűtési kör | heating, idle | kígyóvonal jel |
-| `manifold` | Osztó-gyűjtő | — | 2–8 kör, a szerkesztőben állítható (`params.circuits`) |
+| `manifold` | Osztó-gyűjtő | — | 2–16 kör, elrendezés és főág-oldal a szerkesztőben állítható (`params`) |
 | `thermostat` | Szobatermosztát | heating, idle, off; cél- és mért hőmérséklet | `climate` entitáshoz |
 | `temp_sensor` | Hőmérséklet-érzékelő (merülő/csőre) | érték, fault | kis kör „T” jellel |
 | `pressure_sensor` | Nyomásmérő | érték | |

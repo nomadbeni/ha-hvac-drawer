@@ -436,7 +436,32 @@
     );
   });
 
+  const manifoldSame = (m) => {
+    const branch = (x, y, c) =>
+      `<rect x="${fx(x - 4)}" y="${m.top}" width="8" height="${y - m.top}" fill="${MID}" stroke="${LN}" stroke-width="1"/>` +
+      `<rect x="${fx(x - 3)}" y="${m.top}" width="2" height="${y - m.top}" fill="${HI}" fill-opacity=".7"/>` +
+      `<rect x="${fx(x - 0.6)}" y="${m.top}" width="2.6" height="${y - m.top}" fill="${c}"/>` +
+      `<rect x="${fx(x - 6)}" y="${m.top + 0.6}" width="12" height="4" rx="1" fill="${HI}" stroke="${LN}" stroke-width="1"/>`;
+    const px = m.right ? m.half : -m.half;
+    const bar = (y, [x0, x1], c) => {
+      const a = m.right ? x0 : x0 + 4;
+      const w = x1 - x0 - 4;
+      return (
+        flangeH(px, y, m.right ? 1 : -1, 9, 7) +
+        `<rect x="${fx(a)}" y="${y - 6}" width="${fx(w)}" height="12" rx="4.5" fill="${MID}" stroke="${LN}" stroke-width="1.3"/>` +
+        `<rect x="${fx(a + 2)}" y="${fx(y - 4.4)}" width="${fx(w - 4)}" height="3" rx="1.5" fill="${HI}" fill-opacity=".7"/>` +
+        `<rect x="${fx(a + 3)}" y="${fx(y + 0.6)}" width="${fx(w - 6)}" height="3" rx="1.5" fill="${c}"/>`
+      );
+    };
+    return (
+      m.flow.map((x) => branch(x, m.ySupply, HOT)).join("") + bar(m.ySupply, m.supply, act(HOT)) +
+      m.back.map((x) => branch(x, m.yReturn, COOL)).join("") + bar(m.yReturn, m.ret, COOL) +
+      m.mid.map((x, i) => `<circle cx="${fx(x)}" cy="-28" r="7" fill="${DK}" stroke="${LN}" stroke-width=".8"/>` + vtxt(String(i + 1), x, -28, 9, true, false, HI)).join("")
+    );
+  };
+
   regM("manifold", (params) => {
+    if (manifoldSameSide(params)) return manifoldSame(manifoldRow(params));
     const n = manifoldCircuits(params);
     const xs = [];
     for (let i = 0; i < n; i++) xs.push((i - (n - 1) / 2) * 12);

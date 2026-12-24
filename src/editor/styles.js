@@ -14,7 +14,6 @@ const EDITOR_CSS = `
 .ed-btn:disabled { opacity: 0.45; cursor: default; }
 .ed-btn:focus-visible, .ed-ico:focus-visible, .pal-item:focus-visible, .el-item:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
 .ed-muted { color: var(--secondary-text-color, #727272); font-size: 13px; }
-.ed-ai { color: var(--secondary-text-color, #727272); font-size: 12px; }
 
 dialog.studio {
   position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; margin: 0; padding: 0; border: 0;
@@ -180,7 +179,6 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 }
 .help-link { display: inline-block; color: var(--primary-color, #03a9f4); font-size: 14px; font-weight: 500; text-decoration: underline; margin: 4px 0; overflow-wrap: anywhere; }
 .help-link:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; border-radius: 4px; }
-.help-ai { padding-top: 8px; border-top: 1px solid var(--divider-color, #e0e0e0); }
 @media (max-width: 520px) {
   .help { padding: 10px 12px; }
   .help-keys { grid-template-columns: 1fr; gap: 2px; }

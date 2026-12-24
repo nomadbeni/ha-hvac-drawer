@@ -39,7 +39,8 @@ Ha ezek ellentmondanak egymásnak, ez a fájl az erősebb, utána az `ARCHITECTU
 
 ### MI-jelölés
 
-- A README-ben (magyarul és angolul) és a kártya súgójában / szerkesztőjének láblécében szerepelnie kell, hogy a kódot és a leírást teljes egészében MI készítette. Ezt nem szabad eltávolítani vagy gyengíteni.
+- A README-ben (magyarul és angolul) és a kiadott `dist/` fájl fejlécében szerepelnie kell, hogy a kódot és a leírást teljes egészében MI készítette. Ezt nem szabad eltávolítani vagy gyengíteni.
+- A kártya felületén (hibapanel, szerkesztő, súgó, kártyaválasztó) nem jelenik meg (tulajdonosi döntés, 2026-12-24).
 - Amíg nem volt független ellenőrzés, a szöveg: „…MI készíti; minden kiadás előtt egy másik, független MI ellenőrzi.” Az első lezárt ellenőrzés (`docs/reviews/`) után átírható erre: „…MI készítette, az ellenőrzést egy másik MI végezte.” Valótlan állítás nem kerülhet be.
 - Licenc: MIT (`LICENSE`), ez marad.
 

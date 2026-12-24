@@ -388,8 +388,26 @@
     return stub("M-40 -10H-32M-40 10H-32") + panel(-32, -18, 68, 36, 4) + rectO(-28, -15, 60, 30, 2.5, SH, 0.8, 0.45) + coilPath(d, 2.4, act(HOT));
   });
 
-  // Manifold: circuit count 2..8, numbered (exactly n text elements).
+  // Manifold: numbered circuits (exactly n text elements).
+  const manifoldSame = (m) => {
+    const branch = (x, y, c) =>
+      `<rect x="${fx(x - 4)}" y="${m.top}" width="8" height="${y - m.top}" fill="${MET}" stroke="${LN}" stroke-width="1.2"/>` +
+      `<rect x="${fx(x - 1.5)}" y="${m.top}" width="3" height="${y - m.top}" fill="${c}"/>`;
+    const px = m.right ? m.half : -m.half;
+    const bar = (y, [x0, x1], c) => {
+      const a = m.right ? x0 : x0 + 4;
+      const w = x1 - x0 - 4;
+      return stub(`M${px} ${y}H${m.right ? px - 8 : px + 8}`) + cylH(a, y - 6, w, 12, 4, MET) + `<rect x="${fx(a + 4)}" y="${y - 1.5}" width="${fx(w - 8)}" height="3" rx="1.5" fill="${c}"/>`;
+    };
+    return (
+      m.flow.map((x) => branch(x, m.ySupply, HOT)).join("") + bar(m.ySupply, m.supply, act(HOT)) +
+      m.back.map((x) => branch(x, m.yReturn, COLD)).join("") + bar(m.yReturn, m.ret, COLD) +
+      m.mid.map((x, i) => vtxt(String(i + 1), x, -28, 10, true, false, "var(--hd-stroke)")).join("")
+    );
+  };
+
   regI("manifold", (params) => {
+    if (manifoldSameSide(params)) return manifoldSame(manifoldRow(params));
     const n = manifoldCircuits(params);
     const xs = [];
     for (let i = 0; i < n; i++) xs.push((i - (n - 1) / 2) * 12);

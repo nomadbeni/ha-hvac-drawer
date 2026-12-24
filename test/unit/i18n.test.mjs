@@ -30,7 +30,7 @@ test("all required keys exist in hu and en", () => {
   const keys = [
     ...U.LOOKS.map((l) => "look." + l),
     ...U.SYMBOL_TYPES().map((s) => "sym." + s),
-    "err.title", "err.invalid_config", "err.more", "ai_notice", "state.missing", "state.unavailable", "confirm.default",
+    "err.title", "err.invalid_config", "err.more", "state.missing", "state.unavailable", "confirm.default",
     "spark.minmax", "spark.unavailable"
   ];
   for (const k of keys) {
@@ -54,9 +54,10 @@ test("every error code emitted by config.js has a translation", () => {
   assert.match(U.t("en", "err.alarm_always_available"), /Warning:/);
 });
 
-test("AI notice is present", () => {
-  assert.match(U.t("hu", "ai_notice"), /MI/);
-  assert.match(U.t("en", "ai_notice"), /AI/);
+// Owner's decision (2026-12-24): the AI notice lives in the repository, not in the card.
+test("no AI notice in the texts of the card", () => {
+  for (const lang of ["hu", "en"]) assert.equal(U.t(lang, "ai_notice"), "ai_notice");
+  for (const f of ["i18n.js", "main.js"]) assert.doesNotMatch(readSource(f), /\bMI (készít|végez)|by (another )?AI\b/);
 });
 
 test("editor help and field-level help keys exist in hu and en", () => {

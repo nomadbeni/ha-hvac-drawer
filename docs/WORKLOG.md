@@ -1453,3 +1453,32 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - Verzió 1.9.0 → 1.10.0: `src/version.js`, újraépített `dist/`, `CHANGELOG.md`, `README.md`, `ROADMAP.md`, egy commitban.
 
 **Nyitva maradt:** valódi Home Assistant és kijelzős próba.
+
+## 2026-12-24 – Claude Opus 5.6 (Anthropic) – manifold-same-side – Osztó-gyűjtő új elrendezése
+**Állapot:** kész, független ellenőrzésre vár.
+
+- Tulajdonosi kérés mintakép alapján: 16 kör, minden ág egy irányba (előremenő, fan-coilnyi hely, visszatérő), nagyobb távolság a két vízszintes cső között, állítható főág-oldal.
+- Új, nem kötelező kulcsok: `params.layout: same_side`, `params.side`. `layout` nélkül a régi rajz marad, így a meglévő konfigurációk nem változnak; a `schema` maradt 1.
+- A szimbólum mérete most függhet a paraméterektől: `symbolSize(type, params)` használandó a `def.size` helyett (`src/symbols/index.js`). A közös geometria a `manifoldRow`, ezt rajzolja mindhárom stílus.
+- `edSetManifold` (`src/editor/model.js`, korábban `edSetCircuits`): az első ágat rögzíti, a csövek név szerint követik a csatlakozásokat.
+- Eredmény: 240 egységteszt, 1179 böngészős ellenőrzés, `check.py` zöld.
+
+**Tudnivaló:**
+- A 16 körös osztó 1920 egység széles (méretarány 1); kisebb rajzlapon a `scale` csökkenthető, ekkor a köztes hely is arányosan kisebb.
+- A Tessera kompakt export az osztó méretét átviszi, az új elrendezést és a körszámot nem (a plugin saját rajzát mutatja). A kijelzőre küldött kép az új rajzot tartalmazza.
+- Valódi Home Assistantban nem volt kipróbálva.
+
+## 2026-12-24 – Gemini (Google) – manifold-same-side – Független ellenőrzés (PR #79)
+**Állapot:** ellenőrzés lezárva; eredmény: **elfogadva** (`docs/reviews/kiadatlan-2026-12-24-pr79.md`).
+
+- Lefuttatva: `python3 tools/build.py --check`, `python3 tools/check.py`, `python3 tools/test.py` (240/240 egységteszt, 1179/1179 böngészős ellenőrzés, 0 hiba) és a commit-tisztasági parancs — mind zöld.
+- Saját próbák (`node` és Playwright, 228/228 ellenőrzés): régi rajzok bitről bitre egyezése az `origin/main`-nel 21 paraméter-esetre és 3 stílusban; `same_side` 2–16 kör, bal/jobb főág és hibás `layout`/`side`/`circuits` bemenetek; `def.size`/`def.ports` átvizsgálása a teljes `src/` alatt; `edSetManifold` 10 transzformáción, kétvégű csöveken, csőkövetéssel és 3 lépéses Visszavonás/Újra próbával; palettáról kattintás, húzás és típusváltás; olvashatóság és keret 3 stílusban, világos/sötét témában, 390/1366 px-en; mind a 6 új kép, a HU/EN szövegek, a dokumentáció, a kijelzőre küldés és a Tessera v3 méretátvitel ellenőrzése.
+- Blokkoló vagy kisebb hiba nem került elő (4 tájékoztató megjegyzés a jelentésben).
+
+**Következő lépés:** a tulajdonos jóváhagyásával beolvasztható. Nem pusholtam és nem olvasztottam be.
+
+## 2026-12-24 – Claude Opus 5.6 (Anthropic) – manifold-same-side – MI-szöveg levétele a kártyáról
+**Állapot:** kész, a PR #79 része; ez a rész független ellenőrzésre vár.
+
+- Tulajdonosi döntés: az MI-jelölés elég a tárolóban, a kártyán nem kell. Kikerült a hibapanelről, a szerkesztőből, a súgóból és a kártyaválasztó leírásából.
+- A README (HU, EN) és a `dist/` fejléce változatlanul tartalmazza, a `check.py` ezt továbbra is ellenőrzi. Az `AGENTS.md` és a `docs/REVIEW.md` szabálya ehhez igazítva; a tesztek most azt ellenőrzik, hogy a felületen nincs ilyen szöveg.

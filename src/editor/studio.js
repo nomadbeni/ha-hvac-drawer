@@ -161,7 +161,6 @@ class EdStudio {
     this.statusEl.setAttribute("aria-live", "polite");
     foot.appendChild(this.hintEl);
     foot.appendChild(this.statusEl);
-    foot.appendChild(edNode("span", "ed-ai", t(L, "ai_notice")));
     st.appendChild(foot);
     this.datalist = edNode("datalist");
     this.datalist.id = "ed-entities";
@@ -585,7 +584,8 @@ class EdStudio {
     const g = this._grid();
     let ref;
     this._apply(() => {
-      ref = edAdd(this.doc, "symbol", { type, x: edSnap(x, g), y: edSnap(y, g) });
+      const init = (symbolDef(type) || {}).initParams;
+      ref = edAdd(this.doc, "symbol", Object.assign({ type, x: edSnap(x, g), y: edSnap(y, g) }, init ? { params: init } : {}));
     });
     this.select([ref], false);
     if (this._narrow() && this.pal.getAttribute("data-open") === "1") {
@@ -1454,7 +1454,6 @@ class EdStudio {
     guideBox.appendChild(edNode("div", "ed-muted", t(L, "ed.help.guide_note")));
     inner.appendChild(guideBox);
 
-    inner.appendChild(edNode("div", "ed-ai help-ai", t(L, "ai_notice")));
     help.appendChild(inner);
     this.main.appendChild(help);
     this.help = help;

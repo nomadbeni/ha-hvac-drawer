@@ -153,7 +153,7 @@ symbols:
 | `position.attribute` | attribútumnév | nincs | Melyik attribútum adja az értéket. Ha nincs megadva: `valve`/`cover` entitásnál a `current_position`, másnál az entitás állapota (számként). |
 | `position.min` | szám | `0` | Az érték, amely 0 %-nak felel meg. |
 | `position.max` | szám | `100` | Az érték, amely 100 %-nak felel meg. Ha `min` = `max`: `bad_value`, 0 és 100 lép életbe. Az eredmény 0–100 % közé vágott. |
-| `params` | objektum | `{}` | Szimbólumspecifikus paraméterek. Jelenleg csak a `manifold` használja: `circuits` (2 … 8, alapérték 4). Más kulcsok tárolódnak, de nincs hatásuk. |
+| `params` | objektum | `{}` | Szimbólumspecifikus paraméterek. Jelenleg csak a `manifold` használja: `circuits`, `layout`, `side` (lásd a 12. pontban). Más kulcsok tárolódnak, de nincs hatásuk. |
 | `modes` | objektum | saját kulcsok | Csak a `mode_tile` típusnál: üzemmód → entitásállapot, lásd az 5.1. pontot. Más típusnál nincs hatása. |
 | `probe` | `[x, y]` | nincs | Szenzor mérési (beépítési) pontja rajzlap-koordinátában: vékony szaggatott mérővezeték és pont jelzi a szenzor aljától a csőre, eszközre vagy elemre mutatva. A grafikus szerkesztőben a szenzor alján lévő narancs pont húzásával helyezhető el (dupla kattintással törölhető). |
 | `tap_action` | művelet | `more-info` (ha van `entity`), különben `none` | Kattintás / koppintás. Lásd a 10. pontot. |
@@ -405,7 +405,7 @@ A „pozíció” oszlop: igen = alapból mutat 0–100 % állást.
 | `valve_bypass` | Túláramszelep | 40 × 40 | nem | `in`: −20, 0, nyugat; `out`: 20, 0, kelet |
 | `radiator` | Radiátor | 80 × 40 | nem | `in`: −40, 0, nyugat; `out`: 40, 0, kelet |
 | `floor_heating` | Padlófűtési kör | 80 × 40 | nem | `in`: −40, −10, nyugat; `out`: −40, 10, nyugat |
-| `manifold` | Osztó-gyűjtő | 120 × 80 | nem | `supply`: −60, −10, nyugat; `return`: −60, 10, nyugat; körönként `flowN`: x, −40, észak és `retN`: x, 40, dél (lásd lent) |
+| `manifold` | Osztó-gyűjtő | 120 × 80 | nem | `supply`: −60, −10, nyugat; `return`: −60, 10, nyugat; körönként `flowN`: x, −40, észak és `retN`: x, 40, dél (régi elrendezés; `layout: same_side` és méretek lásd lent) |
 | `thermostat` | Szobatermosztát | 40 × 40 | nem | nincs |
 | `temp_sensor` | Hőmérséklet-érzékelő | 40 × 40 | nem | `tap`: 0, 16, dél |
 | `pressure_sensor` | Nyomásmérő | 40 × 40 | nem | `tap`: 0, 16, dél |
@@ -492,12 +492,20 @@ Az `a`/`b`, `in`/`out` megnevezés csak jelölés, az áramlás irányát nem r�
 
 ### `manifold`: osztó-gyűjtő
 
-A körök számát a `params.circuits` adja (egész, 2 … 8, alapérték 4; a tört értéket kerekíti, a nem számot 4-nek veszi). A `N`. kör (1-től) csatlakozásai: `flowN` = `((N − 1 − (körök − 1) / 2) · 12, −40)`, `retN` = ugyanaz az x, y = 40. Négy körnél az x értékek: −18, −6, 6, 18.
+| `params` kulcs | Érték | Alapérték | Jelentés |
+|---|---|---|---|
+| `layout` | `same_side` | nincs (régi elrendezés) | `same_side`: minden ág egy irányba néz. A szerkesztőben felvett új osztó ezt kapja. Hiányzó vagy más érték: ágak két irányba. |
+| `circuits` | egész | `4` | Körök száma: `same_side` esetén 2 … 16, a régi elrendezésben 2 … 8. A tört értéket kerekíti, a nem számot 4-nek veszi, a határon túlit levágja. |
+| `side` | `left`, `right` | `left` | Csak `same_side` esetén: melyik oldalon csatlakozik a fő előremenő és visszatérő. |
 
-A szerkesztőben a *Leágazások (körök) száma* mező állítja. Átállításkor a körök helye eltolódik: a rájuk kötött csövek vége követi őket, a megszűnő körre kötött cső a helyén marad. A csövek illesztése és a kijelzőre küldés is a beállított körszám csatlakozásaival számol. A szimbólum mérete a körszámtól függetlenül 120 × 80.
+**`layout: same_side`** – mérete körök · 120 × 80. Egy kör: előremenő ág, 80 egység hely (egy fan-coil vagy radiátor szélessége), visszatérő ág, majd 40 egység a következő körig. Ha a kör közepe `k = (N − 1 − (körök − 1) / 2) · 120`, a csatlakozások: `flowN` = `(k − 40, −40)`, `retN` = `(k + 40, −40)`, mindkettő észak. Főág: `supply` y = −10, `return` y = 30, x = a szimbólum bal vagy jobb széle (`side`). Azonos méretarányú `radiator` a `(k, −40)` pont fölé téve pontosan a két ágra esik. Lefelé néző ágakhoz: `rotation: 180`.
+
+**Régi elrendezés (`layout` nélkül)** – mérete 120 × 80, az előremenők felfelé, a visszatérők lefelé néznek: `flowN` = `((N − 1 − (körök − 1) / 2) · 12, −40)`, `retN` = ugyanaz az x, y = 40. A korábbi rajzok ezért nem változnak.
+
+A szerkesztőben az *Elrendezés*, a *Leágazások (körök) száma* és a *Fő ág csatlakozása* mező állítja. Változáskor a rákötött csövek vége követi a csatlakozást, a megszűnő körre kötött cső a helyén marad. `same_side` esetén az új kör a sor végére kerül, a meglévő ágak nem mozdulnak (a középpont, `x`/`y` tolódik el).
 
 ```yaml
-- { id: m1, type: manifold, x: 600, y: 300, params: { circuits: 3 } }
+- { id: m1, type: manifold, x: 600, y: 300, params: { layout: same_side, circuits: 5, side: right } }
 ```
 
 ### Saját SVG szimbólumok (`custom_symbols`, v0.4.0)
@@ -724,7 +732,7 @@ A v0.3.0-tól a kártyának grafikus szerkesztője is van. A dashboard szerkeszt
 
 **Pipes.** `points` (>= 2 `[x, y]` pairs, required), `medium` (default `generic`; colours from `--hd-medium-<medium>` CSS variables, section 13), `width` 1..40 (6), `color` (safe CSS colour only), `flow` (entity; flowing when `on`, `open`, `opening` or numeric > 0), `dashed`.
 
-**Symbols.** `type` (see the table in section 12 with sizes and port names), `x`, `y` (centre), `rotation` (arbitrary degrees, normalized to `[0, 360)`), `scale` 0.1..10, `mirror`, `entity`, `name`, `state_rules`, `manual.entity`, `position {attribute, min, max}`, `params` (only `manifold.circuits` 2..8, default 4; *Number of branches* in the editor, where connected pipe ends follow their branch), `modes` (only `mode_tile`: maps `manual_off`, `manual_on`, `auto`, `delayed`, `protected` to one state or a list; leave out the modes the device does not have; an unmapped state shows a question mark; without `modes` each key matches itself; `attribute` is honoured here). Set 2 adds 37 air handling, cooling, heat exchanger, fitting and meter types (table in section 12); mirrored or rotated variants use `mirror` / `rotation`. Also: `tap_action`, `hold_action`, `double_tap_action`. A port is at `(x + port.x, y + port.y)` for rotation 0, scale 1; for other values rotate/scale/mirror the port offset around the centre (see section 12). For other types `attribute` is accepted but unused in schema 1.
+**Symbols.** `type` (see the table in section 12 with sizes and port names), `x`, `y` (centre), `rotation` (arbitrary degrees, normalized to `[0, 360)`), `scale` 0.1..10, `mirror`, `entity`, `name`, `state_rules`, `manual.entity`, `position {attribute, min, max}`, `params` (only `manifold`: `layout: same_side` puts every branch on one side (flow, 80 units for a fan coil, return, 40 units to the next circuit; size circuits x 120 by 80; `circuits` 2..16; `side: left | right` for the main connection, default `left`); without `layout` the older drawing with branches on both sides, `circuits` 2..8; default 4 circuits. All three are in the editor, where connected pipe ends follow their branch), `modes` (only `mode_tile`: maps `manual_off`, `manual_on`, `auto`, `delayed`, `protected` to one state or a list; leave out the modes the device does not have; an unmapped state shows a question mark; without `modes` each key matches itself; `attribute` is honoured here). Set 2 adds 37 air handling, cooling, heat exchanger, fitting and meter types (table in section 12); mirrored or rotated variants use `mirror` / `rotation`. Also: `tap_action`, `hold_action`, `double_tap_action`. A port is at `(x + port.x, y + port.y)` for rotation 0, scale 1; for other values rotate/scale/mirror the port offset around the centre (see section 12). For other types `attribute` is accepted but unused in schema 1.
 
 **Labels / texts.** Labels show an entity value (`attribute`, `precision` 0..6, `prefix`, `suffix`, `size`, `anchor`, `state_rules`); texts are static (`text`, `size`, `anchor`, `weight`).
 

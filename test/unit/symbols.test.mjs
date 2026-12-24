@@ -113,6 +113,18 @@ test("paint() moves var() colours into style", () => {
   assert.equal(out, '<rect x="1" style="fill:var(--a);stroke:var(--b, var(--c));"/><path fill="none" d="M0 0"/>');
 });
 
+test("same-side manifold: every style draws up to 16 circuits, both main sides", () => {
+  for (const style of ["flat", "modern", "illustrated"]) {
+    for (const n of [2, 16, 40]) for (const side of ["left", "right", "x"]) {
+      const m = run(`symbolDraw("manifold", {layout: "same_side", circuits: ${n}, side: "${side}"}, "${style}")`);
+      assert.equal((m.match(/<text /g) || []).length, Math.min(16, n), style);
+      assert.ok(!/NaN|undefined|#[0-9a-f]{3}|url\(/i.test(m), style);
+    }
+  }
+  assert.deepEqual([...run('symbolSize("manifold", {layout: "same_side", circuits: 16})')], [1920, 80]);
+  assert.deepEqual([...run('symbolSize("manifold", {layout: "other", circuits: 16})')], [120, 80]);
+});
+
 test("manifold clamps circuits and exposes ports", () => {
   const d = def("manifold");
   const count = (m) => (m.match(/<text /g) || []).length;

@@ -90,7 +90,6 @@ class HvacDrawerCardEditor extends HTMLElement {
       this._changed(next);
     }, "options.symbol_style", t(L, "ed.fhelp.symbol_style")));
     panel.appendChild(edNode("div", "ed-muted", t(L, "ed.yaml_hint")));
-    panel.appendChild(edNode("div", "ed-ai", t(L, "ai_notice")));
     this._root.appendChild(panel);
     for (const k of keep) this._root.appendChild(k);
   }

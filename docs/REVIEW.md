@@ -19,7 +19,7 @@ Az ellenőrző nem javít csendben. Apró, egyértelmű javítást (elírás, hi
 - [ ] Nincs e-mail cím a fájlokban és a git előzményben (kivéve a noreply címet)
 - [ ] Nincs chat-/munkamenet-link, token, belső IP, gépnév, valós entitásnév vagy épület/ügyfél neve
 - [ ] Commit üzenetek magyarok, egy MI-jelölő sorral, `Co-Authored-By` nélkül
-- [ ] MI-jelölés a README-ben (HU, EN) és a kártya súgójában; a szöveg igaz (ellenőrzés megtörtént-e)
+- [ ] MI-jelölés a README-ben (HU, EN) és a `dist/` fejlécében (a kártya felületén nem); a szöveg igaz (ellenőrzés megtörtént-e)
 - [ ] MIT licenc; harmadik fél kódja nincs, vagy engedélyezett licenccel, mellékelve
 - [ ] Nincs gyártói logó, termékkép, másolt szimbólumkönyvtár; nem hivatalos termék nyilatkozat megvan
 

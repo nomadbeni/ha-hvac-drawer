@@ -1482,3 +1482,12 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 
 - Tulajdonosi döntés: az MI-jelölés elég a tárolóban, a kártyán nem kell. Kikerült a hibapanelről, a szerkesztőből, a súgóból és a kártyaválasztó leírásából.
 - A README (HU, EN) és a `dist/` fejléce változatlanul tartalmazza, a `check.py` ezt továbbra is ellenőrzi. Az `AGENTS.md` és a `docs/REVIEW.md` szabálya ehhez igazítva; a tesztek most azt ellenőrzik, hogy a felületen nincs ilyen szöveg.
+
+## 2026-12-24 – Claude Opus 5.6 (Anthropic) – main – v1.11.0 kiadás
+**Állapot:** a tulajdonos jóváhagyásával.
+
+- PR #79 beolvasztva (`d23dbe8`), zöld CI után. Tartalom: osztó-gyűjtő új elrendezése (egy irányba néző ágak, 16 kör, választható főág-oldal), az MI-szöveg levétele a kártya felületéről.
+- Az MI-szöveg levétele a független ellenőrzés után került a PR-be (szövegtörlés, tesztekkel); a következő ellenőrzés nézze át.
+- Verzió 1.10.0 → 1.11.0: `src/version.js`, újraépített `dist/`, `CHANGELOG.md`, `README.md`, `ROADMAP.md`, egy commitban.
+
+**Nyitva maradt:** valódi Home Assistant és kijelzős próba.

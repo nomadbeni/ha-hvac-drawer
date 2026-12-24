@@ -1404,3 +1404,43 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - Blokkoló vagy javítandó hiba nem található.
 
 **Következő lépés:** a tulajdonos jóváhagyásával beolvasztható. Nem pusholtam és nem olvasztottam be.
+
+## 2026-12-24 – Claude Opus 5.6 (Anthropic) – manifold-circuits – Osztó-gyűjtő leágazásszáma a szerkesztőben
+**Állapot:** kész, független ellenőrzésre vár.
+
+- Tulajdonosi kérés: az osztó-gyűjtőnél lehessen állítani a leágazások számát. A `params.circuits` (2–8) már létezett, de csak YAML-ban; most a tulajdonságpanelen is van mező (`src/editor/props.js`).
+- Hiba javítva: a `portsFor` definiálva volt, de semmi nem hívta, ezért a szerkesztő és a kijelzőre küldés mindig a 8 körös csatlakozási pontokkal számolt. Új `symbolPorts(type, params)` (`src/symbols/index.js`), ezt kell használni a `def.ports` helyett. A körszám kiolvasása egy helyre került (`manifoldCircuits`).
+- `edSetCircuits` (`src/editor/model.js`): a körökre kötött csövek vége név szerint követi a leágazást; a megszűnő körre kötött cső a helyén marad.
+- Tesztek: `edSetCircuits`, csatlakozási pontok, kijelzős csővég egységteszt; `test_manifold_circuits` böngészős teszt. Eredmény: 236 egységteszt, 1153 böngészős ellenőrzés, `check.py` zöld. Séma nem változott.
+
+**Tudnivaló:**
+- Más beépített szimbólumnak nincs ismétlődő leágazása (a puffertároló és a hidraulikus váltó csatlakozásai rögzítettek), ezért csak az osztó-gyűjtő kapott mezőt.
+- Páratlan körszámú, korábban rajzolt osztónál a régi (hibás) pontokra illesztett csővég 6 egységgel a rajzolt kör mellett állhat; kézzel kell a helyére húzni.
+- Meglévő, nem ebben az ágban keletkezett hiba: sima (`flat`) stílusban, sötét témában a körök száma alig olvasható (a szövegszín sötét marad).
+- A Tessera kompakt export a körszámot nem viszi át. Valódi Home Assistantban nem volt kipróbálva.
+
+**Döntésre vár (tulajdonos):** kell-e 8-nál több kör (szélesebb szimbólumot kívánna).
+
+## 2026-12-24 – Claude Opus 5.6 (Anthropic) – manifold-circuits – Körök sorszáma sötét témában
+**Állapot:** kész, a PR #78 része, független ellenőrzésre vár.
+
+- A tulajdonos kérésére az előző bejegyzésben jelzett hiba javítva: sima és illusztrált stílusban a körök száma a kártya hátterén áll, ezért a téma szövegszínét (`--hd-stroke`) kapja, nem a testekre szánt sötét színt. Illusztrált stílusban a szám a csonkról mellé került. A `modern` stílus nem érintett.
+- Új kontrasztellenőrzés a `test_manifold_circuits` tesztben (legalább 4,5:1, két stílus, két téma); a képek és a galériák újragenerálva.
+- Eredmény: 236 egységteszt, 1157 böngészős ellenőrzés, `check.py` zöld.
+
+## 2026-12-24 – Gemini (Google) – manifold-circuits – Független ellenőrzés (PR #78)
+**Állapot:** ellenőrzés lezárva; eredmény: **elfogadva megjegyzésekkel** (`docs/reviews/kiadatlan-2026-12-24-pr78.md`).
+
+- Vizsgálva: `git diff origin/main...origin/manifold-circuits` (`1e484d3`), `symbolPorts`/`manifoldCircuits` él-esetek, `edSetCircuits` forgatott/tükrözött/méretezett osztón és kétvégű csöveken, szerkesztői Visszavonás/Újra, kijelzőre küldés páratlan körszámmal, sorszám-kontraszt és vizuális megjelenés mindhárom stílusban (világos és sötét témában), régi konfigurációk, HU/EN szövegek és dokumentáció.
+- Lefuttatva: `python3 tools/build.py --check`, `python3 tools/check.py`, `python3 tools/test.py` (236/236 egységteszt, 1157/1157 böngészős ellenőrzés, 0 hiba), commit higiénia tiszta.
+- Talált kisebb hiba (nem javítottam): **M-1** (`src/symbols/index.js:56-59`) — `manifoldCircuits` `Number(...)`-t használ `toNumber(...)` helyett, ezért `null`, `""`, `false`, `true`, `[]` (pl. YAML-ban üres `params: { circuits: }`) esetén 4 helyett 2 kört ad. Tájékoztató megjegyzések: M-2 (maradék 3 `def.ports` a `"tap"` szondánál), M-3 (`ROADMAP.md` jelölés).
+
+**Következő lépés:** a tulajdonos döntése szerint az M-1 javítható a beolvasztás előtt vagy külön, illetve a PR beolvasztható. Nem pusholtam és nem olvasztottam be.
+
+
+## 2026-12-24 – Claude Opus 5.6 (Anthropic) – manifold-circuits – Ellenőrzési megjegyzések javítása (PR #78)
+**Állapot:** kész, a tulajdonos jóváhagyására vár (jelentés: `docs/reviews/kiadatlan-2026-12-24-pr78.md`, elfogadva megjegyzésekkel).
+
+- **M-1:** `manifoldCircuits` a `toNumber` segédfüggvényt használja; üres, logikai vagy más nem szám érték 4 kört ad. Egységteszttel lefedve.
+- **M-2:** nem változott; a három `def.ports` csak a `tap` pontot keresi, az osztót nem érinti. **M-3:** a ROADMAP sora a jelentésre hivatkozik.
+- Eredmény: 236 egységteszt, 1157 böngészős ellenőrzés, `check.py` zöld.

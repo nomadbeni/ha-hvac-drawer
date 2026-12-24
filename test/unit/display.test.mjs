@@ -34,6 +34,15 @@ test("vectors cover every kind, look character and packed text", () => {
   for (const p of v.pack_d) assert.ok(p.d.every((x) => /^[\x20-\x7e]{1,48}$/.test(x)), p.name);
 });
 
+test("manifold pipe ends use the ports of the set circuit count", () => {
+  const end = (circuits, x) => compile(drawing({
+    symbols: [{ id: "m", type: "manifold", x: 200, y: 100, scale: 2, params: { circuits } }],
+    pipes: [{ id: "p", points: [[x, 20], [x, 0]], medium: "supply" }]
+  })).art.pipes[0].ends[0];
+  assert.ok(end(3, 200).n, "middle branch of 3 is a port");
+  assert.equal(end(4, 200).n, null, "no branch in the middle of 4");
+});
+
 test("slug", () => {
   assert.equal(U.displaySlug("Tanműhely fűtés"), "tanmuhely_futes");
   assert.equal(U.displaySlug("  --  "), "hvac");

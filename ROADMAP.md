@@ -130,6 +130,7 @@ Háttér és lehetőségek: `docs/ARCHITECTURE.md` 7. pont, formátum: `docs/TES
 - [x] Kiadás v1.6.0 (tulajdonosi jóváhagyással, GitHub Release `v1.6.0`, 2026-12-18)
 - [x] Üzemmód-jelkocka (`mode_tile`) kihagyható üzemmódokkal, mindhárom stílusban (tulajdonosi kérés, 2026-12-23; PR #76, független ellenőrzés: `docs/reviews/kiadatlan-2026-12-23-mode-tile-2.md`, elfogadva)
 - [x] Kiadás v1.9.0 (tulajdonosi jóváhagyással, GitHub Release `v1.9.0`, 2026-12-23)
+- [x] Osztó-gyűjtő leágazásszáma a szerkesztőben, a csatlakozási pontok javításával (tulajdonosi kérés, 2026-12-24; PR #78, független ellenőrzés: `docs/reviews/kiadatlan-2026-12-24-pr78.md`, elfogadva megjegyzésekkel, M-1 javítva)
 - [ ] Küldés a kijelzőre: kész háttérkép (sötét és világos) + élő elemek a HVAC Drawer integráción át (`docs/DISPLAY.md`)
   - [x] Kártyaoldal megírva: közös tesztvektorok, elrendezés, képkészítés, szerkesztőpanel, HU/EN szövegek, tesztek
   - [x] Első független ellenőrzés: visszaküldve (`docs/reviews/kiadatlan-2026-12-20-kijelzo-kuldes.md`); a P2-1..P2-4 és a P3-1..P3-5 hiba javítva, tesztekkel

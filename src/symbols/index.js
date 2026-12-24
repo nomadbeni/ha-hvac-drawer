@@ -42,6 +42,22 @@ function symbolDef(type) {
   return Object.prototype.hasOwnProperty.call(SYMBOLS, type) ? SYMBOLS[type] : null;
 }
 
+// Connection ports of a symbol with its own params (the manifold's follow the
+// circuit count). Use this instead of def.ports wherever an element is at hand.
+function symbolPorts(type, params) {
+  const def = symbolDef(type);
+  if (!def || !Array.isArray(def.ports)) return [];
+  return typeof def.portsFor === "function" ? def.portsFor(params) : def.ports;
+}
+
+// Circuit count of a manifold: params.circuits rounded and clamped to 2..8, else 4.
+const MANIFOLD_CIRCUITS = Object.freeze({ min: 2, max: 8, def: 4 });
+
+function manifoldCircuits(params) {
+  const n = toNumber(params && params.circuits);
+  return n === null ? MANIFOLD_CIRCUITS.def : clamp(Math.round(n), MANIFOLD_CIRCUITS.min, MANIFOLD_CIRCUITS.max);
+}
+
 // Returns static SVG markup for a symbol type in the requested style, falling
 // back to the base ("flat") drawing when the style has no override or for
 // custom user symbols.

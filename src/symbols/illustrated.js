@@ -390,9 +390,7 @@
 
   // Manifold: circuit count 2..8, numbered (exactly n text elements).
   regI("manifold", (params) => {
-    let n = Math.round(Number(params && params.circuits));
-    if (!Number.isFinite(n)) n = 4;
-    n = Math.max(2, Math.min(8, n));
+    const n = manifoldCircuits(params);
     const xs = [];
     for (let i = 0; i < n; i++) xs.push((i - (n - 1) / 2) * 12);
     const right = xs[n - 1] + 9;
@@ -405,7 +403,7 @@
       out +=
         `<rect x="${fx(xs[i] - 2.6)}" y="-22" width="5.2" height="6" rx="1" fill="${SH}" stroke="${LN}" stroke-width=".8"/>` +
         `<rect x="${fx(xs[i] - 2.6)}" y="16" width="5.2" height="6" rx="1" fill="${SH}" stroke="${LN}" stroke-width=".8"/>` +
-        vtxt(String(i + 1), xs[i], -29, 6.5, true, false, TXT);
+        vtxt(String(i + 1), xs[i] + 4.5, -29, 6.5, true, false, "var(--hd-stroke)"); // on the card background
     }
     return out;
   });

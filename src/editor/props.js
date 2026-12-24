@@ -332,6 +332,13 @@ function edSymbolProps(S, ref, el, out) {
   out.appendChild(edEntityField(S, t(L, "ed.f.entity"), el.entity, (v) => S.setField(ref, "entity", v, false), "entity", t(L, "ed.fhelp.sym_entity")));
   out.appendChild(edStrField(S, ref, "attribute", t(L, "ed.f.attribute"), el, false, t(L, "ed.fhelp.attribute")));
   if (el.type === "mode_tile") out.appendChild(edModesBox(S, ref, el));
+  if (el.type === "manifold") {
+    const counts = [];
+    for (let n = MANIFOLD_CIRCUITS.min; n <= MANIFOLD_CIRCUITS.max; n++) counts.push([String(n), String(n)]);
+    out.appendChild(edSelectField(t(L, "ed.f.circuits"), String(manifoldCircuits(el.params)), counts, (v) => {
+      S.apply(() => edSetCircuits(S.doc, ref, Number(v)), false);
+    }, "params.circuits", t(L, "ed.fhelp.circuits")));
+  }
   out.appendChild(edXY(S, ref, el));
   const pair = edNode("div", "pair");
   const upright = el.type === "mode_tile"; // never turned, see cfgSymbol

@@ -437,9 +437,7 @@
   });
 
   regM("manifold", (params) => {
-    let n = Math.round(Number(params && params.circuits));
-    if (!Number.isFinite(n)) n = 4;
-    n = Math.max(2, Math.min(8, n));
+    const n = manifoldCircuits(params);
     const xs = [];
     for (let i = 0; i < n; i++) xs.push((i - (n - 1) / 2) * 12);
     const right = xs[n - 1] + 9;

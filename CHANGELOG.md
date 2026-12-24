@@ -4,6 +4,14 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
+### Új
+- **Osztó-gyűjtő, leágazások száma a szerkesztőben:** a kijelölt osztó-gyűjtőn 2 és 8 kör között állítható (eddig csak YAML-ban, `params.circuits`). A körökre kötött csövek vége követi az eltolódó leágazást.
+
+### Javítva
+- **Osztó-gyűjtő csatlakozási pontjai:** a szerkesztő és a kijelzőre küldés a beállított körszámtól függetlenül mindig a 8 körös csatlakozási pontokkal számolt; mostantól a rajzolt körökhöz illeszt.
+- **Osztó-gyűjtő, üres vagy hibás `params.circuits`:** az üresen hagyott vagy nem szám érték a leírásnak megfelelően 4 kört ad (eddig 2-t).
+- **Osztó-gyűjtő, körök sorszáma sötét témában:** sima és illusztrált stílusban a számok a téma szövegszínét kapják, így sötét háttéren is olvashatók. Illusztrált stílusban a szám a csonk mellé került.
+
 ### Módosítva
 - **Szerkesztő, felesleges mezők:** a *Kézi üzem entitás* mező csak vezérelhető berendezésnél látszik, az üzemmód-jelkockánál a *Riasztás entitás* mező sem. A már kitöltött mező továbbra is megjelenik; a rajzok kinézete és a YAML nem változik.
 

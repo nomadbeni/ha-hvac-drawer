@@ -300,7 +300,7 @@ function* dspCompile(cfg, opts) {
 
   // ---- symbols
   const syms = known.map((s) => {
-    const ports = symbolDef(s.type).ports.map((p) => {
+    const ports = symbolPorts(s.type, s.params).map((p) => {
       const at = edLocalToWorld(s, p.x, p.y);
       const n = edLocalToWorld(Object.assign({}, s, { x: 0, y: 0, scale: 1 }), p.dir === "w" ? -1 : p.dir === "e" ? 1 : 0, p.dir === "n" ? -1 : p.dir === "s" ? 1 : 0);
       return { name: p.name, x: at[0], y: at[1], n: p.dir ? [-n[0], -n[1]] : null };

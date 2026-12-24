@@ -1778,7 +1778,12 @@ def test_mode_tile(browser, base):
     fld("protected").dispatch_event("change")
     modes = ed_doc(p)["symbols"][-1].get("modes")
     check(modes == {"manual_off": "manual_off", "manual_on": "manual_on", "auto": ["2", "3"], "delayed": "delayed"}, name + ": edited mapping %s" % modes)
-    p.page.locator('hvac-drawer-card-editor .pal-item[data-type="mode_tile"]').scroll_into_view_if_needed()
+    has = lambda k: p.page.locator('hvac-drawer-card-editor [data-f="%s"]' % k).count()
+    check(has("entity") == 1 and has("manual") == 0 and has("alarm") == 0, name + ": no manual / alarm field on the tile")
+    for typ, manual in (("pump", 1), ("filter", 0)):
+        p.page.locator("hvac-drawer-card-editor .pal-search").fill(typ)
+        p.page.locator('hvac-drawer-card-editor .pal-item[data-type="%s"]' % typ).click()
+        check(has("manual") == manual and has("alarm") == 1, name + ": manual field on %s: %d" % (typ, has("manual")))
     check(not p.errors, name + ": errors %s" % p.errors)
     p.close()
 

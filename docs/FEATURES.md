@@ -150,7 +150,7 @@ symbols:
 | `name` | szöveg | `friendly_name` / típusnév | Megjelenített név (tooltip, `aria-label`, riasztáslista, kijelző megerősítő szöveg; max. 100 kar.). |
 | `attribute` | szöveg | nincs | Tárolt, de a `schema: 1` megjelenítésnél még fenntartott mező. Használd helyette a `state_rules[].when.attribute` vagy `position.attribute` kulcsot. |
 | `alarm` | entitás / objektum | nincs | Saját riasztás (piros `fault` + villogó `!` jelvény, **minden mást felülír**). Rövid alak: `alarm: binary_sensor.hiba`. Hosszú: `{ entity, alarm_when, alarm_unavailable }`. |
-| `manual` | `{ entity }` | nincs | Kézi üzem jelvény: ha a megadott entitás `on`, kék **kéz ikon** jelenik meg a szimbólumon (nem színezi át a testet). |
+| `manual` | `{ entity }` | nincs | Kézi üzem jelvény: ha a megadott entitás `on`, kék **kéz ikon** jelenik meg a szimbólumon (nem színezi át a testet). A szerkesztőben csak vezérelhető berendezésnél látszik a mezője. |
 | `position` | objektum | nincs *(kivéve 7 típus)* | Folyamatos állás sáv + % kijelzése: `{ attribute, min: 0, max: 100 }`. Ha `attribute` üres, `valve`/`cover` entitásnál `current_position`, másnál a számszerű állapot. |
 | `params.circuits` | egész | `4` | Csak `manifold` (osztó-gyűjtő) típusnál használatos: körök száma (`2 … 8`). |
 | `probe` | `[x, y]` | nincs | Mérési pont koordinátája rajzlapon: szaggatott mérővezetéket és pontot húz a szenzor aljától (`tap` port) a csőig vagy gépig. A szerkesztőben narancs fogantyúval húzható (dupla kattintással törölhető). |

@@ -2,6 +2,11 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
+## [Kiadatlan]
+
+### Módosítva
+- **Szerkesztő, felesleges mezők:** a *Kézi üzem entitás* mező csak vezérelhető berendezésnél látszik, az üzemmód-jelkockánál a *Riasztás entitás* mező sem. A már kitöltött mező továbbra is megjelenik; a rajzok kinézete és a YAML nem változik.
+
 ## [1.9.0] – 2026-12-23
 
 ### Új

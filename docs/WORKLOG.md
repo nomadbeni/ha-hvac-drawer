@@ -1388,3 +1388,19 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - A Tessera PR #31 közben szintén beolvadt; társ-kiadás most nem készült, a kártya új verziója nem igényli.
 
 **Nyitva maradt:** valódi Home Assistant és kijelzős próba; a Tessera-plugin következő kiadása (CHANGELOG #29, #30).
+
+## 2026-12-24 – Claude Opus 5.6 (Anthropic) – editor-field-filter – Szerkesztő: felesleges mezők elrejtése
+**Állapot:** kész, független ellenőrzésre vár.
+
+- Tulajdonosi észrevétel: a jelkockán nincs értelme a kézi üzem és a riasztás mezőnek, a kézi üzemnek pedig a nem vezérelhető szimbólumokon sem.
+- `src/editor/model.js` `ED_MANUAL_TYPES`, `edShowsField`; `src/editor/props.js` ezt kérdezi. Már beállított mező mindig látszik, séma és megjelenítés változatlan.
+- Új szimbólumnál el kell dönteni, hogy bekerül-e az `ED_MANUAL_TYPES` listába.
+
+## 2026-12-24 – Gemini (Google) – editor-field-filter – Független ellenőrzés (PR #77)
+**Állapot:** ellenőrzés lezárva; eredmény: **elfogadva** (`docs/reviews/kiadatlan-2026-12-24-pr77.md`).
+
+- Vizsgálva: `git diff origin/main...979da09`, mind a 92 beépített szimbólum (`ED_MANUAL_TYPES`: 36 típus, hiányzó vezérelhető szimbólum nincs), `edShowsField` minden típuson és él-eseten (már kitöltött `manual`/`alarm` mindig látszik, saját szimbólumok megkapják a `manual` mezőt).
+- Lefuttatva: `python3 tools/build.py` és `--check`, `python3 tools/check.py`, `python3 tools/test.py` (233/233 egységteszt, 1137/1137 böngészős ellenőrzés, 0 hiba), commit higiénia tiszta.
+- Blokkoló vagy javítandó hiba nem található.
+
+**Következő lépés:** a tulajdonos jóváhagyásával beolvasztható. Nem pusholtam és nem olvasztottam be.

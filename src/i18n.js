@@ -158,7 +158,6 @@ const I18N = {
     "alarm.symbol_active": "riasztás",
     "alarm.symbol_acked": "riasztás (nyugtázva)",
 
-    "ai_notice": "A kártya kódját és leírását teljes egészében MI készítette, az ellenőrzést egy másik MI végezte.",
     "state.missing": "entitás nem található",
     "state.unavailable": "nem elérhető",
     "confirm.default": "Biztosan végrehajtod: {action}?",
@@ -321,7 +320,6 @@ const I18N = {
     "alarm.symbol_active": "alarm",
     "alarm.symbol_acked": "alarm (acknowledged)",
 
-    "ai_notice": "The code and documentation of this card were created entirely by AI; the review was done by another AI.",
     "state.missing": "entity not found",
     "state.unavailable": "unavailable",
     "confirm.default": "Are you sure you want to run: {action}?",

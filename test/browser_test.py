@@ -433,7 +433,7 @@ def test_broken(browser, base):
     check("symbols[1]" in text, "error panel names symbols[1]")
     check("labels[0]" in text, "error panel names labels[0]")
     check("pump_xyz" in text, "unknown type is named")
-    check("AI" in text or "MI" in text, "AI notice in error panel")
+    check(" MI " not in text and " AI" not in text, "no AI notice in the error panel")
     check(count(p, ".sym") == 1, "only the valid symbol is drawn")
     check(count(p, ".pipe") == 1 and count(p, ".txt") == 1, "rest of the drawing renders")
     check(not p.errors, "broken: console errors %s" % p.errors)
@@ -739,7 +739,7 @@ def test_editor(browser, base):
             p = Page(browser, base, (vw, vh))
             p.open("harness.html", fixture="hybrid", theme=theme, editor="1", lang="hu")
             check(p.js("typeof customElements.get('hvac-drawer-card').getConfigElement") == "function", name + ": getConfigElement")
-            check(p.page.locator("hvac-drawer-card-editor .ed-ai").count() == 1, name + ": AI notice in the editor")
+            check(p.page.locator("hvac-drawer-card-editor .ed-ai").count() == 0, name + ": no AI notice in the editor")
             n_req = len(p.requests)
             ed_open(p)
             check(p.js("%s.shell.open === true" % STUDIO), name + ": studio dialog open (modal)")
@@ -1215,15 +1215,14 @@ def test_editor_help(browser, base):
             check(btn.get_attribute("aria-expanded") == "true", name + ": aria-expanded true when open")
             check(p.js("window.harness.editor.shadowRoot.activeElement && window.harness.editor.shadowRoot.activeElement.getAttribute('data-act') === 'help_close'"),
                   name + ": focus moves to close button")
-            # Content checks: shortcuts, external link, AI notice
+            # Content checks: shortcuts, external link
             check(panel.locator("kbd").count() >= 10, name + ": shortcuts with kbd tags")
             link = panel.locator("a.help-link")
             check(link.count() == 1, name + ": guide link present")
             check(link.get_attribute("href") == guide_url, name + ": guide link href")
             check(link.get_attribute("target") == "_blank", name + ": guide link target=_blank")
             check(link.get_attribute("rel") == "noopener noreferrer", name + ": guide link rel")
-            ai_txt = panel.locator(".ed-ai").text_content() or ""
-            check(("MI" if lang == "hu" else "AI") in ai_txt, name + ": AI notice in help panel")
+            check(panel.locator(".ed-ai").count() == 0, name + ": no AI notice in the help panel")
             # No horizontal overflow in document or help panel
             check(not p.js("document.documentElement.scrollWidth > window.innerWidth"), name + ": no document horizontal overflow")
             check(not p.js("(() => { const h = window.harness.editor.shadowRoot.querySelector('#ed-help-panel'); return h.scrollWidth > h.clientWidth + 1; })()"),

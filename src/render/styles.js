@@ -333,7 +333,6 @@ svg.canvas {
 .errors ul { margin: 6px 0; padding-left: 18px; }
 .errors li { overflow-wrap: anywhere; }
 .errors code { font-family: monospace; font-size: 12px; }
-.errors .ai { margin-top: 6px; font-size: 11px; color: var(--secondary-text-color, #727272); }
 
 /* action service error banner */
 .action-err {

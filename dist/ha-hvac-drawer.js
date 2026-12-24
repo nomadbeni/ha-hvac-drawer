@@ -263,7 +263,6 @@ const I18N = {
     "alarm.symbol_active": "riasztás",
     "alarm.symbol_acked": "riasztás (nyugtázva)",
 
-    "ai_notice": "A kártya kódját és leírását teljes egészében MI készítette, az ellenőrzést egy másik MI végezte.",
     "state.missing": "entitás nem található",
     "state.unavailable": "nem elérhető",
     "confirm.default": "Biztosan végrehajtod: {action}?",
@@ -426,7 +425,6 @@ const I18N = {
     "alarm.symbol_active": "alarm",
     "alarm.symbol_acked": "alarm (acknowledged)",
 
-    "ai_notice": "The code and documentation of this card were created entirely by AI; the review was done by another AI.",
     "state.missing": "entity not found",
     "state.unavailable": "unavailable",
     "confirm.default": "Are you sure you want to run: {action}?",
@@ -11199,7 +11197,6 @@ svg.canvas {
 .errors ul { margin: 6px 0; padding-left: 18px; }
 .errors li { overflow-wrap: anywhere; }
 .errors code { font-family: monospace; font-size: 12px; }
-.errors .ai { margin-top: 6px; font-size: 11px; color: var(--secondary-text-color, #727272); }
 
 /* action service error banner */
 .action-err {
@@ -12698,7 +12695,6 @@ const EDITOR_CSS = `
 .ed-btn:disabled { opacity: 0.45; cursor: default; }
 .ed-btn:focus-visible, .ed-ico:focus-visible, .pal-item:focus-visible, .el-item:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
 .ed-muted { color: var(--secondary-text-color, #727272); font-size: 13px; }
-.ed-ai { color: var(--secondary-text-color, #727272); font-size: 12px; }
 
 dialog.studio {
   position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; margin: 0; padding: 0; border: 0;
@@ -12864,7 +12860,6 @@ dialog.studio::backdrop { background: rgba(0, 0, 0, 0.4); }
 }
 .help-link { display: inline-block; color: var(--primary-color, #03a9f4); font-size: 14px; font-weight: 500; text-decoration: underline; margin: 4px 0; overflow-wrap: anywhere; }
 .help-link:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; border-radius: 4px; }
-.help-ai { padding-top: 8px; border-top: 1px solid var(--divider-color, #e0e0e0); }
 @media (max-width: 520px) {
   .help { padding: 10px 12px; }
   .help-keys { grid-template-columns: 1fr; gap: 2px; }
@@ -14311,7 +14306,6 @@ class EdStudio {
     this.statusEl.setAttribute("aria-live", "polite");
     foot.appendChild(this.hintEl);
     foot.appendChild(this.statusEl);
-    foot.appendChild(edNode("span", "ed-ai", t(L, "ai_notice")));
     st.appendChild(foot);
     this.datalist = edNode("datalist");
     this.datalist.id = "ed-entities";
@@ -15605,7 +15599,6 @@ class EdStudio {
     guideBox.appendChild(edNode("div", "ed-muted", t(L, "ed.help.guide_note")));
     inner.appendChild(guideBox);
 
-    inner.appendChild(edNode("div", "ed-ai help-ai", t(L, "ai_notice")));
     help.appendChild(inner);
     this.main.appendChild(help);
     this.help = help;
@@ -16009,7 +16002,6 @@ class HvacDrawerCardEditor extends HTMLElement {
       this._changed(next);
     }, "options.symbol_style", t(L, "ed.fhelp.symbol_style")));
     panel.appendChild(edNode("div", "ed-muted", t(L, "ed.yaml_hint")));
-    panel.appendChild(edNode("div", "ed-ai", t(L, "ai_notice")));
     this._root.appendChild(panel);
     for (const k of keep) this._root.appendChild(k);
   }
@@ -16466,10 +16458,6 @@ class HvacDrawerCard extends HTMLElement {
       ul.appendChild(li);
     }
     panel.appendChild(ul);
-    const ai = document.createElement("div");
-    ai.className = "ai";
-    ai.textContent = t(lang, "ai_notice");
-    panel.appendChild(ai);
     return panel;
   }
 }
@@ -16491,8 +16479,8 @@ if (!window.customCards.some((c) => c && c.type === "hvac-drawer-card")) {
     type: "hvac-drawer-card",
     name: "HVAC Drawer",
     description:
-      "HVAC flow diagrams with live entity states. Code and docs created entirely by AI, reviewed by another AI. / " +
-      "Gépészeti folyamatábra élő állapotokkal. A kódot és a leírást teljes egészében MI készítette, az ellenőrzést egy másik MI végezte.",
+      "HVAC flow diagrams with live entity states. / " +
+      "Gépészeti folyamatábra élő állapotokkal.",
     preview: false,
   });
 }

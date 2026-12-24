@@ -448,10 +448,6 @@ class HvacDrawerCard extends HTMLElement {
       ul.appendChild(li);
     }
     panel.appendChild(ul);
-    const ai = document.createElement("div");
-    ai.className = "ai";
-    ai.textContent = t(lang, "ai_notice");
-    panel.appendChild(ai);
     return panel;
   }
 }

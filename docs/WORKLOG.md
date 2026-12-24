@@ -1476,3 +1476,9 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - Blokkoló vagy kisebb hiba nem került elő (4 tájékoztató megjegyzés a jelentésben).
 
 **Következő lépés:** a tulajdonos jóváhagyásával beolvasztható. Nem pusholtam és nem olvasztottam be.
+
+## 2026-12-24 – Claude Opus 5.6 (Anthropic) – manifold-same-side – MI-szöveg levétele a kártyáról
+**Állapot:** kész, a PR #79 része; ez a rész független ellenőrzésre vár.
+
+- Tulajdonosi döntés: az MI-jelölés elég a tárolóban, a kártyán nem kell. Kikerült a hibapanelről, a szerkesztőből, a súgóból és a kártyaválasztó leírásából.
+- A README (HU, EN) és a `dist/` fejléce változatlanul tartalmazza, a `check.py` ezt továbbra is ellenőrzi. Az `AGENTS.md` és a `docs/REVIEW.md` szabálya ehhez igazítva; a tesztek most azt ellenőrzik, hogy a felületen nincs ilyen szöveg.

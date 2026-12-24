@@ -1444,3 +1444,12 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - **M-1:** `manifoldCircuits` a `toNumber` segédfüggvényt használja; üres, logikai vagy más nem szám érték 4 kört ad. Egységteszttel lefedve.
 - **M-2:** nem változott; a három `def.ports` csak a `tap` pontot keresi, az osztót nem érinti. **M-3:** a ROADMAP sora a jelentésre hivatkozik.
 - Eredmény: 236 egységteszt, 1157 böngészős ellenőrzés, `check.py` zöld.
+
+## 2026-12-24 – Claude Opus 5.6 (Anthropic) – main – v1.10.0 kiadás
+**Állapot:** a tulajdonos jóváhagyásával.
+
+- PR #78 beolvasztva (`fd8be2a`), zöld CI után. Tartalom: osztó-gyűjtő leágazásszáma a szerkesztőben, csatlakozási pontok és körsorszámok javítása (#78), felesleges szerkesztőmezők elrejtése (#77).
+- Az M-1 javítását (`7f485e3`, a `toNumber` használata) a független ellenőrző már nem látta; az ő javaslata szerint készült, egységteszttel.
+- Verzió 1.9.0 → 1.10.0: `src/version.js`, újraépített `dist/`, `CHANGELOG.md`, `README.md`, `ROADMAP.md`, egy commitban.
+
+**Nyitva maradt:** valódi Home Assistant és kijelzős próba.

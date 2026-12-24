@@ -2,7 +2,7 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
-## [Kiadatlan]
+## [1.10.0] – 2026-12-24
 
 ### Új
 - **Osztó-gyűjtő, leágazások száma a szerkesztőben:** a kijelölt osztó-gyűjtőn 2 és 8 kör között állítható (eddig csak YAML-ban, `params.circuits`). A körökre kötött csövek vége követi az eltolódó leágazást.

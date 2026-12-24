@@ -170,9 +170,7 @@ function edLocalToWorld(el, px, py) {
 }
 
 function edPortsWorld(el) {
-  const def = symbolDef(el && el.type);
-  if (!def) return [];
-  return def.ports.map((p) => {
+  return symbolPorts(el && el.type, el && el.params).map((p) => {
     const w = edLocalToWorld(el, p.x, p.y);
     return { name: p.name, x: w[0], y: w[1] };
   });
@@ -436,6 +434,30 @@ function edMove(doc, refs, dx, dy, follow) {
     pts = edFollowStart(pts, dx, dy);
     if (moveEnd) pts.reverse();
     pipe.points = pts;
+  }
+}
+
+// Sets the circuit count of a manifold. The branches move with the count, so
+// pipe ends on a port that still exists follow it; an end on a removed branch stays.
+function edSetCircuits(doc, ref, n) {
+  const el = edFind(doc, ref);
+  if (!el) return;
+  const before = edPortsWorld(el);
+  el.params = Object.assign({}, isPlainObject(el.params) ? el.params : {}, { circuits: n });
+  const after = new Map(edPortsWorld(el).map((p) => [p.name, p]));
+  const follow = (pts) => {
+    const from = before.find((q) => Math.abs(q.x - pts[0][0]) <= ED_PORT_EPS && Math.abs(q.y - pts[0][1]) <= ED_PORT_EPS);
+    const to = from && after.get(from.name);
+    if (!to || (to.x === from.x && to.y === from.y)) return pts;
+    return edFollowStart(pts, to.x - from.x, to.y - from.y);
+  };
+  for (const pipe of Array.isArray(doc.pipes) ? doc.pipes : []) {
+    if (!isPlainObject(pipe) || !Array.isArray(pipe.points)) continue;
+    const pts = pipe.points.filter(Array.isArray).map((p) => [toNumber(p[0]) || 0, toNumber(p[1]) || 0]);
+    if (pts.length < 2) continue;
+    const start = follow(pts);
+    const end = follow(start.slice().reverse());
+    if (start !== pts || end[0][0] !== pts[pts.length - 1][0] || end[0][1] !== pts[pts.length - 1][1]) pipe.points = end.reverse();
   }
 }
 

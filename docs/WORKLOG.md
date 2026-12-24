@@ -1404,3 +1404,19 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - Blokkoló vagy javítandó hiba nem található.
 
 **Következő lépés:** a tulajdonos jóváhagyásával beolvasztható. Nem pusholtam és nem olvasztottam be.
+
+## 2026-12-24 – Claude Opus 5.6 (Anthropic) – manifold-circuits – Osztó-gyűjtő leágazásszáma a szerkesztőben
+**Állapot:** kész, független ellenőrzésre vár.
+
+- Tulajdonosi kérés: az osztó-gyűjtőnél lehessen állítani a leágazások számát. A `params.circuits` (2–8) már létezett, de csak YAML-ban; most a tulajdonságpanelen is van mező (`src/editor/props.js`).
+- Hiba javítva: a `portsFor` definiálva volt, de semmi nem hívta, ezért a szerkesztő és a kijelzőre küldés mindig a 8 körös csatlakozási pontokkal számolt. Új `symbolPorts(type, params)` (`src/symbols/index.js`), ezt kell használni a `def.ports` helyett. A körszám kiolvasása egy helyre került (`manifoldCircuits`).
+- `edSetCircuits` (`src/editor/model.js`): a körökre kötött csövek vége név szerint követi a leágazást; a megszűnő körre kötött cső a helyén marad.
+- Tesztek: `edSetCircuits`, csatlakozási pontok, kijelzős csővég egységteszt; `test_manifold_circuits` böngészős teszt. Eredmény: 236 egységteszt, 1153 böngészős ellenőrzés, `check.py` zöld. Séma nem változott.
+
+**Tudnivaló:**
+- Más beépített szimbólumnak nincs ismétlődő leágazása (a puffertároló és a hidraulikus váltó csatlakozásai rögzítettek), ezért csak az osztó-gyűjtő kapott mezőt.
+- Páratlan körszámú, korábban rajzolt osztónál a régi (hibás) pontokra illesztett csővég 6 egységgel a rajzolt kör mellett állhat; kézzel kell a helyére húzni.
+- Meglévő, nem ebben az ágban keletkezett hiba: sima (`flat`) stílusban, sötét témában a körök száma alig olvasható (a szövegszín sötét marad).
+- A Tessera kompakt export a körszámot nem viszi át. Valódi Home Assistantban nem volt kipróbálva.
+
+**Döntésre vár (tulajdonos):** kell-e 8-nál több kör (szélesebb szimbólumot kívánna).

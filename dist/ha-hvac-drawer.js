@@ -576,6 +576,8 @@ Object.assign(I18N.hu, {
   "ed.f.entities": "Riasztó entitások (soronként egy)",
   "ed.f.alarm": "Riasztás entitás",
   "ed.f.manual": "Kézi üzem entitás",
+  "ed.f.circuits": "Leágazások (körök) száma",
+  "ed.fhelp.circuits": "2–8 kör. A körökre kötött csövek vége követi a leágazást; a megszűnő körre kötött cső a helyén marad.",
   "ed.f.modes": "Üzemmódok",
   "ed.fhelp.modes": "Melyik üzemmódhoz az entitás melyik állapota tartozik (több érték vesszővel). Amelyik az eszközön nincs, azt hagyd üresen.",
   "ed.f.position": "Állás kijelzése (0–100 %)",
@@ -978,6 +980,8 @@ Object.assign(I18N.en, {
   "ed.f.entities": "Alarm entities (one per line)",
   "ed.f.alarm": "Alarm entity",
   "ed.f.manual": "Manual mode entity",
+  "ed.f.circuits": "Number of branches (circuits)",
+  "ed.fhelp.circuits": "2–8 circuits. Pipe ends on a branch follow it; a pipe on a removed branch stays where it is.",
   "ed.f.modes": "Operating modes",
   "ed.fhelp.modes": "Which entity state belongs to which mode (separate several values with commas). Leave a mode empty if the device does not have it.",
   "ed.f.position": "Show position (0–100 %)",
@@ -3135,6 +3139,22 @@ function symbolDef(type) {
   return Object.prototype.hasOwnProperty.call(SYMBOLS, type) ? SYMBOLS[type] : null;
 }
 
+// Connection ports of a symbol with its own params (the manifold's follow the
+// circuit count). Use this instead of def.ports wherever an element is at hand.
+function symbolPorts(type, params) {
+  const def = symbolDef(type);
+  if (!def || !Array.isArray(def.ports)) return [];
+  return typeof def.portsFor === "function" ? def.portsFor(params) : def.ports;
+}
+
+// Circuit count of a manifold: params.circuits rounded and clamped to 2..8, else 4.
+const MANIFOLD_CIRCUITS = Object.freeze({ min: 2, max: 8, def: 4 });
+
+function manifoldCircuits(params) {
+  const n = Math.round(Number(params && params.circuits));
+  return Number.isFinite(n) ? Math.max(MANIFOLD_CIRCUITS.min, Math.min(MANIFOLD_CIRCUITS.max, n)) : MANIFOLD_CIRCUITS.def;
+}
+
 // Returns static SVG markup for a symbol type in the requested style, falling
 // back to the base ("flat") drawing when the style has no override or for
 // custom user symbols.
@@ -3708,11 +3728,6 @@ const SYMBOL_KIT = (function () {
   });
 
   // Manifold: circuit count is a parameter (2..8); ports follow it.
-  const circuits = (params) => {
-    let n = Math.round(Number(params && params.circuits));
-    if (!Number.isFinite(n)) n = 4;
-    return Math.max(2, Math.min(8, n));
-  };
   const xsOf = (n) => {
     const xs = [];
     for (let i = 0; i < n; i++) xs.push((i - (n - 1) / 2) * 12);
@@ -3720,7 +3735,7 @@ const SYMBOL_KIT = (function () {
   };
   const manifoldPorts = (params) => {
     const ports = [port("supply", -60, -10, "w"), port("return", -60, 10, "w")];
-    xsOf(circuits(params)).forEach((x, i) => {
+    xsOf(manifoldCircuits(params)).forEach((x, i) => {
       ports.push(port("flow" + (i + 1), x, -40, "n"), port("ret" + (i + 1), x, 40, "s"));
     });
     return ports;
@@ -3729,7 +3744,7 @@ const SYMBOL_KIT = (function () {
     size: [120, 80],
     ports: manifoldPorts({ circuits: 8 }),
     draw: (params) => {
-      const n = circuits(params);
+      const n = manifoldCircuits(params);
       const xs = xsOf(n);
       const right = xs[n - 1] + 8;
       let out = "";
@@ -4828,9 +4843,7 @@ const SYMBOL_KIT = (function () {
   });
 
   regM("manifold", (params) => {
-    let n = Math.round(Number(params && params.circuits));
-    if (!Number.isFinite(n)) n = 4;
-    n = Math.max(2, Math.min(8, n));
+    const n = manifoldCircuits(params);
     const xs = [];
     for (let i = 0; i < n; i++) xs.push((i - (n - 1) / 2) * 12);
     const right = xs[n - 1] + 9;
@@ -6055,9 +6068,7 @@ const SYMBOL_KIT = (function () {
 
   // Manifold: circuit count 2..8, numbered (exactly n text elements).
   regI("manifold", (params) => {
-    let n = Math.round(Number(params && params.circuits));
-    if (!Number.isFinite(n)) n = 4;
-    n = Math.max(2, Math.min(8, n));
+    const n = manifoldCircuits(params);
     const xs = [];
     for (let i = 0; i < n; i++) xs.push((i - (n - 1) / 2) * 12);
     const right = xs[n - 1] + 9;
@@ -7126,9 +7137,7 @@ function edLocalToWorld(el, px, py) {
 }
 
 function edPortsWorld(el) {
-  const def = symbolDef(el && el.type);
-  if (!def) return [];
-  return def.ports.map((p) => {
+  return symbolPorts(el && el.type, el && el.params).map((p) => {
     const w = edLocalToWorld(el, p.x, p.y);
     return { name: p.name, x: w[0], y: w[1] };
   });
@@ -7392,6 +7401,30 @@ function edMove(doc, refs, dx, dy, follow) {
     pts = edFollowStart(pts, dx, dy);
     if (moveEnd) pts.reverse();
     pipe.points = pts;
+  }
+}
+
+// Sets the circuit count of a manifold. The branches move with the count, so
+// pipe ends on a port that still exists follow it; an end on a removed branch stays.
+function edSetCircuits(doc, ref, n) {
+  const el = edFind(doc, ref);
+  if (!el) return;
+  const before = edPortsWorld(el);
+  el.params = Object.assign({}, isPlainObject(el.params) ? el.params : {}, { circuits: n });
+  const after = new Map(edPortsWorld(el).map((p) => [p.name, p]));
+  const follow = (pts) => {
+    const from = before.find((q) => Math.abs(q.x - pts[0][0]) <= ED_PORT_EPS && Math.abs(q.y - pts[0][1]) <= ED_PORT_EPS);
+    const to = from && after.get(from.name);
+    if (!to || (to.x === from.x && to.y === from.y)) return pts;
+    return edFollowStart(pts, to.x - from.x, to.y - from.y);
+  };
+  for (const pipe of Array.isArray(doc.pipes) ? doc.pipes : []) {
+    if (!isPlainObject(pipe) || !Array.isArray(pipe.points)) continue;
+    const pts = pipe.points.filter(Array.isArray).map((p) => [toNumber(p[0]) || 0, toNumber(p[1]) || 0]);
+    if (pts.length < 2) continue;
+    const start = follow(pts);
+    const end = follow(start.slice().reverse());
+    if (start !== pts || end[0][0] !== pts[pts.length - 1][0] || end[0][1] !== pts[pts.length - 1][1]) pipe.points = end.reverse();
   }
 }
 
@@ -9788,7 +9821,7 @@ function* dspCompile(cfg, opts) {
 
   // ---- symbols
   const syms = known.map((s) => {
-    const ports = symbolDef(s.type).ports.map((p) => {
+    const ports = symbolPorts(s.type, s.params).map((p) => {
       const at = edLocalToWorld(s, p.x, p.y);
       const n = edLocalToWorld(Object.assign({}, s, { x: 0, y: 0, scale: 1 }), p.dir === "w" ? -1 : p.dir === "e" ? 1 : 0, p.dir === "n" ? -1 : p.dir === "s" ? 1 : 0);
       return { name: p.name, x: at[0], y: at[1], n: p.dir ? [-n[0], -n[1]] : null };
@@ -13057,6 +13090,13 @@ function edSymbolProps(S, ref, el, out) {
   out.appendChild(edEntityField(S, t(L, "ed.f.entity"), el.entity, (v) => S.setField(ref, "entity", v, false), "entity", t(L, "ed.fhelp.sym_entity")));
   out.appendChild(edStrField(S, ref, "attribute", t(L, "ed.f.attribute"), el, false, t(L, "ed.fhelp.attribute")));
   if (el.type === "mode_tile") out.appendChild(edModesBox(S, ref, el));
+  if (el.type === "manifold") {
+    const counts = [];
+    for (let n = MANIFOLD_CIRCUITS.min; n <= MANIFOLD_CIRCUITS.max; n++) counts.push([String(n), String(n)]);
+    out.appendChild(edSelectField(t(L, "ed.f.circuits"), String(manifoldCircuits(el.params)), counts, (v) => {
+      S.apply(() => edSetCircuits(S.doc, ref, Number(v)), false);
+    }, "params.circuits", t(L, "ed.fhelp.circuits")));
+  }
   out.appendChild(edXY(S, ref, el));
   const pair = edNode("div", "pair");
   const upright = el.type === "mode_tile"; // never turned, see cfgSymbol

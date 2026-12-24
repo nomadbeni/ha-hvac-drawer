@@ -67,6 +67,36 @@ test("ports follow rotation, mirror and scale", () => {
   assert.equal(b45.y2, 28.28);
 });
 
+test("manifold ports follow the circuit count", () => {
+  const xs = (params) => plain(U.edPortsWorld({ type: "manifold", x: 0, y: 0, params })).filter((p) => p.name.startsWith("flow")).map((p) => p.x);
+  assert.deepEqual(xs(undefined), [-18, -6, 6, 18]);
+  assert.deepEqual(xs({ circuits: 3 }), [-12, 0, 12]);
+  assert.equal(xs({ circuits: 8 }).length, 8);
+});
+
+test("edSetCircuits: pipes stay on their branch, other params are kept", () => {
+  const doc = U.edPrepare({
+    symbols: [{ id: "m", type: "manifold", x: 100, y: 100, params: { other: 1 } }],
+    pipes: [
+      { id: "two", points: [[82, 60], [82, 10]] }, // flow1, straight
+      { id: "elbow", points: [[200, 20], [94, 20], [94, 60]] }, // ends on flow2
+      { id: "gone", points: [[118, 140], [118, 200]] }, // ret4
+      { id: "supply", points: [[0, 90], [40, 90]] },
+      { id: "free", points: [[83.5, 60], [83.5, 0]] },
+      { id: "both", points: [[82, 140], [82, 160], [94, 160], [94, 140]] } // ret1 to ret2
+    ]
+  });
+  const pts = () => Object.fromEntries(plain(doc.pipes).map((p) => [p.id, p.points]));
+  const old = pts();
+  U.edSetCircuits(doc, { kind: "symbol", id: "m" }, 3);
+  assert.deepEqual(plain(doc.symbols[0].params), { other: 1, circuits: 3 });
+  const now = pts();
+  assert.deepEqual(now.two, [[88, 60], [88, 35], [82, 35], [82, 10]]);
+  assert.deepEqual(now.elbow, [[200, 20], [100, 20], [100, 60]]);
+  assert.deepEqual(now.both, [[88, 140], [88, 160], [100, 160], [100, 140]]);
+  for (const id of ["gone", "supply", "free"]) assert.deepEqual(now[id], old[id], id);
+});
+
 test("edSnapPoint prefers a port within the radius", () => {
   const doc = U.edPrepare({ symbols: [{ id: "s1", type: "pump", x: 100, y: 50 }] });
   const a = U.edSnapPoint(doc, 117, 53, 10, 8);

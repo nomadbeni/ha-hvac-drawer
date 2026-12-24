@@ -1788,6 +1788,48 @@ def test_mode_tile(browser, base):
     p.close()
 
 
+MANIFOLD_SETUP = """() => {
+  const counts = [2, 4, 6, 8];
+  const card = window.harness.card;
+  card.setConfig({ type: 'custom:hvac-drawer-card', schema: 1, options: { animations: false },
+    canvas: { width: 700, height: 150 },
+    symbols: counts.map((n, i) => ({ id: 'm' + i, type: 'manifold', x: 90 + i * 172, y: 65, scale: 1.3, params: { circuits: n } })),
+    texts: counts.map((n, i) => ({ id: 't' + i, x: 90 + i * 172, y: 140, size: 13, anchor: 'middle', text: n + ' kör' })) });
+}"""
+
+
+def test_manifold_circuits(browser, base):
+    for theme in THEMES if UPDATE else ():
+        p = Page(browser, base, (1366, 900))
+        p.open("harness.html", fixture="hybrid", theme=theme, lang="hu")
+        p.js(MANIFOLD_SETUP)
+        out = os.path.join(ROOT, "docs", "img", "manifold-circuits-%s.png" % theme)
+        p.page.locator("#host").screenshot(path=out)
+        _opt_png(out)
+        p.close()
+    for lang, vp in (("hu", (1366, 900)), ("en", (390, 800))):
+        name = "manifold circuits %s %d" % (lang, vp[0])
+        print(name)
+        p = Page(browser, base, (1366, 900))
+        p.open("harness.html", fixture="hybrid", editor="1", lang=lang)
+        ed_open(p)
+        p.page.locator("hvac-drawer-card-editor .pal-search").fill("manifold")
+        p.page.locator('hvac-drawer-card-editor .pal-item[data-type="manifold"]').click()
+        p.page.set_viewport_size({"width": vp[0], "height": vp[1]})
+        if vp[0] <= 900:
+            p.page.locator("hvac-drawer-card-editor .st-toggle").last.click()  # the panel is folded on narrow screens
+        fld = p.page.locator('hvac-drawer-card-editor [data-f="params.circuits"]')
+        sid = ed_doc(p)["symbols"][-1]["id"]
+        art = p.page.locator('hvac-drawer-card-editor .sym[data-id="%s"] .art text' % sid)
+        check(fld.input_value() == "4" and art.count() == 4, name + ": default is 4 (%s, %d)" % (fld.input_value(), art.count()))
+        for n in (2, 7, 8):
+            fld.select_option(str(n))
+            check(ed_doc(p)["symbols"][-1].get("params") == {"circuits": n}, name + ": params after %d" % n)
+            check(art.count() == n, name + ": %d branches drawn, got %d" % (n, art.count()))
+        check(not p.errors, name + ": errors %s" % p.errors)
+        p.close()
+
+
 def test_sensor_probe(browser, base):
     name = "sensor probe drag and render"
     print(name)
@@ -3219,6 +3261,7 @@ def main():
             test_accessibility(browser, base)
             test_symbol_style(browser, base)
             test_mode_tile(browser, base)
+            test_manifold_circuits(browser, base)
             test_sensor_probe(browser, base)
             test_sparkline(browser, base)
             if UPDATE:

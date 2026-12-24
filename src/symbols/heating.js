@@ -160,11 +160,6 @@
   });
 
   // Manifold: circuit count is a parameter (2..8); ports follow it.
-  const circuits = (params) => {
-    let n = Math.round(Number(params && params.circuits));
-    if (!Number.isFinite(n)) n = 4;
-    return Math.max(2, Math.min(8, n));
-  };
   const xsOf = (n) => {
     const xs = [];
     for (let i = 0; i < n; i++) xs.push((i - (n - 1) / 2) * 12);
@@ -172,7 +167,7 @@
   };
   const manifoldPorts = (params) => {
     const ports = [port("supply", -60, -10, "w"), port("return", -60, 10, "w")];
-    xsOf(circuits(params)).forEach((x, i) => {
+    xsOf(manifoldCircuits(params)).forEach((x, i) => {
       ports.push(port("flow" + (i + 1), x, -40, "n"), port("ret" + (i + 1), x, 40, "s"));
     });
     return ports;
@@ -181,7 +176,7 @@
     size: [120, 80],
     ports: manifoldPorts({ circuits: 8 }),
     draw: (params) => {
-      const n = circuits(params);
+      const n = manifoldCircuits(params);
       const xs = xsOf(n);
       const right = xs[n - 1] + 8;
       let out = "";

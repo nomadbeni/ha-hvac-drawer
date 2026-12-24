@@ -1427,3 +1427,13 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - A tulajdonos kérésére az előző bejegyzésben jelzett hiba javítva: sima és illusztrált stílusban a körök száma a kártya hátterén áll, ezért a téma szövegszínét (`--hd-stroke`) kapja, nem a testekre szánt sötét színt. Illusztrált stílusban a szám a csonkról mellé került. A `modern` stílus nem érintett.
 - Új kontrasztellenőrzés a `test_manifold_circuits` tesztben (legalább 4,5:1, két stílus, két téma); a képek és a galériák újragenerálva.
 - Eredmény: 236 egységteszt, 1157 böngészős ellenőrzés, `check.py` zöld.
+
+## 2026-12-24 – Gemini (Google) – manifold-circuits – Független ellenőrzés (PR #78)
+**Állapot:** ellenőrzés lezárva; eredmény: **elfogadva megjegyzésekkel** (`docs/reviews/kiadatlan-2026-12-24-pr78.md`).
+
+- Vizsgálva: `git diff origin/main...origin/manifold-circuits` (`1e484d3`), `symbolPorts`/`manifoldCircuits` él-esetek, `edSetCircuits` forgatott/tükrözött/méretezett osztón és kétvégű csöveken, szerkesztői Visszavonás/Újra, kijelzőre küldés páratlan körszámmal, sorszám-kontraszt és vizuális megjelenés mindhárom stílusban (világos és sötét témában), régi konfigurációk, HU/EN szövegek és dokumentáció.
+- Lefuttatva: `python3 tools/build.py --check`, `python3 tools/check.py`, `python3 tools/test.py` (236/236 egységteszt, 1157/1157 böngészős ellenőrzés, 0 hiba), commit higiénia tiszta.
+- Talált kisebb hiba (nem javítottam): **M-1** (`src/symbols/index.js:56-59`) — `manifoldCircuits` `Number(...)`-t használ `toNumber(...)` helyett, ezért `null`, `""`, `false`, `true`, `[]` (pl. YAML-ban üres `params: { circuits: }`) esetén 4 helyett 2 kört ad. Tájékoztató megjegyzések: M-2 (maradék 3 `def.ports` a `"tap"` szondánál), M-3 (`ROADMAP.md` jelölés).
+
+**Következő lépés:** a tulajdonos döntése szerint az M-1 javítható a beolvasztás előtt vagy külön, illetve a PR beolvasztható. Nem pusholtam és nem olvasztottam be.
+

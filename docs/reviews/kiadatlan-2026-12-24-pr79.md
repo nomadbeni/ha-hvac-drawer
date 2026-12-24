@@ -10,7 +10,7 @@
 - `python3 tools/build.py --check`: rendben (`dist is up to date (v1.10.0)`)
 - `python3 tools/check.py`: rendben (`check: all rules pass` – e-mail/link/cím, JS biztonság, `hacs.json`, verzióegyezés, `dist` naprakészség, `node --check`, MI-jelölés, commit higiénia)
 - `python3 tools/test.py`: rendben (**240/240** egységteszt, **1179/1179** böngészős ellenőrzés, 0 hiba)
-- Commit tisztaság (`git log origin/main..HEAD ...`): üres kimenet (rendben; magyar commit üzenet, `AI-generated: Claude (Anthropic)` jelölés, noreply szerző, `Co-Authored-By` nélkül)
+- Commit tisztaság (`git log origin/main..HEAD ...`): üres kimenet (rendben; magyar commit üzenet, `AI-generated: Claude (Anthropic)` jelölés, noreply szerző, társszerző-sor nélkül)
 - Saját célzott próbák (`node` és Playwright, **228/228** egyedi böngészős ellenőrzés, 0 hiba):
   - **Régi rajzok visszafelé kompatibilitása:** `origin/main` és `HEAD` `dist/ha-hvac-drawer.js` összevetése 21 paraméter-esetre (`undefined`, `null`, `{}`, `circuits: 2..8 / 16 / 0 / -3 / 2.6 / null / "" / "abc" / NaN`, `layout: "other" / "both_sides"`, `side: "right"`) mindhárom stílusban (`flat`, `modern`, `illustrated`) — a rajz (SVG karakterlánc), a csatlakozási pontok és a méret (`[120, 80]`) bitről bitre változatlan.
   - **Új elrendezés (`layout: same_side`):** 2–16 kör, `side: "left"` és `"right"`, hibás `circuits` (`null`, `""`, `"  "`, `false`, `true`, `[]`, `{}`, `NaN`, `Infinity`, `-5`, `0`, `1`, `2.4`, `2.5`, `15.6`, `17`, `999`, `"12"`, `" 15 "`), hibás `side` (`null`, `123`, `"top"`, `"RIGHT"`), hibás `layout` (`null`, `""`, `"same"`, `"SAME_SIDE"`, `123`, `true`, `{}`, `[]`) — méret (`n·120 × 80`), portok (`2 + 2n`), rajz (`n` db `<text>`, nincs `NaN`/`undefined`/nyers hex/`url(`), és `.art` / `.hit` befoglaló keret mindhárom stílusban.
@@ -24,7 +24,7 @@
 
 | Pont | Eredmény | Megjegyzés |
 |---|---|---|
-| A1–A3 | ✅ | `check.py` és `git log` tiszta; magyar commit üzenet, `AI-generated: Claude (Anthropic)`, noreply szerző, `Co-Authored-By` nélkül. |
+| A1–A3 | ✅ | `check.py` és `git log` tiszta; magyar commit üzenet, `AI-generated: Claude (Anthropic)`, noreply szerző, társszerző-sor nélkül. |
 | A4–A6 | ✅ | MI-jelölés, MIT licenc és nem-hivatalos nyilatkozat érintetlen (`check.py` OK). |
 | B1–B7 | ✅ | Nincs hálózati kérés, `eval`, új jogosulatlan `innerHTML` vagy külső URL; a rajz csak ellenőrzött számokat és statikus CSS-változókat használ. |
 | C1–C6 | ✅ | Régi rajzok bitről bitre változatlanok; `same_side` 2–16 kör, bal/jobb főág, hibás bemenetek, `edSetManifold` (elforgatva/tükrözve/méretezve), visszavonás/újra, paletta kattintás/húzás, típusváltás, kijelzőre küldés és Tessera v3 méretátvitel mind hibátlan. |

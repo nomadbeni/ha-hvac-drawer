@@ -79,3 +79,24 @@ test("mode_tile: Tessera export takes no entity slot and warns", () => {
   const tap = U.edExportTessera({ symbols: [{ id: "m", type: "mode_tile", x: 100, y: 100, entity: "input_boolean.szivattyu_auto", tap_action: { action: "toggle" } }] });
   assert.equal(U.edParseTessera(tap.schema).symbols[0].eIdx, 0);
 });
+
+test("editor: manual and alarm fields only where they make sense, or when in use", () => {
+  const types = U.SYMBOL_TYPES();
+  for (const ty of U.ED_MANUAL_TYPES) assert.ok(types.includes(ty), "unknown type " + ty);
+  const shows = (type, key, extra) => U.edShowsField(Object.assign({ type }, extra), key);
+  assert.equal(shows("mode_tile", "manual"), false);
+  assert.equal(shows("mode_tile", "alarm"), false);
+  for (const ty of ["pump", "fan", "boiler_gas", "valve_2way_motor"]) assert.equal(shows(ty, "manual"), true, ty);
+  for (const ty of ["thermometer", "filter", "buffer_tank", "valve_check"]) {
+    assert.equal(shows(ty, "manual"), false, ty);
+    assert.equal(shows(ty, "alarm"), true, ty);
+  }
+  assert.equal(shows("filter", "manual", { manual: { entity: "input_boolean.szuro_kezi" } }), true);
+  assert.equal(shows("mode_tile", "alarm", { alarm: "binary_sensor.szivattyu_hiba" }), true);
+  const prev = U.useCustomSymbols({ custom_gep: {} });
+  try {
+    assert.equal(shows("custom_gep", "manual"), true);
+  } finally {
+    U.useCustomSymbols(prev);
+  }
+});

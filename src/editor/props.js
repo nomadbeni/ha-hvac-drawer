@@ -382,7 +382,7 @@ function edSymbolProps(S, ref, el, out) {
     out.appendChild(pbox);
   }
   const alarmEntity = typeof el.alarm === "string" ? el.alarm : isPlainObject(el.alarm) ? el.alarm.entity : "";
-  out.appendChild(edEntityField(S, t(L, "ed.f.alarm"), alarmEntity, (v) => {
+  if (edShowsField(el, "alarm")) out.appendChild(edEntityField(S, t(L, "ed.f.alarm"), alarmEntity, (v) => {
     S.apply(() => {
       const e = edFind(S.doc, ref);
       if (!v) delete e.alarm;
@@ -390,7 +390,7 @@ function edSymbolProps(S, ref, el, out) {
       else e.alarm = v;
     }, false);
   }, "alarm", t(L, "ed.fhelp.alarm")));
-  out.appendChild(edEntityField(S, t(L, "ed.f.manual"), isPlainObject(el.manual) ? el.manual.entity : "", (v) => {
+  if (edShowsField(el, "manual")) out.appendChild(edEntityField(S, t(L, "ed.f.manual"), isPlainObject(el.manual) ? el.manual.entity : "", (v) => {
     S.setField(ref, "manual", v ? Object.assign({}, isPlainObject(el.manual) ? el.manual : {}, { entity: v }) : null, false);
   }, "manual", t(L, "ed.fhelp.manual")));
   const def = symbolDef(el.type);

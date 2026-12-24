@@ -15,6 +15,24 @@ const ED_PROBE_TYPES = new Set([
   "co2_sensor", "humidity_sensor", "level_sensor", "frost_thermostat"
 ]);
 
+// Equipment that can be driven, so it can be in manual operation: only these get
+// the "manual" field in the property panel (custom symbols too, see edShowsField).
+const ED_MANUAL_TYPES = new Set([
+  "boiler_gas", "boiler_solid", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "district_heating_station",
+  "pump", "pump_double", "valve_2way_motor", "valve_3way", "valve_3way_mix", "valve_4way", "valve_butterfly", "valve_solenoid",
+  "fan", "fan_axial", "fan_coil", "damper", "damper_motor", "fire_damper", "mixing_box", "vav_box", "electric_duct_heater",
+  "heat_recovery_wheel", "runaround_system", "humidifier", "dehumidifier",
+  "chiller", "ac_outdoor", "ac_indoor", "cooling_tower", "dry_cooler", "compressor", "vrf_indoor", "controller", "motor"
+]);
+
+// Whether the property panel offers the "manual" or "alarm" field of a symbol.
+// A field that is already in use is always shown, whatever the type.
+function edShowsField(el, key) {
+  if (el[key] !== undefined && el[key] !== null) return true;
+  if (key === "manual") return ED_MANUAL_TYPES.has(el.type) || CUSTOM_TYPES().indexOf(el.type) >= 0;
+  return el.type !== "mode_tile";
+}
+
 // Palette categories. Types missing here fall into "other" (see edPaletteGroups).
 const ED_CATEGORIES = [
   ["heat_source", ["boiler_gas", "boiler_solid", "fireplace_water", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "solar_collector", "pv_panel", "district_heating_station"]],

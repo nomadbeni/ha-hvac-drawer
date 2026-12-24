@@ -1388,3 +1388,10 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - A Tessera PR #31 közben szintén beolvadt; társ-kiadás most nem készült, a kártya új verziója nem igényli.
 
 **Nyitva maradt:** valódi Home Assistant és kijelzős próba; a Tessera-plugin következő kiadása (CHANGELOG #29, #30).
+
+## 2026-12-24 – Claude Opus 5.6 (Anthropic) – editor-field-filter – Szerkesztő: felesleges mezők elrejtése
+**Állapot:** kész, független ellenőrzésre vár.
+
+- Tulajdonosi észrevétel: a jelkockán nincs értelme a kézi üzem és a riasztás mezőnek, a kézi üzemnek pedig a nem vezérelhető szimbólumokon sem.
+- `src/editor/model.js` `ED_MANUAL_TYPES`, `edShowsField`; `src/editor/props.js` ezt kérdezi. Már beállított mező mindig látszik, séma és megjelenítés változatlan.
+- Új szimbólumnál el kell dönteni, hogy bekerül-e az `ED_MANUAL_TYPES` listába.

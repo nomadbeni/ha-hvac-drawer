@@ -6971,6 +6971,24 @@ const ED_PROBE_TYPES = new Set([
   "co2_sensor", "humidity_sensor", "level_sensor", "frost_thermostat"
 ]);
 
+// Equipment that can be driven, so it can be in manual operation: only these get
+// the "manual" field in the property panel (custom symbols too, see edShowsField).
+const ED_MANUAL_TYPES = new Set([
+  "boiler_gas", "boiler_solid", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "district_heating_station",
+  "pump", "pump_double", "valve_2way_motor", "valve_3way", "valve_3way_mix", "valve_4way", "valve_butterfly", "valve_solenoid",
+  "fan", "fan_axial", "fan_coil", "damper", "damper_motor", "fire_damper", "mixing_box", "vav_box", "electric_duct_heater",
+  "heat_recovery_wheel", "runaround_system", "humidifier", "dehumidifier",
+  "chiller", "ac_outdoor", "ac_indoor", "cooling_tower", "dry_cooler", "compressor", "vrf_indoor", "controller", "motor"
+]);
+
+// Whether the property panel offers the "manual" or "alarm" field of a symbol.
+// A field that is already in use is always shown, whatever the type.
+function edShowsField(el, key) {
+  if (el[key] !== undefined && el[key] !== null) return true;
+  if (key === "manual") return ED_MANUAL_TYPES.has(el.type) || CUSTOM_TYPES().indexOf(el.type) >= 0;
+  return el.type !== "mode_tile";
+}
+
 // Palette categories. Types missing here fall into "other" (see edPaletteGroups).
 const ED_CATEGORIES = [
   ["heat_source", ["boiler_gas", "boiler_solid", "fireplace_water", "heat_pump_monoblock", "heat_pump_indoor", "electric_heater", "solar_collector", "pv_panel", "district_heating_station"]],
@@ -13089,7 +13107,7 @@ function edSymbolProps(S, ref, el, out) {
     out.appendChild(pbox);
   }
   const alarmEntity = typeof el.alarm === "string" ? el.alarm : isPlainObject(el.alarm) ? el.alarm.entity : "";
-  out.appendChild(edEntityField(S, t(L, "ed.f.alarm"), alarmEntity, (v) => {
+  if (edShowsField(el, "alarm")) out.appendChild(edEntityField(S, t(L, "ed.f.alarm"), alarmEntity, (v) => {
     S.apply(() => {
       const e = edFind(S.doc, ref);
       if (!v) delete e.alarm;
@@ -13097,7 +13115,7 @@ function edSymbolProps(S, ref, el, out) {
       else e.alarm = v;
     }, false);
   }, "alarm", t(L, "ed.fhelp.alarm")));
-  out.appendChild(edEntityField(S, t(L, "ed.f.manual"), isPlainObject(el.manual) ? el.manual.entity : "", (v) => {
+  if (edShowsField(el, "manual")) out.appendChild(edEntityField(S, t(L, "ed.f.manual"), isPlainObject(el.manual) ? el.manual.entity : "", (v) => {
     S.setField(ref, "manual", v ? Object.assign({}, isPlainObject(el.manual) ? el.manual : {}, { entity: v }) : null, false);
   }, "manual", t(L, "ed.fhelp.manual")));
   const def = symbolDef(el.type);

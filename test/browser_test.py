@@ -1788,21 +1788,45 @@ def test_mode_tile(browser, base):
     p.close()
 
 
-MANIFOLD_SETUP = """() => {
+MANIFOLD_SETUP = """(style) => {
   const counts = [2, 4, 6, 8];
   const card = window.harness.card;
-  card.setConfig({ type: 'custom:hvac-drawer-card', schema: 1, options: { animations: false },
+  card.setConfig({ type: 'custom:hvac-drawer-card', schema: 1, options: { animations: false, symbol_style: style },
     canvas: { width: 700, height: 150 },
     symbols: counts.map((n, i) => ({ id: 'm' + i, type: 'manifold', x: 90 + i * 172, y: 65, scale: 1.3, params: { circuits: n } })),
     texts: counts.map((n, i) => ({ id: 't' + i, x: 90 + i * 172, y: 140, size: 13, anchor: 'middle', text: n + ' kör' })) });
 }"""
 
 
+# Contrast of the circuit numbers with the card background they stand on.
+MANIFOLD_CONTRAST = """() => {
+  const rgb = (s) => s.match(/[0-9.]+/g).slice(0, 3).map(Number);
+  const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)))
+    .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const root = window.harness.card.shadowRoot;
+  const probe = root.querySelector('.sym').ownerDocument.createElement('div');
+  probe.style.color = 'var(--hd-fill)';
+  root.appendChild(probe);
+  const bg = lum(rgb(getComputedStyle(probe).color));
+  probe.remove();
+  return [...root.querySelectorAll('.sym .art text')].map((t) => lum(rgb(getComputedStyle(t).fill)))
+    .map((l) => (Math.max(l, bg) + 0.05) / (Math.min(l, bg) + 0.05));
+}"""
+
+
 def test_manifold_circuits(browser, base):
+    for theme in THEMES:
+        for style in ("flat", "illustrated"):  # modern: numbers on a dark disc of their own
+            p = Page(browser, base, (1366, 900))
+            p.open("harness.html", fixture="hybrid", theme=theme, lang="hu")
+            p.js(MANIFOLD_SETUP, style)
+            got = p.js(MANIFOLD_CONTRAST)
+            check(len(got) == 20 and min(got) >= 4.5, "manifold numbers %s %s: contrast %s" % (theme, style, min(got or [0])))
+            p.close()
     for theme in THEMES if UPDATE else ():
         p = Page(browser, base, (1366, 900))
         p.open("harness.html", fixture="hybrid", theme=theme, lang="hu")
-        p.js(MANIFOLD_SETUP)
+        p.js(MANIFOLD_SETUP, "flat")
         out = os.path.join(ROOT, "docs", "img", "manifold-circuits-%s.png" % theme)
         p.page.locator("#host").screenshot(path=out)
         _opt_png(out)

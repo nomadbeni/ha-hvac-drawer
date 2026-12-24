@@ -1420,3 +1420,10 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - A Tessera kompakt export a körszámot nem viszi át. Valódi Home Assistantban nem volt kipróbálva.
 
 **Döntésre vár (tulajdonos):** kell-e 8-nál több kör (szélesebb szimbólumot kívánna).
+
+## 2026-12-24 – Claude Opus 5.6 (Anthropic) – manifold-circuits – Körök sorszáma sötét témában
+**Állapot:** kész, a PR #78 része, független ellenőrzésre vár.
+
+- A tulajdonos kérésére az előző bejegyzésben jelzett hiba javítva: sima és illusztrált stílusban a körök száma a kártya hátterén áll, ezért a téma szövegszínét (`--hd-stroke`) kapja, nem a testekre szánt sötét színt. Illusztrált stílusban a szám a csonkról mellé került. A `modern` stílus nem érintett.
+- Új kontrasztellenőrzés a `test_manifold_circuits` tesztben (legalább 4,5:1, két stílus, két téma); a képek és a galériák újragenerálva.
+- Eredmény: 236 egységteszt, 1157 böngészős ellenőrzés, `check.py` zöld.

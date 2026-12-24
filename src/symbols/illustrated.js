@@ -403,7 +403,7 @@
       out +=
         `<rect x="${fx(xs[i] - 2.6)}" y="-22" width="5.2" height="6" rx="1" fill="${SH}" stroke="${LN}" stroke-width=".8"/>` +
         `<rect x="${fx(xs[i] - 2.6)}" y="16" width="5.2" height="6" rx="1" fill="${SH}" stroke="${LN}" stroke-width=".8"/>` +
-        vtxt(String(i + 1), xs[i], -29, 6.5, true, false, TXT);
+        vtxt(String(i + 1), xs[i] + 4.5, -29, 6.5, true, false, "var(--hd-stroke)"); // on the card background
     }
     return out;
   });

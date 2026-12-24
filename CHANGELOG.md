@@ -9,6 +9,7 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ### Javítva
 - **Osztó-gyűjtő csatlakozási pontjai:** a szerkesztő és a kijelzőre küldés a beállított körszámtól függetlenül mindig a 8 körös csatlakozási pontokkal számolt; mostantól a rajzolt körökhöz illeszt.
+- **Osztó-gyűjtő, körök sorszáma sötét témában:** sima és illusztrált stílusban a számok a téma szövegszínét kapják, így sötét háttéren is olvashatók. Illusztrált stílusban a szám a csonk mellé került.
 
 ### Módosítva
 - **Szerkesztő, felesleges mezők:** a *Kézi üzem entitás* mező csak vezérelhető berendezésnél látszik, az üzemmód-jelkockánál a *Riasztás entitás* mező sem. A már kitöltött mező továbbra is megjelenik; a rajzok kinézete és a YAML nem változik.

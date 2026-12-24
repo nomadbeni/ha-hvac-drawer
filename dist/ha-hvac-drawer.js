@@ -3753,7 +3753,8 @@ const SYMBOL_KIT = (function () {
       }
       const bar = (y) => `<rect x="-60" y="${y}" width="${k.fx(right + 60)}" height="9" rx="4.5" fill="${act(K.body2)}" stroke="${LN}" stroke-width="1.4"/>`;
       out += bar(-14.5) + bar(5.5);
-      for (let i = 0; i < n; i++) out += k.vtxt(String(i + 1), xs[i] + 4.5, -27, 7, true);
+      // The numbers stand on the card background, not on a body: theme text colour.
+      for (let i = 0; i < n; i++) out += k.vtxt(String(i + 1), xs[i] + 4.5, -27, 7, true, false, "var(--hd-stroke)");
       return paint(out);
     },
   });
@@ -6081,7 +6082,7 @@ const SYMBOL_KIT = (function () {
       out +=
         `<rect x="${fx(xs[i] - 2.6)}" y="-22" width="5.2" height="6" rx="1" fill="${SH}" stroke="${LN}" stroke-width=".8"/>` +
         `<rect x="${fx(xs[i] - 2.6)}" y="16" width="5.2" height="6" rx="1" fill="${SH}" stroke="${LN}" stroke-width=".8"/>` +
-        vtxt(String(i + 1), xs[i], -29, 6.5, true, false, TXT);
+        vtxt(String(i + 1), xs[i] + 4.5, -29, 6.5, true, false, "var(--hd-stroke)"); // on the card background
     }
     return out;
   });

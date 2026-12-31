@@ -5,6 +5,9 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 ## [Kiadatlan]
 
 ### Javítva
+- **Formázó csere:** a felirat formázatlan maradt, amíg az entitása nem változott, ha a Home Assistant betöltés közben lecserélte a formázó függvényeit (#83).
+- **Nyugtázás nézetváltáskor:** a más nézeten nyugtázott riasztás visszatéréskor már nem villog tovább (#84).
+- **Számformátum:** a `none` és a `quote_decimal` beállítás a Home Assistant tizedesjelét követi (`en-US`, illetve `de-CH`), a böngésző nyelve helyett (#88).
 - **Szerkesztő, hosszú saját SVG:** az 5000 karakternél hosszabb saját szimbólum mentéskor, YAML-exportnál és importnál csonkult és eltűnt. A szerkesztő mostantól semmit nem vág le (200-nál több kulcsú objektumot és 1000-nél hosszabb listát sem); a 32 KB feletti SVG-t a kártya hibaként jelzi (#80).
 - **Szerkesztő, azonosítók:** az azonosító nélküli elem nem veszi el a később megadott azonosítót; a szerkesztő ugyanazokat az azonosítókat osztja, mint a kártya (#86).
 - **`toggle` saját `entity`-vel:** az alapértelmezett (`hass-action`) módban a kártya az elem entitását kapcsolta a műveletben megadott helyett; saját entitás nélküli elemen a kattintás nem csinált semmit (#81).

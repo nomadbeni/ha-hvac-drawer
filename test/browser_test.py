@@ -162,6 +162,63 @@ def test_render_matrix(browser, base):
             p.close()
 
 
+def test_formatter_swap(browser, base):
+    # Home Assistant first hands out a raw formatter and replaces it later (#83)
+    name = "formatter swap"
+    print(name)
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", ver="new")
+    texts = p.js("""() => {
+      const card = window.harness.card;
+      const states = { 'sensor.t': { entity_id: 'sensor.t', state: '21.456', attributes: { unit_of_measurement: 'C' } } };
+      const hass = Object.assign({}, window.harness.hass, { states,
+        formatEntityState: (s) => s.state, formatEntityAttributeValue: (s, a) => String(s.attributes[a]) });
+      card.setConfig({ type: 'custom:hvac-drawer-card', schema: 1, canvas: { width: 400, height: 200 },
+        labels: [{ id: 'l_state', x: 100, y: 50, entity: 'sensor.t' },
+          { id: 'l_attr', x: 100, y: 100, entity: 'sensor.t', attribute: 'unit_of_measurement' }] });
+      card.hass = hass;
+      const read = () => ['l_state', 'l_attr'].map((id) => card.shadowRoot.querySelector('.lbl[data-id="' + id + '"] tspan').textContent);
+      const out = [read()];
+      card.hass = Object.assign({}, hass, { formatEntityState: (s) => '21.5 C' });
+      out.push(read());
+      card.hass = Object.assign({}, card.hass, { formatEntityAttributeValue: () => 'deg' });
+      out.push(read());
+      return out;
+    }""")
+    check(texts == [["21.456", "C"], ["21.5 C", "C"], ["21.5 C", "deg"]], name + ": labels follow the formatter, got %s" % texts)
+    check(not p.errors, name + ": console errors: %s" % p.errors)
+    p.close()
+
+
+def test_ack_reattach(browser, base):
+    # An alarm acknowledged while the card was off the page stays acknowledged (#84)
+    name = "ack after reattach"
+    print(name)
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="alarms", ver="new")
+    p.js("window.harness.setState('binary_sensor.kazan_hiba', 'on')")
+    p.js("window.harness.setState('binary_sensor.gaz_szivargas', 'on')")
+    out = p.js("""() => {
+      const a = window.harness.card;
+      const b = document.createElement('hvac-drawer-card');
+      b.setConfig(JSON.parse(JSON.stringify(window.harness.config)));
+      b.hass = window.harness.hass;
+      document.body.appendChild(b);
+      const status = (c) => c.shadowRoot.querySelector('.bell[data-id="b_boiler"]').getAttribute('data-status');
+      const out = [status(b)];
+      b.remove();
+      a.shadowRoot.querySelector('.bell[data-id="b_boiler"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      a.shadowRoot.querySelector('.alarm-list .al-ack-all').click();
+      out.push(status(a), status(b));
+      document.body.appendChild(b);
+      out.push(status(b));
+      return out;
+    }""")
+    check(out == ["active", "acked", "active", "acked"], name + ": got %s" % out)
+    check(not p.errors, name + ": console errors: %s" % p.errors)
+    p.close()
+
+
 def test_actions_new(browser, base):
     print("actions (hass-action path)")
     p = Page(browser, base, (1366, 900))
@@ -3341,6 +3398,8 @@ def main():
         browser = pw.chromium.launch(headless=True)
         try:
             test_render_matrix(browser, base)
+            test_formatter_swap(browser, base)
+            test_ack_reattach(browser, base)
             test_actions_new(browser, base)
             test_actions_old(browser, base)
             test_states(browser, base)

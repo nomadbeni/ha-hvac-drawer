@@ -12,7 +12,8 @@ test("numberLocale maps number_format", () => {
   assert.equal(U.numberLocale({ locale: { number_format: "decimal_comma" } }), "de-DE");
   assert.equal(U.numberLocale({ locale: { number_format: "space_comma" } }), "fr-FR");
   assert.equal(U.numberLocale({ locale: { number_format: "system" } }), undefined);
-  assert.equal(U.numberLocale({ locale: { number_format: "none" } }), undefined);
+  assert.equal(U.numberLocale({ locale: { number_format: "none", language: "hu" } }), "en-US");
+  assert.equal(U.numberLocale({ locale: { number_format: "quote_decimal", language: "hu" } }), "de-CH");
   assert.equal(U.numberLocale({}), undefined);
   assert.equal(U.numberLocale(null), undefined);
 });
@@ -63,4 +64,11 @@ test("formatLabel: missing and unavailable", () => {
   assert.equal(U.formatLabel({ prefix: "x" }, null, {}, "en"), "?");
   assert.equal(U.formatLabel({ prefix: "x" }, st("unavailable"), {}, "en"), "—");
   assert.equal(U.formatLabel({ prefix: "x" }, st("unknown"), {}, "en"), "—");
+});
+
+test("formatLabel: none and quote_decimal use the decimal mark of Home Assistant (#88)", () => {
+  const label = { precision: 1 };
+  const text = (number_format) => U.formatLabel(label, st("1234.56"), { locale: { number_format, language: "hu" } }, "hu");
+  assert.equal(text("none"), "1234.6");
+  assert.equal(text("quote_decimal"), new Intl.NumberFormat("de-CH", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(1234.56));
 });

@@ -2343,6 +2343,10 @@ function numberLocale(hass) {
       return "de-DE";
     case "space_comma":
       return "fr-FR";
+    case "quote_decimal":
+      return "de-CH";
+    case "none":
+      return "en-US";
     default:
       return undefined;
   }
@@ -16138,8 +16142,13 @@ class HvacDrawerCard extends HTMLElement {
         for (const id of ids) changed.add(id);
       }
     }
-    let alarmChanged = false;
+    // Home Assistant starts with stand-in formatters and replaces them later.
+    const formatters = !!old && !!hass &&
+      (old.formatEntityState !== hass.formatEntityState || old.formatEntityAttributeValue !== hass.formatEntityAttributeValue);
+    if (formatters) for (const ids of this._tracked.values()) for (const id of ids) changed.add(id);
+    let alarmChanged = formatters;
     for (const entityId of this._alarmIds) {
+      if (alarmChanged) break;
       if (oldStates[entityId] !== newStates[entityId]) {
         alarmChanged = true;
         break;
@@ -16189,7 +16198,11 @@ class HvacDrawerCard extends HTMLElement {
   connectedCallback() {
     window.addEventListener(ACK_EVENT, this._onAck);
     if (this._config && !this._rendered && (this._hass || this._errors.length)) this._renderFull();
-    else this._maybeFetchSparklines();
+    else {
+      // Acknowledgements may have changed while the card was not listening.
+      this._refreshAlarms();
+      this._maybeFetchSparklines();
+    }
   }
 
   disconnectedCallback() {

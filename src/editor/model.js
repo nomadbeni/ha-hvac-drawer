@@ -221,9 +221,17 @@ function edBounds(kind, el) {
   if (kind === "pipe") {
     const pts = Array.isArray(el.points) ? el.points.filter(Array.isArray) : [];
     if (!pts.length) return { x1: 0, y1: 0, x2: 0, y2: 0 };
-    const xs = pts.map((p) => toNumber(p[0]) || 0);
-    const ys = pts.map((p) => toNumber(p[1]) || 0);
-    return { x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
+    // A loop: spreading a very large array as arguments throws RangeError.
+    const box = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity };
+    for (const p of pts) {
+      const x = toNumber(p[0]) || 0;
+      const y = toNumber(p[1]) || 0;
+      box.x1 = Math.min(box.x1, x);
+      box.y1 = Math.min(box.y1, y);
+      box.x2 = Math.max(box.x2, x);
+      box.y2 = Math.max(box.y2, y);
+    }
+    return box;
   }
   if (kind === "bell") {
     const s = (toNumber(el.scale) || 1) * 15;

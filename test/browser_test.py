@@ -2874,7 +2874,7 @@ def test_send_large(browser, base):
         if code == "ready":
             check(p.page.locator(SEND + ' li[data-code="search_limited"]').count() == 1, name + ": simplified search is reported")
         else:
-            check("3050" in p.page.locator(SEND + " .send-info").text_content() and p.page.locator(SEND + " .send-go").is_disabled(), name + ": refused with the reason")
+            check("3179" in p.page.locator(SEND + " .send-info").text_content() and p.page.locator(SEND + " .send-go").is_disabled(), name + ": refused with the reason")
         check(not p.errors, name + ": console errors: %s" % p.errors)
         p.close()
 

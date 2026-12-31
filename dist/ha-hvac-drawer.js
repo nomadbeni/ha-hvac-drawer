@@ -10196,7 +10196,7 @@ function* dspCompile(cfg, opts) {
     .concat(cfg.labels.filter((l) => l.entity).map(() => ({ k: "V", x: 0, y: 0, w: 0, size: 0, align: "l" })), marks.map((m) => m.slot), bars.map((b) => b.slot))
     .slice(0, maxSlots);
   const fmt = opts.fmt === undefined ? DISPLAY_FMT : opts.fmt;
-  const leastBytes = displayWorstBytes(W, H, least, []);
+  const leastBytes = displayWorstBytes(W, H, least, [], false, fmt);
   if (leastBytes > DISPLAY_MAX_BYTES) {
     return { ok: false, width: W, height: H, decimal, warnings: [{ code: "too_many_bytes", count: 1, ids: [], bytes: leastBytes, max: DISPLAY_MAX_BYTES }], slots: [], taps: [], art: null };
   }
@@ -10400,8 +10400,10 @@ function* dspCompile(cfg, opts) {
   // ---- limits: second arrows go first, then arrows, bars, marks; values and bells last
   const order = bells.concat(values, marks, bars, flows);
   let all = order.concat(second);
-  const estimate = (tint) => displayWorstBytes(W, H, all.map((e) => e.slot), taps, tint, fmt);
-  const bytes = () => estimate(false);
+  const estimate = (tint, list = taps) => displayWorstBytes(W, H, all.map((e) => e.slot), list, tint, fmt);
+  // Arrows and colours are decided without the tap names: those are left out before them.
+  const unnamed = taps.map((q) => Object.assign({}, q, { name: undefined }));
+  const bytes = () => estimate(false, unnamed);
   if (all.length > maxSlots || bytes() > DISPLAY_MAX_BYTES) {
     all = order;
     warn("flow_second", second.map((e) => e.id));
@@ -10410,7 +10412,7 @@ function* dspCompile(cfg, opts) {
   all = all.slice(0, maxSlots);
   // The state colours need a little room in the description; without it the marks remain.
   let tinted = all.some((e) => e.slot.k === "M");
-  if (tinted && estimate(true) > DISPLAY_MAX_BYTES) {
+  if (tinted && estimate(true, unnamed) > DISPLAY_MAX_BYTES) {
     tinted = false;
     warn("tint_left", ["-"]);
   }

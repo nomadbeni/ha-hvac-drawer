@@ -272,7 +272,8 @@ test("display: the byte budget is decided with the fmt that will be sent (#82)",
   // Nothing that could still be left out stays in a description that is too long.
   for (let n = 70; n <= 93; n++) {
     const q = nearLimit(n);
-    if (!q.warnings.some((w) => w.code === "too_many_bytes")) continue;
+    // A refused drawing (ok: false) has nothing left in it.
+    if (!q.ok || !q.warnings.some((w) => w.code === "too_many_bytes")) continue;
     assert.ok(q.warnings.some((w) => w.code === "flow_second"), "second arrows at " + n);
     assert.equal(q.tinted, false, "tint at " + n);
   }
@@ -281,5 +282,34 @@ test("display: the byte budget is decided with the fmt that will be sent (#82)",
 test("display: an fmt 2 integration keeps what fits its shorter description (#82)", () => {
   const p = nearLimit(87, { fmt: 2 });
   assert.deepEqual(p.warnings.filter((w) => w.code === "flow_second" || w.code === "too_many_bytes"), []);
+  assert.ok(p.bytes <= 2400, String(p.bytes));
+});
+
+// n values, optionally `pumps` named pumps that can be tapped, on 1280 x 800.
+function valuesOnly(n, pumps, opts) {
+  const labels = Array.from({ length: n }, (_, i) => ({ id: "l" + i, x: 40 + (i % 10) * 125, y: 30 + Math.floor(i / 10) * 60, entity: "sensor.a" + i }));
+  const symbols = Array.from({ length: pumps }, (_, i) => ({ id: "s" + i, type: "pump", x: 150 + i * 300, y: 720, entity: "switch.s" + i, name: "Szivattyú " + i, tap_action: { action: "toggle" } }));
+  const cfg = U.normalizeConfig({ canvas: { width: 1280, height: 800 }, labels, symbols }).config;
+  const measure = (text, px) => text.length * px * 0.55;
+  return U.displayCompile(cfg, Object.assign({ width: 1280, height: 800, states: {}, measure }, opts));
+}
+
+test("display: the early refusal is decided with the fmt that will be sent (#82)", () => {
+  for (let n = 90; n <= 93; n++) {
+    const v3 = valuesOnly(n, 0);
+    assert.equal(v3.ok, false, "fmt 3, " + n + " values");
+    assert.ok(v3.warnings[0].code === "too_many_bytes" && v3.warnings[0].bytes > 2400, String(v3.warnings[0].bytes));
+    const v2 = valuesOnly(n, 0, { fmt: 2 });
+    assert.equal(v2.ok, true, "fmt 2, " + n + " values");
+    assert.ok(v2.bytes <= 2400, String(v2.bytes));
+  }
+});
+
+test("display: names that are left out anyway do not cost the state colours (#82)", () => {
+  const p = valuesOnly(86, 4);
+  const codes = p.warnings.map((w) => w.code);
+  assert.ok(codes.includes("tap_names_dropped"), codes.join());
+  assert.ok(!codes.includes("tint_left") && !codes.includes("too_many_bytes"), codes.join());
+  assert.equal(p.tinted, true);
   assert.ok(p.bytes <= 2400, String(p.bytes));
 });

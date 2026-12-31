@@ -1518,3 +1518,4 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - #82: a `displayCompile` `fmt` paramétert kap (alap: 3; a küldőpanel a felderített integrációét adja), minden becslés ezzel számol. A `docs/DISPLAY.md` és a közös tesztvektorok nem változtak. #89: mappafa frissítve.
 - Külön commitban: a nyitott stúdió is figyeli a formázó függvények cseréjét (PR #92 ellenőrzése, a hiba valós volt).
 - Valódi integrációval és kijelzővel nem próbáltuk.
+- PR #93 ellenőrzése után: a korai elutasítás is a küldendő `fmt`-vel számol, a nyilak és a színezés döntése pedig az elhagyható érintésnevek nélkül (azok előttük esnek ki).

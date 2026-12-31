@@ -186,7 +186,7 @@ Tiszta, sablon nélküli feltételek, kódfuttatás nincs:
 | `state: "on"` / `state: ["heat", "auto"]` | állapot egyezés (lista: bármelyik) |
 | `state_not: …` | nem egyezik |
 | `above: 80`, `below: 5` | numerikus összehasonlítás (nem szám → nem egyezik) |
-| `attribute: hvac_action` | a feltétel az attribútumra vonatkozik |
+| `attribute: hvac_action` | a feltétel az attribútumra vonatkozik; logikai érték a `true`/`on`, illetve a `false`/`off` néven is egyezik |
 | `entity: …` | a feltétel másik entitásra vonatkozik |
 | `unavailable: true` | `unavailable` vagy `unknown` |
 

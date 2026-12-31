@@ -198,7 +198,7 @@ Egy szabályban több kulcs is megadható – **mindnek egyszerre** teljesülnie
 
 | Kulcs | Típus | Jelentés |
 |---|---|---|
-| `state` | szöveg / szám / logikai / lista (max. 50) | Egyezik valamelyikkel (`true`=`"on"`, `false`=`"off"`). |
+| `state` | szöveg / szám / logikai / lista (max. 50) | Egyezik valamelyikkel (`true`=`"on"`, `false`=`"off"`). A logikai attribútum mindkét nevével egyezik (`true`/`on`, `false`/`off`). |
 | `state_not` | mint `state` | Egyikkel sem egyezik. |
 | `above` | szám | Számértékként nagyobb. |
 | `below` | szám | Számértékként kisebb. |

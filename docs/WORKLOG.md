@@ -1525,3 +1525,9 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 
 - `src/rules.js`: a valódi logikai érték két néven egyezik (`state`, `state_not`, `mode_tile`). `docs/DISPLAY.md`, a közös vektorok és a generátor az előre egyeztetett szöveg bájtra azonos másolata.
 - Nyitva: a #85 integrációs fele az integráció PR-jével lesz teljes (a `CARD_REF` ott erre a main-re áll). Kijelzőn nem próbáltuk.
+
+## 2026-12-31 – Claude Sonnet 5.6 (Anthropic) – beta-1.11.1 – verzióemelés próbakiadáshoz
+**Állapot:** kész; a tulajdonos béta kiadást kért, a címkét és a Release-t a koordinátor készíti.
+
+- 1.11.0 → 1.11.1: `src/version.js`, újraépített `dist/`, `CHANGELOG.md`, `README.md`, `ROADMAP.md`; kód nem változott.
+- Nyitva: próba élő Home Assistanton és valódi kijelzőn, utána a végleges 1.11.1.

@@ -2,7 +2,9 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
-## [Kiadatlan]
+## [1.11.1] – 2026-12-31 (próbakiadás: `v1.11.1-beta.1`)
+
+Ez próbakiadás: élő Home Assistanton és valódi kijelzőn még nincs kipróbálva.
 
 ### Módosítva
 - **`state_not` logikai attribútumon:** igaz attribútumnál a `state_not: "on"` eddig teljesült, mostantól nem (hamisnál ugyanígy a `state_not: "off"`), mert a logikai érték `true`/`on`, illetve `false`/`off` néven is egyezik (#85).

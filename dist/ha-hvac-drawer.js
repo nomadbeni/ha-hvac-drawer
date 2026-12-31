@@ -790,7 +790,7 @@ Object.assign(I18N.hu, {
   "ed.tessera.note": "A fenti kompakt séma (hvac-tessera-v3, a plugin 0.4.0-s változatától) minden sora egy darab: a Tessera HVAC plugin „schema” listájába soronként, sorrendben egy-egy elemként másold be, majd állítsd be az e1–e18 entitásokat az alábbi táblázat alapján. A „Letöltés” a teljes JSON csomagot menti. A Tessera export csak egyirányú (importáláshoz használj YAML-t vagy JSON-t).",
   "ed.tessera.w_entity_limit": "Legfeljebb {max} entitás fér egy Tessera csempébe; {count} további entitás kimaradt.",
   "ed.tessera.w_unsupported_domain": "{count} entitás domainje nem választható a Tessera pluginban (támogatott: switch, binary_sensor, sensor, climate, fan, valve, water_heater, input_boolean), ezért kimaradt.",
-  "ed.tessera.w_unsupported_action": "{count} szimbólum érintési művelete (pl. perform-action, navigate, url, vagy toggle nem kapcsolható entitáson) nem támogatott a Tessera pluginban; ezek nem kattinthatóként kerültek exportálásra. A Tessera csak a toggle műveletet ismeri (switch, fan, input_boolean, valve).",
+  "ed.tessera.w_unsupported_action": "{count} szimbólum érintési művelete (pl. perform-action, navigate, url, vagy toggle nem kapcsolható, illetve az elemétől eltérő entitáson) nem támogatott a Tessera pluginban; ezek nem kattinthatóként kerültek exportálásra. A Tessera csak a toggle műveletet ismeri (switch, fan, input_boolean, valve).",
   "ed.tessera.w_confirmation_dropped": "{count} kapcsoló szimbólum megerősítést (confirmation) kér a kártyán; ez szimbólumonként nem kerül át. A Tessera csempén a „Megerősítés kapcsolás előtt” kapcsolóval az egész csempére bekapcsolható.",
   "ed.tessera.w_secondary_action_omitted": "{count} elem hosszú érintés (hold_action) vagy dupla érintés (double_tap_action) művelete kimaradt a Tessera exportból.",
   "ed.tessera.w_alarm_when_omitted": "{count} harang vagy szimbólum riasztás feltétele (alarm_when) kimaradt; a Tessera csak a probléma jellegű binary_sensor entitásokra riaszt, a többire soha.",
@@ -1202,7 +1202,7 @@ Object.assign(I18N.en, {
   "ed.tessera.note": "Each line of the compact schema above (hvac-tessera-v3, plugin 0.4.0 or newer) is one chunk: paste them in order, one line per item, into the Tessera HVAC plugin “schema” list, then bind e1–e18 according to the list below. “Download” saves the complete JSON bundle. Tessera export is one-way (use YAML or JSON to import).",
   "ed.tessera.w_entity_limit": "At most {max} entities fit in one Tessera tile; {count} additional entities were omitted.",
   "ed.tessera.w_unsupported_domain": "{count} entity/entities use a domain not allowed by the Tessera plugin (allowed: switch, binary_sensor, sensor, climate, fan, valve, water_heater, input_boolean) and were omitted.",
-  "ed.tessera.w_unsupported_action": "{count} symbol(s) use a tap action the Tessera plugin does not support (e.g. perform-action, navigate, url, or toggle on a non-toggleable entity); they were exported as non-interactive. Tessera only supports toggle (switch, fan, input_boolean, valve).",
+  "ed.tessera.w_unsupported_action": "{count} symbol(s) use a tap action the Tessera plugin does not support (e.g. perform-action, navigate, url, or toggle on a non-toggleable entity or on another entity than the symbol's own); they were exported as non-interactive. Tessera only supports toggle (switch, fan, input_boolean, valve).",
   "ed.tessera.w_confirmation_dropped": "{count} toggle symbol(s) ask for confirmation on the card; this is not carried per symbol. On the Tessera tile, the “Confirm before switching” option turns it on for the whole tile.",
   "ed.tessera.w_secondary_action_omitted": "{count} item(s) have a hold_action or double_tap_action that was omitted from the Tessera export.",
   "ed.tessera.w_alarm_when_omitted": "{count} bell(s)/symbol alarm(s) have alarm_when conditions that were omitted; Tessera only alarms on problem-class binary_sensor entities, never on the others.",
@@ -1398,7 +1398,7 @@ function normalizeAction(raw, defaultAction, onError) {
   if (isEntityId(raw.entity)) out.entity = raw.entity;
   if (name === "perform-action" || name === "call-service") {
     const svc = raw.perform_action !== undefined ? raw.perform_action : raw.service;
-    if (typeof svc !== "string" || !/^[a-z_]+\.[a-z0-9_]+$/.test(svc)) return reject(name);
+    if (typeof svc !== "string" || !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(svc)) return reject(name);
     out.action = "perform-action";
     out.perform_action = svc;
     const data = safeClone(raw.data !== undefined ? raw.data : raw.service_data);
@@ -8743,21 +8743,29 @@ function tesseraToggleable(entityId) {
   return Object.prototype.hasOwnProperty.call(TESSERA_TOGGLE_DOMAINS, entityId.slice(0, dot));
 }
 
+// The S record has one entity index for state and toggle, so a toggle of another entity
+// cannot be expressed: the symbol is exported without a tap.
+function tesseraToggleOverride(sym) {
+  const tap = tesseraTapAction(sym);
+  return !!(tap && tap.entity && tap.entity !== sym.entity);
+}
+
 // A tap action that the panel cannot reproduce: anything except none, the default
 // more-info (silently non-interactive, no warning) and a toggle on a toggleable entity.
 function tesseraIsUnsupportedAction(sym) {
   const tap = tesseraTapAction(sym);
   const name = tap ? tap.action : null;
   if (!name || name === "none" || name === "more-info") return false;
-  if (name === "toggle") return !(typeof sym.entity === "string" && sym.entity && tesseraToggleable(sym.entity));
+  if (name === "toggle") return tesseraActionCode(sym) !== "t";
   return true;
 }
 
 // Toggle (t) only for an explicit tap_action: toggle on a toggleable domain; everything
-// else (including the default more-info) is non-interactive (n).
+// else (including the default more-info and a toggle of another entity) is non-interactive (n).
 function tesseraActionCode(sym) {
   const tap = tesseraTapAction(sym);
-  if (tap && tap.action === "toggle" && tesseraDomainAllowed(sym.entity) && tesseraToggleable(sym.entity)) return "t";
+  if (!tap || tap.action !== "toggle" || tesseraToggleOverride(sym)) return "n";
+  if (tesseraDomainAllowed(sym.entity) && tesseraToggleable(sym.entity)) return "t";
   return "n";
 }
 
@@ -12545,7 +12553,8 @@ function actRun(ctx, cfg, kind) {
   if (actUseHassEvent(hass, ctx.getOptions())) {
     actFire(host, "hass-action", {
       config: {
-        entity: cfg.entity || undefined,
+        // Home Assistant toggles config.entity and ignores the action's own entity.
+        entity: entity || undefined,
         tap_action: cfg.tap_action,
         hold_action: cfg.hold_action,
         double_tap_action: cfg.double_tap_action,
@@ -13026,7 +13035,7 @@ function edActionBox(S, ref, el, key, kind) {
   if (value === "perform-action") {
     box.appendChild(edTextField(t(L, "ed.f.perform_action"), cur.perform_action || cur.service || "", (v) => {
       const s = v.trim();
-      if (s && !/^[a-z_]+\.[a-z0-9_]+$/.test(s)) return false;
+      if (s && !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(s)) return false;
       S.apply(() => {
         const a = edFind(S.doc, ref)[key];
         delete a.service;

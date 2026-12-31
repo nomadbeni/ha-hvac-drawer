@@ -270,21 +270,29 @@ function tesseraToggleable(entityId) {
   return Object.prototype.hasOwnProperty.call(TESSERA_TOGGLE_DOMAINS, entityId.slice(0, dot));
 }
 
+// The S record has one entity index for state and toggle, so a toggle of another entity
+// cannot be expressed: the symbol is exported without a tap.
+function tesseraToggleOverride(sym) {
+  const tap = tesseraTapAction(sym);
+  return !!(tap && tap.entity && tap.entity !== sym.entity);
+}
+
 // A tap action that the panel cannot reproduce: anything except none, the default
 // more-info (silently non-interactive, no warning) and a toggle on a toggleable entity.
 function tesseraIsUnsupportedAction(sym) {
   const tap = tesseraTapAction(sym);
   const name = tap ? tap.action : null;
   if (!name || name === "none" || name === "more-info") return false;
-  if (name === "toggle") return !(typeof sym.entity === "string" && sym.entity && tesseraToggleable(sym.entity));
+  if (name === "toggle") return tesseraActionCode(sym) !== "t";
   return true;
 }
 
 // Toggle (t) only for an explicit tap_action: toggle on a toggleable domain; everything
-// else (including the default more-info) is non-interactive (n).
+// else (including the default more-info and a toggle of another entity) is non-interactive (n).
 function tesseraActionCode(sym) {
   const tap = tesseraTapAction(sym);
-  if (tap && tap.action === "toggle" && tesseraDomainAllowed(sym.entity) && tesseraToggleable(sym.entity)) return "t";
+  if (!tap || tap.action !== "toggle" || tesseraToggleOverride(sym)) return "n";
+  if (tesseraDomainAllowed(sym.entity) && tesseraToggleable(sym.entity)) return "t";
   return "n";
 }
 

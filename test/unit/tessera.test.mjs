@@ -789,3 +789,18 @@ test("tessera: docs/TESSERA.md category table matches TESSERA_SYMBOL_KIND exactl
   assert.deepEqual(docMap, { ...M.TESSERA_SYMBOL_KIND });
   assert.ok(md.includes(`A ${Object.keys(M.TESSERA_SYMBOL_KIND).length} beépített szimbólum`), "symbol count in doc is stale");
 });
+
+test("tessera: toggle with another entity than the symbol's is not exported as a tap (#81)", () => {
+  const toggle = (entity) => ({ action: "toggle", entity });
+  const out = M.edExportTessera({
+    canvas: { width: 1000, height: 500 },
+    symbols: [
+      { id: "a", type: "pump", x: 100, y: 100, entity: "switch.a", tap_action: toggle("switch.b") },
+      { id: "b", type: "pump", x: 200, y: 100, tap_action: toggle("switch.b") },
+      { id: "c", type: "pump", x: 300, y: 100, entity: "switch.c", tap_action: toggle("switch.c") },
+    ],
+  });
+  // never a tap that would switch switch.a while the card switches switch.b
+  assert.deepStrictEqual(acts(out), ["n", "n", "t"]);
+  assert.equal(wcode(out, "unsupported_action").count, 2);
+});

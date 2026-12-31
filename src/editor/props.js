@@ -143,7 +143,7 @@ function edActionBox(S, ref, el, key, kind) {
   if (value === "perform-action") {
     box.appendChild(edTextField(t(L, "ed.f.perform_action"), cur.perform_action || cur.service || "", (v) => {
       const s = v.trim();
-      if (s && !/^[a-z_]+\.[a-z0-9_]+$/.test(s)) return false;
+      if (s && !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(s)) return false;
       S.apply(() => {
         const a = edFind(S.doc, ref)[key];
         delete a.service;

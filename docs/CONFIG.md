@@ -330,8 +330,8 @@ A `tap_action`, `hold_action` és `double_tap_action` a szokásos Lovelace műve
 |---|---|---|
 | `none` | – | Nem csinál semmit. |
 | `more-info` | – (`entity` opcionális) | Megnyitja az entitás részletes ablakát. Az entitás alapból az elem `entity`-je. |
-| `toggle` | – (`entity` opcionális) | Kapcsolja az entitást (tartományfüggő szolgáltatással vagy `homeassistant.toggle`-lal). |
-| `perform-action` | `perform_action` | Szolgáltatáshívás, alakja `domain.szolgáltatás`; adat: `data`, cél: `target`. |
+| `toggle` | – (`entity` opcionális) | Kapcsolja az entitást (tartományfüggő szolgáltatással vagy `homeassistant.toggle`-lal). Az entitás alapból az elem `entity`-je; a megadott `entity` felülírja. |
+| `perform-action` | `perform_action` | Szolgáltatáshívás, alakja `domain.szolgáltatás` (mindkét rész: `a–z`, `0–9`, `_`); adat: `data`, cél: `target`. |
 | `call-service` | `service` | A régi elnevezés: a kártya átalakítja `perform-action`-ra (`service` → `perform_action`, `service_data` → `data`). |
 | `navigate` | `navigation_path` | Navigálás a HA-n belül; az útvonal `/`-jellel kezdődik (`//` és `\` tilos), legfeljebb 500 karakter. |
 | `url` | `url_path` | Új lap megnyitása; `http://`, `https://` cím vagy `/`-jellel kezdődő helyi útvonal (`//`, `\` és szóköz tilos), legfeljebb 2000 karakter. |

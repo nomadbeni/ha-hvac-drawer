@@ -112,7 +112,7 @@ function normalizeAction(raw, defaultAction, onError) {
   if (isEntityId(raw.entity)) out.entity = raw.entity;
   if (name === "perform-action" || name === "call-service") {
     const svc = raw.perform_action !== undefined ? raw.perform_action : raw.service;
-    if (typeof svc !== "string" || !/^[a-z_]+\.[a-z0-9_]+$/.test(svc)) return reject(name);
+    if (typeof svc !== "string" || !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(svc)) return reject(name);
     out.action = "perform-action";
     out.perform_action = svc;
     const data = safeClone(raw.data !== undefined ? raw.data : raw.service_data);

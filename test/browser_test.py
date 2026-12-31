@@ -304,6 +304,27 @@ def test_actions_old(browser, base):
     check(not p.errors, "actions(internal rejected callService): errors %s" % p.errors)
     p.close()
 
+    # hass-action carries the action's entity override (#81)
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", ver="new")
+    p.js("""() => window.harness.card.setConfig({
+      type: 'custom:hvac-drawer-card', schema: 1, canvas: { width: 600, height: 200 },
+      symbols: [
+        { id: 't_over', type: 'pump', x: 100, y: 100, entity: 'switch.kazan_kor1_szivattyu',
+          tap_action: { action: 'toggle', entity: 'switch.kazan_kor2_szivattyu' } },
+        { id: 't_bare', type: 'pump', x: 300, y: 100, tap_action: { action: 'toggle', entity: 'switch.kazan_kor2_szivattyu' } },
+      ],
+    })""")
+    for sid in ("t_over", "t_bare"):
+        p.clear_log()
+        sym(p, sid).click()
+        log = p.log()
+        check(len(log) == 1 and log[0]["type"] == "hass-action"
+              and log[0]["detail"]["config"]["entity"] == "switch.kazan_kor2_szivattyu",
+              "%s: hass-action entity is the override, got %s" % (sid, log))
+    check(not p.errors, "actions(entity override): errors %s" % p.errors)
+    p.close()
+
     # domain-aware toggle in internal mode (lock, cover, valve, climate, switch)
     p = Page(browser, base, (1366, 900))
     p.open("harness.html", fixture="hybrid", handler="internal")

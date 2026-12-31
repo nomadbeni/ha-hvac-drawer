@@ -73,7 +73,8 @@ function actRun(ctx, cfg, kind) {
   if (actUseHassEvent(hass, ctx.getOptions())) {
     actFire(host, "hass-action", {
       config: {
-        entity: cfg.entity || undefined,
+        // Home Assistant toggles config.entity and ignores the action's own entity.
+        entity: entity || undefined,
         tap_action: cfg.tap_action,
         hold_action: cfg.hold_action,
         double_tap_action: cfg.double_tap_action,

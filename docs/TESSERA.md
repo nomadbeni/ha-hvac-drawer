@@ -39,7 +39,7 @@ A Tessera Plugin API `kind: entity` opcióinál a domainlista **opciónként** l
 Más domainű entitás (pl. `light`, `automation`) nem kerül kiosztásra, és az exportáló `unsupported_domain` figyelmeztetést ad. Egy `kind: text` opció értéke legfeljebb 64 karakter (ezért darabolt a séma, lásd 4.2).
 
 Prioritási sorrend deduplikálással:
-1. Interaktív szimbólumok (kifejezett `tap_action: toggle` kapcsolható domainű entitáson: `switch`, `fan`, `input_boolean`, `valve`).
+1. Interaktív szimbólumok (kifejezett `tap_action: toggle` kapcsolható domainű entitáson: `switch`, `fan`, `input_boolean`, `valve`; a művelet `entity` felülírása csak akkor, ha a szimbólum saját entitásával egyezik).
 2. Riasztó entitások (`bells[].entities` és `symbols[].alarm.entity`).
 3. Egyéb entitáshoz kötött szimbólumok.
 4. Feliratok (`labels[].entity`, attribútum nélkül).
@@ -157,7 +157,7 @@ A 92 beépített szimbólum (a `TESSERA_SYMBOL_KIND` tábla a mérvadó, `src/ed
 
 ### Elhagyott funkciók (figyelmeztetéssel)
 
-A kompakt sémába nem kerülnek át a szabad szövegelemek (`texts_omitted`), a feliratok `prefix` előtagjai (`label_prefix_omitted`), a csövek egyedi színe, szaggatottsága és alapértelmezettől eltérő vastagsága (`pipe_style_omitted`), az attribútumot mutató feliratok (`label_attribute_omitted`; entitásrekeszt sem foglalnak), a riasztási feltételek (`alarm_when_omitted`), az állapotszabályok (`state_rules_omitted`), a külön szelepállás-entitás (`position_omitted`; a kísérő plugin a 0.3.0 óta a szimbólum saját állapot-entitásának `current_position` attribútumából vagy `%` mértékegységű állapotából mutatja a nyitást, külön állásentitást a séma nem hordoz), a kézi üzem (`manual_omitted`), a `mode_tile` élő üzemmódja (`mode_tile_static`; az entitása csak akkor foglal rekeszt, ha a kockának `toggle` érintése van) és a másodlagos műveletek (`secondary_action_omitted`). A nem támogatott érintési műveletek `unsupported_action`, az elveszett megerősítés `confirmation_dropped` figyelmeztetést kap. A `v2` óta az `alarm_unavailable` átkerül (`u` jelző), ezért az `alarm_unavailable_omitted` figyelmeztetés megszűnt.
+A kompakt sémába nem kerülnek át a szabad szövegelemek (`texts_omitted`), a feliratok `prefix` előtagjai (`label_prefix_omitted`), a csövek egyedi színe, szaggatottsága és alapértelmezettől eltérő vastagsága (`pipe_style_omitted`), az attribútumot mutató feliratok (`label_attribute_omitted`; entitásrekeszt sem foglalnak), a riasztási feltételek (`alarm_when_omitted`), az állapotszabályok (`state_rules_omitted`), a külön szelepállás-entitás (`position_omitted`; a kísérő plugin a 0.3.0 óta a szimbólum saját állapot-entitásának `current_position` attribútumából vagy `%` mértékegységű állapotából mutatja a nyitást, külön állásentitást a séma nem hordoz), a kézi üzem (`manual_omitted`), a `mode_tile` élő üzemmódja (`mode_tile_static`; az entitása csak akkor foglal rekeszt, ha a kockának `toggle` érintése van) és a másodlagos műveletek (`secondary_action_omitted`). A nem támogatott érintési műveletek (köztük a szimbólum entitásától eltérő `entity`-t kapcsoló `toggle`, mert egy rekordnak egy állapot-entitása van) `unsupported_action`, az elveszett megerősítés `confirmation_dropped` figyelmeztetést kap. A `v2` óta az `alarm_unavailable` átkerül (`u` jelző), ezért az `alarm_unavailable_omitted` figyelmeztetés megszűnt.
 
 ## 5. Méretkorlát és automatikus ritkítás
 

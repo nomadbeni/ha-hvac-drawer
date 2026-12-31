@@ -2,6 +2,13 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
+## [Kiadatlan]
+
+### Javítva
+- **`toggle` saját `entity`-vel:** az alapértelmezett (`hass-action`) módban a kártya az elem entitását kapcsolta a műveletben megadott helyett; saját entitás nélküli elemen a kattintás nem csinált semmit (#81).
+- **Tessera kompakt export:** a szimbólum entitásától eltérő entitást kapcsoló `toggle` eddig figyelmeztetés nélkül a szimbólum entitását kapcsolta volna; most nem kattinthatóként kerül ki, `unsupported_action` figyelmeztetéssel (#81).
+- **Számjegyes szolgáltatás-tartomány:** a `perform_action` elfogadja pl. az `elkm1.speak_word` alakot, eddig `bad_action` hibát adott (#87).
+
 ## [1.11.0] – 2026-12-24
 
 ### Új

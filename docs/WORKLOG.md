@@ -1491,3 +1491,10 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - Verzió 1.10.0 → 1.11.0: `src/version.js`, újraépített `dist/`, `CHANGELOG.md`, `README.md`, `ROADMAP.md`, egy commitban.
 
 **Nyitva maradt:** valódi Home Assistant és kijelzős próba.
+
+## 2026-12-31 – Claude Sonnet 5.6 (Anthropic) – fix-81-87-muveletek – műveletek (#81, #87)
+**Állapot:** kész, független ellenőrzésre vár.
+
+- #81: a `hass-action` `config.entity` a kiváltott művelet `entity`-je, ha van; a Tessera kompakt export eltérő entitású `toggle`-t nem exportál érintésként (`unsupported_action`).
+- #87: a `perform_action` tartományrésze számjegyet is tartalmazhat; az `isEntityId` szándékosan változatlan (az integrációval együtt módosítható).
+- Böngészős teszt csak a CI-ben futott (Playwright nincs helyben); élő Home Assistantban nem próbáltuk.

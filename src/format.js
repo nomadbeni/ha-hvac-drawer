@@ -12,6 +12,10 @@ function numberLocale(hass) {
       return "de-DE";
     case "space_comma":
       return "fr-FR";
+    case "quote_decimal":
+      return "de-CH";
+    case "none":
+      return "en-US";
     default:
       return undefined;
   }

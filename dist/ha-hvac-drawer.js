@@ -2343,6 +2343,10 @@ function numberLocale(hass) {
       return "de-DE";
     case "space_comma":
       return "fr-FR";
+    case "quote_decimal":
+      return "de-CH";
+    case "none":
+      return "en-US";
     default:
       return undefined;
   }
@@ -7314,9 +7318,17 @@ function edBounds(kind, el) {
   if (kind === "pipe") {
     const pts = Array.isArray(el.points) ? el.points.filter(Array.isArray) : [];
     if (!pts.length) return { x1: 0, y1: 0, x2: 0, y2: 0 };
-    const xs = pts.map((p) => toNumber(p[0]) || 0);
-    const ys = pts.map((p) => toNumber(p[1]) || 0);
-    return { x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
+    // A loop: spreading a very large array as arguments throws RangeError.
+    const box = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity };
+    for (const p of pts) {
+      const x = toNumber(p[0]) || 0;
+      const y = toNumber(p[1]) || 0;
+      box.x1 = Math.min(box.x1, x);
+      box.y1 = Math.min(box.y1, y);
+      box.x2 = Math.max(box.x2, x);
+      box.y2 = Math.max(box.y2, y);
+    }
+    return box;
   }
   if (kind === "bell") {
     const s = (toNumber(el.scale) || 1) * 15;
@@ -16138,8 +16150,13 @@ class HvacDrawerCard extends HTMLElement {
         for (const id of ids) changed.add(id);
       }
     }
-    let alarmChanged = false;
+    // Home Assistant starts with stand-in formatters and replaces them later.
+    const formatters = !!old && !!hass &&
+      (old.formatEntityState !== hass.formatEntityState || old.formatEntityAttributeValue !== hass.formatEntityAttributeValue);
+    if (formatters) for (const ids of this._tracked.values()) for (const id of ids) changed.add(id);
+    let alarmChanged = formatters;
     for (const entityId of this._alarmIds) {
+      if (alarmChanged) break;
       if (oldStates[entityId] !== newStates[entityId]) {
         alarmChanged = true;
         break;
@@ -16189,7 +16206,11 @@ class HvacDrawerCard extends HTMLElement {
   connectedCallback() {
     window.addEventListener(ACK_EVENT, this._onAck);
     if (this._config && !this._rendered && (this._hass || this._errors.length)) this._renderFull();
-    else this._maybeFetchSparklines();
+    else {
+      // Acknowledgements may have changed while the card was not listening.
+      this._refreshAlarms();
+      this._maybeFetchSparklines();
+    }
   }
 
   disconnectedCallback() {

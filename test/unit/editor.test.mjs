@@ -607,3 +607,8 @@ test("editor: given ids are reserved before missing ones are assigned, like the 
   assert.deepStrictEqual(card, ["s2", "s1", "s3", "s4"]);
   assert.deepStrictEqual(U.edPrepare(raw).symbols.map((s) => s.id), card);
 });
+
+test("edBounds: a pipe with a very large number of points (PR #91 review)", () => {
+  const points = Array.from({ length: 200000 }, (_, i) => [i % 1000, i % 500]);
+  assert.deepStrictEqual(U.edBounds("pipe", { points }), { x1: 0, y1: 0, x2: 999, y2: 499 });
+});

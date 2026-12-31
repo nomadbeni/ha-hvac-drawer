@@ -378,7 +378,7 @@ A felirat (`labels`) szövege:
 
 A `prefix` mindig az eredmény elé kerül.
 
-A tizedesjel és az ezres elválasztó a HA felhasználói beállítását követi (`hass.locale.number_format`): nyelv szerinti, rendszer szerinti, vessző tizedes (`decimal_comma`), pont tizedes (`comma_decimal`), szóköz ezres és vessző tizedes (`space_comma`); `none`: ezres tagolás nélkül.
+A tizedesjel és az ezres elválasztó a HA felhasználói beállítását követi (`hass.locale.number_format`): nyelv szerinti, rendszer szerinti, vessző tizedes (`decimal_comma`), pont tizedes (`comma_decimal`), szóköz ezres és vessző tizedes (`space_comma`), aposztróf ezres és pont tizedes (`quote_decimal`, `de-CH` szabály); `none`: pont tizedes (`en-US` szabály), ezres tagolás nélkül. A felirat a HA formázó függvényeinek cseréjekor is frissül.
 
 ## 12. Szimbólumtípusok
 

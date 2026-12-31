@@ -1519,3 +1519,9 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - Külön commitban: a nyitott stúdió is figyeli a formázó függvények cseréjét (PR #92 ellenőrzése, a hiba valós volt).
 - Valódi integrációval és kijelzővel nem próbáltuk.
 - PR #93 ellenőrzése után: a korai elutasítás is a küldendő `fmt`-vel számol, a nyilak és a színezés döntése pedig az elhagyható érintésnevek nélkül (azok előttük esnek ki).
+
+## 2026-12-31 – Claude Sonnet 5.6 (Anthropic) – fix-85-logikai – logikai attribútum a feltételekben (#85)
+**Állapot:** kész, független ellenőrzésre vár. A 2. kör (közös szerződés) K része.
+
+- `src/rules.js`: a valódi logikai érték két néven egyezik (`state`, `state_not`, `mode_tile`). `docs/DISPLAY.md`, a közös vektorok és a generátor az előre egyeztetett szöveg bájtra azonos másolata.
+- Nyitva: a #85 integrációs fele az integráció PR-jével lesz teljes (a `CARD_REF` ott erre a main-re áll). Kijelzőn nem próbáltuk.

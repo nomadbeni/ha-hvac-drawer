@@ -337,3 +337,13 @@ test("state colours: manual operation does not colour, the room for them is coun
     seen = !p.tinted && !codes(p).includes("too_many_bytes");
   }
 });
+
+test("alarm list vectors: pieces fit a text field, the longest ones fill the 2400 byte frame", () => {
+  const v = JSON.parse(vectorText);
+  assert.ok(v.alarm_lists.length >= 6);
+  for (const c of v.alarm_lists) {
+    for (const piece of [...c.an, ...c.a]) assert.ok(Buffer.byteLength(piece) <= 48, c.name);
+    assert.ok(c.bytes <= 2400, c.name);
+    if (c.name.startsWith("longest")) assert.equal(c.bytes, 2400, c.name);
+  }
+});

@@ -4,7 +4,11 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 
 ## [Kiadatlan]
 
+### Módosítva
+- **`state_not` logikai attribútumon:** igaz attribútumnál a `state_not: "on"` eddig teljesült, mostantól nem (hamisnál ugyanígy a `state_not: "off"`), mert a logikai érték `true`/`on`, illetve `false`/`off` néven is egyezik (#85).
+
 ### Javítva
+- **Logikai attribútum a feltételekben:** a `state: true` (`state_rules`, `alarm_when`) logikai attribútumon sosem teljesült; a `mode_tile` pedig a `"true"` szövegű hozzárendelést nem ismerte fel. Az integráció ugyanezt a szabályt külön PR-ben kapja meg; addig az ilyen feltétel a kártyán és a kijelzőn eltérhet (#85).
 - **Küldés a kijelzőre, bájtkeret:** a második áramlásnyilak és a színezés elhagyásáról a kártya a ténylegesen küldendő formátum mérete szerint dönt; eddig a 2400 bájt közelében olyan rajzot is küldhetett, amelyet az integráció elutasított (#82).
 - **Nyitott szerkesztő, formázó csere:** a felirat a stúdióban is frissül, ha a Home Assistant lecseréli a formázó függvényeit.
 - **ARCHITECTURE.md:** a mappafa a tényleges fájlokat sorolja fel (#89).

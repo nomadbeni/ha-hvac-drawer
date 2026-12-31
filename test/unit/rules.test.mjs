@@ -218,3 +218,23 @@ test("trackedEntities", () => {
   assert.equal(m.size, 5);
   assert.equal(U.trackedEntities(null).size, 0);
 });
+
+test("matchWhen: a boolean attribute equals true/on and false/off (#85)", () => {
+  const m = (value, when) => U.matchWhen({ attribute: "away", ...when }, "climate.a", { "climate.a": { state: "heat", attributes: { away: value } } });
+  for (const [value, own, other] of [[true, ["true", "on"], ["false", "off"]], [false, ["false", "off"], ["true", "on"]]]) {
+    for (const s of own) {
+      assert.equal(m(value, { state: s }), true, value + " is " + s);
+      assert.equal(m(value, { state_not: s }), false, value + " state_not " + s);
+      assert.equal(m(value, { state: ["eco", s] }), true);
+      assert.equal(m(value, { state_not: ["eco", s] }), false);
+    }
+    for (const s of other) {
+      assert.equal(m(value, { state: s }), false, value + " is not " + s);
+      assert.equal(m(value, { state_not: s }), true);
+    }
+  }
+  // only a real boolean: a text or a number equals itself only
+  assert.equal(m("true", { state: "on" }), false);
+  assert.equal(m("on", { state: "true" }), false);
+  assert.equal(m(1, { state: ["on", "true"] }), false);
+});

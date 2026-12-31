@@ -100,3 +100,12 @@ test("editor: manual and alarm fields only where they make sense, or when in use
     U.useCustomSymbols(prev);
   }
 });
+
+test("mode_tile: a boolean value matches true/on and false/off, a text only itself (#85)", () => {
+  const mode = (modes, raw) => view(norm({ modes, attribute: "x" }).sym, "s", { x: raw }).mode;
+  assert.equal(mode({ manual_on: "true", manual_off: "false" }, true), "manual_on");
+  assert.equal(mode({ manual_on: "true", manual_off: "false" }, false), "manual_off");
+  assert.equal(mode({ manual_on: "on", manual_off: "off" }, true), "manual_on");
+  assert.equal(mode({ manual_on: "on" }, "true"), "unknown");
+  assert.equal(mode({ manual_on: "on" }, 1), "unknown");
+});

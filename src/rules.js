@@ -30,6 +30,13 @@ function ruleList(v) {
   return Array.isArray(v) ? v : [v];
 }
 
+// The texts a value equals: a real boolean has two names ("true"/"on", "false"/"off").
+function ruleTexts(value) {
+  if (value === true) return ["true", "on"];
+  if (value === false) return ["false", "off"];
+  return [String(value)];
+}
+
 function matchWhen(when, entityId, states) {
   if (!when || typeof when !== "object") return true;
   const entity = typeof when.entity === "string" ? when.entity : entityId;
@@ -45,9 +52,10 @@ function matchWhen(when, entityId, states) {
       : undefined
     : stateObj.state;
   if (value === undefined || value === null) return false;
-  const text = String(value);
-  if (when.state !== undefined && !ruleList(when.state).some((s) => String(s) === text)) return false;
-  if (when.state_not !== undefined && ruleList(when.state_not).some((s) => String(s) === text)) return false;
+  const texts = ruleTexts(value);
+  const listed = (list) => ruleList(list).some((s) => texts.indexOf(String(s)) >= 0);
+  if (when.state !== undefined && !listed(when.state)) return false;
+  if (when.state_not !== undefined && listed(when.state_not)) return false;
   if (when.above !== undefined || when.below !== undefined) {
     const n = toNumber(value);
     if (n === null) return false;
@@ -103,10 +111,10 @@ function resolveMode(sym, stateObj) {
   if (isUnavailable(stateObj)) return null;
   const raw = sym.attribute ? (stateObj.attributes ? stateObj.attributes[sym.attribute] : undefined) : stateObj.state;
   if (raw === undefined || raw === null) return "unknown";
-  const text = raw === true ? "on" : raw === false ? "off" : String(raw);
+  const texts = ruleTexts(raw);
   const modes = sym.modes || {};
   for (const m of SYMBOL_MODES) {
-    if (Object.prototype.hasOwnProperty.call(modes, m) && ruleList(modes[m]).some((s) => String(s) === text)) return m;
+    if (Object.prototype.hasOwnProperty.call(modes, m) && ruleList(modes[m]).some((s) => texts.indexOf(String(s)) >= 0)) return m;
   }
   return "unknown";
 }

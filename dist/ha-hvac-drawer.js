@@ -14401,11 +14401,15 @@ class EdStudio {
     const old = this.hass;
     this.hass = hass;
     if (!this._sendProbed && hass && typeof hass.callWS === "function") this._probeDisplayIntegration();
-    if (!this.shell || !old || !hass || old.states === hass.states) return;
-    if (this.sendPanel) this.sendPanel.statesChanged();
+    if (!this.shell || !old || !hass) return;
+    // Home Assistant starts with stand-in formatters and replaces them later.
+    const formatters = old.formatEntityState !== hass.formatEntityState || old.formatEntityAttributeValue !== hass.formatEntityAttributeValue;
+    if (old.states === hass.states && !formatters) return;
+    if (this.sendPanel && old.states !== hass.states) this.sendPanel.statesChanged();
     // Live looks only: redraw the scene when an entity the drawing uses changed
     // (the card's own list: entities, manual, rule and alarm_when entities, ...).
     if (!this.cfg) return;
+    if (formatters) return this._renderSoon();
     for (const e of trackedEntities(this.cfg).keys()) {
       if (old.states[e] !== hass.states[e]) {
         this._renderSoon();

@@ -1052,6 +1052,34 @@ def test_editor_big_svg(browser, base):
     p.close()
 
 
+def test_studio_formatter_swap(browser, base):
+    # The open studio follows a replaced formatter too (#83)
+    name = "studio formatter swap"
+    print(name)
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", editor="1")
+    texts = p.js("""async () => {
+      const states = { 'sensor.t': { entity_id: 'sensor.t', state: '21.456', attributes: {} } };
+      const hass = Object.assign({}, window.harness.hass, { states, formatEntityState: (s) => s.state });
+      const ed = document.createElement('hvac-drawer-card-editor');
+      document.body.appendChild(ed);
+      ed.setConfig({ type: 'custom:hvac-drawer-card', labels: [{ id: 'l1', x: 100, y: 50, entity: 'sensor.t' }] });
+      ed.hass = hass;
+      ed.openStudio();
+      const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const read = () => ed.shadowRoot.querySelector('.ed-scene .lbl[data-id="l1"] tspan').textContent;
+      await frame();
+      const out = [read()];
+      ed.hass = Object.assign({}, hass, { formatEntityState: () => '21.5 C' });
+      await frame();
+      out.push(read());
+      return out;
+    }""")
+    check(texts == ["21.456", "21.5 C"], name + ": label follows the formatter, got %s" % texts)
+    check(not p.errors, name + ": console errors: %s" % p.errors)
+    p.close()
+
+
 def test_editor_touch(browser, base):
     # Touch (tablet): tap selects, one finger on empty space pans, multi-select toggle
     name = "editor touch"
@@ -3437,6 +3465,7 @@ def main():
             test_alarms(browser, base)
             test_editor(browser, base)
             test_editor_touch(browser, base)
+            test_studio_formatter_swap(browser, base)
             test_editor_big_svg(browser, base)
             test_editor_review_fixes(browser, base)
             test_editor_help(browser, base)

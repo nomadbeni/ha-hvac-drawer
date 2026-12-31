@@ -3,7 +3,7 @@
 - Dátum: 2026-12-31
 - Ellenőrző: Claude Opus 5.6 (Anthropic), független munkamenet
 - Vizsgált ág / commit: `fix-82-89-bajtkeret` @ `77efd0d`
-- Eredmény: **visszaküldve** (2 hiba, mindkettő a `src/display/compile.js`-ben)
+- Eredmény: **elfogadva** (`1caa19f`, lásd az újraellenőrzést a végén); az első kör eredménye visszaküldve volt (2 hiba, mindkettő a `src/display/compile.js`-ben)
 
 ## Lefuttatott ellenőrzések
 
@@ -50,3 +50,18 @@
 ## Ami nem volt ellenőrizhető
 
 - Küldés élő Home Assistantba és megjelenítés valódi kijelzőn.
+
+## Újraellenőrzés (2026-12-31, `1caa19f`)
+
+Csak a `4a81a19` utáni változást néztem. Eredmény: **elfogadva**.
+
+| Hiba | Eredmény | Saját próba |
+|---|---|---|
+| 1. Korai elutasítás | ✅ javítva | 90–93 felirat `fmt` 3-mal elutasítva, `fmt` 2-vel átmegy; 89 felirat `fmt` 3-mal is átmegy. Böngészőben 92 felirattal a panel „too_long”, a küldés gomb tiltva. |
+| 2. Fölösleges színezés- és nyílvesztés | ✅ javítva | A 86 feliratos, 4 szivattyús példa újra 2397 bájtos és színezett, az integráció elfogadja. 2160 korlát közeli leírásból (`fmt` 2 és 3, trenddel és haranggal is) 0-nál veszett el fölöslegesen a színezés, az előző commiton 54-nél. |
+
+- Ugyanebben a 2160 próbában nem volt olyan rajz, amelyet a `main` beleférő méretben elkészített, a PR viszont elutasított, vagy színezés, illetve második nyíl nélkül adott.
+- **Megváltozott várt érték (`test_send_large`, 3050 → 3179): indokolt, nem gyengítés.** A teszt ugyanazt követeli meg (tiltott gomb, a pontos bájtszám kiírva). A 3050 a 120 értékes leírás `fmt` 2 szerinti mérete volt; `fmt` 3-ban ez 3179 bájt, és az integráció ugyanennyit számol.
+- Az egységteszt 70–93-as ciklusa most kihagyja az elutasított rajzokat, mert azokban nincs mit elhagyni; 88 és 89 feliratnál továbbra is ellenőriz.
+- Lefuttatva: build, check, vektorok rendben; egységteszt 254/254; böngészős teszt 1194 ellenőrzés, 0 hiba. A két új egységteszt a `4a81a19` forrásán bukik.
+- A WORKLOG „minden becslés ezzel számol” állítása most már igaz. A `DISPLAY.md` és a közös tesztvektorok változatlanok.

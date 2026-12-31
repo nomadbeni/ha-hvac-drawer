@@ -9893,7 +9893,7 @@ function dspValueSlot(label, precisions) {
 const DISPLAY_WORK = { simple: 600000, near: 900000 };
 
 // cfg: normalizeConfig().config. opts: { width, height, decimal, states, precisions,
-// measure(text, px, bold), maxSlots, tapKinds }.
+// measure(text, px, bold), maxSlots, tapKinds, fmt (the one that will be sent) }.
 function displayCompile(cfg, opts) {
   const prev = useCustomSymbols(cfg.customDefs);
   try {
@@ -10195,7 +10195,8 @@ function* dspCompile(cfg, opts) {
   const least = bells.map((b) => b.slot)
     .concat(cfg.labels.filter((l) => l.entity).map(() => ({ k: "V", x: 0, y: 0, w: 0, size: 0, align: "l" })), marks.map((m) => m.slot), bars.map((b) => b.slot))
     .slice(0, maxSlots);
-  const leastBytes = displayWorstBytes(W, H, least, []);
+  const fmt = opts.fmt === undefined ? DISPLAY_FMT : opts.fmt;
+  const leastBytes = displayWorstBytes(W, H, least, [], false, fmt);
   if (leastBytes > DISPLAY_MAX_BYTES) {
     return { ok: false, width: W, height: H, decimal, warnings: [{ code: "too_many_bytes", count: 1, ids: [], bytes: leastBytes, max: DISPLAY_MAX_BYTES }], slots: [], taps: [], art: null };
   }
@@ -10399,7 +10400,10 @@ function* dspCompile(cfg, opts) {
   // ---- limits: second arrows go first, then arrows, bars, marks; values and bells last
   const order = bells.concat(values, marks, bars, flows);
   let all = order.concat(second);
-  const bytes = () => displayWorstBytes(W, H, all.map((e) => e.slot), taps);
+  const estimate = (tint, list = taps) => displayWorstBytes(W, H, all.map((e) => e.slot), list, tint, fmt);
+  // Arrows and colours are decided without the tap names: those are left out before them.
+  const unnamed = taps.map((q) => Object.assign({}, q, { name: undefined }));
+  const bytes = () => estimate(false, unnamed);
   if (all.length > maxSlots || bytes() > DISPLAY_MAX_BYTES) {
     all = order;
     warn("flow_second", second.map((e) => e.id));
@@ -10408,7 +10412,7 @@ function* dspCompile(cfg, opts) {
   all = all.slice(0, maxSlots);
   // The state colours need a little room in the description; without it the marks remain.
   let tinted = all.some((e) => e.slot.k === "M");
-  if (tinted && displayWorstBytes(W, H, all.map((e) => e.slot), taps, true) > DISPLAY_MAX_BYTES) {
+  if (tinted && estimate(true, unnamed) > DISPLAY_MAX_BYTES) {
     tinted = false;
     warn("tint_left", ["-"]);
   }
@@ -10426,8 +10430,7 @@ function* dspCompile(cfg, opts) {
     if (names.length) e.slot.names = names;
   }
   // Drop order for optional fmt 3 extras when exceeding DISPLAY_MAX_BYTES: an/a -> t -> tn.
-  const estFmt3 = () => displayWorstBytes(W, H, all.map((e) => e.slot), taps, tinted, DISPLAY_FMT);
-  if (estFmt3() > DISPLAY_MAX_BYTES && all.some((e) => e.slot.k === "A" && e.slot.names)) {
+  if (estimate(tinted) > DISPLAY_MAX_BYTES && all.some((e) => e.slot.k === "A" && e.slot.names)) {
     const ids = [];
     for (const e of all) {
       if (e.slot.k === "A" && e.slot.names) {
@@ -10437,7 +10440,7 @@ function* dspCompile(cfg, opts) {
     }
     warn("alarm_names_dropped", ids);
   }
-  if (estFmt3() > DISPLAY_MAX_BYTES && all.some((e) => e.slot.k === "V" && e.slot.trend)) {
+  if (estimate(tinted) > DISPLAY_MAX_BYTES && all.some((e) => e.slot.k === "V" && e.slot.trend)) {
     const ids = [];
     for (const e of all) {
       if (e.slot.k === "V" && e.slot.trend) {
@@ -10447,7 +10450,7 @@ function* dspCompile(cfg, opts) {
     }
     warn("trend_dropped", ids);
   }
-  if (estFmt3() > DISPLAY_MAX_BYTES && taps.some((q) => q.name)) {
+  if (estimate(tinted) > DISPLAY_MAX_BYTES && taps.some((q) => q.name)) {
     const ids = [];
     for (let i = 0; i < taps.length; i++) {
       if (taps[i].name) {
@@ -10457,7 +10460,7 @@ function* dspCompile(cfg, opts) {
     }
     warn("tap_names_dropped", ids);
   }
-  const worst = displayWorstBytes(W, H, all.map((e) => e.slot), taps, tinted, DISPLAY_FMT);
+  const worst = estimate(tinted);
   if (worst > DISPLAY_MAX_BYTES) warn("too_many_bytes", ["-"], { bytes: worst, max: DISPLAY_MAX_BYTES });
   if (cfg.options.show_unavailable === false) warn("unavailable_shown", ["-"]);
   warn("sparkline_left", cfg.labels.filter((l) => l.sparkline).map((l) => l.id));
@@ -13628,6 +13631,8 @@ function edSendName(v) {
 // Quick sizes. The first one is the inner size of an empty full page tile on a
 // 1280 × 800 Tessera screen (the default); the others are common screen sizes.
 const SEND_PRESETS = [[1228, 685], [480, 480], [800, 480], [1280, 800]];
+// Plan warnings that mean something was left out (or does not fit) because of the byte budget.
+const SEND_BUDGET_WARNINGS = ["flow_second", "tint_left", "alarm_names_dropped", "trend_dropped", "tap_names_dropped", "too_many_bytes"];
 
 // Decimal sign of the user's number format.
 function edSendDecimal(hass) {
@@ -13964,7 +13969,7 @@ class EdSendPanel {
     this.check = check;
     // The first picture is drawn while the integration answers, and a post-publish re-check
     // may see an updated integration: redraw if max_slots or accepted tap kinds changed.
-    if (check && check.ok && (this._maxSlots() !== this.drawnFor || this._tapKindsKey() !== this.drawnTapKinds) && this.sizeOk !== false) {
+    if (check && check.ok && (this._maxSlots() !== this.drawnFor || this._tapKindsKey() !== this.drawnTapKinds || this._fmtChangesPicture()) && this.sizeOk !== false) {
       this._draw();
     } else {
       if (this.plan && this.pics) this._showWarnings();
@@ -13982,6 +13987,21 @@ class EdSendPanel {
     if (!this.check || !this.check.ok || !Array.isArray(this.check.tapKinds)) return null;
     const kinds = this.check.oldFmt ? this.check.tapKinds.filter((k) => k === "toggle") : this.check.tapKinds;
     return DISPLAY_TAP_KINDS.every((k) => kinds.indexOf(k) >= 0) ? null : kinds;
+  }
+
+  // The attribute format the integration gets.
+  _fmt() {
+    return this.check && this.check.oldFmt ? this.check.oldFmt : DISPLAY_FMT;
+  }
+
+  // Whether the picture drawn for another format has to be drawn again: something was
+  // left out for the byte budget, or it does not fit in the format the integration gets.
+  _fmtChangesPicture() {
+    const fmt = this._fmt();
+    if (fmt === this.drawnFmt) return false;
+    const plan = this.plan;
+    if (!plan || plan.warnings.some((w) => SEND_BUDGET_WARNINGS.indexOf(w.code) >= 0)) return true;
+    return displayWorstBytes(plan.width, plan.height, plan.slots, plan.taps, plan.tinted, fmt) > DISPLAY_MAX_BYTES;
   }
 
   _tapKindsKey() {
@@ -14003,13 +14023,14 @@ class EdSendPanel {
     this.drawnFor = this._maxSlots();
     const tapKinds = this._tapKinds();
     this.drawnTapKinds = this._tapKindsKey();
+    this.drawnFmt = this._fmt();
     try {
       const exportCfg = this.forceTint
         ? Object.assign({}, this.cfg, { options: Object.assign({}, this.cfg.options, { symbol_style: "flat", animations: false }) })
         : this.cfg;
       const plan = await displayCompileSliced(exportCfg, {
         width: this.size[0], height: this.size[1], decimal: edSendDecimal(hass), states: (hass && hass.states) || {},
-        precisions: edSendPrecisions(exportCfg, hass), measure: dspCanvasMeasure(), maxSlots: this.drawnFor, tapKinds,
+        precisions: edSendPrecisions(exportCfg, hass), measure: dspCanvasMeasure(), maxSlots: this.drawnFor, tapKinds, fmt: this.drawnFmt,
       }, dspPause(wanted));
       if (!plan || !wanted()) return;
       if (!plan.ok) {
@@ -14096,7 +14117,7 @@ class EdSendPanel {
     this._sync();
     this._showJob();
     try {
-      const sendFmt = this.check && this.check.oldFmt ? this.check.oldFmt : DISPLAY_FMT;
+      const sendFmt = this._fmt();
       const sendSlots = sendFmt >= DISPLAY_FMT ? plan.slots : plan.slots.map((s) => {
         const copy = Object.assign({}, s);
         delete copy.trend;
@@ -14382,11 +14403,15 @@ class EdStudio {
     const old = this.hass;
     this.hass = hass;
     if (!this._sendProbed && hass && typeof hass.callWS === "function") this._probeDisplayIntegration();
-    if (!this.shell || !old || !hass || old.states === hass.states) return;
-    if (this.sendPanel) this.sendPanel.statesChanged();
+    if (!this.shell || !old || !hass) return;
+    // Home Assistant starts with stand-in formatters and replaces them later.
+    const formatters = old.formatEntityState !== hass.formatEntityState || old.formatEntityAttributeValue !== hass.formatEntityAttributeValue;
+    if (old.states === hass.states && !formatters) return;
+    if (this.sendPanel && old.states !== hass.states) this.sendPanel.statesChanged();
     // Live looks only: redraw the scene when an entity the drawing uses changed
     // (the card's own list: entities, manual, rule and alarm_when entities, ...).
     if (!this.cfg) return;
+    if (formatters) return this._renderSoon();
     for (const e of trackedEntities(this.cfg).keys()) {
       if (old.states[e] !== hass.states[e]) {
         this._renderSoon();

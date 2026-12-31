@@ -31,14 +31,16 @@ src/
   main.js            belépési pont, customElements.define, window.customCards bejegyzés
   card.js            <hvac-drawer-card>: setConfig, hass setter, getCardSize, getGridOptions
   config.js          séma ellenőrzés, alapértékek, migráció (schema verzió)
+  version.js         a verziószám
+  util.js            tiszta segédfüggvények (biztonságos másolat, entitásazonosító, számok)
   rules.js           tiszta függvények: állapot → megjelenés (stílus, érték)
+  format.js          tiszta függvények: szám- és feliratformázás (hass.formatEntityState, ha van)
   alarms.js          tiszta függvények: riasztási feltétel, harang állapot, nyugtázás-token (M2)
   sparkline.js       tiszta függvények: előzménylista → pontok, ritkítás, SVG vonal/kitöltés (trend mini-grafikon)
   spark_store.js     tiszta modul: trend gyorsítótár, lekéréstervezés, válaszfeldolgozás, élő pontok
   render/
-    svg.js           SVG felépítés, elemek frissítése diff alapon
-    pipes.js         csővezetékek, áramlás-animáció
-    labels.js        értékkiírás, formázás (hass.formatEntityState, ha van)
+    svg.js           SVG felépítés (csövek, szimbólumok, feliratok, harangok), elemek frissítése diff alapon
+    styles.js        a kártya stíluslapja (téma-változók, animációk)
     alarm_ui.js      nyugtázás tárolása (sessionStorage), összesítő harang, riasztáslista (M2;
                      a harang SVG rajza az svg.js-ben van)
   display/           küldés a kijelzőre (docs/DISPLAY.md)
@@ -48,7 +50,14 @@ src/
     picture.js       a két háttérkép (SVG → canvas → PNG) és az előnézet élő rétege
   symbols/
     index.js         szimbólum-nyilvántartás (type → rajz, csatlakozási pontok, állapotok)
-    heating.js       első készlet (lásd docs/SYMBOLS.md)
+    kit.js           a lapos stílus rajzoló eszközei
+    heating.js       1. készlet (lásd docs/SYMBOLS.md)
+    library.js       2. készlet (légtechnika, hűtés, hőcserélők, szerelvények, mérők)
+    library3.js      3. készlet
+    library4.js      4. készlet
+    modern.js        „modern” rajzstílus
+    illustrated.js   „illusztrált” rajzstílus
+    custom.js        saját SVG szimbólumok engedélylistás tisztítása (M4)
   actions.js         tap/hold/double_tap → hass-action esemény, tartalék: saját kezelés
   editor/            M3: grafikus szerkesztő
     model.js         tiszta függvények: munkapéldány, műveletek, illesztés, csőútvonal, előzmények, paletta

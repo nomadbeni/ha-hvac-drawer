@@ -1052,6 +1052,34 @@ def test_editor_big_svg(browser, base):
     p.close()
 
 
+def test_studio_formatter_swap(browser, base):
+    # The open studio follows a replaced formatter too (#83)
+    name = "studio formatter swap"
+    print(name)
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", editor="1")
+    texts = p.js("""async () => {
+      const states = { 'sensor.t': { entity_id: 'sensor.t', state: '21.456', attributes: {} } };
+      const hass = Object.assign({}, window.harness.hass, { states, formatEntityState: (s) => s.state });
+      const ed = document.createElement('hvac-drawer-card-editor');
+      document.body.appendChild(ed);
+      ed.setConfig({ type: 'custom:hvac-drawer-card', labels: [{ id: 'l1', x: 100, y: 50, entity: 'sensor.t' }] });
+      ed.hass = hass;
+      ed.openStudio();
+      const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const read = () => ed.shadowRoot.querySelector('.ed-scene .lbl[data-id="l1"] tspan').textContent;
+      await frame();
+      const out = [read()];
+      ed.hass = Object.assign({}, hass, { formatEntityState: () => '21.5 C' });
+      await frame();
+      out.push(read());
+      return out;
+    }""")
+    check(texts == ["21.456", "21.5 C"], name + ": label follows the formatter, got %s" % texts)
+    check(not p.errors, name + ": console errors: %s" % p.errors)
+    p.close()
+
+
 def test_editor_touch(browser, base):
     # Touch (tablet): tap selects, one finger on empty space pans, multi-select toggle
     name = "editor touch"
@@ -2787,6 +2815,32 @@ def test_send_pictures(browser):
     page.close()
 
 
+def test_send_budget_fmt(browser, base):
+    # The byte budget follows the format of the integration (#82)
+    name = "send budget by fmt"
+    print(name)
+    for fmt, dropped in [(3, 1), (2, 0)]:
+        p = Page(browser, base, (1366, 900))
+        p.open("harness.html", fixture="hybrid", editor="1")
+        p.js("""(fmt) => {
+          const H = window.harness;
+          const labels = Array.from({ length: 87 }, (_, i) => ({ id: 'l' + i, x: 40 + (i % 10) * 125, y: 30 + Math.floor(i / 10) * 60, entity: 'sensor.a' + i }));
+          const pipes = [0, 1, 2, 3].map((i) => ({ id: 'p' + i, points: [[20, 620 + i * 40], [640, 620 + i * 40], [640, 640 + i * 40], [1260, 640 + i * 40]], flow: 'switch.f' + i }));
+          H.editor.setConfig({ type: 'custom:hvac-drawer-card', schema: 1, canvas: { width: 1280, height: 800 }, labels, pipes,
+            symbols: [{ id: 'sz', type: 'pump', x: 1200, y: 760, entity: 'switch.sz' }] });
+          const callWS = () => Promise.resolve({ version: '0.3.0', fmt, max_slots: 120, schematics: [] });
+          H.hass = Object.assign({}, H.hass, { user: { id: 'user-1', name: 'Tester', is_admin: true }, callWS });
+          H.editor.hass = H.hass;
+        }""", fmt)
+        ed_open(p)
+        p.page.locator('hvac-drawer-card-editor button[data-act="send"]').click()
+        send_code(p, "ready")
+        got = p.page.locator(SEND + ' .send-warns li[data-code="flow_second"]').count()
+        check(got == dropped, name + ": fmt %d, second arrows left out %d times" % (fmt, got))
+        check(not p.errors, name + ": console errors: %s" % p.errors)
+        p.close()
+
+
 def test_send_large(browser, base):
     name = "send large"
     print(name)
@@ -2820,7 +2874,7 @@ def test_send_large(browser, base):
         if code == "ready":
             check(p.page.locator(SEND + ' li[data-code="search_limited"]').count() == 1, name + ": simplified search is reported")
         else:
-            check("3050" in p.page.locator(SEND + " .send-info").text_content() and p.page.locator(SEND + " .send-go").is_disabled(), name + ": refused with the reason")
+            check("3179" in p.page.locator(SEND + " .send-info").text_content() and p.page.locator(SEND + " .send-go").is_disabled(), name + ": refused with the reason")
         check(not p.errors, name + ": console errors: %s" % p.errors)
         p.close()
 
@@ -3411,6 +3465,7 @@ def main():
             test_alarms(browser, base)
             test_editor(browser, base)
             test_editor_touch(browser, base)
+            test_studio_formatter_swap(browser, base)
             test_editor_big_svg(browser, base)
             test_editor_review_fixes(browser, base)
             test_editor_help(browser, base)
@@ -3420,6 +3475,7 @@ def main():
             test_send_pictures(browser)
             test_send_panel_state(browser, base)
             test_send_dialog_ux(browser, base)
+            test_send_budget_fmt(browser, base)
             test_send_large(browser, base)
             test_performance_stress(browser, base)
             test_accessibility(browser, base)

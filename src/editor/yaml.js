@@ -99,7 +99,7 @@ function yamlLines(v, indent, out) {
 }
 
 function yamlDump(v) {
-  const data = safeClone(v, 32);
+  const data = safeCopy(v, 32);
   if (yamlIsScalar(data)) return yamlScalar(data) + "\n";
   const out = [];
   yamlLines(data, 0, out);
@@ -515,7 +515,7 @@ function edImportText(text) {
     format = "yaml";
   }
   if (!isPlainObject(value)) return { ok: false, code: "import_not_object", line: 0 };
-  const clean = safeClone(value, 16);
+  const clean = safeCopy(value, 16);
   const res = normalizeConfig(clean);
   if (res.fatal) return { ok: false, code: "import_not_object", line: 0 };
   return { ok: true, config: clean, errors: res.errors, format };

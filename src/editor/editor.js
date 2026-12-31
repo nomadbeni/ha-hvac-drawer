@@ -14,7 +14,7 @@ class HvacDrawerCardEditor extends HTMLElement {
   }
 
   setConfig(config) {
-    this._config = isPlainObject(config) ? safeClone(config, 16) : {};
+    this._config = isPlainObject(config) ? safeCopy(config, 16) : {};
     if (!this._studio) this._renderPanel();
   }
 
@@ -53,7 +53,7 @@ class HvacDrawerCardEditor extends HTMLElement {
   }
 
   _changed(cfg) {
-    const out = safeClone(cfg, 16) || {};
+    const out = safeCopy(cfg, 16) || {};
     out.type = (this._config && this._config.type) || "custom:hvac-drawer-card";
     this._config = out;
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: out }, bubbles: true, composed: true }));
@@ -82,7 +82,7 @@ class HvacDrawerCardEditor extends HTMLElement {
     panel.appendChild(row);
     const curStyle = isPlainObject(cfg.options) && SYMBOL_STYLES.indexOf(cfg.options.symbol_style) >= 0 ? cfg.options.symbol_style : "flat";
     panel.appendChild(edSelectField(t(L, "ed.opt.symbol_style"), curStyle, [["flat", t(L, "ed.style.flat")], ["modern", t(L, "ed.style.modern")], ["illustrated", t(L, "ed.style.illustrated")]], (v) => {
-      const next = safeClone(cfg, 16) || {};
+      const next = safeCopy(cfg, 16) || {};
       if (!isPlainObject(next.options)) next.options = {};
       if (v === "flat") delete next.options.symbol_style;
       else next.options.symbol_style = v;

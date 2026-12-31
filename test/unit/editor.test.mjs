@@ -547,3 +547,63 @@ test("EDITOR_TEMPLATES and edApplyTemplate: valid configs, orthogonal pipes, pre
   assert.equal(orig.options.animations, false, "original options untouched");
   assert.equal(orig.grid_options.columns, 12, "original root keys untouched");
 });
+
+// An SVG of roughly `size` characters that the sanitiser accepts.
+function bigSvg(size) {
+  const rect = '<rect x="2" y="2" width="56" height="76" fill="active"/>';
+  return '<svg viewBox="0 0 60 80">' + rect.repeat(Math.ceil(size / rect.length)) + "</svg>";
+}
+
+function svgConfig(svg) {
+  return {
+    type: "custom:hvac-drawer-card",
+    custom_symbols: [{ id: "big", svg }],
+    symbols: [{ id: "s1", type: "custom_big", x: 100, y: 100 }],
+  };
+}
+
+test("editor: a custom SVG between 5000 and 32768 bytes survives edit, export and import (#80)", () => {
+  for (const size of [7500, 20000]) {
+    const svg = bigSvg(size);
+    assert.ok(svg.length > 5000 && svg.length < 32768);
+    assert.deepStrictEqual(U.normalizeConfig(svgConfig(svg)).errors, []);
+    const doc = U.edPrepare(svgConfig(svg));
+    assert.equal(doc.custom_symbols[0].svg, svg);
+    assert.equal(U.edOutput(doc).custom_symbols[0].svg, svg);
+    for (const format of ["yaml", "json"]) {
+      const r = U.edImportText(U.edExportText(doc, format));
+      assert.equal(r.ok, true);
+      assert.equal(r.config.custom_symbols[0].svg, svg, format);
+      assert.deepStrictEqual(r.errors, []);
+    }
+  }
+});
+
+test("editor: an SVG over the limit is kept and reported, not cut (#80)", () => {
+  const svg = bigSvg(40000);
+  const r = U.edImportText(U.edExportText(U.edPrepare(svgConfig(svg)), "yaml"));
+  assert.equal(r.config.custom_symbols[0].svg, svg);
+  assert.ok(r.errors.some((e) => e.code === "bad_svg"));
+});
+
+test("editor: long lists and large objects are not cut (#80)", () => {
+  const extra = Object.fromEntries(Array.from({ length: 250 }, (_, i) => ["k" + i, i]));
+  const list = Array.from({ length: 1200 }, (_, i) => i);
+  const out = U.edOutput(U.edPrepare({ extra, list }));
+  assert.equal(Object.keys(out.extra).length, 250);
+  assert.equal(out.list.length, 1200);
+});
+
+test("editor: given ids are reserved before missing ones are assigned, like the card (#86)", () => {
+  const raw = {
+    symbols: [
+      { type: "fan", x: 1, y: 1 },
+      { id: "s1", type: "pump", x: 2, y: 2 },
+      { id: "s1", type: "pump", x: 3, y: 3 },
+      { type: "fan", x: 4, y: 4 },
+    ],
+  };
+  const card = U.normalizeConfig(raw).config.symbols.map((s) => s.id);
+  assert.deepStrictEqual(card, ["s2", "s1", "s3", "s4"]);
+  assert.deepStrictEqual(U.edPrepare(raw).symbols.map((s) => s.id), card);
+});

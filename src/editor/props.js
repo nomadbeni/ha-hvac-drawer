@@ -168,7 +168,7 @@ function edActionBox(S, ref, el, key, kind) {
       S.apply(() => {
         const a = edFind(S.doc, ref)[key];
         delete a.service_data;
-        if (obj) a.data = safeClone(obj);
+        if (obj) a.data = safeCopy(obj);
         else delete a.data;
       }, false);
       return true;
@@ -349,7 +349,7 @@ function edSymbolProps(S, ref, el, out) {
     edSetField(S.doc, ref, "type", v);
     const e = edFind(S.doc, ref);
     const init = (symbolDef(v) || {}).initParams;
-    if (init && !e.params) e.params = safeClone(init);
+    if (init && !e.params) e.params = safeCopy(init);
   }, true), "type"));
   out.appendChild(edStrField(S, ref, "name", t(L, "ed.f.name"), el));
   out.appendChild(edEntityField(S, t(L, "ed.f.entity"), el.entity, (v) => S.setField(ref, "entity", v, false), "entity", t(L, "ed.fhelp.sym_entity")));

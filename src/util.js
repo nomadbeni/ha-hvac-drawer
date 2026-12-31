@@ -9,19 +9,20 @@ function isPlainObject(v) {
 }
 
 // Deep copy of JSON-like data. Drops forbidden keys, functions, symbols and
-// non-finite numbers; caps depth, array length, key count and string length.
-function safeClone(v, depth = 8) {
+// non-finite numbers; caps depth, array length, key count and string length
+// (lossless: only the depth, see safeCopy).
+function safeClone(v, depth = 8, lossless = false) {
   if (v === null) return null;
   const type = typeof v;
-  if (type === "string") return v.length > 5000 ? v.slice(0, 5000) : v;
+  if (type === "string") return !lossless && v.length > 5000 ? v.slice(0, 5000) : v;
   if (type === "boolean") return v;
   if (type === "number") return Number.isFinite(v) ? v : undefined;
   if (type !== "object" || depth <= 0) return undefined;
   if (Array.isArray(v)) {
     const out = [];
-    const n = Math.min(v.length, 1000);
+    const n = lossless ? v.length : Math.min(v.length, 1000);
     for (let i = 0; i < n; i++) {
-      const c = safeClone(v[i], depth - 1);
+      const c = safeClone(v[i], depth - 1, lossless);
       if (c !== undefined) out.push(c);
     }
     return out;
@@ -31,11 +32,17 @@ function safeClone(v, depth = 8) {
   let count = 0;
   for (const key of Object.keys(v)) {
     if (FORBIDDEN_KEYS.has(key)) continue;
-    if (++count > 200) break;
-    const c = safeClone(v[key], depth - 1);
+    if (++count > 200 && !lossless) break;
+    const c = safeClone(v[key], depth - 1, lossless);
     if (c !== undefined) out[key] = c;
   }
   return out;
+}
+
+// For the editor, export and import: the user's own configuration must never be
+// cut silently (a custom SVG may be 32 KB); the validator reports what is too big.
+function safeCopy(v, depth) {
+  return safeClone(v, depth, true);
 }
 
 function isEntityId(s) {

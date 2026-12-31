@@ -625,12 +625,12 @@ function migrateConfig(raw, migrations) {
   if (rawVer === null || rawVer < 0) return raw;
   let ver = Math.floor(rawVer);
   if (typeof reg[ver] !== "function") return raw;
-  let cur = safeClone(raw, 16);
+  let cur = safeCopy(raw, 16);
   let steps = 0;
   while (typeof reg[ver] === "function" && steps < 20) {
     const next = reg[ver](cur);
     if (!isPlainObject(next)) break;
-    cur = safeClone(next, 16);
+    cur = safeCopy(next, 16);
     const nextVer = toNumber(cur.schema);
     ver = nextVer !== null && nextVer > ver ? Math.floor(nextVer) : ver + 1;
     cur.schema = ver;

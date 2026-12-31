@@ -968,6 +968,33 @@ def test_editor(browser, base):
     p.close()
 
 
+def test_editor_big_svg(browser, base):
+    # A custom SVG over 5000 characters survives the dialog panel and the studio (#80)
+    name = "editor big svg"
+    print(name)
+    p = Page(browser, base, (1366, 900))
+    p.open("harness.html", fixture="hybrid", editor="1")
+    lengths = p.js("""() => {
+      const svg = '<svg viewBox="0 0 60 80">' + '<rect x="2" y="2" width="56" height="76" fill="active"/>'.repeat(130) + '</svg>';
+      const ed = document.createElement('hvac-drawer-card-editor');
+      const out = [];
+      ed.addEventListener('config-changed', (e) => out.push(e.detail.config.custom_symbols[0].svg.length));
+      document.body.appendChild(ed);
+      ed.setConfig({ type: 'custom:hvac-drawer-card', custom_symbols: [{ id: 'big', svg }],
+        symbols: [{ id: 's1', type: 'custom_big', x: 100, y: 100 }] });
+      const sel = ed.shadowRoot.querySelector('select');
+      sel.value = 'modern';
+      sel.dispatchEvent(new Event('change'));
+      ed.openStudio();
+      ed._studio._done();
+      return [svg.length].concat(out);
+    }""")
+    check(len(lengths) == 3 and lengths[0] > 5000 and lengths[1] == lengths[0] and lengths[2] == lengths[0],
+          name + ": svg kept, got %s" % lengths)
+    check(not p.errors, name + ": console errors: %s" % p.errors)
+    p.close()
+
+
 def test_editor_touch(browser, base):
     # Touch (tablet): tap selects, one finger on empty space pans, multi-select toggle
     name = "editor touch"
@@ -3325,6 +3352,7 @@ def main():
             test_alarms(browser, base)
             test_editor(browser, base)
             test_editor_touch(browser, base)
+            test_editor_big_svg(browser, base)
             test_editor_review_fixes(browser, base)
             test_editor_help(browser, base)
             test_custom_symbols(browser, base)

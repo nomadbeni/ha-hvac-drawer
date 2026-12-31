@@ -2,13 +2,16 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintáját követi, a verziózás [szemantikus](https://semver.org/lang/hu/). Legfelül a legújabb.
 
-## [Kiadatlan]
+## [1.11.1] – 2026-12-31 (próbakiadás: `v1.11.1-beta.1`)
+
+Ez próbakiadás: élő Home Assistanton és valódi kijelzőn még nincs kipróbálva.
 
 ### Módosítva
 - **`state_not` logikai attribútumon:** igaz attribútumnál a `state_not: "on"` eddig teljesült, mostantól nem (hamisnál ugyanígy a `state_not: "off"`), mert a logikai érték `true`/`on`, illetve `false`/`off` néven is egyezik (#85).
+- **`docs/DISPLAY.md`, bővült közös szerződés:** a kijelzőn választható opció legfeljebb 48 bájt (a hosszabbat az integráció kihagyja), az előzmény- és számválasz opcionális `decimal` mezőt kap a tizedesjellel; a logikai attribútum és a riasztásnevek mérete is rögzítve. A `fmt` nem változott (PR #94).
 
 ### Javítva
-- **Logikai attribútum a feltételekben:** a `state: true` (`state_rules`, `alarm_when`) logikai attribútumon sosem teljesült; a `mode_tile` pedig a `"true"` szövegű hozzárendelést nem ismerte fel. Az integráció ugyanezt a szabályt külön PR-ben kapja meg; addig az ilyen feltétel a kártyán és a kijelzőn eltérhet (#85).
+- **Logikai attribútum a feltételekben:** a `state: true` (`state_rules`, `alarm_when`) logikai attribútumon sosem teljesült; a `mode_tile` pedig a `"true"` szövegű hozzárendelést nem ismerte fel. Az integráció 0.5.0 változata ugyanígy értékel (#85).
 - **Küldés a kijelzőre, bájtkeret:** a második áramlásnyilak és a színezés elhagyásáról a kártya a ténylegesen küldendő formátum mérete szerint dönt; eddig a 2400 bájt közelében olyan rajzot is küldhetett, amelyet az integráció elutasított (#82).
 - **Nyitott szerkesztő, formázó csere:** a felirat a stúdióban is frissül, ha a Home Assistant lecseréli a formázó függvényeit.
 - **ARCHITECTURE.md:** a mappafa a tényleges fájlokat sorolja fel (#89).

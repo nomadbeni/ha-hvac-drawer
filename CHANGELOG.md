@@ -5,6 +5,8 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 ## [Kiadatlan]
 
 ### Javítva
+- **Szerkesztő, hosszú saját SVG:** az 5000 karakternél hosszabb saját szimbólum mentéskor, YAML-exportnál és importnál csonkult és eltűnt. A szerkesztő mostantól semmit nem vág le (200-nál több kulcsú objektumot és 1000-nél hosszabb listát sem); a 32 KB feletti SVG-t a kártya hibaként jelzi (#80).
+- **Szerkesztő, azonosítók:** az azonosító nélküli elem nem veszi el a később megadott azonosítót; a szerkesztő ugyanazokat az azonosítókat osztja, mint a kártya (#86).
 - **`toggle` saját `entity`-vel:** az alapértelmezett (`hass-action`) módban a kártya az elem entitását kapcsolta a műveletben megadott helyett; saját entitás nélküli elemen a kattintás nem csinált semmit (#81).
 - **Tessera kompakt export:** a szimbólum entitásától eltérő entitást kapcsoló `toggle` eddig figyelmeztetés nélkül a szimbólum entitását kapcsolta volna; most nem kattinthatóként kerül ki, `unsupported_action` figyelmeztetéssel (#81).
 - **Számjegyes szolgáltatás-tartomány:** a `perform_action` elfogadja pl. az `elkm1.speak_word` alakot, eddig `bad_action` hibát adott (#87).

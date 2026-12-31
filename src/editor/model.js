@@ -104,24 +104,33 @@ function edNewId(doc, kind, preferred) {
 // every element an object with a unique valid id. Non-object list entries are
 // dropped (the card drops them too). Returns a new object.
 function edPrepare(raw) {
-  const doc = isPlainObject(raw) ? safeClone(raw, 16) : {};
+  const doc = isPlainObject(raw) ? safeCopy(raw, 16) : {};
   if (doc.schema === undefined) doc.schema = SCHEMA_VERSION;
   for (const kind of ED_KIND_ORDER) {
     const name = ED_LISTS[kind];
     if (doc[name] === undefined) continue;
     const src = Array.isArray(doc[name]) ? doc[name].filter(isPlainObject) : [];
-    doc[name] = [];
+    // Same ids as the card gives (cfgList): all given ids are reserved first.
+    const given = (el) => (typeof el.id === "string" && ED_ID_RE.test(el.id) ? el.id : null);
+    const reserved = new Set(src.map(given));
+    const used = new Set();
+    let counter = 0;
     for (const el of src) {
-      el.id = edNewId(doc, kind, el.id);
-      doc[name].push(el);
+      let id = given(el);
+      if (id === null || used.has(id)) {
+        do id = ED_PREFIX[kind] + ++counter; while (used.has(id) || reserved.has(id));
+        el.id = id;
+      }
+      used.add(id);
     }
+    doc[name] = src;
   }
   return doc;
 }
 
 // Removes empty element lists so the YAML stays short; returns a copy.
 function edOutput(doc) {
-  const out = safeClone(doc, 16) || {};
+  const out = safeCopy(doc, 16) || {};
   for (const kind of ED_KIND_ORDER) {
     const name = ED_LISTS[kind];
     if (Array.isArray(out[name]) && !out[name].length) delete out[name];
@@ -363,7 +372,7 @@ function edSimplify(points) {
 // ---- editing operations (mutate doc, return the affected refs) ----
 
 function edAdd(doc, kind, props) {
-  const el = Object.assign({}, safeClone(props) || {});
+  const el = Object.assign({}, safeCopy(props) || {});
   el.id = edNewId(doc, kind, el.id);
   edList(doc, kind).push(el);
   return { kind, id: el.id };
@@ -592,7 +601,7 @@ function edSetField(doc, ref, key, value) {
   const el = edFind(doc, ref);
   if (!el || typeof key !== "string" || FORBIDDEN_KEYS.has(key) || key === "id") return false;
   if (value === undefined || value === null || value === "") delete el[key];
-  else el[key] = safeClone(value, 12);
+  else el[key] = safeCopy(value, 12);
   return true;
 }
 
@@ -612,7 +621,7 @@ function edCopy(doc, refs) {
   const items = [];
   for (const r of refs) {
     const el = edFind(doc, r);
-    if (el) items.push({ kind: r.kind, data: safeClone(el, 16) });
+    if (el) items.push({ kind: r.kind, data: safeCopy(el, 16) });
   }
   return items.length ? { items } : null;
 }
@@ -624,7 +633,7 @@ function edPaste(doc, clip, dx, dy) {
   const refs = [];
   for (const it of clip.items) {
     if (!ED_LISTS[it.kind] || !isPlainObject(it.data)) continue;
-    const el = safeClone(it.data, 16);
+    const el = safeCopy(it.data, 16);
     el.id = edNewId(doc, it.kind, el.id);
     edList(doc, it.kind).push(el);
     refs.push({ kind: it.kind, id: el.id });
@@ -844,9 +853,9 @@ const EDITOR_TEMPLATES = [
 function edApplyTemplate(cfg, templateId) {
   const tpl = EDITOR_TEMPLATES.find((x) => x.id === templateId);
   if (!tpl) return null;
-  const out = isPlainObject(cfg) ? (safeClone(cfg, 16) || {}) : {};
+  const out = isPlainObject(cfg) ? (safeCopy(cfg, 16) || {}) : {};
   if (out.schema === undefined) out.schema = SCHEMA_VERSION;
-  const body = safeClone(tpl.config, 16) || {};
+  const body = safeCopy(tpl.config, 16) || {};
   for (const key of ["title", "canvas", "symbols", "pipes", "labels", "texts", "bells"]) {
     if (body[key] !== undefined) out[key] = body[key];
     else delete out[key];

@@ -1498,3 +1498,10 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 - #81: a `hass-action` `config.entity` a kiváltott művelet `entity`-je, ha van; a Tessera kompakt export eltérő entitású `toggle`-t nem exportál érintésként (`unsupported_action`).
 - #87: a `perform_action` tartományrésze számjegyet is tartalmazhat; az `isEntityId` szándékosan változatlan (az integrációval együtt módosítható).
 - Böngészős teszt csak a CI-ben futott (Playwright nincs helyben); élő Home Assistantban nem próbáltuk.
+
+## 2026-12-31 – Claude Sonnet 5.6 (Anthropic) – fix-80-86-szerkeszto – szerkesztő adatvesztése és azonosítói (#80, #86)
+**Állapot:** kész, független ellenőrzésre vár.
+
+- #80: a szerkesztő, az export/import és a sémamigráció a veszteségmentes `safeCopy`-t használja (csak a mélység korlátos); a kártya `safeClone` korlátai nem változtak.
+- #86: az `edPrepare` előbb lefoglalja a megadott azonosítókat, mint a kártya `cfgList`-je.
+- A K1 ellenőrzésének megjegyzése: a `docs/CONFIG.md` angol összefoglalója említi a `toggle` `entity` felülírását (külön commit). A böngészős teszt csak a CI-ben fut.

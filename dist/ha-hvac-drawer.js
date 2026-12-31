@@ -23,19 +23,20 @@ function isPlainObject(v) {
 }
 
 // Deep copy of JSON-like data. Drops forbidden keys, functions, symbols and
-// non-finite numbers; caps depth, array length, key count and string length.
-function safeClone(v, depth = 8) {
+// non-finite numbers; caps depth, array length, key count and string length
+// (lossless: only the depth, see safeCopy).
+function safeClone(v, depth = 8, lossless = false) {
   if (v === null) return null;
   const type = typeof v;
-  if (type === "string") return v.length > 5000 ? v.slice(0, 5000) : v;
+  if (type === "string") return !lossless && v.length > 5000 ? v.slice(0, 5000) : v;
   if (type === "boolean") return v;
   if (type === "number") return Number.isFinite(v) ? v : undefined;
   if (type !== "object" || depth <= 0) return undefined;
   if (Array.isArray(v)) {
     const out = [];
-    const n = Math.min(v.length, 1000);
+    const n = lossless ? v.length : Math.min(v.length, 1000);
     for (let i = 0; i < n; i++) {
-      const c = safeClone(v[i], depth - 1);
+      const c = safeClone(v[i], depth - 1, lossless);
       if (c !== undefined) out.push(c);
     }
     return out;
@@ -45,11 +46,17 @@ function safeClone(v, depth = 8) {
   let count = 0;
   for (const key of Object.keys(v)) {
     if (FORBIDDEN_KEYS.has(key)) continue;
-    if (++count > 200) break;
-    const c = safeClone(v[key], depth - 1);
+    if (++count > 200 && !lossless) break;
+    const c = safeClone(v[key], depth - 1, lossless);
     if (c !== undefined) out[key] = c;
   }
   return out;
+}
+
+// For the editor, export and import: the user's own configuration must never be
+// cut silently (a custom SVG may be 32 KB); the validator reports what is too big.
+function safeCopy(v, depth) {
+  return safeClone(v, depth, true);
 }
 
 function isEntityId(s) {
@@ -1911,12 +1918,12 @@ function migrateConfig(raw, migrations) {
   if (rawVer === null || rawVer < 0) return raw;
   let ver = Math.floor(rawVer);
   if (typeof reg[ver] !== "function") return raw;
-  let cur = safeClone(raw, 16);
+  let cur = safeCopy(raw, 16);
   let steps = 0;
   while (typeof reg[ver] === "function" && steps < 20) {
     const next = reg[ver](cur);
     if (!isPlainObject(next)) break;
-    cur = safeClone(next, 16);
+    cur = safeCopy(next, 16);
     const nextVer = toNumber(cur.schema);
     ver = nextVer !== null && nextVer > ver ? Math.floor(nextVer) : ver + 1;
     cur.schema = ver;
@@ -7190,24 +7197,33 @@ function edNewId(doc, kind, preferred) {
 // every element an object with a unique valid id. Non-object list entries are
 // dropped (the card drops them too). Returns a new object.
 function edPrepare(raw) {
-  const doc = isPlainObject(raw) ? safeClone(raw, 16) : {};
+  const doc = isPlainObject(raw) ? safeCopy(raw, 16) : {};
   if (doc.schema === undefined) doc.schema = SCHEMA_VERSION;
   for (const kind of ED_KIND_ORDER) {
     const name = ED_LISTS[kind];
     if (doc[name] === undefined) continue;
     const src = Array.isArray(doc[name]) ? doc[name].filter(isPlainObject) : [];
-    doc[name] = [];
+    // Same ids as the card gives (cfgList): all given ids are reserved first.
+    const given = (el) => (typeof el.id === "string" && ED_ID_RE.test(el.id) ? el.id : null);
+    const reserved = new Set(src.map(given));
+    const used = new Set();
+    let counter = 0;
     for (const el of src) {
-      el.id = edNewId(doc, kind, el.id);
-      doc[name].push(el);
+      let id = given(el);
+      if (id === null || used.has(id)) {
+        do id = ED_PREFIX[kind] + ++counter; while (used.has(id) || reserved.has(id));
+        el.id = id;
+      }
+      used.add(id);
     }
+    doc[name] = src;
   }
   return doc;
 }
 
 // Removes empty element lists so the YAML stays short; returns a copy.
 function edOutput(doc) {
-  const out = safeClone(doc, 16) || {};
+  const out = safeCopy(doc, 16) || {};
   for (const kind of ED_KIND_ORDER) {
     const name = ED_LISTS[kind];
     if (Array.isArray(out[name]) && !out[name].length) delete out[name];
@@ -7449,7 +7465,7 @@ function edSimplify(points) {
 // ---- editing operations (mutate doc, return the affected refs) ----
 
 function edAdd(doc, kind, props) {
-  const el = Object.assign({}, safeClone(props) || {});
+  const el = Object.assign({}, safeCopy(props) || {});
   el.id = edNewId(doc, kind, el.id);
   edList(doc, kind).push(el);
   return { kind, id: el.id };
@@ -7678,7 +7694,7 @@ function edSetField(doc, ref, key, value) {
   const el = edFind(doc, ref);
   if (!el || typeof key !== "string" || FORBIDDEN_KEYS.has(key) || key === "id") return false;
   if (value === undefined || value === null || value === "") delete el[key];
-  else el[key] = safeClone(value, 12);
+  else el[key] = safeCopy(value, 12);
   return true;
 }
 
@@ -7698,7 +7714,7 @@ function edCopy(doc, refs) {
   const items = [];
   for (const r of refs) {
     const el = edFind(doc, r);
-    if (el) items.push({ kind: r.kind, data: safeClone(el, 16) });
+    if (el) items.push({ kind: r.kind, data: safeCopy(el, 16) });
   }
   return items.length ? { items } : null;
 }
@@ -7710,7 +7726,7 @@ function edPaste(doc, clip, dx, dy) {
   const refs = [];
   for (const it of clip.items) {
     if (!ED_LISTS[it.kind] || !isPlainObject(it.data)) continue;
-    const el = safeClone(it.data, 16);
+    const el = safeCopy(it.data, 16);
     el.id = edNewId(doc, it.kind, el.id);
     edList(doc, it.kind).push(el);
     refs.push({ kind: it.kind, id: el.id });
@@ -7930,9 +7946,9 @@ const EDITOR_TEMPLATES = [
 function edApplyTemplate(cfg, templateId) {
   const tpl = EDITOR_TEMPLATES.find((x) => x.id === templateId);
   if (!tpl) return null;
-  const out = isPlainObject(cfg) ? (safeClone(cfg, 16) || {}) : {};
+  const out = isPlainObject(cfg) ? (safeCopy(cfg, 16) || {}) : {};
   if (out.schema === undefined) out.schema = SCHEMA_VERSION;
-  const body = safeClone(tpl.config, 16) || {};
+  const body = safeCopy(tpl.config, 16) || {};
   for (const key of ["title", "canvas", "symbols", "pipes", "labels", "texts", "bells"]) {
     if (body[key] !== undefined) out[key] = body[key];
     else delete out[key];
@@ -8042,7 +8058,7 @@ function yamlLines(v, indent, out) {
 }
 
 function yamlDump(v) {
-  const data = safeClone(v, 32);
+  const data = safeCopy(v, 32);
   if (yamlIsScalar(data)) return yamlScalar(data) + "\n";
   const out = [];
   yamlLines(data, 0, out);
@@ -8458,7 +8474,7 @@ function edImportText(text) {
     format = "yaml";
   }
   if (!isPlainObject(value)) return { ok: false, code: "import_not_object", line: 0 };
-  const clean = safeClone(value, 16);
+  const clean = safeCopy(value, 16);
   const res = normalizeConfig(clean);
   if (res.fatal) return { ok: false, code: "import_not_object", line: 0 };
   return { ok: true, config: clean, errors: res.errors, format };
@@ -13060,7 +13076,7 @@ function edActionBox(S, ref, el, key, kind) {
       S.apply(() => {
         const a = edFind(S.doc, ref)[key];
         delete a.service_data;
-        if (obj) a.data = safeClone(obj);
+        if (obj) a.data = safeCopy(obj);
         else delete a.data;
       }, false);
       return true;
@@ -13241,7 +13257,7 @@ function edSymbolProps(S, ref, el, out) {
     edSetField(S.doc, ref, "type", v);
     const e = edFind(S.doc, ref);
     const init = (symbolDef(v) || {}).initParams;
-    if (init && !e.params) e.params = safeClone(init);
+    if (init && !e.params) e.params = safeCopy(init);
   }, true), "type"));
   out.appendChild(edStrField(S, ref, "name", t(L, "ed.f.name"), el));
   out.appendChild(edEntityField(S, t(L, "ed.f.entity"), el.entity, (v) => S.setField(ref, "entity", v, false), "entity", t(L, "ed.fhelp.sym_entity")));
@@ -15935,7 +15951,7 @@ class HvacDrawerCardEditor extends HTMLElement {
   }
 
   setConfig(config) {
-    this._config = isPlainObject(config) ? safeClone(config, 16) : {};
+    this._config = isPlainObject(config) ? safeCopy(config, 16) : {};
     if (!this._studio) this._renderPanel();
   }
 
@@ -15974,7 +15990,7 @@ class HvacDrawerCardEditor extends HTMLElement {
   }
 
   _changed(cfg) {
-    const out = safeClone(cfg, 16) || {};
+    const out = safeCopy(cfg, 16) || {};
     out.type = (this._config && this._config.type) || "custom:hvac-drawer-card";
     this._config = out;
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: out }, bubbles: true, composed: true }));
@@ -16003,7 +16019,7 @@ class HvacDrawerCardEditor extends HTMLElement {
     panel.appendChild(row);
     const curStyle = isPlainObject(cfg.options) && SYMBOL_STYLES.indexOf(cfg.options.symbol_style) >= 0 ? cfg.options.symbol_style : "flat";
     panel.appendChild(edSelectField(t(L, "ed.opt.symbol_style"), curStyle, [["flat", t(L, "ed.style.flat")], ["modern", t(L, "ed.style.modern")], ["illustrated", t(L, "ed.style.illustrated")]], (v) => {
-      const next = safeClone(cfg, 16) || {};
+      const next = safeCopy(cfg, 16) || {};
       if (!isPlainObject(next.options)) next.options = {};
       if (v === "flat") delete next.options.symbol_style;
       else next.options.symbol_style = v;

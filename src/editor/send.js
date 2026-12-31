@@ -28,6 +28,8 @@ function edSendName(v) {
 // Quick sizes. The first one is the inner size of an empty full page tile on a
 // 1280 × 800 Tessera screen (the default); the others are common screen sizes.
 const SEND_PRESETS = [[1228, 685], [480, 480], [800, 480], [1280, 800]];
+// Plan warnings that mean something was left out (or does not fit) because of the byte budget.
+const SEND_BUDGET_WARNINGS = ["flow_second", "tint_left", "alarm_names_dropped", "trend_dropped", "tap_names_dropped", "too_many_bytes"];
 
 // Decimal sign of the user's number format.
 function edSendDecimal(hass) {
@@ -364,7 +366,7 @@ class EdSendPanel {
     this.check = check;
     // The first picture is drawn while the integration answers, and a post-publish re-check
     // may see an updated integration: redraw if max_slots or accepted tap kinds changed.
-    if (check && check.ok && (this._maxSlots() !== this.drawnFor || this._tapKindsKey() !== this.drawnTapKinds) && this.sizeOk !== false) {
+    if (check && check.ok && (this._maxSlots() !== this.drawnFor || this._tapKindsKey() !== this.drawnTapKinds || this._fmtChangesPicture()) && this.sizeOk !== false) {
       this._draw();
     } else {
       if (this.plan && this.pics) this._showWarnings();
@@ -382,6 +384,21 @@ class EdSendPanel {
     if (!this.check || !this.check.ok || !Array.isArray(this.check.tapKinds)) return null;
     const kinds = this.check.oldFmt ? this.check.tapKinds.filter((k) => k === "toggle") : this.check.tapKinds;
     return DISPLAY_TAP_KINDS.every((k) => kinds.indexOf(k) >= 0) ? null : kinds;
+  }
+
+  // The attribute format the integration gets.
+  _fmt() {
+    return this.check && this.check.oldFmt ? this.check.oldFmt : DISPLAY_FMT;
+  }
+
+  // Whether the picture drawn for another format has to be drawn again: something was
+  // left out for the byte budget, or it does not fit in the format the integration gets.
+  _fmtChangesPicture() {
+    const fmt = this._fmt();
+    if (fmt === this.drawnFmt) return false;
+    const plan = this.plan;
+    if (!plan || plan.warnings.some((w) => SEND_BUDGET_WARNINGS.indexOf(w.code) >= 0)) return true;
+    return displayWorstBytes(plan.width, plan.height, plan.slots, plan.taps, plan.tinted, fmt) > DISPLAY_MAX_BYTES;
   }
 
   _tapKindsKey() {
@@ -403,13 +420,14 @@ class EdSendPanel {
     this.drawnFor = this._maxSlots();
     const tapKinds = this._tapKinds();
     this.drawnTapKinds = this._tapKindsKey();
+    this.drawnFmt = this._fmt();
     try {
       const exportCfg = this.forceTint
         ? Object.assign({}, this.cfg, { options: Object.assign({}, this.cfg.options, { symbol_style: "flat", animations: false }) })
         : this.cfg;
       const plan = await displayCompileSliced(exportCfg, {
         width: this.size[0], height: this.size[1], decimal: edSendDecimal(hass), states: (hass && hass.states) || {},
-        precisions: edSendPrecisions(exportCfg, hass), measure: dspCanvasMeasure(), maxSlots: this.drawnFor, tapKinds,
+        precisions: edSendPrecisions(exportCfg, hass), measure: dspCanvasMeasure(), maxSlots: this.drawnFor, tapKinds, fmt: this.drawnFmt,
       }, dspPause(wanted));
       if (!plan || !wanted()) return;
       if (!plan.ok) {
@@ -496,7 +514,7 @@ class EdSendPanel {
     this._sync();
     this._showJob();
     try {
-      const sendFmt = this.check && this.check.oldFmt ? this.check.oldFmt : DISPLAY_FMT;
+      const sendFmt = this._fmt();
       const sendSlots = sendFmt >= DISPLAY_FMT ? plan.slots : plan.slots.map((s) => {
         const copy = Object.assign({}, s);
         delete copy.trend;

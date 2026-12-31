@@ -2787,6 +2787,32 @@ def test_send_pictures(browser):
     page.close()
 
 
+def test_send_budget_fmt(browser, base):
+    # The byte budget follows the format of the integration (#82)
+    name = "send budget by fmt"
+    print(name)
+    for fmt, dropped in [(3, 1), (2, 0)]:
+        p = Page(browser, base, (1366, 900))
+        p.open("harness.html", fixture="hybrid", editor="1")
+        p.js("""(fmt) => {
+          const H = window.harness;
+          const labels = Array.from({ length: 87 }, (_, i) => ({ id: 'l' + i, x: 40 + (i % 10) * 125, y: 30 + Math.floor(i / 10) * 60, entity: 'sensor.a' + i }));
+          const pipes = [0, 1, 2, 3].map((i) => ({ id: 'p' + i, points: [[20, 620 + i * 40], [640, 620 + i * 40], [640, 640 + i * 40], [1260, 640 + i * 40]], flow: 'switch.f' + i }));
+          H.editor.setConfig({ type: 'custom:hvac-drawer-card', schema: 1, canvas: { width: 1280, height: 800 }, labels, pipes,
+            symbols: [{ id: 'sz', type: 'pump', x: 1200, y: 760, entity: 'switch.sz' }] });
+          const callWS = () => Promise.resolve({ version: '0.3.0', fmt, max_slots: 120, schematics: [] });
+          H.hass = Object.assign({}, H.hass, { user: { id: 'user-1', name: 'Tester', is_admin: true }, callWS });
+          H.editor.hass = H.hass;
+        }""", fmt)
+        ed_open(p)
+        p.page.locator('hvac-drawer-card-editor button[data-act="send"]').click()
+        send_code(p, "ready")
+        got = p.page.locator(SEND + ' .send-warns li[data-code="flow_second"]').count()
+        check(got == dropped, name + ": fmt %d, second arrows left out %d times" % (fmt, got))
+        check(not p.errors, name + ": console errors: %s" % p.errors)
+        p.close()
+
+
 def test_send_large(browser, base):
     name = "send large"
     print(name)
@@ -3420,6 +3446,7 @@ def main():
             test_send_pictures(browser)
             test_send_panel_state(browser, base)
             test_send_dialog_ux(browser, base)
+            test_send_budget_fmt(browser, base)
             test_send_large(browser, base)
             test_performance_stress(browser, base)
             test_accessibility(browser, base)

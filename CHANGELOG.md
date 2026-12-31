@@ -5,6 +5,8 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) mintájá
 ## [Kiadatlan]
 
 ### Javítva
+- **Küldés a kijelzőre, bájtkeret:** a második áramlásnyilak és a színezés elhagyásáról a kártya a ténylegesen küldendő formátum mérete szerint dönt; eddig a 2400 bájt közelében olyan rajzot is küldhetett, amelyet az integráció elutasított (#82).
+- **ARCHITECTURE.md:** a mappafa a tényleges fájlokat sorolja fel (#89).
 - **Formázó csere:** a felirat formázatlan maradt, amíg az entitása nem változott, ha a Home Assistant betöltés közben lecserélte a formázó függvényeit (#83).
 - **Nyugtázás nézetváltáskor:** a más nézeten nyugtázott riasztás visszatéréskor már nem villog tovább (#84).
 - **Számformátum:** a `none` és a `quote_decimal` beállítás a Home Assistant tizedesjelét követi (`en-US`, illetve `de-CH`), a böngésző nyelve helyett (#88).

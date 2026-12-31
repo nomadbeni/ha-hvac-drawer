@@ -1511,3 +1511,9 @@ A #57 (kijelzőn alapjel állítása) három tárolót érintő szerződésbőv�
 
 - #83: a formázó függvények cseréjekor a kártya a kötött elemeket és a riasztásokat frissíti (teljes újrarajzolás nélkül). #84: a visszacsatolt kártya frissíti a riasztásokat. #88: `none` → `en-US`, `quote_decimal` → `de-CH`.
 - Külön commitban az `edBounds` csőkerete ciklusos (PR #91 ellenőrzése). A teljes böngészős teszt helyben is lefutott; élő Home Assistantban nem próbáltuk.
+
+## 2026-12-31 – Claude Sonnet 5.6 (Anthropic) – fix-82-89-bajtkeret – bájtkeret, mappafa (#82, #89)
+**Állapot:** kész, független ellenőrzésre vár.
+
+- #82: a `displayCompile` `fmt` paramétert kap (alap: 3; a küldőpanel a felderített integrációét adja), minden becslés ezzel számol. A `docs/DISPLAY.md` és a közös tesztvektorok nem változtak. #89: mappafa frissítve.
+- Valódi integrációval és kijelzővel nem próbáltuk.
